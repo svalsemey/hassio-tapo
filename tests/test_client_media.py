@@ -209,6 +209,7 @@ def scripted(*actions: MediaAction, respond: bool = True) -> Any:
     def script(
         connection: MediaConnection, request: JsonObject
     ) -> Iterator[MediaAction]:
+        """Open the stream unless told not to, then play the actions."""
         if respond:
             yield connection.response(request)
         yield from actions
@@ -347,6 +348,7 @@ async def test_known_part_on_the_wire(wire: MediaWire) -> None:
     def script(
         connection: MediaConnection, request: JsonObject
     ) -> Iterator[MediaAction]:
+        """Open a session by a raw message, then send the known part."""
         yield connection.message(
             {
                 "type": "response",
@@ -795,6 +797,7 @@ async def test_thumbnail_missing(wire: MediaWire) -> None:
     def script(
         connection: MediaConnection, request: JsonObject
     ) -> Iterator[MediaAction]:
+        """Open the download, with its thumbnail only on the second request."""
         yield connection.response(request)
         if next(images):
             yield connection.part(JPEG, kind="image/jpeg")
@@ -874,6 +877,7 @@ async def test_download_acknowledgements(wire: MediaWire) -> None:
     def script(
         connection: MediaConnection, request: JsonObject
     ) -> Iterator[MediaAction]:
+        """Open the download and send more parts than one window holds."""
         yield connection.response(request)
         for sequence in range(199, 402):
             yield connection.part(TS_PAYLOADS[0], sequence=sequence)
@@ -900,6 +904,7 @@ async def test_download_skips_other_streams(wire: MediaWire) -> None:
     def script(
         connection: MediaConnection, request: JsonObject
     ) -> Iterator[MediaAction]:
+        """Mix parts and messages of other requests and streams with the download."""
         yield connection.part(b"early", session="5", encrypt=False)
         yield connection.message({"type": "response", "seq": request["seq"] + 1})
         yield connection.message({"type": "notification"})
@@ -1152,6 +1157,7 @@ async def test_live_cancelled(wire: MediaWire) -> None:
     received = asyncio.Event()
 
     async def consume(session: TapoKasaMediaSession) -> None:
+        """Read the preview and signal the first segment received."""
         async for _ in session.async_live():
             received.set()
 
@@ -1373,6 +1379,7 @@ async def test_talk_interrupted_by_the_device(
     def script(
         connection: MediaConnection, request: JsonObject
     ) -> Iterator[MediaAction]:
+        """Open the speaker stream, then end it in the way under test."""
         yield connection.response(request)
         yield 0.05
         if action == "finished":
@@ -1401,6 +1408,7 @@ async def test_talk_source_fails(wire: MediaWire) -> None:
     """Test that a failure of the audio source reaches the caller as it is."""
 
     async def broken() -> AsyncIterator[bytes]:
+        """Yield one audio frame, then fail."""
         yield bytes(320)
         raise RuntimeError("source failed")
 

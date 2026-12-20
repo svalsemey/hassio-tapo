@@ -756,10 +756,18 @@ async def test_given_port_used_for_every_http_request(
     aioclient_mock.post(f"http://{HOST}:8443/app/handshake1", content=bytes(48))
     found = await async_probe(session, HOST, port=8443)
     assert found.connection == connection(TapoKasaEncryption.KLAP, 8443, https=False)
+    # The HTTP mock matches regardless of the port, so the requests tell it.
+    assert [(call[1].scheme, call[1].port) for call in aioclient_mock.mock_calls] == [
+        ("https", 8443),
+        ("http", 8443),
+    ]
     aioclient_mock.clear_requests()
     aioclient_mock.post(f"https://{HOST}:8443", json={"error_code": -40211})
     found = await async_probe(session, HOST, port=8443)
     assert found.connection == connection(TapoKasaEncryption.TPAP, 8443)
+    assert [(call[1].scheme, call[1].port) for call in aioclient_mock.mock_calls] == [
+        ("https", 8443)
+    ]
 
 
 @pytest.mark.parametrize(

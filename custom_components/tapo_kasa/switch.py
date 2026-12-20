@@ -19,7 +19,9 @@ paired with a hub: each device gets the ones whose setting it reports, the
 image flip being read and written through another method on a hub child.
 Some switches exist once per member of a list the device reports: a chime
 has one per paired doorbell, which tells whether it rings for that doorbell,
-and a camera one per kind of detection that can set off its alarm.
+and a camera one per kind of detection that can set off its alarm. The
+detections the integration knows get a translated name of their own; any
+other is named after the word the camera lists it under.
 """
 
 from collections.abc import Callable, Mapping
@@ -34,7 +36,8 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .client import JsonObject, TapoKasaRequest, TapoKasaSnapshot, catalog
-from .coordinator import TapoKasaConfigEntry
+from .const import SENSITIVITY_NUMBERS, TapoKasaSensitivity
+from .coordinator import TapoKasaConfigEntry, TapoKasaCoordinator
 from .entity import (
     MEMBER,
     TapoKasaWriteEntity,
@@ -69,6 +72,13 @@ _ALARM_EVENTS: Final = ("msg_alarm", "msg_alarm_type")
 # Members of an item of the alarm trigger list that the camera accepts back.
 _ALARM_EVENT_KEPT: Final = ("name", "enabled")
 
+# Detection of the alarm trigger list, as the camera names it -> translation
+# key of its switch, for the detections known to be listed so.
+_ALARM_TRIGGER_KEYS: Final = {
+    "motion": "alarm_trigger_motion",
+    "people": "alarm_trigger_person",
+}
+
 # Path of the kinds of target the link between two lenses supports.
 _LINKAGE_CAPABILITY: Final = ("dual_cam_linkage", "linkage_target_capability")
 
@@ -97,16 +107,18 @@ class TapoKasaSwitchEntityDescription(
     read_fn replaces the read of the path for a setting that the path alone
     cannot locate, such as an item of a list found by its name. params_fn
     builds the parameters of a write that carries more than the position,
-    from the latest snapshot of the device. With per_lens, the path is a
-    module, a section and a setting that a multi-lens camera keeps once per
-    lens, and the setting of its main lens is written in the per-lens form.
+    from the latest snapshot of the device.
+
+    member_translation_keys gives, for a switch with members, the translation
+    key of the members that have a name of their own; the others take the
+    translation key of the description, with the name of their member.
     """
 
     on_value: Any = "on"
     encode_fn: Callable[[Any], Any] = catalog.on_off
     read_fn: Callable[[TapoKasaSnapshot, str | None], Any] | None = None
     params_fn: Callable[[TapoKasaSnapshot, str | None, bool], JsonObject] | None = None
-    per_lens: bool = False
+    member_translation_keys: Mapping[str, str] | None = None
 
     @override
     def read(self, snapshot: TapoKasaSnapshot, member: str | None = None) -> Any:
@@ -131,15 +143,7 @@ class TapoKasaSwitchEntityDescription(
             return TapoKasaRequest(
                 method=self.method, params=self.params_fn(snapshot, member, enabled)
             )
-        if self.per_lens and lens is not None:
-            module, section, setting = self.path
-            return TapoKasaRequest(
-                method=self.method,
-                params=catalog.lens_params(
-                    module, section, {setting: self.encode_fn(enabled)}, lens
-                ),
-            )
-        return self.request(enabled, member)
+        return self.request(enabled, member, lens)
 
 
 def _supports_hdr(snapshot: TapoKasaSnapshot) -> bool:
@@ -192,11 +196,6 @@ def _auto_upgrade(enabled: bool) -> JsonObject:
     return {"enabled": catalog.on_off(enabled), "random_range": _UPGRADE_SPREAD}
 
 
-def _sensitivity_word(level: int) -> str:
-    """Return the word by which a device names a digital sensitivity level."""
-    return "low" if level <= 20 else "medium" if level <= 50 else "high"
-
-
 def _child_motion_params(
     snapshot: TapoKasaSnapshot, _member: str | None, enabled: bool
 ) -> JsonObject:
@@ -206,6 +205,10 @@ def _child_motion_params(
     detection write, both as the digital level, sent back as it is read, and
     as its word, derived from the level when the device does not report it.
     Without a reported level, the position is sent alone.
+
+    The word derived is that of the first sensitivity level whose written
+    number the digital level does not exceed, the highest level above them
+    all: the bands of the firmware of hub children.
     """
     values: JsonObject = {"enabled": catalog.on_off(enabled)}
     level = snapshot.get(catalog.MOTION_DETECTION, *_MOTION, "digital_sensitivity")
@@ -213,7 +216,18 @@ def _child_motion_params(
         word = snapshot.get(catalog.MOTION_DETECTION, *_MOTION, "sensitivity")
         values |= {
             "digital_sensitivity": level,
-            "sensitivity": word if isinstance(word, str) else _sensitivity_word(number),
+            "sensitivity": word
+            if isinstance(word, str)
+            else str(
+                next(
+                    (
+                        band
+                        for band, top in SENSITIVITY_NUMBERS.items()
+                        if number <= int(top)
+                    ),
+                    TapoKasaSensitivity.HIGH,
+                )
+            ),
         }
     return catalog.nest(*_MOTION, value=values)
 
@@ -658,6 +672,7 @@ SWITCHES: Final = (
         query=catalog.ALERT_EVENT_TYPES,
         path=_ALARM_EVENTS,
         members_fn=_alarm_event_names,
+        member_translation_keys=_ALARM_TRIGGER_KEYS,
         read_fn=_alarm_trigger,
         method="setAlertEventType",
         params_fn=_alarm_trigger_params,
@@ -685,6 +700,19 @@ class TapoKasaSwitch(TapoKasaWriteEntity, SwitchEntity):
 
     entity_description: TapoKasaSwitchEntityDescription
 
+    def __init__(
+        self,
+        coordinator: TapoKasaCoordinator,
+        description: TapoKasaSwitchEntityDescription,
+        member: str | None = None,
+    ) -> None:
+        """Initialize the switch, under the name of its member when it has one."""
+        super().__init__(coordinator, description, member)
+        if member is not None and (
+            key := (description.member_translation_keys or {}).get(member)
+        ):
+            self._attr_translation_key = key
+
     @override
     def _apply(self, snapshot: TapoKasaSnapshot) -> None:
         """Read the position of the switch."""
@@ -703,16 +731,14 @@ class TapoKasaSwitch(TapoKasaWriteEntity, SwitchEntity):
     async def _async_switch(self, enabled: bool) -> None:
         """Write a position of the switch, then read the device again."""
         description = self.entity_description
-        await self._async_send(
+        await self._async_write(
+            description,
             description.switch_request(
                 enabled,
                 self.coordinator.data,
                 self.member,
                 main_lens(self.coordinator.device.lenses),
             ),
-            native=description.native,
-            refresh=description.refresh,
-            refresh_delay=description.refresh_delay,
         )
 
 

@@ -116,7 +116,7 @@ CHIME: Final = description(
 )
 
 # Document cameras encrypt next to their description.
-SECRET: Final[JsonObject] = {
+SECRET: Final = {
     "device_id": "00112233445566778899aabbccddeeff00112233",
     "http_port": 443,
     "connect_type": "wireless",

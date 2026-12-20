@@ -78,16 +78,15 @@ _CRC_POLYNOMIAL: Final = 0x04C11DB7
 # so that a stream full of tables cannot grow its state without end.
 _MAX_STREAMS: Final = 64
 
+
+def _crc_shift(crc: int, _bit: int) -> int:
+    """Return the CRC register after one bit of the leading byte."""
+    return ((crc << 1) ^ (_CRC_POLYNOMIAL if crc & 0x80000000 else 0)) & 0xFFFFFFFF
+
+
 # Lookup table of the section CRC, one entry per value of the leading byte.
 _CRC_TABLE: Final = tuple(
-    reduce(
-        lambda crc, _: (
-            ((crc << 1) ^ (_CRC_POLYNOMIAL if crc & 0x80000000 else 0)) & 0xFFFFFFFF
-        ),
-        range(8),
-        byte << 24,
-    )
-    for byte in range(256)
+    reduce(_crc_shift, range(8), byte << 24) for byte in range(256)
 )
 
 
@@ -125,11 +124,12 @@ def crc32_mpeg(data: bytes) -> int:
     value all ones, no final inversion, which no checksum of the standard
     library computes.
     """
-    return reduce(
-        lambda crc, byte: ((crc << 8) & 0xFFFFFFFF) ^ _CRC_TABLE[(crc >> 24) ^ byte],
-        data,
-        0xFFFFFFFF,
-    )
+    return reduce(_crc_step, data, 0xFFFFFFFF)
+
+
+def _crc_step(crc: int, byte: int) -> int:
+    """Return the CRC register after one byte of data."""
+    return ((crc << 8) & 0xFFFFFFFF) ^ _CRC_TABLE[(crc >> 24) ^ byte]
 
 
 def encode_pts(pts: int) -> bytes:

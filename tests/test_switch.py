@@ -4,7 +4,7 @@ import logging
 from typing import Any, Final
 
 from aiohttp import ClientConnectionError
-from custom_components.tapo_kasa.client import JsonObject
+from custom_components.tapo_kasa.client import JsonObject, catalog
 from custom_components.tapo_kasa.const import DOMAIN
 from custom_components.tapo_kasa.switch import SWITCHES, TapoKasaSwitch
 from freezegun.api import FrozenDateTimeFactory
@@ -43,8 +43,8 @@ pytestmark = pytest.mark.usefixtures("entity_registry_enabled_by_default")
 
 # Switches of the camera reached directly that the tests use more than once.
 PRIVACY_MODE: Final = "switch.living_room_camera_privacy_mode"
-ALARM_ON_MOTION: Final = "switch.living_room_camera_alarm_on_motion"
-ALARM_ON_PEOPLE: Final = "switch.living_room_camera_alarm_on_people"
+ALARM_ON_MOTION: Final = "switch.living_room_camera_alarm_on_motion_detection"
+ALARM_ON_PEOPLE: Final = "switch.living_room_camera_alarm_on_person_detection"
 
 # Switches of the camera paired with the hub.
 CHILD_MOTION: Final = "switch.garden_camera_motion_detection"
@@ -933,6 +933,11 @@ async def test_chime_led_on(
             id="low",
         ),
         pytest.param(
+            {"enabled": "on", "digital_sensitivity": "21"},
+            {"enabled": "off", "digital_sensitivity": "21", "sensitivity": "medium"},
+            id="above_low",
+        ),
+        pytest.param(
             {"enabled": "on", "digital_sensitivity": "50"},
             {"enabled": "off", "digital_sensitivity": "50", "sensitivity": "medium"},
             id="medium",
@@ -941,6 +946,11 @@ async def test_chime_led_on(
             {"enabled": "on", "digital_sensitivity": 51},
             {"enabled": "off", "digital_sensitivity": 51, "sensitivity": "high"},
             id="high",
+        ),
+        pytest.param(
+            {"enabled": "on", "digital_sensitivity": "100"},
+            {"enabled": "off", "digital_sensitivity": "100", "sensitivity": "high"},
+            id="highest",
         ),
         pytest.param(
             {"enabled": "on", "digital_sensitivity": "80", "sensitivity": "high"},
@@ -1017,10 +1027,11 @@ async def test_alarm_triggers(
 ) -> None:
     """Test the switches of the detections that set off the alarm of a camera.
 
-    Only the named items of the list get a switch. The list is written back
-    whole, each item reduced to its name and position, and a detection gets
-    its switch when the camera starts listing it, while one it no longer
-    lists becomes unavailable.
+    Only the named items of the list get a switch, a translated name for the
+    detections the integration knows and the word of the camera for the
+    others. The list is written back whole, each item reduced to its name and
+    position, and a detection gets its switch when the camera starts listing
+    it, while one it no longer lists becomes unavailable.
     """
     fake_device.set(
         "getAlertEventType",
@@ -1037,10 +1048,13 @@ async def test_alarm_triggers(
     )
     await setup_integration(hass, mock_config_entry)
     assert [
-        entry.unique_id
+        (entry.unique_id, entry.translation_key)
         for entry in er.async_entries_for_config_entry(entity_registry, ENTRY_ID)
-        if entry.translation_key == "alarm_trigger"
-    ] == [f"{ENTRY_ID}_alarm_trigger_motion"]
+        if entry.unique_id.startswith(f"{ENTRY_ID}_alarm_trigger_")
+    ] == [(f"{ENTRY_ID}_alarm_trigger_motion", "alarm_trigger_motion")]
+    assert hass.states.get(ALARM_ON_MOTION).name == (
+        "Living room camera Alarm on motion detection"
+    )
 
     await _switch(hass, SERVICE_TURN_OFF, ALARM_ON_MOTION)
     assert fake_device.requests("setAlertEventType") == [
@@ -1064,9 +1078,9 @@ async def test_alarm_triggers(
     )
     await advance(hass, freezer)
     assert hass.states.get(ALARM_ON_MOTION).state == STATE_UNAVAILABLE
-    assert hass.states.get("switch.living_room_camera_alarm_on_glass").state == (
-        STATE_ON
-    )
+    glass = hass.states.get("switch.living_room_camera_alarm_on_glass")
+    assert glass.state == STATE_ON
+    assert glass.name == "Living room camera Alarm on glass"
 
     fake_device.set(
         "getAlertEventType",
@@ -1383,3 +1397,23 @@ async def test_write_to_offline_hub_camera(
 
     assert raised.value.translation_key == "child_offline"
     assert not fake_device.children[HUB_CAMERA_ID].requests("setDetectionConfig")
+
+
+def test_per_lens() -> None:
+    """Test that the switches written per lens are read per lens.
+
+    A camera paired with a hub, which has a single lens, is written its
+    motion detection with its sensitivity instead.
+    """
+    assert {
+        description.key
+        for description in SWITCHES
+        if description.query in catalog.LENS_QUERIES
+        and not description.per_lens
+        and description.params_fn is None
+    } == set()
+    assert all(
+        description.query in catalog.LENS_QUERIES
+        for description in SWITCHES
+        if description.per_lens
+    )

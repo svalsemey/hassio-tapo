@@ -105,6 +105,12 @@
       },
       "glass_break_detection": {
         "name": "Wykrywanie tłuczenia szkła"
+      },
+      "alarm_trigger_motion": {
+        "name": "Alarm przy wykryciu ruchu"
+      },
+      "alarm_trigger_person": {
+        "name": "Alarm przy wykryciu osoby"
       }
     },
     "siren": {
@@ -615,7 +621,7 @@
       },
       "cloud_password": {
         "title": "Konto TP-Link",
-        "description": "Urządzenie pod adresem {host} jest sterowane lokalnie jako jego administrator, którego hasło jest hasłem konta TP-Link, w którym zarejestrowano urządzenie. W aplikacji Tapo musi być włączona zgodność z usługami innych firm, w sekcji Ja > Tapo Lab > Zgodność z usługami innych firm. Hasło jest wysyłane wyłącznie do urządzenia, nigdy do chmury.",
+        "description": "Urządzenie pod adresem {host} jest sterowane lokalnie jako jego administrator, którego hasło jest hasłem konta TP-Link, w którym zarejestrowano urządzenie. W aplikacji Tapo musi być włączona zgodność z usługami innych firm, w sekcji Ja > Usługi innych firm > Zgodność z usługami innych firm (Ja > Tapo Lab w starszych wersjach aplikacji). Hasło jest wysyłane wyłącznie do urządzenia, nigdy do chmury.",
         "data": {
           "password": "Hasło"
         },
@@ -653,7 +659,7 @@
       },
       "reauth_confirm": {
         "title": "Ponowne uwierzytelnianie",
-        "description": "Urządzenie {name} pod adresem {host} odrzuciło zapisane dane uwierzytelniające. Wprowadź aktualne dane konta TP-Link, w którym zarejestrowano urządzenie. W przypadku kamery, dzwonka do drzwi lub huba sprawdź również, czy zgodność z usługami innych firm jest nadal włączona w aplikacji Tapo, w sekcji Ja > Tapo Lab > Zgodność z usługami innych firm.",
+        "description": "Urządzenie {name} pod adresem {host} odrzuciło zapisane dane uwierzytelniające. Wprowadź aktualne dane konta TP-Link, w którym zarejestrowano urządzenie. W przypadku kamery, dzwonka do drzwi lub huba sprawdź również, czy zgodność z usługami innych firm jest nadal włączona w aplikacji Tapo, w sekcji Ja > Usługi innych firm > Zgodność z usługami innych firm (Ja > Tapo Lab w starszych wersjach aplikacji).",
         "data": {
           "username": "E-mail",
           "password": "Hasło"

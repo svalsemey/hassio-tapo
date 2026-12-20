@@ -105,6 +105,12 @@
       },
       "glass_break_detection": {
         "name": "Glasbrudsdetektering"
+      },
+      "alarm_trigger_motion": {
+        "name": "Alarm ved bevægelsesdetektering"
+      },
+      "alarm_trigger_person": {
+        "name": "Alarm ved persondetektering"
       }
     },
     "siren": {
@@ -615,7 +621,7 @@
       },
       "cloud_password": {
         "title": "TP-Link-konto",
-        "description": "Enheden på {host} styres lokalt som dens administrator, hvis adgangskode er adgangskoden til den TP-Link-konto, enheden er registreret på. Kompatibilitet med tredjeparter skal være slået til i Tapo-appen under Mig > Tapo Lab > Kompatibilitet med tredjeparter. Adgangskoden sendes kun til enheden, aldrig til skyen.",
+        "description": "Enheden på {host} styres lokalt som dens administrator, hvis adgangskode er adgangskoden til den TP-Link-konto, enheden er registreret på. Kompatibilitet med tredjeparter skal være slået til i Tapo-appen under Mig > Tredjepartstjenester > Kompatibilitet med tredjeparter (Mig > Tapo Lab i ældre versioner af appen). Adgangskoden sendes kun til enheden, aldrig til skyen.",
         "data": {
           "password": "Adgangskode"
         },
@@ -653,7 +659,7 @@
       },
       "reauth_confirm": {
         "title": "Godkend igen",
-        "description": "{name} på {host} afviste de gemte loginoplysninger. Angiv de aktuelle oplysninger for den TP-Link-konto, enheden er registreret på. For et kamera, en dørklokke eller en hub skal du også kontrollere, at kompatibilitet med tredjeparter stadig er slået til i Tapo-appen under Mig > Tapo Lab > Kompatibilitet med tredjeparter.",
+        "description": "{name} på {host} afviste de gemte loginoplysninger. Angiv de aktuelle oplysninger for den TP-Link-konto, enheden er registreret på. For et kamera, en dørklokke eller en hub skal du også kontrollere, at kompatibilitet med tredjeparter stadig er slået til i Tapo-appen under Mig > Tredjepartstjenester > Kompatibilitet med tredjeparter (Mig > Tapo Lab i ældre versioner af appen).",
         "data": {
           "username": "E-mail",
           "password": "Adgangskode"

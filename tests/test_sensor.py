@@ -8,7 +8,11 @@ from typing import Any, Final
 from aiohttp import ClientConnectionError
 from custom_components.tapo_kasa.client import JsonObject, catalog
 from custom_components.tapo_kasa.const import BATTERY_UPDATE_INTERVAL
-from custom_components.tapo_kasa.sensor import SENSORS
+from custom_components.tapo_kasa.sensor import (
+    SENSORS,
+    TapoKasaLinkType,
+    TapoKasaSdCardState,
+)
 from freezegun.api import FrozenDateTimeFactory
 import pytest
 from pytest_homeassistant.common import MockConfigEntry, snapshot_platform
@@ -113,7 +117,11 @@ async def test_entities(
 ) -> None:
     """Test the sensors of every kind of device, each created once."""
     await snapshot_platform(hass, entity_registry, snapshot, init_integration.entry_id)
-    assert "does not generate unique IDs" not in caplog.text
+    assert not [
+        record
+        for record in caplog.get_records("setup")
+        if "does not generate unique IDs" in record.getMessage()
+    ]
 
 
 def test_disabled_by_default() -> None:
@@ -180,6 +188,43 @@ async def test_values_out_of_vocabulary(
     assert _state(hass, SSID) == "Home network"
     assert _state(hass, SIGNAL_LEVEL) == "3"
     assert _state(hass, SIGNAL_STRENGTH) == "-60"
+
+
+@pytest.mark.parametrize(
+    ("wire", "expected"),
+    [
+        ("wifi", TapoKasaLinkType.WIFI),
+        ("ethernet", TapoKasaLinkType.ETHERNET),
+        ("plc", None),
+        (1, None),
+        (["wifi"], None),
+        ({"type": "wifi"}, None),
+    ],
+)
+def test_link_type(wire: Any, expected: TapoKasaLinkType | None) -> None:
+    """Test that only a way of reaching the network the sensor offers is shown."""
+    description = next(item for item in SENSORS if item.key == "link_type")
+    assert description.value_fn is not None
+    assert description.value_fn(wire) is expected
+    assert description.options == list(TapoKasaLinkType)
+
+
+@pytest.mark.parametrize(
+    ("status", "expected"),
+    [
+        ("normal", TapoKasaSdCardState.NORMAL),
+        ("offline", TapoKasaSdCardState.NO_CARD),
+        ("formatting", None),
+    ],
+)
+def test_card_state(status: str, expected: TapoKasaSdCardState | None) -> None:
+    """Test that each state of a memory card maps to a state the sensor offers."""
+    description = next(item for item in SENSORS if item.key == "sd_card_status")
+    assert description.value_fn is not None
+    assert description.value_fn(_card(status=status)["harddisk_manage"]["hd_info"]) is (
+        expected
+    )
+    assert description.options == list(TapoKasaSdCardState)
 
 
 async def test_card_named_otherwise(

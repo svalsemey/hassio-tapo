@@ -5,8 +5,9 @@ import json
 from typing import Any, Final
 
 from aiohttp import ClientConnectionError
-from custom_components.tapo_kasa.client import JsonObject
+from custom_components.tapo_kasa.client import JsonObject, catalog
 from custom_components.tapo_kasa.const import DOMAIN
+from custom_components.tapo_kasa.number import NUMBERS
 from freezegun.api import FrozenDateTimeFactory
 import pytest
 from pytest_homeassistant.common import (
@@ -778,3 +779,20 @@ async def test_parameter_without_stored_data(
     assert hass.states.get(RING_DURATION).state == "0"
     await _set_value(hass, "number.hallway_chime_ring_volume", 7)
     assert hass.states.get("number.hallway_chime_ring_volume").state == "7"
+
+
+def test_per_lens() -> None:
+    """Test that the numbers written per lens are those read per lens.
+
+    A multi-lens camera answers these reads once per lens, and expects the
+    setting of its main lens back in the per-lens form.
+    """
+    assert (
+        {description.key for description in NUMBERS if description.per_lens}
+        == {
+            description.key
+            for description in NUMBERS
+            if description.query in catalog.LENS_QUERIES
+        }
+        == {"motion_detection_sensitivity", "spotlight_intensity"}
+    )

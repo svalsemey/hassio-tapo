@@ -47,7 +47,7 @@ from .const import (
     MEDIA_PORT,
     ONVIF_PORT,
 )
-from .device import TapoKasaDevice, async_connect, device_kind
+from .device import TapoKasaDevice, async_connect, decode_text, device_kind
 from .errors import (
     TapoKasaAuthError,
     TapoKasaChildOfflineError,
@@ -73,6 +73,7 @@ from .models import (
     TapoKasaQuery,
     TapoKasaRequest,
     TapoKasaSnapshot,
+    as_object,
 )
 from .mpegts import (
     TALK_SAMPLE_RATE,
@@ -152,9 +153,11 @@ __all__ = [
     "TapoKasaTpapTransport",
     "TapoKasaTransport",
     "TapoKasaUnsupportedError",
+    "as_object",
     "async_connect",
     "async_probe",
     "create_transport",
+    "decode_text",
     "device_kind",
     "rtsp_url",
 ]

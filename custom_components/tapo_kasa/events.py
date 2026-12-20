@@ -6,14 +6,17 @@ with that account gets one manager, created by the entry setup, which holds a
 pull-point subscription on the device through the ONVIF client and hands
 each detection it pulls to the entities that listen for it.
 
-The manager is started by the entry setup once the entities listen to it,
-and runs as a background task of the config entry, so that it ends when the
-entry is unloaded or Home Assistant stops; the subscription is then
-cancelled, the device having only a few of them to offer. While it runs, the
-manager pulls the pending messages, renews the subscription when half of its
-lifetime is spent, and creates a new one after any failure, with a client
-whose clock offset is read again. The delay before a new attempt grows with
-each failure in a row, up to ten minutes.
+The subscription is held while at least one detection sensor of the entry
+listens, so that disabling every detection sensor of a device stops it. It
+starts once the entry setup has added the entities, so that the state the
+device sends when it subscribes reaches all of them, and stops when the
+last listener goes. It runs as a background task of the config entry, so
+that it also ends when the entry is unloaded or Home Assistant stops; the
+subscription is then cancelled, the device having only a few of them to
+offer. While it runs, the manager pulls the pending messages, renews the
+subscription when half of its lifetime is spent, and creates a new one after
+any failure, with a client whose clock offset is read again. The delay
+before a new attempt grows with each failure in a row, up to ten minutes.
 
 The device dates the tokens it accepts by its own clock, which moves when
 Home Assistant or its own time server sets it: the tokens of a client that
@@ -30,8 +33,8 @@ when the events were working, then at debug level while it lasts. When the
 attempts keep failing, a repair issue tells the user why in plain words:
 refused camera account, no event service, device out of reach, or anything
 else the device answered. The issue is deleted as soon as a pull succeeds
-again, when the entry no longer has a camera account, and when the entry is
-removed.
+again, when no detection sensor listens any more, when the entry no longer
+has a camera account, and when the entry is removed.
 
 Each detection is handed over as an update that names the property it
 belongs to, the topic and the source items of the message, so that the
@@ -41,20 +44,20 @@ device resends at each subscription and renewal.
 """
 
 import asyncio
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from contextlib import suppress
 from dataclasses import dataclass
 from functools import partial
 import logging
-from typing import Final, Never
+from typing import Any, Final, Never
 
-from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_HOST
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.util import dt as dt_util
 
+from . import coordinator
 from .client import (
     SUBSCRIPTION_LIFETIME,
     TapoKasaAuthError,
@@ -151,26 +154,36 @@ def async_delete_issue(hass: HomeAssistant, entry_id: str) -> None:
     ir.async_delete_issue(hass, DOMAIN, _issue_id(entry_id))
 
 
+def stream_credentials(data: Mapping[str, Any]) -> TapoKasaCredentials | None:
+    """Return the camera account of an entry, None without one.
+
+    The account serves the RTSP streams and ONVIF, which take nothing else.
+    """
+    if not (username := data.get(CONF_STREAM_USERNAME)) or not (
+        password := data.get(CONF_STREAM_PASSWORD)
+    ):
+        return None
+    return TapoKasaCredentials(username=username, password=password)
+
+
 def onvif_factory(
-    hass: HomeAssistant, entry: ConfigEntry, info: TapoKasaDeviceInfo
+    hass: HomeAssistant,
+    entry: coordinator.TapoKasaConfigEntry,
+    info: TapoKasaDeviceInfo,
 ) -> Callable[[], TapoKasaOnvifClient] | None:
     """Return what creates an ONVIF client of the device reached by an entry.
 
     The result is None unless the device is a mains powered camera or
-    doorbell and the entry has its camera account, the only account ONVIF
-    accepts. Each call of the factory returns a new client.
+    doorbell and the entry has its camera account. Each call of the factory
+    returns a new client.
     """
-    if (
-        not info.streams
-        or not (username := entry.data.get(CONF_STREAM_USERNAME))
-        or not (password := entry.data.get(CONF_STREAM_PASSWORD))
-    ):
+    if not info.streams or (account := stream_credentials(entry.data)) is None:
         return None
     return partial(
         TapoKasaOnvifClient,
         async_get_clientsession(hass),
         entry.data[CONF_HOST],
-        TapoKasaCredentials(username=username, password=password),
+        account,
     )
 
 
@@ -180,13 +193,18 @@ class TapoKasaEventManager:
     def __init__(
         self,
         hass: HomeAssistant,
-        entry: ConfigEntry,
+        entry: coordinator.TapoKasaConfigEntry,
         client_factory: Callable[[], TapoKasaOnvifClient],
     ) -> None:
         """Prepare the manager of an entry; nothing is sent before it starts."""
         self.hass = hass
         self.entry = entry
         self._client_factory = client_factory
+        # Whether the entry setup added the entities, after which the
+        # subscription is held while a detection is listened for.
+        self._started = False
+        # Task that holds the subscription, None while none is held.
+        self._task: asyncio.Task[None] | None = None
         # Whether a pull succeeded on the subscription, which stays so while a
         # refusal of the camera account is retried at once.
         self._available = False
@@ -208,10 +226,9 @@ class TapoKasaEventManager:
 
     @callback
     def async_start(self) -> None:
-        """Start the subscription, in a background task of the entry."""
-        self.entry.async_create_background_task(
-            self.hass, self._async_run(), f"{DOMAIN} events of {self.entry.title}"
-        )
+        """Hold the subscription from now on, while a detection is listened for."""
+        self._started = True
+        self._async_update()
 
     @callback
     def async_listen(
@@ -220,13 +237,43 @@ class TapoKasaEventManager:
         """Call a listener with each update of a detection; return its removal."""
         listeners = self._listeners.setdefault(detection, set())
         listeners.add(listener)
-        return partial(listeners.discard, listener)
+        self._async_update()
+
+        @callback
+        def async_remove() -> None:
+            """Remove the listener, and the subscription with the last one."""
+            listeners.discard(listener)
+            self._async_update()
+
+        return async_remove
 
     @callback
     def async_listen_availability(self, listener: CALLBACK_TYPE) -> CALLBACK_TYPE:
         """Call a listener when the subscription starts or stops working."""
         self._availability_listeners.add(listener)
         return partial(self._availability_listeners.discard, listener)
+
+    @callback
+    def _async_update(self) -> None:
+        """Hold the subscription while a detection is listened for, and only then.
+
+        Without any listener, the subscription is cancelled, and the failures
+        it counted and the repair issue they raised are forgotten.
+        """
+        if any(self._listeners.values()):
+            if self._started and self._task is None:
+                self._task = self.entry.async_create_background_task(
+                    self.hass,
+                    self._async_run(),
+                    f"{DOMAIN} events of {self.entry.title}",
+                )
+            return
+        if self._task is not None:
+            self._task.cancel()
+            self._task = None
+        self._failures = 0
+        self._retried = False
+        async_delete_issue(self.hass, self.entry.entry_id)
 
     async def _async_run(self) -> None:
         """Keep a subscription and dispatch its events until cancelled.

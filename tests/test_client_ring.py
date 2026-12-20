@@ -4,7 +4,7 @@ import asyncio
 from collections.abc import Callable, Generator
 import logging
 import socket
-from typing import Any
+from typing import Any, Final
 from unittest.mock import MagicMock, patch
 
 from custom_components.tapo_kasa.client import TapoKasaConnectionError
@@ -16,12 +16,12 @@ from custom_components.tapo_kasa.client.ring import (
 import pytest
 
 # Synthetic addresses of two doorbells and of a host that is not one.
-DOORBELL = "192.0.2.41"
-OTHER_DOORBELL = "192.0.2.42"
-STRANGER = "192.0.2.99"
+DOORBELL: Final = "192.0.2.41"
+OTHER_DOORBELL: Final = "192.0.2.42"
+STRANGER: Final = "192.0.2.99"
 
 # Payload of a ring datagram, made up: the listener never reads it.
-PAYLOAD = b"synthetic-ring-payload"
+PAYLOAD: Final = b"synthetic-ring-payload"
 
 
 class FakeEndpoint:

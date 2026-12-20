@@ -54,18 +54,10 @@ from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.util import dt as dt_util
 
-from .client import (
-    TapoKasaCredentials,
-    TapoKasaError,
-    TapoKasaSnapshot,
-    TapoKasaStream,
-    catalog,
-    rtsp_url,
-)
+from .client import TapoKasaError, TapoKasaSnapshot, TapoKasaStream, catalog, rtsp_url
 from .const import (
     BATTERY_UPDATE_INTERVAL,
     CONF_RTSP_TRANSPORT,
-    CONF_STREAM_PASSWORD,
     CONF_STREAM_USERNAME,
     DEFAULT_RTSP_TRANSPORT,
     DOMAIN,
@@ -81,6 +73,7 @@ from .entity import (
     privacy_off,
     secondary_lenses,
 )
+from .events import stream_credentials
 from .services import (
     async_record_plan_request,
     delete_preset_request,
@@ -307,16 +300,11 @@ class TapoKasaCamera(TapoKasaEntity, Camera):
     @override
     async def stream_source(self) -> str | None:
         """Return the RTSP address of the stream, camera account included."""
-        if (path := self.entity_description.stream) is None:
+        if (path := self.entity_description.stream) is None or (
+            account := stream_credentials(data := self.coordinator.config_entry.data)
+        ) is None:
             return None
-        data = self.coordinator.config_entry.data
-        return rtsp_url(
-            data[CONF_HOST],
-            TapoKasaCredentials(
-                username=data[CONF_STREAM_USERNAME], password=data[CONF_STREAM_PASSWORD]
-            ),
-            path,
-        )
+        return rtsp_url(data[CONF_HOST], account, path)
 
     @override
     async def async_camera_image(
@@ -415,13 +403,11 @@ class TapoKasaCamera(TapoKasaEntity, Camera):
                 translation_domain=DOMAIN,
                 translation_key="camera_setting_unsupported",
             )
-        await self._async_send(
+        await self._async_write(
+            setting,
             setting.switch_request(
                 enabled, snapshot, None, main_lens(self.coordinator.device.lenses)
             ),
-            native=setting.native,
-            refresh=setting.refresh,
-            refresh_delay=setting.refresh_delay,
         )
 
     async def async_save_preset(self, name: str) -> None:

@@ -95,6 +95,9 @@ TPAP_HOST: Final = "192.0.2.12"
 OTHER_MAC: Final = "02:00:00:00:99:99"
 OTHER_ANNOUNCED_MAC: Final = "02-00-00-00-99-99"
 
+# Options of an entry that has the camera account.
+OPTIONS: Final = {CONF_RTSP_TRANSPORT: "udp", CONF_TIME_SYNC: True}
+
 # Camera account of the video streams, another one, and the address of the
 # stream that checks the first one.
 STREAM_ACCOUNT: Final = {
@@ -118,6 +121,10 @@ AV_OPEN: Final = "homeassistant.components.stream.worker.av.open"
 # Error code a camera answers to a login request it does not take, which
 # announces the SPAKE2+ login.
 MISSING_PARAMS: Final = -40211
+
+# Login generation of the camera login that never sends the password in a
+# form that can be replayed.
+SECURE_GENERATION: Final = 3
 
 # Answers of a host to the identification over HTTP, and the error each gives.
 IDENTIFICATION_FAILURES: Final = [
@@ -892,6 +899,69 @@ async def test_reconfigure_host(
     assert entry.data == expected
 
 
+@pytest.mark.parametrize(
+    "known",
+    [
+        pytest.param(
+            {
+                "encryption": TapoKasaEncryption.PASSTHROUGH,
+                "login_version": SECURE_GENERATION,
+            },
+            id="secure_camera_login",
+        ),
+        pytest.param(
+            {"encryption": TapoKasaEncryption.TPAP, "login_version": None},
+            id="spake2p",
+        ),
+    ],
+)
+@pytest.mark.parametrize(
+    "announced",
+    [
+        pytest.param({"encrypt_type": ["1", "2"]}, id="older_generations"),
+        pytest.param({"encrypt_type": None}, id="no_generation"),
+    ],
+)
+async def test_reconfigure_host_keeps_login_generation(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    camera_wire: PassthroughWire,
+    fake_device: FakeDevice,
+    discovery: DiscoveryWire,
+    known: dict[str, Any],
+    announced: dict[str, Any],
+) -> None:
+    """Test a device at the new address that steers its login to the MD5 form.
+
+    It announces older login generations and invites the MD5 form of the
+    password, which can be replayed. The login generation known of the
+    device of the entry is kept, so the stored password is never sent in
+    that form, and the address form tells that the login was refused.
+    """
+    camera_wire.secure = False
+    discovery.result = {
+        key: value
+        for key, value in (_announced(fake_device, CAMERA) | announced).items()
+        if value is not None
+    }
+    entry = _update(
+        hass,
+        mock_config_entry,
+        host=FORMER_HOST,
+        connection=mock_config_entry.data[CONF_CONNECTION] | known,
+    )
+    result = _translated(await entry.start_reconfigure_flow(hass))
+
+    result = await _async_identify(hass, result, {CONF_HOST: HOST})
+
+    assert result["type"] is FlowResultType.FORM
+    assert result["step_id"] == "reconfigure_host"
+    assert result["errors"] == {"base": "invalid_auth"}
+    assert camera_wire.logins
+    assert not any("hashed" in login for login in camera_wire.logins)
+    assert entry.data[CONF_HOST] == FORMER_HOST
+
+
 async def test_reconfigure_host_offers_forwarded_port(
     hass: HomeAssistant, mock_config_entry: MockConfigEntry
 ) -> None:
@@ -1057,10 +1127,10 @@ async def test_camera_account_checked_by_the_stream_integration(
 
 
 @pytest.mark.parametrize(
-    ("account", "stored"),
+    ("account", "stored", "options"),
     [
-        pytest.param(NEW_STREAM_ACCOUNT, NEW_STREAM_ACCOUNT, id="replaced"),
-        pytest.param({}, {}, id="removed"),
+        pytest.param(NEW_STREAM_ACCOUNT, NEW_STREAM_ACCOUNT, OPTIONS, id="replaced"),
+        pytest.param({}, {}, {}, id="removed"),
     ],
 )
 async def test_reconfigure_stream(
@@ -1069,12 +1139,15 @@ async def test_reconfigure_stream(
     stream_check: AsyncMock,
     account: dict[str, str],
     stored: dict[str, str],
+    options: dict[str, Any],
 ) -> None:
     """Test that the camera account is checked before it is replaced, or removed.
 
-    Only the user name is offered back, never the password.
+    Only the user name is offered back, never the password. The options,
+    which only apply with a camera account, are kept while the entry has one.
     """
     entry = _update(hass, mock_config_entry, **STREAM_ACCOUNT)
+    hass.config_entries.async_update_entry(entry, options=OPTIONS)
     result = _translated(await entry.start_reconfigure_flow(hass))
     result = await _async_submit(hass, result, {"next_step_id": "reconfigure_stream"})
     assert result["type"] is FlowResultType.FORM
@@ -1108,9 +1181,12 @@ async def test_reconfigure_stream(
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == "reconfigure_successful"
     assert entry.data == entry_data(TapoKasaEncryption.PASSTHROUGH, **stored)
+    assert entry.options == options
 
 
-async def test_options(hass: HomeAssistant, mock_config_entry: MockConfigEntry) -> None:
+async def test_options(
+    hass: HomeAssistant, mock_config_entry: MockConfigEntry, mock_setup_entry: AsyncMock
+) -> None:
     """Test that the options of an entry with the camera account are stored.
 
     The stored options are offered back, and the entry is reloaded with the
@@ -1147,6 +1223,8 @@ async def test_options(hass: HomeAssistant, mock_config_entry: MockConfigEntry) 
 
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert entry.options == submitted
+    await hass.async_block_till_done()
+    assert len(mock_setup_entry.mock_calls) == 1
 
 
 @pytest.mark.parametrize("fixture_name", ["camera_c225", "chime_d100c"])

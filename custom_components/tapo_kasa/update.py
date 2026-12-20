@@ -415,14 +415,15 @@ class TapoKasaUpdate(TapoKasaEntity, UpdateEntity):
         """Make the device look for new firmware, then read the offer it got.
 
         A device kept off the internet refuses the check, which is not an
-        error: the offer stays as it is. A device the hub cannot reach, or
-        that installs a firmware from this entity, is not asked.
+        error: the offer stays as it is. A device that cannot be reached, a
+        paired device whose hub does not answer and a device that installs a
+        firmware from this entity are not asked.
         """
         device = self.coordinator.device
         if (
             (check := self.entity_description.check) is None
             or self._installing
-            or not device.online
+            or not self.coordinator.online
         ):
             return
         try:

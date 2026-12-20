@@ -1,7 +1,7 @@
-[![Marketplace Custom](https://img.shields.io/badge/Marketplace-Custom-orange?style=flat&logo=homeassistant&logoSize=auto)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=svalsemey&repository=hassio-tapo&category=integration)
-[![Validate](https://github.com/svalsemey/hassio-tapo/actions/workflows/validate.yml/badge.svg)](https://github.com/svalsemey/hassio-tapo/actions/workflows/validate.yml)
-[![Total Downloads](https://img.shields.io/github/downloads/svalsemey/hassio-tapo/total.svg)](https://github.com/svalsemey/hassio-tapo/releases)
-[![Latest Release Downloads](https://img.shields.io/github/downloads/svalsemey/hassio-tapo/latest/total.svg)](https://github.com/svalsemey/hassio-tapo/releases/latest)
+[![Marketplace Custom](https://img.shields.io/badge/Marketplace-Custom-orange?style=flat&logo=homeassistant&logoSize=auto)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=svalsemey&repository=hassio-tapo-kasa&category=integration)
+[![Validate](https://github.com/svalsemey/hassio-tapo-kasa/actions/workflows/validate.yml/badge.svg)](https://github.com/svalsemey/hassio-tapo-kasa/actions/workflows/validate.yml)
+[![Total Downloads](https://img.shields.io/github/downloads/svalsemey/hassio-tapo-kasa/total.svg)](https://github.com/svalsemey/hassio-tapo-kasa/releases)
+[![Latest Release Downloads](https://img.shields.io/github/downloads/svalsemey/hassio-tapo-kasa/latest/total.svg)](https://github.com/svalsemey/hassio-tapo-kasa/releases/latest)
 [![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-orange?logo=buy-me-a-coffee)](https://www.buymeacoffee.com/sebastien_valsemey)
 
 # Tapo / Kasa for Home Assistant
@@ -74,6 +74,7 @@ The integration is a new implementation. Its test suite runs against synthetic a
 - The shape of the package detection settings, and whether an intrusion detection setting can be read.
 - Whether the cameras paired with a hub offer their detections over ONVIF; they are given no detection sensor.
 - How often the socket that receives the rings is lost in practice: it is only opened again when an entry is reloaded.
+- Whether a clock set in UTC shows the right local time during daylight saving time: the former integration added one hour by default in summer.
 
 Reports from owners of these devices are welcome, with the diagnostics attached (see [Troubleshooting](#troubleshooting)).
 
@@ -81,7 +82,7 @@ Reports from owners of these devices are welcome, with the diagnostics attached 
 
 - Home Assistant 2026.11.0 or later
 - The device on the same local network as Home Assistant, reachable on the ports below
-- For cameras, doorbells and hubs: **Third-party compatibility** enabled in the Tapo app, under **Me → Tapo Lab → Third-party compatibility**
+- For cameras, doorbells and hubs: **Third-party compatibility** enabled in the Tapo app, under **Me → Third-Party Services → Third-Party Compatibility** (**Me → Tapo Lab** on older app versions)
 - The password of the TP-Link account the device is registered to (for a chime, its e-mail address too)
 - Optional, for the video streams, the detections and the clock synchronisation of a camera or doorbell on mains power: a **camera account**, created in the Tapo app in the settings of the device under **Advanced settings → Camera account**. It is separate from the TP-Link account.
 - FFmpeg, for the speaker and the recordings: included in Home Assistant OS and in the container image, to be installed on a Home Assistant Core installation
@@ -105,12 +106,12 @@ Ports used on the local network (never open them to the internet):
 
 The integration is not in the default catalogue of the Marketplace yet. Open it in the Marketplace directly:
 
-[![Open your Home Assistant instance and open the repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=svalsemey&repository=hassio-tapo&category=integration)
+[![Open your Home Assistant instance and open the repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=svalsemey&repository=hassio-tapo-kasa&category=integration)
 
 or add the repository by hand:
 
 1. Go to **Settings → Marketplace** and select **Add from link**.
-2. Enter the repository URL `https://github.com/svalsemey/hassio-tapo` and select the type **Integration**.
+2. Enter the repository URL `https://github.com/svalsemey/hassio-tapo-kasa` and select the type **Integration**.
 3. Install **Tapo / Kasa** and restart Home Assistant.
 
 ### Manual
@@ -178,7 +179,7 @@ After every change made from Home Assistant, the device is read again: an entity
 
 ### Binary sensors
 
-All of them need the camera account, and exist for the cameras and doorbells on mains power that report the detection. They follow the ONVIF events the device pushes and are unavailable while the subscription to these events does not work.
+All of them need the camera account, and exist for the cameras and doorbells on mains power that report the detection. They follow the ONVIF events the device pushes and are unavailable while the subscription to these events does not work. The ONVIF subscription is held only while at least one detection sensor of the device is enabled: disable them all to stop it.
 
 | Entity | Devices | Enabled | Notes |
 |---|---|---|---|
@@ -197,7 +198,7 @@ All of them need the camera account, and exist for the cameras and doorbells on 
 | Entity | Devices | Enabled | Notes |
 |---|---|---|---|
 | Restart | Every device reached directly | Yes | |
-| Format SD card | Devices reached directly with a memory card | No | Unavailable while no card is inserted |
+| Format SD card | Devices reached directly with a memory card | No | Unavailable while no card is inserted. Also deletes the recordings Home Assistant converted and cached for the entry |
 | Pan left, Pan right, Tilt up, Tilt down | Pan and tilt cameras | Yes | Moves by the *Move step*; unavailable while privacy mode is on |
 | PTZ calibrate | Pan and tilt cameras | No | Unavailable while privacy mode is on |
 | Play chime | Chimes | Yes | Plays the *Ring tone* at the *Ring volume* for the *Ring duration*; without them, the setting of the first paired doorbell |
@@ -249,10 +250,12 @@ The speaker converts the audio with FFmpeg and plays one media at a time: a new 
 | Siren volume | Cameras, doorbells, hub cameras and hubs that report it | Yes | 1–10 |
 | Siren duration | Cameras, doorbells, hub cameras and hubs that report it | Yes | Seconds |
 | Move step | Pan and tilt cameras | Yes | 5–120; kept by Home Assistant for the move buttons, nothing is sent to the device |
-| Doorbell *name* volume | Chimes, one per paired doorbell | Yes | 1–15 |
-| Doorbell *name* duration | Chimes, one per paired doorbell | Yes | 0 or 5–30 seconds |
+| Doorbell *N* volume | Chimes, one per paired doorbell | Yes | 1–15 |
+| Doorbell *N* duration | Chimes, one per paired doorbell | Yes | 0 or 5–30 seconds |
 | Ring volume | Chimes | Yes | 1–15; kept by Home Assistant for *Play chime* |
 | Ring duration | Chimes | Yes | 0–30 seconds; kept by Home Assistant for *Play chime* |
+
+*N* is the position of the doorbell in the list of doorbells paired with the chime, starting at 1.
 
 ### Selects
 
@@ -267,14 +270,14 @@ The speaker converts the audio with FFmpeg and plays one media at a time: a new 
 | Motion, Person, Vehicle, Pet detection sensitivity | Devices with the detection | Yes | Low, medium, high |
 | Baby cry, Dog bark, Cat meow, Glass break detection sensitivity | Devices with the detection | Yes | Low, medium, high |
 | Tamper detection sensitivity | Devices with tamper detection | No | Low, medium, high |
-| Preset | Pan and tilt cameras | Yes | Moves to the preset picked; shows no current option. Unavailable while privacy mode is on or without presets |
+| Preset | Pan and tilt cameras | Yes | Moves to the preset picked; shows no current option. Presets that share a name are each followed by their identifier. Unavailable while privacy mode is on or without presets |
 | Patrol | Pan and tilt cameras | Yes | Starts a horizontal or vertical patrol, or stops it; shows no current option |
 | Spotlight duration | Cameras and doorbells with a white lamp | Yes | 5, 10, 15 or 30 minutes |
 | Quick response | Doorbells | Yes | Plays the message picked; shows no current option |
 | Lens linkage | Dual-lens cameras | Yes | Off, continuous, fixed view |
 | Automatic reboot time | Devices with an automatic reboot | No | |
 | Time zone | Cameras, doorbells, hubs, hub cameras | No | |
-| Doorbell *name* ringtone | Chimes, one per paired doorbell | Yes | |
+| Doorbell *N* ringtone | Chimes, one per paired doorbell | Yes | |
 | Ring tone | Chimes | Yes | Kept by Home Assistant for *Play chime*, nothing is sent to the device |
 
 ### Sensors
@@ -323,8 +326,10 @@ Some cameras do not report whether their alarm is sounding: their siren shows an
 | Automatic updates | Devices reached directly | Yes | Lets the device install new firmware by itself |
 | Automatic reboot | Devices with an automatic reboot | Yes | |
 | Diagnose mode | Devices reached directly | No | |
-| Alarm on *detection* | Cameras, doorbells | No | One per detection that can set off the alarm |
-| Doorbell *name* ring | Chimes, one per paired doorbell | Yes | Whether the chime rings for that doorbell |
+| Alarm on motion detection | Cameras, doorbells | No | Whether motion detection sets off the alarm |
+| Alarm on person detection | Cameras, doorbells | No | Whether person detection sets off the alarm |
+| Alarm on *detection* | Cameras, doorbells | No | One per other detection that can set off the alarm, named after the word the camera lists it under |
+| Doorbell *N* ring | Chimes, one per paired doorbell | Yes | Whether the chime rings for that doorbell |
 
 ### Updates
 
@@ -356,7 +361,7 @@ Deletes a preset of the pan and tilt motor.
 
 | Field | Required | Description |
 |---|---|---|
-| `preset` | Yes | Identifier or name of the preset to delete. An identifier takes precedence; a name shared by several presets is refused, give the identifier instead. |
+| `preset` | Yes | Identifier or name of the preset to delete. An identifier takes precedence; a name shared by several presets is refused, give the identifier instead: the identifiers of presets that share a name are shown in the options of the *Preset* select. |
 
 ### `tapo_kasa.set_record_plan`
 
@@ -596,7 +601,7 @@ actions:
 
 - Devices are polled: every 30 seconds for a device on mains power, every 10 minutes for a battery device, so that it can sleep between reads. The cameras paired with a hub are read on their own schedule through the connection of the hub, one after the other.
 - At each of its reads, a hub tells which of its cameras it reaches: a camera reported offline becomes unavailable at once, without waiting for its own read. When the cameras paired with a hub change, the entry is reloaded and the new cameras get their entities.
-- The detections of a camera or doorbell with the camera account are pushed by the device: the integration holds an ONVIF pull-point subscription, renews it before it expires, and subscribes again after a failure, waiting from 10 seconds up to 10 minutes between attempts. After 5 failures in a row, a repair issue explains why (see [Troubleshooting](#troubleshooting)).
+- The detections of a camera or doorbell with the camera account are pushed by the device: while at least one detection sensor of the device is enabled, the integration holds an ONVIF pull-point subscription, renews it before it expires, and subscribes again after a failure, waiting from 10 seconds up to 10 minutes between attempts. After 5 failures in a row, a repair issue explains why (see [Troubleshooting](#troubleshooting)).
 - Doorbell rings are announced by the doorbell, or by the hub it is paired with, on UDP port 20005, where a single listener of Home Assistant receives them for every entry. Announcements of one device less than 2 seconds apart count as one ring. The last alarm of each doorbell is also read at each refresh, which catches a ring whose announcement was missed.
 - After each change made from Home Assistant, the device is read again, and once more after a short delay for the settings a device applies late. A siren is read again when its duration has passed.
 - A new name, model or firmware version of a device shows on its device page at the next read, without a reload. A device that changes its login scheme after a firmware update is identified again and its entry reloaded.
@@ -628,9 +633,26 @@ actions:
 - The speaker plays one media at a time and cannot queue media. Two-way audio from the browser is not available.
 - Recordings are converted on demand: the first playback of a recording waits for its download. The cache keeps the converted files for 3 days after their last use, within 1 GiB in total.
 - The settings of a dual-lens camera are written for its main lens, which stands for the device.
+- The camera entities have no state attributes: presets are offered by the *Preset* select, the recording schedule and the device clock are only shown in the Tapo app, and the location of a device is not exposed, so it does not appear on the map.
+- The **Configure** button of an entry appears or disappears only after a restart of Home Assistant once a camera account is added or removed. An entry left without a camera account loses its options.
+- A device whose firmware goes back below the secure camera login is refused: the integration never lowers the login generation it knows of a device, since the older login sends the password in a form that can be replayed. Reauthentication does not identify the device again: remove the device and add it again.
+- The TP-Link Smart Home integration of Home Assistant also discovers and controls Tapo cameras, hubs and doorbells: set each device up in only one of the two integrations, or ignore its discovery there. A device set up in both is reported by a warning in the log.
 - A preset name made of digits only is refused, since digits designate a preset by its identifier.
 - The firmware of a chime cannot be installed from Home Assistant: its entity only shows the versions and the download progress.
-- The integration does not offer the following features of the former integration: the sound detection sensor (the FFmpeg noise integration of Home Assistant covers it), the background synchronisation of recordings to disk, the media download event, the proprietary streams of the devices that serve no RTSP stream, the native WebRTC player and two-way audio, the custom stream address options, and the time offset of the clock synchronisation.
+- The integration does not offer the following features and options of the former integration:
+  - The sound detection sensor: use the FFmpeg noise integration of Home Assistant, set up in YAML only, with the input `rtsp://<camera user>:<camera password>@<host>:554/stream1` (`stream2` for the standard definition). Percent-encode the user name and password, and keep the whole address in `secrets.yaml`, since it holds the camera account.
+  - The background synchronisation of recordings to disk, and the media download event.
+  - The proprietary direct streams: live view needs the camera account (**Advanced settings → Camera account** in the Tapo app), including on cameras on mains power that the former integration could stream without it. Without it, the camera shows stills.
+  - The native WebRTC player and two-way audio.
+  - The MJPEG live view mode and the extra FFmpeg arguments: the streams are played by the stream integration of Home Assistant.
+  - The custom stream address options.
+  - The *Show on map* option: the location of a device is not exposed.
+  - ONVIF webhooks: the detections come through an ONVIF pull-point subscription, which works whatever the address of Home Assistant.
+  - The option to turn the motion sensors off: disable the detection entities that are not wanted; with all of them disabled, the ONVIF subscription stops.
+  - The order and thumbnail options of the media browser: days and recordings are listed newest first.
+  - The `transport_method` YAML option: the login scheme is learned when the device is identified, and learned again after a firmware update changes it.
+  - The hour offsets of the clock synchronisation: the clock is set in UTC and the device applies its own time zone and daylight saving setting, which the *Time zone* entity sets.
+  - The polling interval option (see [Data updates](#data-updates)).
 - The points listed under [Test status](#test-status) have not been confirmed on real hardware.
 
 ## Security and privacy
@@ -643,7 +665,7 @@ actions:
 - The control channel of the devices is encrypted, but the devices sign their own certificate, which cannot be verified. The RTSP streams and the ONVIF events are not encrypted. Keep the devices on a trusted local network, and never forward their ports to the internet.
 - Credentials, session keys and stream addresses holding the camera account are never written to the log, nor shown in error messages.
 - Home Assistant listens on UDP port 20005, on every IPv4 interface, while an entry with a doorbell is loaded. Only the address a datagram comes from is used: datagrams from other addresses than the configured devices are dropped, and the content of an announcement is never read nor logged.
-- Recordings are served by Home Assistant to authenticated users only, through signed addresses. The converted files are kept in the cache folder of Home Assistant (`.cache/tapo_kasa` in the configuration folder), which is left out of backups and deleted with the entry.
+- Recordings are served by Home Assistant to authenticated users only, through signed addresses. The converted files are kept in the cache folder of Home Assistant (`.cache/tapo_kasa` in the configuration folder), which is left out of backups, deleted with the entry, and deleted when the memory card is formatted from Home Assistant.
 - Diagnostics mask the credentials, the addresses, the identifiers and pairing codes of the devices, the names given to devices, lenses, presets and messages, the Wi-Fi network, and the time zone and location settings.
 
 ## Troubleshooting
@@ -654,7 +676,7 @@ actions:
   - *The device is already configured*: the device already has an entry, which now uses the address entered.
   - Automatic discovery relies on the DHCP discovery of Home Assistant, part of its default configuration; devices on another subnet are not discovered and must be added by address.
 - Credentials refused:
-  - *The device refused the credentials*: use the password of the TP-Link account the device is registered to (the e-mail address too for a chime, written exactly as in the Tapo app), and for a camera, a doorbell or a hub, check that **Third-party compatibility** is enabled in the Tapo app, under **Me → Tapo Lab → Third-party compatibility**.
+  - *The device refused the credentials*: use the password of the TP-Link account the device is registered to (the e-mail address too for a chime, written exactly as in the Tapo app), and for a camera, a doorbell or a hub, check that **Third-party compatibility** is enabled in the Tapo app, under **Me → Third-Party Services → Third-Party Compatibility** (**Me → Tapo Lab** on older app versions).
   - When the device refuses the stored credentials later, for example after a password change, a reauthentication is offered in **Settings → Devices & services**.
 - Logins suspended:
   - *The device suspended logins after too many failed attempts, try again in N min*: devices lock their login for a while, about 30 minutes, after a few refused attempts. Wait for the time shown before trying again. A configured entry waits by itself and retries once the device accepts logins again.
@@ -676,6 +698,7 @@ actions:
   - *The hub reports the device as offline*: the camera paired with the hub is out of its reach.
   - Errors such as *The motor of the camera is busy*, *The camera cannot turn further in this direction* or *The device refuses this request while privacy mode is on* come from the device itself.
 - Clock not set: a warning *Clock of … cannot be set* means the entry has no camera account, or the device serves no ONVIF; a warning *Clock of … not set* gives the reason the device returned.
+- Clock one hour off after a synchronisation: check the time zone of the device in the Tapo app (or with the *Time zone* select), then press *Synchronize clock*. If the clock is still one hour off during daylight saving time, turn the *Synchronize the clock* option off and report the problem with the diagnostics attached.
 - Speaker: *The speaker only plays media served by a host over HTTP or HTTPS*, or an error about FFmpeg, means the media could not be read or converted; try a media source item of the media browser.
 - Logs:
   - Enable debug logging for the integration to assist diagnosis, from the integration page (**⋮ → Enable debug logging**), or with the configuration below.

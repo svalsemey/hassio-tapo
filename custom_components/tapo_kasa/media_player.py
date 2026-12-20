@@ -14,8 +14,10 @@ silence that gives the device the time to wake its speaker up. The playback
 runs as a background task of the config entry, so that the action returns at
 once; a new playback, the stop action and the removal of the entity end it,
 together with its ffmpeg process. A playback that fails once started is
-reported by a warning in the log; anything that fails before it starts
-raises a translated error. Only addresses of a host served over HTTP or
+reported by a warning in the log, and neither reloads the config entry nor
+starts its reauthentication, since the media service answers apart from
+the connection the coordinator checks; anything that fails before it
+starts raises a translated error. Only addresses of a host served over HTTP or
 HTTPS reach ffmpeg, which is limited to the network protocols, and its error
 output is discarded, as it may repeat the signed address of the media. The
 speaker is idle or playing, and its volume is the speaker volume setting of
@@ -36,7 +38,6 @@ read again and the entity shows what the device answers.
 import asyncio
 from asyncio.subprocess import DEVNULL, PIPE, Process
 from collections.abc import AsyncGenerator
-from contextlib import suppress
 from dataclasses import dataclass
 import logging
 from typing import Any, Final, override
@@ -64,6 +65,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .client import (
     TALK_SAMPLE_RATE,
+    TapoKasaError,
     TapoKasaMediaSession,
     TapoKasaRequest,
     TapoKasaSnapshot,
@@ -74,11 +76,11 @@ from .coordinator import TapoKasaConfigEntry
 from .entity import (
     TapoKasaWriteEntity,
     TapoKasaWriteEntityDescription,
-    async_execute,
     async_track_entities,
     integer,
     whole_number,
 )
+from .media_view import async_end_process
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -311,14 +313,6 @@ async def _async_audio(process: Process) -> AsyncGenerator[bytes]:
         )
 
 
-async def _async_end(process: Process) -> None:
-    """End an ffmpeg process that still runs, and wait for its exit."""
-    if process.returncode is None:
-        with suppress(ProcessLookupError):
-            process.kill()
-    await process.wait()
-
-
 @dataclass(frozen=True, kw_only=True)
 class TapoKasaMediaPlayerEntityDescription(
     TapoKasaWriteEntityDescription, MediaPlayerEntityDescription
@@ -435,7 +429,7 @@ class TapoKasaSpeaker(TapoKasaMediaPlayer):
         media = await entry.runtime_data.media.async_get(entry, self.coordinator)
         process = await _async_start_ffmpeg(get_ffmpeg_manager(self.hass).binary, url)
         if self._removed:
-            await _async_end(process)
+            await async_end_process(process)
             raise HomeAssistantError(
                 translation_domain=DOMAIN, translation_key="media_player_removed"
             )
@@ -471,21 +465,21 @@ class TapoKasaSpeaker(TapoKasaMediaPlayer):
         """Play what ffmpeg converts on the speaker, then end ffmpeg.
 
         A failure is reported in the log, since nobody waits for the
-        playback; refused credentials also start the reauthentication of the
-        config entry.
+        playback. Neither a refused password nor media the client cannot
+        decrypt starts the reauthentication or the reload of the config
+        entry: the media service answers apart from the connection the
+        coordinator checks.
         """
         try:
-            await async_execute(
-                self.coordinator, session.async_talk(_async_audio(process))
-            )
-        except HomeAssistantError as err:
+            await session.async_talk(_async_audio(process))
+        except (TapoKasaError, HomeAssistantError) as err:
             _LOGGER.warning(
                 "%s stopped playing on its speaker: %s",
                 self.coordinator.device.info.name,
                 err,
             )
         finally:
-            await _async_end(process)
+            await async_end_process(process)
 
     async def _async_stop_playback(self) -> None:
         """End the playback in progress, if any, and wait for its end.

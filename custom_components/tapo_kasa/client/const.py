@@ -36,6 +36,12 @@ ONVIF_PORT: Final = 2020
 # two-way audio.
 MEDIA_PORT: Final = 8800
 
+# First login generation of the camera dialect whose firmware speaks the
+# challenge and digest login, announced as text in the first request of that
+# login. Below it, a camera is sent the MD5 form of the password, which can be
+# replayed as it is.
+SECURE_GENERATION: Final = 3
+
 # Member of an answer that holds its error code.
 KEY_ERROR_CODE: Final = "error_code"
 

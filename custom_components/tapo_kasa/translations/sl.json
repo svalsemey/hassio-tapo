@@ -105,6 +105,12 @@
       },
       "glass_break_detection": {
         "name": "Zaznavanje razbitja stekla"
+      },
+      "alarm_trigger_motion": {
+        "name": "Alarm ob zaznavanju gibanja"
+      },
+      "alarm_trigger_person": {
+        "name": "Alarm ob zaznavanju oseb"
       }
     },
     "siren": {
@@ -615,7 +621,7 @@
       },
       "cloud_password": {
         "title": "Račun TP-Link",
-        "description": "Naprava na naslovu {host} se upravlja lokalno kot njen skrbnik, katerega geslo je geslo računa TP-Link, v katerem je naprava registrirana. V aplikaciji Tapo mora biti omogočena združljivost z drugimi ponudniki, v meniju Jaz > Tapo Lab > Združljivost z drugimi ponudniki. Geslo se pošlje le napravi, nikoli v oblak.",
+        "description": "Naprava na naslovu {host} se upravlja lokalno kot njen skrbnik, katerega geslo je geslo računa TP-Link, v katerem je naprava registrirana. V aplikaciji Tapo mora biti omogočena združljivost z drugimi ponudniki, v meniju Jaz > Storitve drugih ponudnikov > Združljivost z drugimi ponudniki (Jaz > Tapo Lab v starejših različicah aplikacije). Geslo se pošlje le napravi, nikoli v oblak.",
         "data": {
           "password": "Geslo"
         },
@@ -653,7 +659,7 @@
       },
       "reauth_confirm": {
         "title": "Ponovno preverjanje pristnosti",
-        "description": "Naprava {name} na naslovu {host} je zavrnila shranjene poverilnice. Vnesite trenutne podatke računa TP-Link, v katerem je naprava registrirana. Pri kameri, zvoncu ali zvezdišču preverite tudi, ali je v aplikaciji Tapo še vedno omogočena združljivost z drugimi ponudniki, v meniju Jaz > Tapo Lab > Združljivost z drugimi ponudniki.",
+        "description": "Naprava {name} na naslovu {host} je zavrnila shranjene poverilnice. Vnesite trenutne podatke računa TP-Link, v katerem je naprava registrirana. Pri kameri, zvoncu ali zvezdišču preverite tudi, ali je v aplikaciji Tapo še vedno omogočena združljivost z drugimi ponudniki, v meniju Jaz > Storitve drugih ponudnikov > Združljivost z drugimi ponudniki (Jaz > Tapo Lab v starejših različicah aplikacije).",
         "data": {
           "username": "E-pošta",
           "password": "Geslo"

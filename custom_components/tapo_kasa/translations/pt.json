@@ -105,6 +105,12 @@
       },
       "glass_break_detection": {
         "name": "Deteção de quebra de vidro"
+      },
+      "alarm_trigger_motion": {
+        "name": "Alarme em caso de deteção de movimento"
+      },
+      "alarm_trigger_person": {
+        "name": "Alarme em caso de deteção de pessoas"
       }
     },
     "siren": {
@@ -615,7 +621,7 @@
       },
       "cloud_password": {
         "title": "Conta TP-Link",
-        "description": "O dispositivo em {host} é controlado localmente como o seu administrador, cuja palavra-passe é a da conta TP-Link em que o dispositivo está registado. A compatibilidade com terceiros tem de estar ativada na aplicação Tapo, em Eu > Tapo Lab > Compatibilidade com terceiros. A palavra-passe só é enviada ao dispositivo, nunca à nuvem.",
+        "description": "O dispositivo em {host} é controlado localmente como o seu administrador, cuja palavra-passe é a da conta TP-Link em que o dispositivo está registado. A compatibilidade com terceiros tem de estar ativada na aplicação Tapo, em Eu > Serviços de terceiros > Compatibilidade com terceiros (Eu > Tapo Lab em versões mais antigas da aplicação). A palavra-passe só é enviada ao dispositivo, nunca à nuvem.",
         "data": {
           "password": "Palavra-passe"
         },
@@ -653,7 +659,7 @@
       },
       "reauth_confirm": {
         "title": "Reautenticar",
-        "description": "{name} em {host} recusou as credenciais guardadas. Introduza as atuais da conta TP-Link em que o dispositivo está registado. Para uma câmara, uma campainha ou um hub, verifique também se a compatibilidade com terceiros continua ativada na aplicação Tapo, em Eu > Tapo Lab > Compatibilidade com terceiros.",
+        "description": "{name} em {host} recusou as credenciais guardadas. Introduza as atuais da conta TP-Link em que o dispositivo está registado. Para uma câmara, uma campainha ou um hub, verifique também se a compatibilidade com terceiros continua ativada na aplicação Tapo, em Eu > Serviços de terceiros > Compatibilidade com terceiros (Eu > Tapo Lab em versões mais antigas da aplicação).",
         "data": {
           "username": "Email",
           "password": "Palavra-passe"

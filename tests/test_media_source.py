@@ -1,6 +1,7 @@
 """Tests for the media source of the recordings of the Tapo / Kasa devices."""
 
 from datetime import UTC, datetime
+import json
 from typing import Any, Final
 
 from custom_components.tapo_kasa.client import JsonObject
@@ -23,16 +24,24 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr
 from homeassistant.setup import async_setup_component
 
-from .conftest import ENTRY_ID, HUB_CAMERA_ID, HUB_FIXTURE
+from .conftest import DEFAULT_FIXTURE, ENTRY_ID, HUB_CAMERA_ID, HUB_FIXTURE
 from .fake_device import FakeDevice
 
 # Instant the tests run at: noon in UTC, 13:00 in Paris, where the simulated
 # devices are set, and 05:00 in the time zone of Home Assistant in tests.
 NOW: Final = datetime(2026, 3, 10, 12, tzinfo=UTC)
 
-# Device ids of the simulated camera and hub reached directly.
+# Device id the simulated camera reached directly reports.
 CAMERA_ID: Final = "1d038b0f0aa8b83c000bd14fa192791c66895e3a"
-HUB_ID: Final = "08492b3311a1a5314c7ab4f69321a7fe47a42f61"
+
+# Stand-ins for the device registry ids of the device reached directly and
+# of the camera paired with the hub, in the parts of an identifier and in
+# the snapshots, since the registry draws its ids at random.
+ROOT: Final = "<root device>"
+CHILD: Final = "<paired camera>"
+
+# Identifier in the device registry of the device each stand-in names.
+_REGISTERED: Final = {ROOT: ENTRY_ID, CHILD: f"{ENTRY_ID}_{HUB_CAMERA_ID}"}
 
 # Unix times of recordings of 10 March 2026 in Paris: a detection from 08:00
 # to 08:01, a continuous recording from 09:00 to 09:10, one of unknown type
@@ -81,9 +90,38 @@ def record(device: FakeDevice) -> None:
     device.set("searchVideoWithUTC", videos)
 
 
-def media_id(*parts: object) -> str:
-    """Return the media source identifier of a node of the integration."""
-    return "/".join((f"{URI_SCHEME}{DOMAIN}", *map(str, parts)))
+def registry_ids(hass: HomeAssistant) -> dict[str, str]:
+    """Return the device registry id each registered stand-in names."""
+    registry = dr.async_get(hass)
+    return {
+        stand_in: device.id
+        for stand_in, identifier in _REGISTERED.items()
+        if (
+            device := registry.async_get_device_by_identifier(
+                (DOMAIN, identifier), ENTRY_ID
+            )
+        )
+        is not None
+    }
+
+
+def media_id(hass: HomeAssistant, *parts: object) -> str:
+    """Return the media source identifier of a node of the integration.
+
+    A stand-in among the parts is replaced by the registry id it names.
+    """
+    ids = registry_ids(hass)
+    return "/".join(
+        (f"{URI_SCHEME}{DOMAIN}", *(ids.get(part, part) for part in map(str, parts)))
+    )
+
+
+def stable(hass: HomeAssistant, data: Any) -> Any:
+    """Return data with each registry id replaced by its stand-in."""
+    text = json.dumps(data)
+    for stand_in, registry_id in registry_ids(hass).items():
+        text = text.replace(registry_id, stand_in)
+    return json.loads(text)
 
 
 @pytest.fixture(name="platforms")
@@ -104,14 +142,19 @@ async def media_source_fixture(
 
 
 async def browse(hass: HomeAssistant, *parts: object) -> dict[str, Any]:
-    """Browse a node of the integration and return it as the frontend gets it."""
-    return (await async_browse_media(hass, media_id(*parts))).as_dict()
+    """Browse a node of the integration and return it as the frontend gets it.
+
+    The registry ids are replaced by their stand-ins.
+    """
+    return stable(
+        hass, (await async_browse_media(hass, media_id(hass, *parts))).as_dict()
+    )
 
 
 async def browse_error(hass: HomeAssistant, *parts: object) -> BrowseError:
     """Browse a node of the integration that fails and return the error."""
     with pytest.raises(BrowseError) as raised:
-        await async_browse_media(hass, media_id(*parts))
+        await async_browse_media(hass, media_id(hass, *parts))
     return raised.value
 
 
@@ -122,11 +165,11 @@ async def test_browse_camera(
     """A camera lists its days, the newest first, then the recordings of a day."""
     assert await browse(hass) == snapshot(name="root")
     assert await browse(hass, ENTRY_ID) == snapshot(name="entry")
-    assert await browse(hass, ENTRY_ID, CAMERA_ID) == await browse(hass, ENTRY_ID)
-    assert await browse(hass, ENTRY_ID, CAMERA_ID, "20260310") == snapshot(name="day")
-    assert await browse(
-        hass, ENTRY_ID, CAMERA_ID, "20260310", EIGHT, EIGHT_ONE
-    ) == snapshot(name="recording")
+    assert await browse(hass, ENTRY_ID, ROOT) == await browse(hass, ENTRY_ID)
+    assert await browse(hass, ENTRY_ID, ROOT, "20260310") == snapshot(name="day")
+    assert await browse(hass, ENTRY_ID, ROOT, "20260310", EIGHT, EIGHT_ONE) == snapshot(
+        name="recording"
+    )
     assert [call.params for call in fake_device.requests("searchDateWithVideo")] == [
         {
             "playback": {
@@ -159,13 +202,11 @@ async def test_browse_hub(
     assert device is not None
     device_registry.async_update_device(device.id, name_by_user="Back gate")
     assert await browse(hass, ENTRY_ID) == snapshot(name="entry")
-    assert await browse(hass, ENTRY_ID, HUB_CAMERA_ID) == snapshot(name="camera")
-    assert await browse(hass, ENTRY_ID, HUB_CAMERA_ID, "20260310") == snapshot(
-        name="day"
-    )
+    assert await browse(hass, ENTRY_ID, CHILD) == snapshot(name="camera")
+    assert await browse(hass, ENTRY_ID, CHILD, "20260310") == snapshot(name="day")
     assert fake_device.requests("searchDateWithVideo") == []
     assert fake_device.children[HUB_CAMERA_ID].requests("searchVideoWithUTC")
-    assert (await browse_error(hass, ENTRY_ID, HUB_ID)).translation_key == (
+    assert (await browse_error(hass, ENTRY_ID, ROOT)).translation_key == (
         "recordings_unavailable"
     )
 
@@ -182,10 +223,10 @@ async def test_browse_without_recording_device(hass: HomeAssistant) -> None:
     "parts",
     [
         ("not an identifier",),
-        (ENTRY_ID, CAMERA_ID, "2026031"),
-        (ENTRY_ID, CAMERA_ID, "20261340"),
-        (ENTRY_ID, CAMERA_ID, "20260310", EIGHT),
-        (ENTRY_ID, CAMERA_ID, "20260310", EIGHT_ONE, EIGHT),
+        (ENTRY_ID, ROOT, "2026031"),
+        (ENTRY_ID, ROOT, "20261340"),
+        (ENTRY_ID, ROOT, "20260310", EIGHT),
+        (ENTRY_ID, ROOT, "20260310", EIGHT_ONE, EIGHT),
     ],
 )
 async def test_browse_invalid_identifier(
@@ -200,7 +241,7 @@ async def test_browse_invalid_identifier(
 @pytest.mark.usefixtures("init_integration")
 @pytest.mark.parametrize(
     "parts",
-    [("01KUNKNOWNENTRY",), (ENTRY_ID, "UNKNOWNDEVICE")],
+    [("01KUNKNOWNENTRY",), (ENTRY_ID, "0" * 32)],
 )
 async def test_browse_unavailable(
     hass: HomeAssistant, parts: tuple[object, ...]
@@ -226,7 +267,7 @@ async def test_browse_unloaded_entry(
 async def test_browse_unknown_recording(hass: HomeAssistant) -> None:
     """A recording the device does not list for the day is refused."""
     assert (
-        await browse_error(hass, ENTRY_ID, CAMERA_ID, "20260310", EIGHT, NINE)
+        await browse_error(hass, ENTRY_ID, ROOT, "20260310", EIGHT, NINE)
     ).translation_key == "recordings_unknown"
 
 
@@ -258,7 +299,7 @@ async def test_browse_day_failure(
     """A day the device cannot search gives a translated error."""
     fake_device.set("searchVideoOfDay", NO_CARD)
     assert (
-        await browse_error(hass, ENTRY_ID, CAMERA_ID, "20260310")
+        await browse_error(hass, ENTRY_ID, ROOT, "20260310")
     ).translation_key == "sd_card_missing"
 
 
@@ -276,11 +317,10 @@ async def test_browse_closed_media(
 async def test_resolve(hass: HomeAssistant) -> None:
     """A recording resolves to the relative URL of the view that serves it."""
     media = await async_resolve_media(
-        hass, media_id(ENTRY_ID, CAMERA_ID, "20260310", EIGHT, EIGHT_ONE), None
+        hass, media_id(hass, ENTRY_ID, ROOT, "20260310", EIGHT, EIGHT_ONE), None
     )
-    assert media.url == (
-        f"/api/{DOMAIN}/recordings/{ENTRY_ID}/{CAMERA_ID}/20260310/"
-        f"{EIGHT}/{EIGHT_ONE}.mp4"
+    assert stable(hass, media.url) == (
+        f"/api/{DOMAIN}/recordings/{ENTRY_ID}/{ROOT}/20260310/{EIGHT}/{EIGHT_ONE}.mp4"
     )
     assert media.mime_type == "video/mp4"
 
@@ -295,14 +335,14 @@ async def test_resolve_signed(
         {
             "type": "media_source/resolve_media",
             "media_content_id": media_id(
-                ENTRY_ID, CAMERA_ID, "20260310", EIGHT, EIGHT_ONE
+                hass, ENTRY_ID, ROOT, "20260310", EIGHT, EIGHT_ONE
             ),
         }
     )
     response = await client.receive_json()
     assert response["success"]
-    assert response["result"]["url"].startswith(
-        f"/api/{DOMAIN}/recordings/{ENTRY_ID}/{CAMERA_ID}/20260310/"
+    assert stable(hass, response["result"]["url"]).startswith(
+        f"/api/{DOMAIN}/recordings/{ENTRY_ID}/{ROOT}/20260310/"
         f"{EIGHT}/{EIGHT_ONE}.mp4?authSig="
     )
     assert response["result"]["mime_type"] == "video/mp4"
@@ -312,21 +352,25 @@ async def test_resolve_signed(
 @pytest.mark.parametrize(
     ("parts", "translation_key"),
     [
-        ((ENTRY_ID, CAMERA_ID, "20260310"), "recordings_invalid_identifier"),
+        ((ENTRY_ID, ROOT, "20260310"), "recordings_invalid_identifier"),
         (
-            (ENTRY_ID, CAMERA_ID, "20260230", EIGHT, EIGHT_ONE),
+            (ENTRY_ID, ROOT, "20260230", EIGHT, EIGHT_ONE),
             "recordings_invalid_identifier",
         ),
         (
-            (ENTRY_ID, CAMERA_ID, "20260310", EIGHT_ONE, EIGHT),
+            (ENTRY_ID, ROOT, "20260310", EIGHT_ONE, EIGHT),
             "recordings_invalid_identifier",
         ),
         (
-            ("01KUNKNOWNENTRY", CAMERA_ID, "20260310", EIGHT, EIGHT_ONE),
+            ("01KUNKNOWNENTRY", ROOT, "20260310", EIGHT, EIGHT_ONE),
             "recordings_unavailable",
         ),
-        ((ENTRY_ID, HUB_ID, "20260310", EIGHT, EIGHT_ONE), "recordings_unavailable"),
-        ((ENTRY_ID, CAMERA_ID, "20260310", FRESH, FRESH_END), "recordings_in_progress"),
+        ((ENTRY_ID, "0" * 32, "20260310", EIGHT, EIGHT_ONE), "recordings_unavailable"),
+        (
+            (ENTRY_ID, CAMERA_ID, "20260310", EIGHT, EIGHT_ONE),
+            "recordings_invalid_identifier",
+        ),
+        ((ENTRY_ID, ROOT, "20260310", FRESH, FRESH_END), "recordings_in_progress"),
     ],
 )
 async def test_resolve_refused(
@@ -334,6 +378,55 @@ async def test_resolve_refused(
 ) -> None:
     """An invalid identifier, an unknown device and a recording being written are refused."""
     with pytest.raises(Unresolvable) as raised:
-        await async_resolve_media(hass, media_id(*parts), None)
+        await async_resolve_media(hass, media_id(hass, *parts), None)
     assert raised.value.translation_domain == DOMAIN
     assert raised.value.translation_key == translation_key
+
+
+@pytest.mark.parametrize(
+    ("fixture_name", "parts", "device_id"),
+    [
+        (DEFAULT_FIXTURE, (ENTRY_ID, ROOT), CAMERA_ID),
+        (HUB_FIXTURE, (ENTRY_ID, CHILD), HUB_CAMERA_ID),
+    ],
+)
+@pytest.mark.usefixtures("init_integration")
+async def test_no_device_id(
+    hass: HomeAssistant, parts: tuple[object, ...], device_id: str
+) -> None:
+    """No identifier, thumbnail or URL holds the identifier the device reports.
+
+    A media player that plays a recording shows its identifier and its URL
+    in its state, which every user sees.
+    """
+    day = await async_browse_media(hass, media_id(hass, *parts, "20260310"))
+    media = await async_resolve_media(hass, day.children[0].media_content_id, None)
+    text = json.dumps([day.as_dict(), media.url]).lower()
+
+    assert registry_ids(hass)[str(parts[1])] in text
+    assert device_id.lower() not in text
+
+
+def unregister(hass: HomeAssistant, identifier: str) -> None:
+    """Remove a device of the test entry from the device registry."""
+    registry = dr.async_get(hass)
+    device = registry.async_get_device_by_identifier((DOMAIN, identifier), ENTRY_ID)
+    assert device is not None
+    registry.async_remove_device(device.id)
+
+
+@pytest.mark.usefixtures("init_integration")
+async def test_browse_unregistered_camera(hass: HomeAssistant) -> None:
+    """A camera missing from the device registry has no identifier to be browsed by."""
+    unregister(hass, ENTRY_ID)
+    assert (await browse_error(hass, ENTRY_ID)).translation_key == (
+        "recordings_unavailable"
+    )
+
+
+@pytest.mark.parametrize("fixture_name", [HUB_FIXTURE])
+@pytest.mark.usefixtures("init_integration")
+async def test_browse_unregistered_hub_camera(hass: HomeAssistant) -> None:
+    """A paired camera missing from the device registry is left out of its hub."""
+    unregister(hass, f"{ENTRY_ID}_{HUB_CAMERA_ID}")
+    assert (await browse(hass, ENTRY_ID))["children"] == []

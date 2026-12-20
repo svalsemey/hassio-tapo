@@ -4,8 +4,9 @@ A binary sensor shows one detection of a mains powered camera or doorbell,
 as the device sends it through its ONVIF events: motion, a person, a
 vehicle, a pet, a line crossed, an intrusion, tampering, and a package
 delivered or picked up. The sensors listen to the event manager of the
-entry, which only exists when the entry has the camera account, and which
-the entry setup starts once they are added.
+entry, which only exists when the entry has the camera account. The
+manager holds its subscription while at least one sensor of the entry is
+enabled: disabling them all stops it.
 
 A device gets the sensors of the detections it supports, which the reads of
 its detection settings tell, or the components it negotiated for the

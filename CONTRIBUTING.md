@@ -28,8 +28,8 @@ Thank you for your interest in improving Tapo / Kasa for Home Assistant.
   extends the rules of the core tests): `ruff check .` and `ruff format .`
 - mypy, with the strict options of Home Assistant configured in
   `pyproject.toml`: `mypy`
-- hassfest: `python3 -m script.hassfest --integration-path custom_components/tapo_kasa`,
-  from a Home Assistant core checkout
+- hassfest: `python3 -m script.hassfest --integration-path config/custom_components/tapo_kasa`,
+  from the root of the Home Assistant core checkout
 
 ## Tests
 

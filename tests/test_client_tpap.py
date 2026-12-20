@@ -307,11 +307,12 @@ ZERO_FRAME: Final = (
 
 # Answers that are neither a refusal in clear text nor a frame that verifies:
 # a text that only starts like JSON, a body too short for a tag, and a frame
-# of the right shape filled with zeros.
+# of the right shape filled with zeros. The last two carry the number of the
+# second request of a session, which they answer.
 BAD_ANSWERS: Final = {
     "broken_json": bytes.fromhex("7b6e6f74206a736f6e"),
-    "too_short": bytes.fromhex("0000000773686f7274"),
-    "forged_frame": bytes.fromhex("00000007" + "00" * 40),
+    "too_short": bytes.fromhex("0000000873686f7274"),
+    "forged_frame": bytes.fromhex("00000008" + "00" * 40),
 }
 
 
@@ -1389,6 +1390,47 @@ async def test_answer_that_cannot_be_used(
     assert wire.logins == 2
 
 
+async def test_earlier_answer_played_back_is_refused(
+    transport: TapoKasaTpapTransport, wire: TpapWire
+) -> None:
+    """Test that an authentic answer of the session to an earlier request is refused.
+
+    The answer passes the authentication of the channel, since the session
+    sealed it, but it carries the number of the request it answered.
+    """
+    await transport.async_send(LED_REQUEST)
+    wire.script(FRAME, wire.replies[0])
+
+    with pytest.raises(TapoKasaResponseError):
+        await transport.async_send(LED_REQUEST)
+
+    assert _sequence_numbers(wire) == [7, 8]
+    assert transport._channel is None
+    assert await transport.async_send(LED_REQUEST) == LED_ANSWER
+    assert wire.logins == 2
+
+
+@pytest.mark.parametrize("sent", [LED_REQUEST, BATCH_REQUEST])
+async def test_sentsent_back_is_refused(
+    transport: TapoKasaTpapTransport, wire: TpapWire, sent: JsonObject
+) -> None:
+    """Test that the frame of a request sent back as its answer is refused.
+
+    Such a frame carries the right number and passes the authentication of
+    the channel, since both directions share the key of the session.
+    """
+    await transport.async_send(LED_REQUEST)
+    wire.script(FRAME, lambda: wire.frames[-1])
+
+    with pytest.raises(TapoKasaResponseError):
+        await transport.async_send(sent)
+
+    assert wire.replies[-1] == wire.frames[-1]
+    assert transport._channel is None
+    assert await transport.async_send(LED_REQUEST) == LED_ANSWER
+    assert wire.logins == 2
+
+
 @pytest.mark.parametrize(
     ("failure", "error"),
     [
@@ -1492,7 +1534,7 @@ async def test_time_limit_is_handed_to_every_exchange(
     assert [call.kwargs["timeout"] for call in frame_post.call_args_list] == [3.5]
 
 
-async def test_request_layer_over_the_transport(
+async def test_sentlayer_over_the_transport(
     transport: TapoKasaTpapTransport, wire: TpapWire
 ) -> None:
     """Test the request layer on the transport, through a lost session."""

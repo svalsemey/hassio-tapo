@@ -11,7 +11,7 @@ from dataclasses import replace
 from itertools import count
 from json import dumps, loads
 import logging
-from typing import Any, NamedTuple
+from typing import Any, Final, NamedTuple
 from unittest.mock import patch
 
 from aiohttp import ClientConnectionError, ClientSession
@@ -54,10 +54,10 @@ from .wire_passthrough import (
 )
 
 # Nonce of the client in every known answer.
-CNONCE = "0123456789ABCDEF"
+CNONCE: Final = "0123456789ABCDEF"
 
 # Batch every known answer encrypts, as compact and as spaced JSON text.
-BATCH: JsonObject = {
+BATCH: Final = {
     "method": "multipleRequest",
     "params": {
         "requests": [
@@ -68,34 +68,34 @@ BATCH: JsonObject = {
         ]
     },
 }
-COMPACT_BATCH = dumps(BATCH, separators=(",", ":"))
-SPACED_BATCH = dumps(BATCH)
+COMPACT_BATCH: Final = dumps(BATCH, separators=(",", ":"))
+SPACED_BATCH: Final = dumps(BATCH)
 
 # Answers of the device to that batch in the known answers.
-MODEL_RESULT: JsonObject = {"device_info": {"basic_info": {"device_model": "C200"}}}
-MODEL_ANSWER = (
+MODEL_RESULT: Final = {"device_info": {"basic_info": {"device_model": "C200"}}}
+MODEL_ANSWER: Final = (
     '{"result":{"responses":[{"method":"getDeviceInfo","result":{"device_info":'
     '{"basic_info":{"device_model":"C200"}}},"error_code":0}]},"error_code":0}'
 )
-TYPE_ANSWER = (
+TYPE_ANSWER: Final = (
     '{"result": {"responses": [{"method": "getDeviceInfo", "result": {"device_info":'
     ' {"basic_info": {"device_type": "SMART.IPCAMERA"}}}, "error_code": 0}]},'
     ' "error_code": 0}'
 )
 
 # Single method used where the content of the exchange does not matter.
-LED_PARAMS: JsonObject = {"led": {"name": ["config"]}}
-LED_RESULT: JsonObject = {"led": {"config": {"enabled": "on"}}}
-REQUEST: JsonObject = {"method": "getLedStatus", "params": LED_PARAMS}
-ANSWER: JsonObject = {"result": LED_RESULT, "error_code": 0}
+LED_PARAMS: Final = {"led": {"name": ["config"]}}
+LED_RESULT: Final = {"led": {"config": {"enabled": "on"}}}
+REQUEST: Final = {"method": "getLedStatus", "params": LED_PARAMS}
+ANSWER: Final = {"result": LED_RESULT, "error_code": 0}
 
 # Password of the second set of known answers and its two hash forms.
-OTHER_PASSWORD = "secret pw"
-OTHER_MD5 = "7124C008CA67E047512F8120C47BB854"
-OTHER_SHA256 = "7320FF2D9FBC4EDA5FF8AE496978B392AED3F0B8508D3BBD9C060EC6C98389AE"
+OTHER_PASSWORD: Final = "secret pw"
+OTHER_MD5: Final = "7124C008CA67E047512F8120C47BB854"
+OTHER_SHA256: Final = "7320FF2D9FBC4EDA5FF8AE496978B392AED3F0B8508D3BBD9C060EC6C98389AE"
 
 # Headers every request of the channel carries for the default device.
-HEADERS = {
+HEADERS: Final = {
     "Content-Type": "application/json; charset=UTF-8",
     "requestByApp": "true",
     "Accept": "application/json",
@@ -129,7 +129,8 @@ class Vector(NamedTuple):
     reply: str | None = None
 
 
-VECTORS = {
+# Known answers by name, for both password forms and both JSON layouts.
+VECTORS: Final = {
     "sha256_compact": Vector(
         password=PASSWORD,
         form=sha256_hex,

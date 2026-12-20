@@ -172,11 +172,28 @@ def discovery_fixture() -> Generator[DiscoveryWire]:
     """Return the device side of the UDP discovery, silent unless a test fills it.
 
     The datagram endpoints of the event loop are replaced, so no socket is
-    opened, and the wait for a silent device is cut short.
+    opened. A device that answers is waited for as long as a real one would
+    be, so that a slow event loop cannot make the probe miss its answer, and
+    only the wait for a silent device is cut short.
     """
+    discover = probe._async_discover
+
+    async def discover_quickly_when_silent(host: str) -> JsonObject | None:
+        """Ask a host to describe itself, waiting long only when it answers."""
+        with patch.object(
+            probe,
+            "_DISCOVERY_WINDOW",
+            30.0 if wire.result is not None and host == wire.host else 0.05,
+        ):
+            return await discover(host)
+
     with (
-        patch.multiple(probe, _DISCOVERY_WINDOW=0.05, _DISCOVERY_INTERVAL=0.01),
         DiscoveryWire(host=HOST) as wire,
+        patch.multiple(
+            probe,
+            _DISCOVERY_INTERVAL=0.01,
+            _async_discover=discover_quickly_when_silent,
+        ),
     ):
         yield wire
 

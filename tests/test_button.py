@@ -1,6 +1,7 @@
 """Tests of the button platform of the Tapo / Kasa integration."""
 
 from datetime import timedelta
+from pathlib import Path
 from typing import Final
 
 from aiohttp import ClientConnectionError
@@ -106,6 +107,18 @@ async def _press(hass: HomeAssistant, entity_id: str) -> None:
     await hass.services.async_call(
         BUTTON_DOMAIN, SERVICE_PRESS, {ATTR_ENTITY_ID: entity_id}, blocking=True
     )
+
+
+def _cache_recording(hass: HomeAssistant, folder: Path) -> Path:
+    """Write a cached thumbnail of the entry under a configuration folder.
+
+    Return the path of the thumbnail.
+    """
+    hass.config.config_dir = str(folder)
+    path = Path(hass.config.cache_path(DOMAIN, ENTRY_ID)) / "x-1-2.jpg"
+    path.parent.mkdir(parents=True)
+    path.write_bytes(b"jpeg")
+    return path
 
 
 def _reads(device: FakeDevice) -> int:
@@ -353,6 +366,33 @@ async def test_format_sd_card(
         FakeCall("formatSdCard", {"harddisk_manage": {"format_hd": "1"}})
     ]
     assert len(fake_device.requests("getSdCardStatus")) == reads + 1
+
+
+async def test_format_deletes_cached_recordings(
+    hass: HomeAssistant, init_integration: MockConfigEntry, tmp_path: Path
+) -> None:
+    """Test that a format deletes the recordings cached for the entry."""
+    cached = _cache_recording(hass, tmp_path)
+
+    await _press(hass, FORMAT)
+
+    assert not await hass.async_add_executor_job(cached.parent.exists)
+
+
+async def test_refused_format_keeps_cached_recordings(
+    hass: HomeAssistant,
+    init_integration: MockConfigEntry,
+    fake_device: FakeDevice,
+    tmp_path: Path,
+) -> None:
+    """Test that a format the device refuses leaves the cache as it is."""
+    cached = _cache_recording(hass, tmp_path)
+    fake_device.set("formatSdCard", REFUSED)
+
+    with pytest.raises(HomeAssistantError):
+        await _press(hass, FORMAT)
+
+    assert await hass.async_add_executor_job(cached.exists)
 
 
 async def test_format_refused(
@@ -699,12 +739,17 @@ async def test_play_chime_parameters_disabled(
 @pytest.mark.parametrize("stream_account", [True])
 async def test_sync_clock(
     hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
     entity_registry: er.EntityRegistry,
     onvif: OnvifWire,
     fake_device: FakeDevice,
     init_integration: MockConfigEntry,
 ) -> None:
-    """Test that the clock button sets the clock through ONVIF, then reads the device."""
+    """Test that the clock button sets the clock through ONVIF, then reads the device.
+
+    The clock is frozen, so that the time written and the time compared fall
+    within the same second.
+    """
     entry = entity_registry.async_get(SYNC_CLOCK)
     assert entry is not None
     assert entry.entity_category is EntityCategory.CONFIG

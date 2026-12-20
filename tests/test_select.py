@@ -6,7 +6,7 @@ from unittest.mock import patch
 
 from aiohttp import ClientConnectionError
 from custom_components.tapo_kasa import select
-from custom_components.tapo_kasa.client import JsonObject
+from custom_components.tapo_kasa.client import JsonObject, catalog
 from freezegun.api import FrozenDateTimeFactory
 import pytest
 from pytest_homeassistant.common import (
@@ -51,6 +51,7 @@ TIME_ZONES: Final = (
     "America/New_York",
     "Asia/Kathmandu",
     "Australia/Sydney",
+    "Europe/Dublin",
     "Europe/London",
     "Europe/Paris",
 )
@@ -781,7 +782,12 @@ async def test_act(
 
 
 @pytest.mark.parametrize(
-    "now", ["2026-01-15 12:00:00+00:00", "2026-07-01 12:00:00+00:00"]
+    "now",
+    [
+        "2026-01-15 12:00:00+00:00",
+        "2026-04-01 12:00:00+00:00",
+        "2026-07-01 12:00:00+00:00",
+    ],
 )
 @pytest.mark.parametrize(
     ("zone", "offset"),
@@ -789,6 +795,7 @@ async def test_act(
         ("America/New_York", "UTC-05:00"),
         ("Asia/Kathmandu", "UTC+05:45"),
         ("Australia/Sydney", "UTC+10:00"),
+        ("Europe/Dublin", "UTC+00:00"),
         ("Europe/London", "UTC+00:00"),
     ],
 )
@@ -804,7 +811,10 @@ async def test_time_zone(
     """Test that a time zone is written with its offset outside daylight saving time.
 
     Daylight saving time is in force in July in the northern zones and in
-    January in the southern one.
+    January in the southern one. The zone database gives Ireland a negative
+    daylight saving time in winter, whose offset is the one written in every
+    season, including the first of April, whose summer time lasts beyond
+    the next six months.
     """
     freezer.move_to(now)
     setting = {"timezone": offset, "zone_id": zone}
@@ -964,7 +974,7 @@ async def test_preset_labels(
         {"preset": {"preset": {"id": ["1", "2", "3"], "name": ["Gate", "Gate", ""]}}},
     )
     await setup_integration(hass, mock_config_entry)
-    assert _options(hass, PRESET) == ["Gate", "Gate (2)", "3"]
+    assert _options(hass, PRESET) == ["Gate (1)", "Gate (2)", "3"]
 
     await _select(hass, PRESET, "Gate (2)")
 
@@ -1038,8 +1048,10 @@ async def test_absent(
     ("components", "lamps", "created"),
     [
         (["whiteLamp"], ["infrared_lamp"], True),
+        (["whiteLamp", "floodlight"], ["infrared_lamp", "white_lamp"], True),
         ([], ["infrared_lamp", "white_lamp"], True),
         ([], ["infrared_lamp"], False),
+        (["floodlight"], ["infrared_lamp", "white_lamp"], False),
     ],
 )
 async def test_white_lamp(
@@ -1050,7 +1062,11 @@ async def test_white_lamp(
     lamps: list[str],
     created: bool,
 ) -> None:
-    """Test that the white lamp duration needs the lamp, as a component or listed."""
+    """Test that the white lamp duration needs the lamp, as a component or listed.
+
+    A floodlight camera lists its floodlight among its lamps as a white lamp,
+    which is not one.
+    """
     listed = fake_device.responses["getAppComponentList"]["app_component"]
     fake_device.set(
         "getAppComponentList",
@@ -1059,7 +1075,7 @@ async def test_white_lamp(
                 "app_component_list": [
                     component
                     for component in listed["app_component_list"]
-                    if component["name"] != "whiteLamp"
+                    if component["name"] not in ("whiteLamp", "floodlight")
                 ]
                 + [{"name": name, "version": 1} for name in components]
             }
@@ -1270,7 +1286,7 @@ async def test_alarm_without_ranges(
     fake_device.set("getAlertConfig", alert_config)
     await setup_integration(hass, mock_config_entry)
     assert _options(hass, ALARM_SOUND) == [
-        "Siren",
+        "Siren (0)",
         "Emergency",
         "Red Alert",
         "Siren (8196)",
@@ -1419,3 +1435,21 @@ def test_disabled_by_default() -> None:
         "light_frequency",
         "tamper_detection_sensitivity",
     }
+
+
+def test_per_lens() -> None:
+    """Test that the selects written per lens are those read per lens.
+
+    The light frequency is the exception: written without a lens, it sets
+    both lenses.
+    """
+    assert {
+        description.key
+        for description in select.SELECTS
+        if description.query in catalog.LENS_QUERIES and not description.per_lens
+    } == {"light_frequency"}
+    assert all(
+        description.query in catalog.LENS_QUERIES
+        for description in select.SELECTS
+        if description.per_lens
+    )

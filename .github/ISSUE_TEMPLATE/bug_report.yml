@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thank you for taking the time to report a problem. A diagnostics file lets us reproduce most issues without back-and-forth, so please attach one. When a device cannot be added or a stream does not play, please go through the [troubleshooting guide](https://github.com/svalsemey/hassio-tapo#troubleshooting) first.
+        Thank you for taking the time to report a problem. A diagnostics file lets us reproduce most issues without back-and-forth, so please attach one. When a device cannot be added or a stream does not play, please go through the [troubleshooting guide](https://github.com/svalsemey/hassio-tapo-kasa#troubleshooting) first.
   - type: checkboxes
     id: checklist
     attributes:

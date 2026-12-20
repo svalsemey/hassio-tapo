@@ -8,7 +8,7 @@ answering from its fixture.
 from base64 import b64encode
 from collections.abc import Callable, Generator
 import logging
-from typing import Any
+from typing import Any, Final
 from unittest.mock import patch
 
 from aiohttp import ClientSession
@@ -79,10 +79,10 @@ from .wire_klap import KlapWire
 from .wire_passthrough import PassthroughWire
 
 # Account and address of the simulated chime.
-CHIME_CREDENTIALS = TapoKasaCredentials(
+CHIME_CREDENTIALS: Final = TapoKasaCredentials(
     username="user@example.com", password="Sample-Passw0rd!"
 )
-CHIME_CONNECTION = TapoKasaConnection(
+CHIME_CONNECTION: Final = TapoKasaConnection(
     host="192.0.2.20",
     port=80,
     encryption=TapoKasaEncryption.KLAP,
@@ -92,17 +92,17 @@ CHIME_CONNECTION = TapoKasaConnection(
 
 # MAC addresses of the doorbells paired with the chime of the fixture, as the
 # chime lists them.
-FIRST_DOORBELL = "02-00-00-00-D2-25"
-SECOND_DOORBELL = "02-00-00-00-D2-30"
+FIRST_DOORBELL: Final = "02-00-00-00-D2-25"
+SECOND_DOORBELL: Final = "02-00-00-00-D2-30"
 
 # Code a camera answers for a method it does not have.
-UNSUPPORTED = -40106
+UNSUPPORTED: Final = -40106
 
 # Code a camera answers while a patrol keeps its motor busy.
-MOTOR_BUSY = -64303
+MOTOR_BUSY: Final = -64303
 
 # Methods of the negotiation of a device of the camera dialect, in order.
-NEGOTIATION = [
+NEGOTIATION: Final = [
     "getDeviceInfo",
     "getAppComponentList",
     "getAllChnInfo",
@@ -111,7 +111,7 @@ NEGOTIATION = [
 ]
 
 # Reads the full-featured camera of the fixture answers.
-CAMERA_KEYS = {
+CAMERA_KEYS: Final = {
     "alarm_info",
     "alert_config",
     "alert_config_basic",
@@ -169,7 +169,7 @@ CAMERA_KEYS = {
 }
 
 # Reads the hub of the fixture answers.
-HUB_KEYS = {
+HUB_KEYS: Final = {
     "auto_upgrade",
     "child_devices",
     "clock",
@@ -190,7 +190,7 @@ HUB_KEYS = {
 }
 
 # Reads the battery camera paired with the hub of the fixture answers.
-CHILD_KEYS = {
+CHILD_KEYS: Final = {
     "alarm_config",
     "audio",
     "clock",
@@ -246,6 +246,7 @@ def connect(
     async def _connect(
         source: str | FakeDevice = "camera_c225",
     ) -> tuple[PassthroughWire, TapoKasaDevice]:
+        """Connect a camera of a fixture or a prepared fake device."""
         wire = PassthroughWire(
             aioclient_mock,
             FakeDevice.load(source) if isinstance(source, str) else source,
@@ -264,6 +265,7 @@ def connect_chime(
     async def _connect(
         fake: FakeDevice | None = None,
     ) -> tuple[KlapWire, TapoKasaDevice]:
+        """Connect a chime of the default fixture or a prepared fake device."""
         wire = KlapWire(
             aioclient_mock, fake or FakeDevice.load("chime_d100c"), CHIME_CREDENTIALS
         )

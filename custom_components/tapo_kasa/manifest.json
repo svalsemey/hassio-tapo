@@ -1,6 +1,7 @@
 {
   "domain": "tapo_kasa",
   "name": "Tapo / Kasa",
+  "categories": ["security_safety.cameras", "security_safety.doorbells_intercoms"],
   "codeowners": ["@svalsemey"],
   "config_flow": true,
   "dependencies": ["ffmpeg", "http", "media_source", "stream"],
@@ -11,10 +12,10 @@
     { "hostname": "h[2-9][0-9][0-9]*_*" },
     { "registered_devices": true }
   ],
-  "documentation": "https://github.com/svalsemey/hassio-tapo#readme",
+  "documentation": "https://github.com/svalsemey/hassio-tapo-kasa#readme",
   "integration_type": "hub",
   "iot_class": "local_polling",
-  "issue_tracker": "https://github.com/svalsemey/hassio-tapo/issues",
+  "issue_tracker": "https://github.com/svalsemey/hassio-tapo-kasa/issues",
   "requirements": ["defusedxml>=0.7.1"],
   "version": "0.0.1"
 }

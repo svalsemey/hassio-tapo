@@ -2,6 +2,7 @@
 
 from asyncio import gather
 from collections.abc import Callable
+from dataclasses import replace
 from datetime import timedelta
 from json import loads
 from pathlib import Path
@@ -16,8 +17,10 @@ from custom_components.tapo_kasa.client import (
     JsonObject,
     TapoKasaAuthError,
     TapoKasaChildOfflineError,
+    TapoKasaConnection,
     TapoKasaConnectionError,
     TapoKasaDeviceError,
+    TapoKasaEncryption,
     TapoKasaError,
     TapoKasaLockoutError,
     TapoKasaResponseError,
@@ -37,6 +40,7 @@ from custom_components.tapo_kasa.coordinator import (
     credentials_refused,
     error_translation,
     lockout_delay,
+    renewed_connection,
 )
 from freezegun.api import FrozenDateTimeFactory
 import pytest
@@ -58,6 +62,7 @@ from .conftest import (
     REFUSED,
     SUSPENSION,
     advance,
+    connection_of,
     flow_sources,
     setup_integration,
 )
@@ -619,3 +624,79 @@ async def test_media_closed_at_unload(
     assert raised.value.translation_domain == DOMAIN
     assert raised.value.translation_key == "media_closed"
     assert MESSAGES["media_closed"]["message"]
+
+
+async def test_media_refused_after_unload_without_use(
+    hass: HomeAssistant, init_integration: TapoKasaConfigEntry
+) -> None:
+    """Test that a media service requested after the unload is never created.
+
+    The entry used no media service before it unloaded.
+    """
+    runtime = init_integration.runtime_data
+    (coordinator,) = runtime.coordinators.values()
+
+    assert await hass.config_entries.async_unload(init_integration.entry_id)
+
+    with pytest.raises(HomeAssistantError) as raised:
+        await runtime.media.async_get(init_integration, coordinator)
+    assert raised.value.translation_key == "media_closed"
+
+
+@pytest.mark.parametrize(
+    ("known", "found", "login_version"),
+    [
+        pytest.param(
+            (TapoKasaEncryption.PASSTHROUGH, 3),
+            (TapoKasaEncryption.PASSTHROUGH, 2),
+            3,
+            id="lower_generation_announced",
+        ),
+        pytest.param(
+            (TapoKasaEncryption.PASSTHROUGH, 3),
+            (TapoKasaEncryption.PASSTHROUGH, None),
+            3,
+            id="no_generation_announced",
+        ),
+        pytest.param(
+            (TapoKasaEncryption.TPAP, None),
+            (TapoKasaEncryption.PASSTHROUGH, 2),
+            3,
+            id="device_known_to_speak_spake2p",
+        ),
+        pytest.param(
+            (TapoKasaEncryption.PASSTHROUGH, 2),
+            (TapoKasaEncryption.PASSTHROUGH, 3),
+            3,
+            id="higher_generation_announced",
+        ),
+        pytest.param(
+            (TapoKasaEncryption.PASSTHROUGH, None),
+            (TapoKasaEncryption.TPAP, None),
+            None,
+            id="no_generation_known",
+        ),
+        pytest.param(
+            (TapoKasaEncryption.KLAP, 2),
+            (TapoKasaEncryption.KLAP, 1),
+            2,
+            id="klap",
+        ),
+    ],
+)
+def test_renewed_connection(
+    known: tuple[TapoKasaEncryption, int | None],
+    found: tuple[TapoKasaEncryption, int | None],
+    login_version: int | None,
+) -> None:
+    """Test that a login generation learned without credentials never lowers one."""
+
+    def connection(
+        encryption: TapoKasaEncryption, version: int | None
+    ) -> TapoKasaConnection:
+        """Return connection parameters of a scheme at a login generation."""
+        return replace(connection_of(encryption), login_version=version)
+
+    assert renewed_connection(connection(*known), probed := connection(*found)) == (
+        replace(probed, login_version=login_version)
+    )

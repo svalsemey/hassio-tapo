@@ -20,8 +20,15 @@ login scheme, or a hub whose paired cameras changed, has its entry reloaded,
 since both are only settled when the device is connected again.
 
 A hub tells at each of its refreshes which children it reaches. The
-coordinator of a child follows the one of its hub and publishes that change
-at once, without waiting for its own slow refresh.
+coordinator of a child follows the one of its hub and publishes at once,
+without waiting for its own slow refresh, that the hub reports the child out
+of reach or back, and that the hub itself stops or starts answering again: a
+child is only reached through its hub.
+
+A device identified again, after it announced another login scheme, keeps
+the login generation already known of it: the helper of this module that
+renews the connection parameters never lowers it on the word of a device
+that was not logged in to.
 
 The devices are described to the device registry by the helpers of this
 module, and each coordinator keeps the registry entry of its device in step
@@ -33,7 +40,7 @@ The media service of the devices, which serves stills, recordings, the live
 preview and the speaker on a port apart from the control channel, is shared
 by the runtime data as well. A device serves one media connection at a time,
 so each device has a single media session, created on first use and left
-when the entry unloads, together with the listing of its recordings, which
+when the entry unloads, which the entry setup arranges, together with the listing of its recordings, which
 keeps the playback client identifier the operations of the session take.
 
 The runtime data also holds the ONVIF access of a mains powered camera or
@@ -45,7 +52,7 @@ its events, which the binary sensors listen to.
 import asyncio
 from collections.abc import Callable, Mapping
 from contextlib import AsyncExitStack, suppress
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import tzinfo
 import logging
 from math import ceil
@@ -64,10 +71,12 @@ from homeassistant.util import dt as dt_util
 from .client import (
     TapoKasaAuthError,
     TapoKasaChildOfflineError,
+    TapoKasaConnection,
     TapoKasaConnectionError,
     TapoKasaDevice,
     TapoKasaDeviceError,
     TapoKasaDeviceInfo,
+    TapoKasaEncryption,
     TapoKasaError,
     TapoKasaLockoutError,
     TapoKasaMediaSession,
@@ -78,6 +87,7 @@ from .client import (
     TapoKasaUnsupportedError,
     catalog,
 )
+from .client.const import SECURE_GENERATION
 from .const import (
     BATTERY_UPDATE_INTERVAL,
     DEFAULT_LOCKOUT_DELAY,
@@ -177,7 +187,8 @@ class TapoKasaMedia:
         of the entry, by its device identifier. The time zone of the
         recordings follows the latest snapshot of the device. A call once
         the entry unloaded raises a translated HomeAssistantError instead of
-        creating a session that nobody would leave.
+        creating a session that nobody would leave: the entry setup registers
+        the closing of the media service with the unload of the entry.
         """
         time_zone = await _async_time_zone(coordinator.data)
         info = coordinator.device.info
@@ -187,8 +198,6 @@ class TapoKasaMedia:
                     translation_domain=DOMAIN, translation_key="media_closed"
                 )
             if (media := self._devices.get(info.device_id)) is None:
-                if not self._devices:
-                    entry.async_on_unload(self.async_close)
                 media = self._devices[info.device_id] = TapoKasaDeviceMedia(
                     session=await self._sessions.enter_async_context(
                         TapoKasaMediaSession(
@@ -280,6 +289,28 @@ def lockout_delay(err: TapoKasaError) -> int | None:
     return _lockout_seconds(err) if isinstance(err, TapoKasaLockoutError) else None
 
 
+def renewed_connection(
+    known: TapoKasaConnection, found: TapoKasaConnection
+) -> TapoKasaConnection:
+    """Return the parameters found for a device at the login generation known of it.
+
+    A generation learned without credentials never lowers the one already
+    known: below the secure generation, a camera is sent the MD5 form of the
+    password, which can be replayed, and whatever answers in place of the
+    device could ask for it. A device known to speak the SPAKE2+ login counts
+    as speaking the secure generation at least.
+    """
+    return replace(
+        found,
+        login_version=max(
+            found.login_version or 0,
+            known.login_version or 0,
+            SECURE_GENERATION if known.encryption is TapoKasaEncryption.TPAP else 0,
+        )
+        or None,
+    )
+
+
 def credentials_refused(err: TapoKasaError) -> bool:
     """Tell whether a failure calls for new credentials.
 
@@ -368,9 +399,21 @@ class TapoKasaCoordinator(DataUpdateCoordinator[TapoKasaSnapshot]):
         # The identity known from the connection stands in until the device
         # answers, so that the data is a snapshot from the start.
         self.data = TapoKasaSnapshot(info=device.info, values={})
-        self._online = device.online
+        self._hub = hub
+        self._online = self.online
         if hub is not None:
             config_entry.async_on_unload(hub.async_add_listener(self._async_follow_hub))
+
+    @property
+    def online(self) -> bool:
+        """Tell whether the device can be reached.
+
+        A child of a hub is only reached while its hub answers and reports
+        it reachable.
+        """
+        return self.device.online and (
+            self._hub is None or self._hub.last_update_success
+        )
 
     @override
     async def _async_update_data(self) -> TapoKasaSnapshot:
@@ -431,7 +474,11 @@ class TapoKasaCoordinator(DataUpdateCoordinator[TapoKasaSnapshot]):
 
     @callback
     def _async_follow_hub(self) -> None:
-        """Publish a change of the reachability the hub reports for the device."""
-        if self._online is not (online := self.device.online):
+        """Publish a change in whether the device can be reached through its hub.
+
+        The hub changes it by reporting the device out of reach or back, and
+        by failing to answer or answering again.
+        """
+        if self._online is not (online := self.online):
             self._online = online
             self.async_update_listeners()

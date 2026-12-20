@@ -302,6 +302,31 @@ async def test_child_follows_reachability_reported_by_hub(
     assert len(fake_device.children[HUB_CAMERA_ID].requests("getDeviceInfo")) == 1
 
 
+@pytest.mark.parametrize("fixture_name", [HUB_FIXTURE])
+@pytest.mark.usefixtures("init_integration")
+async def test_child_follows_hub_that_does_not_answer(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    camera_wire: PassthroughWire,
+    fake_device: FakeDevice,
+) -> None:
+    """Test a paired camera whose hub stops answering, then answers again.
+
+    The camera follows its hub at once, without a read of its own.
+    """
+    child = fake_device.children[HUB_CAMERA_ID]
+    camera_wire.fail(*[ClientConnectionError()] * 4)
+    await advance(hass, freezer)
+    assert hass.states.get(HUB_LED).state == STATE_UNAVAILABLE
+    assert hass.states.get(CHILD_LED).state == STATE_UNAVAILABLE
+    reads = len(child.requests("getDeviceInfo"))
+
+    await advance(hass, freezer)
+    assert hass.states.get(HUB_LED).state == STATE_ON
+    assert hass.states.get(CHILD_LED).state == STATE_ON
+    assert len(child.requests("getDeviceInfo")) == reads
+
+
 @pytest.fixture(name="descriptions")
 def descriptions_fixture() -> tuple[TapoKasaSwitchEntityDescription, ...]:
     """Return the switch descriptions of the test, those of the platform."""

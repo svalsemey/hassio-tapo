@@ -48,7 +48,9 @@ from .entity import (
     TapoKasaEntity,
     TapoKasaEntityDescription,
     async_execute,
+    async_read,
     async_track_entities,
+    has_white_lamp,
     main_lens,
     whole_number,
 )
@@ -128,28 +130,6 @@ def _on_off(value: Any) -> bool | None:
     return value == "on" if value in ("on", "off") else None
 
 
-def _has_white_lamp(snapshot: TapoKasaSnapshot) -> bool:
-    """Tell whether a camera has a white lamp of its own.
-
-    Cameras without a white lamp answer its reads too, so only the component
-    or the lamps listed by the night vision capability tell. A floodlight
-    camera lists its floodlight there as a white lamp: that lamp is driven
-    by the floodlight module, and gets the floodlight light only.
-    """
-    components = snapshot.info.components
-    lamps = snapshot.get(
-        catalog.NIGHT_VISION_CAPABILITY,
-        "image_capability",
-        "supplement_lamp",
-        "supplement_lamp_type",
-    )
-    return "whiteLamp" in components or (
-        "floodlight" not in components
-        and isinstance(lamps, list)
-        and "white_lamp" in lamps
-    )
-
-
 def _floodlight_range(snapshot: TapoKasaSnapshot) -> tuple[int, int] | None:
     """Return the range of the floodlight intensity, None unless it can be scaled."""
     low, high = (
@@ -179,12 +159,14 @@ def _force_white_lamp(device: TapoKasaDevice, on: bool) -> TapoKasaRequest:
     A multi-lens camera takes the setting for its main lens, named next to
     it.
     """
-    setting = {"force_wtl_state": catalog.on_off(on)}
     return TapoKasaRequest(
         method="setLdc",
-        params=catalog.nest("image", "switch", value=setting)
-        if (lens := main_lens(device.lenses)) is None
-        else catalog.lens_params("image", "switch", setting, lens),
+        params=catalog.section_params(
+            "image",
+            "switch",
+            {"force_wtl_state": catalog.on_off(on)},
+            main_lens(device.lenses),
+        ),
     )
 
 
@@ -238,7 +220,7 @@ LIGHTS: Final = (
         translation_key="spotlight",
         query=catalog.WHITE_LAMP_STATUS,
         path=("status",),
-        exists_fn=_has_white_lamp,
+        exists_fn=has_white_lamp,
         value_fn=_lit_flag,
         switch_fn=_reverse_white_lamp,
         toggle=True,
@@ -250,7 +232,7 @@ LIGHTS: Final = (
         translation_key="forced_spotlight",
         query=catalog.IMAGE,
         path=("image", "switch", "force_wtl_state"),
-        exists_fn=_has_white_lamp,
+        exists_fn=has_white_lamp,
         value_fn=_on_off,
         switch_fn=_force_white_lamp,
     ),
@@ -364,20 +346,9 @@ class TapoKasaLight(TapoKasaEntity, LightEntity):
         A lamp the device does not report as lit or out is not inverted:
         inverting it could do the opposite of what is asked.
         """
-        query = self.entity_description.query
         return (
             lit := self._value(
-                TapoKasaSnapshot(
-                    info=self.coordinator.device.info,
-                    values={
-                        query.key: await async_execute(
-                            self.coordinator,
-                            self.coordinator.device.async_call(
-                                query.method, query.params
-                            ),
-                        )
-                    },
-                )
+                await async_read(self.coordinator, self.entity_description.query)
             )
         ) is not None and lit is not on
 

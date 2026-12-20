@@ -1,6 +1,7 @@
 """Tests for the RTSP addresses of the Tapo / Kasa client."""
 
 import logging
+from typing import Final
 
 from custom_components.tapo_kasa.client import TapoKasaCredentials
 from custom_components.tapo_kasa.client.stream import (
@@ -12,12 +13,14 @@ import pytest
 from yarl import URL
 
 # Synthetic address and camera account of the device the addresses are for.
-HOST = "192.0.2.10"
-ACCOUNT = TapoKasaCredentials(username="viewer", password="synthetic-secret")
+HOST: Final = "192.0.2.10"
+ACCOUNT: Final = TapoKasaCredentials(username="viewer", password="synthetic-secret")
 
 # Camera account made of the characters that separate the parts of an
 # address, none of which may reach it as it is.
-AWKWARD = TapoKasaCredentials(username="first last@home", password="p@ss:w/rd?#%+ é")
+AWKWARD: Final = TapoKasaCredentials(
+    username="first last@home", password="p@ss:w/rd?#%+ é"
+)
 
 
 def test_streams_of_a_device() -> None:

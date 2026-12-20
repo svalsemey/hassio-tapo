@@ -49,7 +49,7 @@ from homeassistant.helpers.service import async_register_batched_platform_entity
 from .client import TapoKasaRequest, TapoKasaSnapshot, catalog
 from .const import DOMAIN
 from .coordinator import TapoKasaCoordinator
-from .entity import TapoKasaEntity, async_execute, presets
+from .entity import TapoKasaEntity, async_read, presets
 
 # Names of the actions.
 SERVICE_SAVE_PRESET: Final = "save_preset"
@@ -266,17 +266,9 @@ async def async_record_plan_request(
         day: _day_schedule(ranges) for day, ranges in days.items()
     }
     if days and (kept := [day for day in WEEKDAYS if day not in days]):
-        current = TapoKasaSnapshot(
-            info=coordinator.data.info,
-            values={
-                catalog.RECORD_PLAN.key: await async_execute(
-                    coordinator,
-                    coordinator.device.async_call(
-                        catalog.RECORD_PLAN.method, catalog.RECORD_PLAN.params
-                    ),
-                )
-            },
-        ).get(catalog.RECORD_PLAN, *_RECORD_PLAN)
+        current = (await async_read(coordinator, catalog.RECORD_PLAN)).get(
+            catalog.RECORD_PLAN, *_RECORD_PLAN
+        )
         plan |= {
             day: schedule
             for day in kept

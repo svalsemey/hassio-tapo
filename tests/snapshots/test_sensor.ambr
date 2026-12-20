@@ -58,8 +58,8 @@
     'area_id': None,
     'capabilities': dict({
       <SensorEntityCapabilityAttribute.OPTIONS: 'options'>: list([
-        'wifi',
-        'ethernet',
+        <TapoKasaLinkType.WIFI: 'wifi'>,
+        <TapoKasaLinkType.ETHERNET: 'ethernet'>,
       ]),
     }),
     'config_entry_id': <ANY>,
@@ -98,8 +98,8 @@
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'enum',
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Workshop camera Link type',
       <SensorEntityCapabilityAttribute.OPTIONS: 'options'>: list([
-        'wifi',
-        'ethernet',
+        <TapoKasaLinkType.WIFI: 'wifi'>,
+        <TapoKasaLinkType.ETHERNET: 'ethernet'>,
       ]),
     }),
     'context': <ANY>,
@@ -230,8 +230,8 @@
     'area_id': None,
     'capabilities': dict({
       <SensorEntityCapabilityAttribute.OPTIONS: 'options'>: list([
-        'normal',
-        'no_card',
+        <TapoKasaSdCardState.NORMAL: 'normal'>,
+        <TapoKasaSdCardState.NO_CARD: 'no_card'>,
       ]),
     }),
     'config_entry_id': <ANY>,
@@ -270,8 +270,8 @@
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'enum',
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Workshop camera SD card status',
       <SensorEntityCapabilityAttribute.OPTIONS: 'options'>: list([
-        'normal',
-        'no_card',
+        <TapoKasaSdCardState.NORMAL: 'normal'>,
+        <TapoKasaSdCardState.NO_CARD: 'no_card'>,
       ]),
     }),
     'context': <ANY>,
@@ -665,8 +665,8 @@
     'area_id': None,
     'capabilities': dict({
       <SensorEntityCapabilityAttribute.OPTIONS: 'options'>: list([
-        'wifi',
-        'ethernet',
+        <TapoKasaLinkType.WIFI: 'wifi'>,
+        <TapoKasaLinkType.ETHERNET: 'ethernet'>,
       ]),
     }),
     'config_entry_id': <ANY>,
@@ -705,8 +705,8 @@
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'enum',
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Living room camera Link type',
       <SensorEntityCapabilityAttribute.OPTIONS: 'options'>: list([
-        'wifi',
-        'ethernet',
+        <TapoKasaLinkType.WIFI: 'wifi'>,
+        <TapoKasaLinkType.ETHERNET: 'ethernet'>,
       ]),
     }),
     'context': <ANY>,
@@ -837,8 +837,8 @@
     'area_id': None,
     'capabilities': dict({
       <SensorEntityCapabilityAttribute.OPTIONS: 'options'>: list([
-        'normal',
-        'no_card',
+        <TapoKasaSdCardState.NORMAL: 'normal'>,
+        <TapoKasaSdCardState.NO_CARD: 'no_card'>,
       ]),
     }),
     'config_entry_id': <ANY>,
@@ -877,8 +877,8 @@
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'enum',
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Living room camera SD card status',
       <SensorEntityCapabilityAttribute.OPTIONS: 'options'>: list([
-        'normal',
-        'no_card',
+        <TapoKasaSdCardState.NORMAL: 'normal'>,
+        <TapoKasaSdCardState.NO_CARD: 'no_card'>,
       ]),
     }),
     'context': <ANY>,
@@ -1272,8 +1272,8 @@
     'area_id': None,
     'capabilities': dict({
       <SensorEntityCapabilityAttribute.OPTIONS: 'options'>: list([
-        'wifi',
-        'ethernet',
+        <TapoKasaLinkType.WIFI: 'wifi'>,
+        <TapoKasaLinkType.ETHERNET: 'ethernet'>,
       ]),
     }),
     'config_entry_id': <ANY>,
@@ -1312,8 +1312,8 @@
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'enum',
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Driveway camera Link type',
       <SensorEntityCapabilityAttribute.OPTIONS: 'options'>: list([
-        'wifi',
-        'ethernet',
+        <TapoKasaLinkType.WIFI: 'wifi'>,
+        <TapoKasaLinkType.ETHERNET: 'ethernet'>,
       ]),
     }),
     'context': <ANY>,
@@ -1444,8 +1444,8 @@
     'area_id': None,
     'capabilities': dict({
       <SensorEntityCapabilityAttribute.OPTIONS: 'options'>: list([
-        'normal',
-        'no_card',
+        <TapoKasaSdCardState.NORMAL: 'normal'>,
+        <TapoKasaSdCardState.NO_CARD: 'no_card'>,
       ]),
     }),
     'config_entry_id': <ANY>,
@@ -1484,8 +1484,8 @@
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'enum',
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Driveway camera SD card status',
       <SensorEntityCapabilityAttribute.OPTIONS: 'options'>: list([
-        'normal',
-        'no_card',
+        <TapoKasaSdCardState.NORMAL: 'normal'>,
+        <TapoKasaSdCardState.NO_CARD: 'no_card'>,
       ]),
     }),
     'context': <ANY>,
@@ -2037,8 +2037,8 @@
     'area_id': None,
     'capabilities': dict({
       <SensorEntityCapabilityAttribute.OPTIONS: 'options'>: list([
-        'wifi',
-        'ethernet',
+        <TapoKasaLinkType.WIFI: 'wifi'>,
+        <TapoKasaLinkType.ETHERNET: 'ethernet'>,
       ]),
     }),
     'config_entry_id': <ANY>,
@@ -2077,8 +2077,8 @@
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'enum',
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Front door Link type',
       <SensorEntityCapabilityAttribute.OPTIONS: 'options'>: list([
-        'wifi',
-        'ethernet',
+        <TapoKasaLinkType.WIFI: 'wifi'>,
+        <TapoKasaLinkType.ETHERNET: 'ethernet'>,
       ]),
     }),
     'context': <ANY>,
@@ -2209,8 +2209,8 @@
     'area_id': None,
     'capabilities': dict({
       <SensorEntityCapabilityAttribute.OPTIONS: 'options'>: list([
-        'normal',
-        'no_card',
+        <TapoKasaSdCardState.NORMAL: 'normal'>,
+        <TapoKasaSdCardState.NO_CARD: 'no_card'>,
       ]),
     }),
     'config_entry_id': <ANY>,
@@ -2249,8 +2249,8 @@
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'enum',
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Front door SD card status',
       <SensorEntityCapabilityAttribute.OPTIONS: 'options'>: list([
-        'normal',
-        'no_card',
+        <TapoKasaSdCardState.NORMAL: 'normal'>,
+        <TapoKasaSdCardState.NO_CARD: 'no_card'>,
       ]),
     }),
     'context': <ANY>,
@@ -2648,8 +2648,8 @@
     'area_id': None,
     'capabilities': dict({
       <SensorEntityCapabilityAttribute.OPTIONS: 'options'>: list([
-        'normal',
-        'no_card',
+        <TapoKasaSdCardState.NORMAL: 'normal'>,
+        <TapoKasaSdCardState.NO_CARD: 'no_card'>,
       ]),
     }),
     'config_entry_id': <ANY>,
@@ -2688,8 +2688,8 @@
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'enum',
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Garden camera SD card status',
       <SensorEntityCapabilityAttribute.OPTIONS: 'options'>: list([
-        'normal',
-        'no_card',
+        <TapoKasaSdCardState.NORMAL: 'normal'>,
+        <TapoKasaSdCardState.NO_CARD: 'no_card'>,
       ]),
     }),
     'context': <ANY>,
@@ -2814,8 +2814,8 @@
     'area_id': None,
     'capabilities': dict({
       <SensorEntityCapabilityAttribute.OPTIONS: 'options'>: list([
-        'wifi',
-        'ethernet',
+        <TapoKasaLinkType.WIFI: 'wifi'>,
+        <TapoKasaLinkType.ETHERNET: 'ethernet'>,
       ]),
     }),
     'config_entry_id': <ANY>,
@@ -2854,8 +2854,8 @@
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'enum',
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Hallway hub Link type',
       <SensorEntityCapabilityAttribute.OPTIONS: 'options'>: list([
-        'wifi',
-        'ethernet',
+        <TapoKasaLinkType.WIFI: 'wifi'>,
+        <TapoKasaLinkType.ETHERNET: 'ethernet'>,
       ]),
     }),
     'context': <ANY>,
@@ -2874,8 +2874,8 @@
     'area_id': None,
     'capabilities': dict({
       <SensorEntityCapabilityAttribute.OPTIONS: 'options'>: list([
-        'normal',
-        'no_card',
+        <TapoKasaSdCardState.NORMAL: 'normal'>,
+        <TapoKasaSdCardState.NO_CARD: 'no_card'>,
       ]),
     }),
     'config_entry_id': <ANY>,
@@ -2914,8 +2914,8 @@
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'enum',
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Hallway hub SD card status',
       <SensorEntityCapabilityAttribute.OPTIONS: 'options'>: list([
-        'normal',
-        'no_card',
+        <TapoKasaSdCardState.NORMAL: 'normal'>,
+        <TapoKasaSdCardState.NO_CARD: 'no_card'>,
       ]),
     }),
     'context': <ANY>,

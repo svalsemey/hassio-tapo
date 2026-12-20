@@ -14,19 +14,23 @@ for a detection recording, as a thumbnail of the media browser.
 The view is registered once and answers authenticated requests only: the
 media source hands out its relative URL, which Home Assistant signs for the
 player that resolves it. The URL holds identifiers only, the config entry,
-the device, the day of the device and the two Unix times of the recording,
-and the view checks them strictly before anything is read: the entry must
-be loaded, the device one of its cameras with a playback service, and the
-recording one the device lists for that day, which also selects the day on
+the registry id of the device, the day of the device and the two Unix times
+of the recording, so that no identifier of the device itself reaches the
+state of a media player that plays it. The view checks them strictly before
+anything is read: the entry must be loaded, and the device registered for
+it, one of its cameras with a playback service. A file is only produced for
+a recording the device lists for that day, which also selects the day on
 the device, as a camera sends nothing of a day it was not asked about.
 
 Converted files and thumbnails are kept in the cache folder of Home
 Assistant, per config entry, so that a recording played again is served at
-once, with support for range requests. The cache is bounded: after each
-addition, the files unused for a few days and then the least recently used
-ones beyond a total size are deleted, together with the work folders an
-interrupted conversion left behind. The folder of a config entry is deleted
-with the entry.
+once, with support for range requests, without asking the device again.
+The cache is bounded: after each addition, the files unused for a few days
+and then the least recently used ones beyond a total size are deleted,
+together with the work folders an interrupted conversion left behind. The
+folder of a config entry is deleted with the entry, and when the memory
+card of its device is formatted, so that nothing erased from the card is
+served any more.
 
 A device serves one media connection at a time, and it sends a recording
 only of the day searched last, so everything that reads its memory card
@@ -45,7 +49,7 @@ remuxer runs as an asyncio subprocess, bounded in time.
 """
 
 import asyncio
-from asyncio.subprocess import DEVNULL, PIPE
+from asyncio.subprocess import DEVNULL, PIPE, Process
 from collections import defaultdict
 from collections.abc import AsyncIterator, Iterator
 from contextlib import aclosing, asynccontextmanager, contextmanager, suppress
@@ -68,6 +72,7 @@ from homeassistant.components.http import HomeAssistantView
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import device_registry as dr
 from homeassistant.util import dt as dt_util
 
 from .client import (
@@ -81,15 +86,21 @@ from .client import (
     catalog,
 )
 from .const import DOMAIN
-from .coordinator import TapoKasaConfigEntry, TapoKasaCoordinator, TapoKasaDeviceMedia
+from .coordinator import (
+    TapoKasaConfigEntry,
+    TapoKasaCoordinator,
+    TapoKasaDeviceMedia,
+    device_identifier,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
 # Patterns of the identifiers a recording URL and a media identifier hold:
-# a config entry id, a device id, a day of the device written as eight
-# digits, and a Unix time of the device, which fits ten digits.
+# a config entry id, the device registry id of a device, 32 lowercase
+# hexadecimal digits, a day of the device written as eight digits, and a
+# Unix time of the device, which fits ten digits.
 ENTRY_ID_PATTERN: Final = "[0-9A-Za-z]{1,64}"
-DEVICE_ID_PATTERN: Final = "[0-9A-Za-z_-]{1,64}"
+DEVICE_ID_PATTERN: Final = "[0-9a-f]{32}"
 DAY_PATTERN: Final = "[0-9]{8}"
 TIME_PATTERN: Final = "[0-9]{1,10}"
 
@@ -146,6 +157,10 @@ _CONVERSION_TIMEOUT: Final = 600
 # Last bytes of the error output of ffmpeg kept for the log.
 _ERROR_TAIL: Final = 2048
 
+# Most bytes of the error output of ffmpeg read at a time, of which only the
+# last ones are kept.
+_ERROR_READ: Final = 64 * 1024
+
 # Files of the cache unused for longer than this are deleted.
 _CACHE_MAX_AGE: Final = timedelta(days=3)
 
@@ -177,8 +192,9 @@ _CONTENT_TYPES: Final = {
 class TapoKasaRecordingKey:
     """Recording of a device of a config entry, named by identifiers only.
 
-    The day is the day of the device the recording is listed under, start
-    and end the Unix times the device gives for it.
+    The device is named by its device registry id. The day is the day of
+    the device the recording is listed under, start and end the Unix times
+    the device gives for it.
     """
 
     entry_id: str
@@ -260,18 +276,48 @@ def loaded_entry(hass: HomeAssistant, entry_id: str) -> TapoKasaConfigEntry | No
 
 
 @callback
+def registered_device(
+    hass: HomeAssistant, entry_id: str, coordinator: TapoKasaCoordinator
+) -> dr.DeviceEntry | None:
+    """Return the registry entry of the device of a coordinator, None without one."""
+    return dr.async_get(hass).async_get_device_by_identifier(
+        (DOMAIN, device_identifier(entry_id, coordinator.device.info)), entry_id
+    )
+
+
+@callback
 def locate_device(
     hass: HomeAssistant, entry_id: str, device_id: str
 ) -> tuple[TapoKasaConfigEntry, TapoKasaCoordinator] | None:
     """Return the loaded config entry and the coordinator of a recording device.
 
-    None is returned for an entry that is not a loaded one of the
-    integration, and for a device the entry does not hold or that keeps no
-    recordings.
+    The device is named by its device registry id. None is returned for an
+    entry that is not a loaded one of the integration, and for a device
+    the entry does not hold or that keeps no recordings.
     """
     if (
         (entry := loaded_entry(hass, entry_id)) is None
-        or (coordinator := entry.runtime_data.coordinators.get(device_id)) is None
+        or (
+            device := dr.async_get(hass).async_get(
+                device_id,
+                include_child_devices=False,
+                include_composite_devices=False,
+            )
+        )
+        is None
+        or device.config_entry_id != entry_id
+        or (
+            coordinator := next(
+                (
+                    coordinator
+                    for coordinator in entry.runtime_data.coordinators.values()
+                    if (DOMAIN, device_identifier(entry_id, coordinator.device.info))
+                    in device.identifiers
+                ),
+                None,
+            )
+        )
+        is None
         or not has_recordings(coordinator.device.info)
     ):
         return None
@@ -286,7 +332,7 @@ def _cache_folder(hass: HomeAssistant, *path: str) -> Path:
 async def async_remove_recordings(
     hass: HomeAssistant, entry: TapoKasaConfigEntry
 ) -> None:
-    """Delete the converted recordings and thumbnails of a removed config entry."""
+    """Delete the converted recordings and thumbnails of a config entry."""
     await hass.async_add_executor_job(
         partial(shutil.rmtree, _cache_folder(hass, entry.entry_id), ignore_errors=True)
     )
@@ -455,12 +501,26 @@ def _remux_command(
     ]
 
 
+async def async_end_process(process: Process) -> None:
+    """End a process that still runs, and wait for its exit.
+
+    A process that exits by itself right before it is killed is not an
+    error.
+    """
+    if process.returncode is None:
+        with suppress(ProcessLookupError):
+            process.kill()
+    await process.wait()
+
+
 async def _async_run(command: list[str]) -> str | None:
     """Run a command and return why it failed, None when it succeeded.
 
-    A binary that cannot be started is a failure as well. The process is
-    stopped when it takes longer than a conversion may, and when the task
-    that started it is cancelled.
+    A binary that cannot be started is a failure as well. Only the end of
+    the error output is kept, read as it comes: a corrupt recording can make
+    ffmpeg report an error for each frame. The process is stopped when it
+    takes longer than a conversion may, and when the task that started it
+    is cancelled.
     """
     try:
         process = await asyncio.create_subprocess_exec(
@@ -468,18 +528,19 @@ async def _async_run(command: list[str]) -> str | None:
         )
     except OSError as err:
         return f"cannot start ffmpeg: {err.strerror}"
+    assert process.stderr is not None
+    tail = b""
     try:
         async with asyncio.timeout(_CONVERSION_TIMEOUT):
-            _, errors = await process.communicate()
+            while chunk := await process.stderr.read(_ERROR_READ):
+                tail = (tail + chunk)[-_ERROR_TAIL:]
+            await process.wait()
     except TimeoutError:
         return f"no result within {_CONVERSION_TIMEOUT} s"
     finally:
-        if process.returncode is None:
-            process.kill()
-            await process.wait()
+        await async_end_process(process)
     return (
-        f"exit code {process.returncode}: "
-        f"{errors[-_ERROR_TAIL:].decode(errors='replace').strip()}"
+        f"exit code {process.returncode}: {tail.decode(errors='replace').strip()}"
         if process.returncode
         else None
     )
@@ -637,18 +698,19 @@ class TapoKasaRecordingView(HomeAssistantView):
         """Wait for the turn of a device and yield its state and media service.
 
         A request that is not urgent is refused with 503 when its turn
-        comes while an urgent one waits.
+        comes while an urgent one waits. The media service of the entry is
+        taken before the wait, while the entry is known to be loaded: once
+        the entry unloaded, it raises a translated HomeAssistantError
+        instead of opening a session.
         """
         state = self._devices[entry.entry_id, coordinator.device.info.device_id]
+        media = entry.runtime_data.media
         state.urgent += urgent
         try:
             async with state.lock:
                 if state.urgent and not urgent:
                     raise web.HTTPServiceUnavailable
-                yield (
-                    state,
-                    await entry.runtime_data.media.async_get(entry, coordinator),
-                )
+                yield state, await media.async_get(entry, coordinator)
         finally:
             state.urgent -= urgent
 

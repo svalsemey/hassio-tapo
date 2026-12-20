@@ -56,7 +56,7 @@
         "name": "Korrektur der Objektivverzerrung"
       },
       "flip": {
-        "name": "Bild spiegeln"
+        "name": "Bild umkehren"
       },
       "recording": {
         "name": "Aufnahme"
@@ -105,6 +105,12 @@
       },
       "glass_break_detection": {
         "name": "Glasbruch-Erkennung"
+      },
+      "alarm_trigger_motion": {
+        "name": "Alarm bei Bewegungserkennung"
+      },
+      "alarm_trigger_person": {
+        "name": "Alarm bei Personenerkennung"
       }
     },
     "siren": {
@@ -615,7 +621,7 @@
       },
       "cloud_password": {
         "title": "TP-Link-Konto",
-        "description": "Das Gerät unter {host} wird lokal als dessen Administrator gesteuert, dessen Passwort das des TP-Link-Kontos ist, bei dem das Gerät registriert ist. Die Drittanbieter-Kompatibilität muss in der Tapo-App unter Ich > Tapo Lab > Drittanbieter-Kompatibilität aktiviert sein. Das Passwort wird nur an das Gerät gesendet, niemals an die Cloud.",
+        "description": "Das Gerät unter {host} wird lokal als dessen Administrator gesteuert, dessen Passwort das des TP-Link-Kontos ist, bei dem das Gerät registriert ist. Die Drittanbieter-Kompatibilität muss in der Tapo-App unter Ich > Drittanbieter-Dienste > Drittanbieter-Kompatibilität (Ich > Tapo Lab in älteren App-Versionen) aktiviert sein. Das Passwort wird nur an das Gerät gesendet, niemals an die Cloud.",
         "data": {
           "password": "Passwort"
         },
@@ -653,7 +659,7 @@
       },
       "reauth_confirm": {
         "title": "Erneut authentifizieren",
-        "description": "{name} unter {host} hat die gespeicherten Anmeldedaten abgelehnt. Gib die aktuellen Anmeldedaten des TP-Link-Kontos ein, bei dem das Gerät registriert ist. Prüfe bei einer Kamera, einer Türklingel oder einem Hub außerdem, ob die Drittanbieter-Kompatibilität in der Tapo-App unter Ich > Tapo Lab > Drittanbieter-Kompatibilität noch aktiviert ist.",
+        "description": "{name} unter {host} hat die gespeicherten Anmeldedaten abgelehnt. Gib die aktuellen Anmeldedaten des TP-Link-Kontos ein, bei dem das Gerät registriert ist. Prüfe bei einer Kamera, einer Türklingel oder einem Hub außerdem, ob die Drittanbieter-Kompatibilität in der Tapo-App unter Ich > Drittanbieter-Dienste > Drittanbieter-Kompatibilität (Ich > Tapo Lab in älteren App-Versionen) noch aktiviert ist.",
         "data": {
           "username": "E-Mail",
           "password": "Passwort"

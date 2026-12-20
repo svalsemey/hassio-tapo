@@ -217,7 +217,7 @@ def _hkdf_sha256(
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class Spake2pKeys:
+class TapoKasaSpake2pKeys:
     """What the prover holds once it has received the share of the verifier."""
 
     # Share of the prover, to send to the verifier, in uncompressed form.
@@ -240,7 +240,7 @@ def spake2p_prove(
     context: bytes,
     prover_id: bytes = b"",
     verifier_id: bytes = b"",
-) -> Spake2pKeys:
+) -> TapoKasaSpake2pKeys:
     """Run the prover side of one SPAKE2+ exchange.
 
     The scalar is the secret of the exchange, drawn at random between 1 and
@@ -278,7 +278,7 @@ def spake2p_prove(
     confirmation_keys = _hkdf_sha256(
         main_key, _CONFIRMATION_INFO, 2 * hashes.SHA256.digest_size
     )
-    return Spake2pKeys(
+    return TapoKasaSpake2pKeys(
         share=share,
         confirmation=_hmac_sha256(
             confirmation_keys[: hashes.SHA256.digest_size], received

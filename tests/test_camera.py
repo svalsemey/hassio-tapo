@@ -344,10 +344,12 @@ async def test_still_after_unload(
         with pytest.raises(HomeAssistantError):
             await async_get_image(hass, CAMERA, timeout=0.05)
     assert len(media_wire.dials) == 1
+    assert media_wire.hanging == 1
 
     assert await hass.config_entries.async_unload(init_integration.entry_id)
     await hass.async_block_till_done()
     assert len(media_wire.dials) == 1
+    assert media_wire.hanging == 0
 
 
 @pytest.mark.parametrize("fixture_name", [HUB_FIXTURE])

@@ -4,7 +4,8 @@ The module holds what several modules of the Home Assistant layer share: the
 domain, the keys under which a config entry stores what the core constants do
 not already name, the ports the identification of a device selects by
 itself, the options with their defaults, the parameters of the actions of
-entities with their defaults, and the polling intervals.
+entities with their defaults, the levels of sensitivity of detections, and
+the polling intervals.
 It imports nothing from Home Assistant, only from the client package, so the
 tools that only need a key or a default can use it alone.
 
@@ -73,6 +74,24 @@ class TapoKasaParameter(StrEnum):
     RING_TONE = "ring_tone"
     RING_VOLUME = "ring_volume"
     RING_DURATION = "ring_duration"
+
+
+class TapoKasaSensitivity(StrEnum):
+    """Level of sensitivity of a detection."""
+
+    LOW = "low"
+    MEDIUM = "medium"
+    HIGH = "high"
+
+
+# Sensitivity level -> the number between 0 and 100 written for it, the middle
+# of the third of the scale the level stands for. The word of a level is the
+# one whose number a numeric sensitivity does not exceed.
+SENSITIVITY_NUMBERS: Final = {
+    TapoKasaSensitivity.LOW: "20",
+    TapoKasaSensitivity.MEDIUM: "50",
+    TapoKasaSensitivity.HIGH: "80",
+}
 
 
 # Step of each move of the pan and tilt motor, in the unit of the device,

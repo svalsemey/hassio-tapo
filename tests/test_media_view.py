@@ -28,6 +28,7 @@ from custom_components.tapo_kasa.client import (
 )
 from custom_components.tapo_kasa.client.mpegts import talk_header, talk_packets
 from custom_components.tapo_kasa.const import DOMAIN
+from custom_components.tapo_kasa.media_source import TapoKasaMediaSource
 from custom_components.tapo_kasa.media_view import (
     TapoKasaRecordingView,
     async_remove_recordings,
@@ -36,10 +37,15 @@ import pytest
 from pytest_homeassistant.common import MockConfigEntry
 from pytest_homeassistant.typing import ClientSessionGenerator
 
-from homeassistant.components.media_player import async_process_play_media_url
+from homeassistant.components.media_player import (
+    BrowseError,
+    async_process_play_media_url,
+)
 from homeassistant.components.media_source import URI_SCHEME, async_browse_media
+from homeassistant.components.media_source.const import DATA_MEDIA_SOURCE_PLATFORMS
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import device_registry as dr
 from homeassistant.setup import async_setup_component
 
 from .conftest import ENTRY_ID, setup_integration
@@ -53,7 +59,7 @@ from .wire_media import (
     MediaWire,
 )
 
-# Device id of the simulated camera reached directly.
+# Device id the simulated camera reached directly reports.
 CAMERA_ID: Final = "1d038b0f0aa8b83c000bd14fa192791c66895e3a"
 
 # Unix times of recordings of 10 March 2026 in Paris: two detections, from
@@ -96,9 +102,24 @@ def video(start: int, end: int, **extra: object) -> JsonObject:
     return {"video_0": {"startTime": str(start), "endTime": str(end), **extra}}
 
 
-def url(start: int, end: int, extension: str = "mp4", **parts: str) -> str:
+def camera_id(hass: HomeAssistant) -> str:
+    """Return the device registry id of the camera, which the URLs hold."""
+    device = dr.async_get(hass).async_get_device_by_identifier(
+        (DOMAIN, ENTRY_ID), ENTRY_ID
+    )
+    assert device is not None
+    return device.id
+
+
+def url(
+    hass: HomeAssistant, start: int, end: int, extension: str = "mp4", **parts: str
+) -> str:
     """Return the URL of a file of a recording of the camera."""
-    path = {"entry_id": ENTRY_ID, "device_id": CAMERA_ID, "day": "20260310"} | parts
+    path = {
+        "entry_id": ENTRY_ID,
+        "device_id": camera_id(hass),
+        "day": "20260310",
+    } | parts
     return (
         f"/api/{DOMAIN}/recordings/{path['entry_id']}/{path['device_id']}"
         f"/{path['day']}/{start}/{end}.{extension}"
@@ -110,26 +131,38 @@ def cache(hass: HomeAssistant, *path: str) -> Path:
     return Path(hass.config.cache_path(DOMAIN, *path))
 
 
-def slow_script(
-    connection: MediaConnection, request: JsonObject
-) -> Iterator[MediaAction]:
-    """Answer an image after a pause and a recording at once."""
-    yield connection.response(request)
-    if request["params"]["download"]["media_type"]:
-        yield 0.5
-        yield connection.part(JPEG, kind="image/jpeg", sequence=1)
-    else:
-        for index, payload in enumerate(TS_PAYLOADS, start=1):
-            yield connection.part(payload, sequence=index)
-    yield connection.finished()
+def slow_script(pause: float | asyncio.Event) -> MediaScript:
+    """Return a script that answers an image after a pause and a recording at once.
 
-
-def paused_script(pause: float) -> MediaScript:
-    """Return a script that sends a recording after a pause."""
+    The pause lasts a number of seconds, or until an event is set.
+    """
 
     def script(
         connection: MediaConnection, request: JsonObject
     ) -> Iterator[MediaAction]:
+        """Send an image after the pause, or a recording at once."""
+        yield connection.response(request)
+        if request["params"]["download"]["media_type"]:
+            yield pause
+            yield connection.part(JPEG, kind="image/jpeg", sequence=1)
+        else:
+            for index, payload in enumerate(TS_PAYLOADS, start=1):
+                yield connection.part(payload, sequence=index)
+        yield connection.finished()
+
+    return script
+
+
+def paused_script(pause: float | asyncio.Event) -> MediaScript:
+    """Return a script that sends a recording after a pause.
+
+    The pause lasts a number of seconds, or until an event is set.
+    """
+
+    def script(
+        connection: MediaConnection, request: JsonObject
+    ) -> Iterator[MediaAction]:
+        """Send the recording after the pause."""
         yield connection.response(request)
         yield pause
         for index, payload in enumerate(TS_PAYLOADS, start=1):
@@ -148,10 +181,24 @@ def media_requests(media_wire: MediaWire) -> list[JsonObject]:
     ]
 
 
+async def device_state(hass: HomeAssistant) -> media_view._DeviceState:
+    """Return the turns of the camera the view keeps."""
+    source = await hass.data[DATA_MEDIA_SOURCE_PLATFORMS].async_get_platform(DOMAIN)
+    assert isinstance(source, TapoKasaMediaSource)
+    return source._view._devices[ENTRY_ID, CAMERA_ID]
+
+
+def production_tasks(kind: str) -> int:
+    """Return the number of files of a kind the view is producing."""
+    return [task.get_name() for task in asyncio.all_tasks()].count(
+        f"{DOMAIN} recording {kind}"
+    )
+
+
 async def browse_day(hass: HomeAssistant) -> None:
     """Browse the day of the recordings in the media source."""
     await async_browse_media(
-        hass, f"{URI_SCHEME}{DOMAIN}/{ENTRY_ID}/{CAMERA_ID}/20260310"
+        hass, f"{URI_SCHEME}{DOMAIN}/{ENTRY_ID}/{camera_id(hass)}/20260310"
     )
 
 
@@ -243,7 +290,7 @@ async def test_recording(
 ) -> None:
     """A recording is downloaded, remuxed, cached and served with ranges."""
     client = await hass_client()
-    response = await client.get(url(EIGHT, EIGHT_ONE))
+    response = await client.get(url(hass, EIGHT, EIGHT_ONE))
     assert response.status == HTTPStatus.OK
     assert response.content_type == "video/mp4"
     assert await response.read() == b"|".join([b"MP4", b"".join(TS_PAYLOADS)])
@@ -286,11 +333,13 @@ async def test_recording(
     ]
     assert work.parent == cache(hass, ENTRY_ID)
     assert [path.name for path in work.parent.iterdir()] == [
-        f"{CAMERA_ID}-{EIGHT}-{EIGHT_ONE}.mp4"
+        f"{camera_id(hass)}-{EIGHT}-{EIGHT_ONE}.mp4"
     ]
 
     searches = len(fake_device.requests("searchVideoOfDay"))
-    response = await client.get(url(EIGHT, EIGHT_ONE), headers={"Range": "bytes=0-2"})
+    response = await client.get(
+        url(hass, EIGHT, EIGHT_ONE), headers={"Range": "bytes=0-2"}
+    )
     assert response.status == HTTPStatus.PARTIAL_CONTENT
     assert await response.read() == b"MP4"
     assert len(media_requests(media_wire)) == 1
@@ -321,13 +370,14 @@ async def test_recording_audio(
     def script(
         connection: MediaConnection, request: JsonObject
     ) -> Iterator[MediaAction]:
+        """Send a recording whose stream carries G.711 audio."""
         yield connection.response(request)
         yield connection.part(stream, sequence=1)
         yield connection.finished()
 
     media_wire.scripts["download"] = script
     with patch.object(media_view, "_SPOOL_BATCH", 64):
-        response = await (await hass_client()).get(url(EIGHT, EIGHT_ONE))
+        response = await (await hass_client()).get(url(hass, EIGHT, EIGHT_ONE))
     assert response.status == HTTPStatus.OK
     assert await response.read() == b"|".join([b"MP4", stream, AUDIO])
     args = json.loads(ffmpeg_log.read_text())
@@ -361,41 +411,54 @@ async def test_recording_signed(
 ) -> None:
     """The view refuses anonymous requests and accepts a URL signed for a player."""
     client = await hass_client_no_auth()
-    assert (await client.get(url(EIGHT, EIGHT_ONE))).status == HTTPStatus.UNAUTHORIZED
+    assert (
+        await client.get(url(hass, EIGHT, EIGHT_ONE))
+    ).status == HTTPStatus.UNAUTHORIZED
     response = await client.get(
         async_process_play_media_url(
-            hass, url(EIGHT, EIGHT_ONE), allow_relative_url=True
+            hass, url(hass, EIGHT, EIGHT_ONE), allow_relative_url=True
         )
     )
     assert response.status == HTTPStatus.OK
 
 
 async def test_recording_in_progress(
-    hass_client: ClientSessionGenerator, media_wire: MediaWire
+    hass: HomeAssistant, hass_client: ClientSessionGenerator, media_wire: MediaWire
 ) -> None:
     """A recording that may still be written is refused without reading the device."""
     end = int(time.time()) - 30
-    response = await (await hass_client()).get(url(end - 60, end))
+    response = await (await hass_client()).get(url(hass, end - 60, end))
     assert response.status == HTTPStatus.CONFLICT
     assert media_wire.connections == []
 
 
 @pytest.mark.parametrize(
-    "path",
+    ("span", "extension", "parts"),
     [
-        url(EIGHT, EIGHT_ONE, entry_id="01KUNKNOWNENTRY"),
-        url(EIGHT, EIGHT_ONE, device_id="UNKNOWNDEVICE"),
-        url(EIGHT, EIGHT_ONE, day="20261340"),
-        url(EIGHT_ONE, EIGHT),
-        url(EIGHT, EIGHT_ONE, "png"),
-        url(EIGHT, NINE),
-        url(NINE, NINE_TEN, "jpg"),
+        ((EIGHT, EIGHT_ONE), "mp4", {"entry_id": "01KUNKNOWNENTRY"}),
+        ((EIGHT, EIGHT_ONE), "mp4", {"device_id": "0" * 32}),
+        ((EIGHT, EIGHT_ONE), "mp4", {"device_id": CAMERA_ID}),
+        ((EIGHT, EIGHT_ONE), "mp4", {"day": "20261340"}),
+        ((EIGHT_ONE, EIGHT), "mp4", {}),
+        ((EIGHT, EIGHT_ONE), "png", {}),
+        ((EIGHT, NINE), "mp4", {}),
+        ((NINE, NINE_TEN), "jpg", {}),
     ],
 )
 async def test_not_found(
-    hass_client: ClientSessionGenerator, media_wire: MediaWire, path: str
+    hass: HomeAssistant,
+    hass_client: ClientSessionGenerator,
+    media_wire: MediaWire,
+    span: tuple[int, int],
+    extension: str,
+    parts: dict[str, str],
 ) -> None:
-    """Unknown identifiers, recordings and images give 404 without any media request."""
+    """Unknown identifiers, recordings and images give 404 without any media request.
+
+    The identifier the device reports does not name it: only its registry
+    id does.
+    """
+    path = url(hass, *span, extension, **parts)
     assert (await (await hass_client()).get(path)).status == HTTPStatus.NOT_FOUND
     assert media_wire.connections == []
 
@@ -404,11 +467,11 @@ async def test_thumbnail(
     hass: HomeAssistant, hass_client: ClientSessionGenerator, media_wire: MediaWire
 ) -> None:
     """The image of a detection recording is fetched once, then served from the cache."""
-    media_wire.scripts["download"] = slow_script
+    media_wire.scripts["download"] = slow_script(0.5)
     client = await hass_client()
     responses = await asyncio.gather(
-        client.get(url(EIGHT, EIGHT_ONE, "jpg")),
-        client.get(url(EIGHT, EIGHT_ONE, "jpg")),
+        client.get(url(hass, EIGHT, EIGHT_ONE, "jpg")),
+        client.get(url(hass, EIGHT, EIGHT_ONE, "jpg")),
     )
     for response in responses:
         assert response.status == HTTPStatus.OK
@@ -418,36 +481,44 @@ async def test_thumbnail(
     assert request["params"]["download"]["media_type"] == 2
     assert request["params"]["download"]["start_time"] == str(EIGHT)
     assert (
-        cache(hass, ENTRY_ID) / f"{CAMERA_ID}-{EIGHT}-{EIGHT_ONE}.jpg"
+        cache(hass, ENTRY_ID) / f"{camera_id(hass)}-{EIGHT}-{EIGHT_ONE}.jpg"
     ).read_bytes() == JPEG
 
 
 async def test_thumbnail_refused(
-    hass_client: ClientSessionGenerator, media_wire: MediaWire
+    hass: HomeAssistant, hass_client: ClientSessionGenerator, media_wire: MediaWire
 ) -> None:
     """A device that has no image for a recording gives 404."""
 
     def script(
         connection: MediaConnection, request: JsonObject
     ) -> Iterator[MediaAction]:
+        """Refuse the image with the error of a recording without one."""
         yield connection.response(request, code=NO_IMAGE)
 
     media_wire.scripts["download"] = script
-    response = await (await hass_client()).get(url(EIGHT, EIGHT_ONE, "jpg"))
+    response = await (await hass_client()).get(url(hass, EIGHT, EIGHT_ONE, "jpg"))
     assert response.status == HTTPStatus.NOT_FOUND
 
 
 async def test_thumbnail_gives_way(
-    hass_client: ClientSessionGenerator, media_wire: MediaWire
+    hass: HomeAssistant, hass_client: ClientSessionGenerator, media_wire: MediaWire
 ) -> None:
-    """A thumbnail queued before a recording that waits for the device is refused."""
-    media_wire.scripts["download"] = slow_script
+    """A thumbnail queued before a recording that waits for the device is refused.
+
+    The device holds the first image until the recording waits for its
+    turn, and the second thumbnail waits for its own before it.
+    """
+    media_wire.scripts["download"] = slow_script(release := asyncio.Event())
     client = await hass_client()
-    first = asyncio.create_task(client.get(url(EIGHT, EIGHT_ONE, "jpg")))
+    first = asyncio.create_task(client.get(url(hass, EIGHT, EIGHT_ONE, "jpg")))
     await wait_for(lambda: any(c.requests for c in media_wire.connections))
-    second = asyncio.create_task(client.get(url(TEN, TEN_FIVE, "jpg")))
-    await asyncio.sleep(0.1)
-    recording = asyncio.create_task(client.get(url(NINE, NINE_TEN)))
+    second = asyncio.create_task(client.get(url(hass, TEN, TEN_FIVE, "jpg")))
+    await wait_for(lambda: production_tasks("jpg") == 2)
+    recording = asyncio.create_task(client.get(url(hass, NINE, NINE_TEN)))
+    state = await device_state(hass)
+    await wait_for(lambda: state.urgent == 1)
+    release.set()
     assert (await first).status == HTTPStatus.OK
     assert (await second).status == HTTPStatus.SERVICE_UNAVAILABLE
     assert (await recording).status == HTTPStatus.OK
@@ -455,6 +526,7 @@ async def test_thumbnail_gives_way(
 
 @pytest.mark.parametrize(("extension", "logged"), [("mp4", True), ("jpg", False)])
 async def test_device_failure(
+    hass: HomeAssistant,
     hass_client: ClientSessionGenerator,
     init_integration: MockConfigEntry,
     fake_device: FakeDevice,
@@ -464,7 +536,7 @@ async def test_device_failure(
 ) -> None:
     """A device that fails gives 502, logged for a recording only."""
     fake_device.set("searchVideoOfDay", NO_CARD)
-    response = await (await hass_client()).get(url(EIGHT, EIGHT_ONE, extension))
+    response = await (await hass_client()).get(url(hass, EIGHT, EIGHT_ONE, extension))
     assert response.status == HTTPStatus.BAD_GATEWAY
     assert (
         f"Could not read a recording of {init_integration.title}" in caplog.text
@@ -487,6 +559,7 @@ async def test_unusable_download(
     def script(
         connection: MediaConnection, request: JsonObject
     ) -> Iterator[MediaAction]:
+        """Send the parts of the test, possibly none."""
         yield connection.response(request)
         for index, payload in enumerate(payloads, start=1):
             yield connection.part(payload, sequence=index)
@@ -494,23 +567,28 @@ async def test_unusable_download(
 
     media_wire.scripts["download"] = script
     with patch.object(media_view, "_MAX_DOWNLOAD", limit):
-        response = await (await hass_client()).get(url(EIGHT, EIGHT_ONE))
+        response = await (await hass_client()).get(url(hass, EIGHT, EIGHT_ONE))
     assert response.status == HTTPStatus.BAD_GATEWAY
     assert list(cache(hass, ENTRY_ID).iterdir()) == []
 
 
 async def test_media_closed(
-    hass_client: ClientSessionGenerator, init_integration: MockConfigEntry
+    hass: HomeAssistant,
+    hass_client: ClientSessionGenerator,
+    init_integration: MockConfigEntry,
 ) -> None:
     """A media service closed meanwhile gives 503."""
     await init_integration.runtime_data.media.async_close()
-    response = await (await hass_client()).get(url(EIGHT, EIGHT_ONE))
+    response = await (await hass_client()).get(url(hass, EIGHT, EIGHT_ONE))
     assert response.status == HTTPStatus.SERVICE_UNAVAILABLE
 
 
 @pytest.mark.parametrize(
-    ("mode", "message"),
-    [("fail", "exit code 1: synthetic remux failure"), ("hang", "no result within")],
+    ("mode", "timeout", "message"),
+    [
+        ("fail", 600, "exit code 1: synthetic remux failure"),
+        ("hang", 1, "no result within"),
+    ],
 )
 async def test_conversion_failure(
     hass: HomeAssistant,
@@ -518,12 +596,13 @@ async def test_conversion_failure(
     monkeypatch: pytest.MonkeyPatch,
     caplog: pytest.LogCaptureFixture,
     mode: str,
+    timeout: int,
     message: str,
 ) -> None:
     """A conversion that fails or takes too long gives 500 and leaves nothing behind."""
     monkeypatch.setenv("FAKE_FFMPEG_MODE", mode)
-    with patch.object(media_view, "_CONVERSION_TIMEOUT", 1):
-        response = await (await hass_client()).get(url(EIGHT, EIGHT_ONE))
+    with patch.object(media_view, "_CONVERSION_TIMEOUT", timeout):
+        response = await (await hass_client()).get(url(hass, EIGHT, EIGHT_ONE))
     assert response.status == HTTPStatus.INTERNAL_SERVER_ERROR
     assert "Could not convert a recording of Living room camera" in caplog.text
     assert message in caplog.text
@@ -553,7 +632,7 @@ async def test_cache_cleaning(
     (fresh := folder / ".fresh").mkdir()
     cache(hass, "stray").write_bytes(b"")
     with patch.object(media_view, "_CACHE_MAX_SIZE", 600):
-        response = await (await hass_client()).get(url(EIGHT, EIGHT_ONE, "jpg"))
+        response = await (await hass_client()).get(url(hass, EIGHT, EIGHT_ONE, "jpg"))
     assert response.status == HTTPStatus.OK
     assert not expired.exists()
     assert not stale.exists()
@@ -562,11 +641,11 @@ async def test_cache_cleaning(
     assert other.exists()
     assert fresh.exists()
     with patch.object(media_view, "_CACHE_MAX_SIZE", 1):
-        response = await (await hass_client()).get(url(TEN, TEN_FIVE, "jpg"))
+        response = await (await hass_client()).get(url(hass, TEN, TEN_FIVE, "jpg"))
     assert response.status == HTTPStatus.OK
     assert sorted(path.name for path in folder.iterdir()) == [
         ".fresh",
-        f"{CAMERA_ID}-{TEN}-{TEN_FIVE}.jpg",
+        f"{camera_id(hass)}-{TEN}-{TEN_FIVE}.jpg",
     ]
     assert not other.exists()
 
@@ -581,13 +660,63 @@ async def test_remove_recordings(
     hass: HomeAssistant,
     hass_client: ClientSessionGenerator,
     init_integration: MockConfigEntry,
+    fake_device: FakeDevice,
 ) -> None:
-    """The cache of a removed config entry is deleted."""
-    response = await (await hass_client()).get(url(EIGHT, EIGHT_ONE, "jpg"))
-    assert response.status == HTTPStatus.OK
+    """The cache of a config entry is deleted, and the device asked again.
+
+    A recording the device no longer lists is then not found, as after its
+    memory card was formatted.
+    """
+    client = await hass_client()
+    for extension in ("jpg", "mp4"):
+        response = await client.get(url(hass, EIGHT, EIGHT_ONE, extension))
+        assert response.status == HTTPStatus.OK
     assert cache(hass, ENTRY_ID).exists()
+
     await async_remove_recordings(hass, init_integration)
     assert not cache(hass, ENTRY_ID).exists()
+
+    searches = len(fake_device.requests("searchVideoOfDay"))
+    fake_device.set(
+        "searchVideoOfDay",
+        {"playback": {"search_video_results": [video(NINE, NINE_TEN, vedio_type=1)]}},
+    )
+    response = await client.get(url(hass, EIGHT, EIGHT_ONE))
+    assert response.status == HTTPStatus.NOT_FOUND
+    assert len(fake_device.requests("searchVideoOfDay")) == searches + 1
+
+
+async def test_browse_after_unload(
+    hass: HomeAssistant, init_integration: MockConfigEntry
+) -> None:
+    """A listing that waits for the device while its entry unloads is refused.
+
+    It gives the translated error of the media service closed meanwhile.
+    """
+    await browse_day(hass)
+    state = await device_state(hass)
+    async with state.lock:
+        listing = asyncio.create_task(browse_day(hass))
+        await wait_for(lambda: state.urgent == 1)
+        assert await hass.config_entries.async_unload(init_integration.entry_id)
+    with pytest.raises(BrowseError) as raised:
+        await listing
+    assert raised.value.translation_domain == DOMAIN
+    assert raised.value.translation_key == "media_closed"
+
+
+@pytest.mark.parametrize(
+    ("code", "message"),
+    [(1, f"exit code 1: {'x' * (media_view._ERROR_TAIL - 3)}end"), (0, None)],
+)
+async def test_run_error_output(code: int, message: str | None) -> None:
+    """Only the end of the error output of a process is kept, read as it comes."""
+    command = [
+        sys.executable,
+        "-c",
+        f"import sys; sys.stderr.write('x' * 3_000_000 + 'end'); sys.exit({code})",
+    ]
+    assert await media_view._async_run(command) == message
 
 
 @pytest.mark.parametrize(
@@ -615,10 +744,10 @@ async def test_thumbnails_reuse_listing(
     with patch.object(media_view, "_LISTING_LIFETIME", lifetime):
         await browse_day(hass)
         for start, end in ((EIGHT, EIGHT_ONE), (TEN, TEN_FIVE)):
-            response = await client.get(url(start, end, "jpg"))
+            response = await client.get(url(hass, start, end, "jpg"))
             assert response.status == HTTPStatus.OK
         assert len(fake_device.requests("searchVideoOfDay")) == searches
-        assert (await client.get(url(EIGHT, EIGHT_ONE))).status == HTTPStatus.OK
+        assert (await client.get(url(hass, EIGHT, EIGHT_ONE))).status == HTTPStatus.OK
     assert len(fake_device.requests("searchVideoOfDay")) == searches + 1
 
 
@@ -630,9 +759,13 @@ async def test_thumbnail_after_failed_search(
     answer = fake_device.responses["searchVideoOfDay"]
     fake_device.set("searchVideoOfDay", NO_CARD)
     client = await hass_client()
-    assert (await client.get(url(NINE, NINE_TEN))).status == HTTPStatus.BAD_GATEWAY
+    assert (
+        await client.get(url(hass, NINE, NINE_TEN))
+    ).status == HTTPStatus.BAD_GATEWAY
     fake_device.set("searchVideoOfDay", answer)
-    assert (await client.get(url(EIGHT, EIGHT_ONE, "jpg"))).status == HTTPStatus.OK
+    assert (
+        await client.get(url(hass, EIGHT, EIGHT_ONE, "jpg"))
+    ).status == HTTPStatus.OK
     assert len(fake_device.requests("searchVideoOfDay")) == 3
 
 
@@ -643,13 +776,17 @@ async def test_listing_waits_for_download(
     fake_device: FakeDevice,
 ) -> None:
     """The media source searches a device only once its download is over."""
-    media_wire.scripts["download"] = paused_script(0.3)
-    recording = asyncio.create_task((await hass_client()).get(url(EIGHT, EIGHT_ONE)))
+    media_wire.scripts["download"] = paused_script(release := asyncio.Event())
+    recording = asyncio.create_task(
+        (await hass_client()).get(url(hass, EIGHT, EIGHT_ONE))
+    )
     await wait_for(lambda: bool(media_requests(media_wire)))
     listing = asyncio.create_task(browse_day(hass))
-    await asyncio.sleep(0.1)
+    state = await device_state(hass)
+    await wait_for(lambda: state.urgent == 2)
     assert not listing.done()
     assert len(fake_device.requests("searchVideoOfDay")) == 1
+    release.set()
     assert (await recording).status == HTTPStatus.OK
     await listing
     assert len(fake_device.requests("searchVideoOfDay")) == 2
@@ -662,8 +799,10 @@ async def test_unload_during_download(
     media_wire: MediaWire,
 ) -> None:
     """Unloading the entry stops a download, its request gets 503 and nothing stays."""
-    media_wire.scripts["download"] = paused_script(30)
-    recording = asyncio.create_task((await hass_client()).get(url(EIGHT, EIGHT_ONE)))
+    media_wire.scripts["download"] = paused_script(asyncio.Event())
+    recording = asyncio.create_task(
+        (await hass_client()).get(url(hass, EIGHT, EIGHT_ONE))
+    )
     await wait_for(lambda: bool(media_requests(media_wire)))
     assert await hass.config_entries.async_unload(init_integration.entry_id)
     assert (await recording).status == HTTPStatus.SERVICE_UNAVAILABLE
@@ -680,9 +819,9 @@ async def test_cancelled_request(
     pid_file = Path(f"{ffmpeg_log}.pid")
     request = asyncio.create_task(
         TapoKasaRecordingView(hass).get(
-            make_mocked_request("GET", url(EIGHT, EIGHT_ONE)),
+            make_mocked_request("GET", url(hass, EIGHT, EIGHT_ONE)),
             ENTRY_ID,
-            CAMERA_ID,
+            camera_id(hass),
             "20260310",
             str(EIGHT),
             str(EIGHT_ONE),
@@ -709,7 +848,7 @@ async def test_ffmpeg_missing(
 ) -> None:
     """A remuxer that cannot be started gives 500 and a warning."""
     (tmp_path / "bin" / "ffmpeg").unlink()
-    response = await (await hass_client()).get(url(EIGHT, EIGHT_ONE))
+    response = await (await hass_client()).get(url(hass, EIGHT, EIGHT_ONE))
     assert response.status == HTTPStatus.INTERNAL_SERVER_ERROR
     assert "cannot start ffmpeg: No such file or directory" in caplog.text
     assert list(cache(hass, ENTRY_ID).iterdir()) == []

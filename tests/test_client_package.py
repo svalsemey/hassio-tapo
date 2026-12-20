@@ -5,6 +5,7 @@ import importlib
 from pathlib import Path
 import subprocess
 import sys
+from typing import Final
 from unittest.mock import MagicMock
 
 from aiohttp import ClientSession
@@ -24,7 +25,7 @@ import pytest
 # Script that imports the package, forgets every module the import loaded and
 # imports it again, the way a coverage tool looks for the file of a module
 # before the tests import it for good.
-IMPORT_TWICE = """
+IMPORT_TWICE: Final = """
 import sys
 loaded = set(sys.modules)
 import custom_components.tapo_kasa.client

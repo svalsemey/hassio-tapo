@@ -31,6 +31,7 @@ select keeps the option set by the user across restarts, for the button
 that plays the ring, and sends nothing.
 """
 
+from collections import Counter
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, replace
 from datetime import timedelta
@@ -53,7 +54,7 @@ from .client import (
     TapoKasaSnapshot,
     catalog,
 )
-from .const import TapoKasaParameter
+from .const import SENSITIVITY_NUMBERS, TapoKasaParameter, TapoKasaSensitivity
 from .coordinator import TapoKasaConfigEntry
 from .entity import (
     MEMBER,
@@ -64,6 +65,7 @@ from .entity import (
     TapoKasaWriteEntityDescription,
     async_track_entities,
     chime_doorbells,
+    has_white_lamp,
     main_lens,
     presets,
     privacy_off,
@@ -114,14 +116,6 @@ class TapoKasaAlarmSound(StrEnum):
 
     SIREN = "siren"
     TONE = "tone"
-
-
-class TapoKasaSensitivity(StrEnum):
-    """Level of sensitivity of a detection."""
-
-    LOW = "low"
-    MEDIUM = "medium"
-    HIGH = "high"
 
 
 class TapoKasaPatrol(StrEnum):
@@ -184,18 +178,10 @@ _WHITE_LAMP_DURATIONS: Final = {
 # Sensitivity level -> the word that spells it on the wire.
 _SENSITIVITY_WORDS: Final = {level: str(level) for level in TapoKasaSensitivity}
 
-# Sensitivity level -> the number between 0 and 100 written for it, the middle
-# of the third of the scale the level stands for.
-_SENSITIVITY_NUMBERS: Final = {
-    TapoKasaSensitivity.LOW: "20",
-    TapoKasaSensitivity.MEDIUM: "50",
-    TapoKasaSensitivity.HIGH: "80",
-}
-
 # Sensitivity level -> the members of a motion detection that set it. Cameras
 # paired with a hub only take the level as a word along with its number.
 _MOTION_SENSITIVITIES: Final = {
-    level: {"sensitivity": word, "digital_sensitivity": _SENSITIVITY_NUMBERS[level]}
+    level: {"sensitivity": word, "digital_sensitivity": SENSITIVITY_NUMBERS[level]}
     for level, word in _SENSITIVITY_WORDS.items()
 }
 
@@ -205,15 +191,10 @@ _LOW_SENSITIVITY: Final = 33
 _MEDIUM_SENSITIVITY: Final = 66
 _HIGHEST_SENSITIVITY: Final = 100
 
-# Request that ends the patrol of the motor.
-_STOP_PATROL: Final = TapoKasaRequest(
-    method="cruiseStop", params={"motor": {"cruise_stop": {}}}
-)
-
 # Patrol -> what its write carries: the request that stops the motor, or the
 # axis the motor sweeps.
 _PATROLS: Final = {
-    TapoKasaPatrol.OFF: _STOP_PATROL,
+    TapoKasaPatrol.OFF: catalog.STOP_PATROL,
     TapoKasaPatrol.HORIZONTAL: "x",
     TapoKasaPatrol.VERTICAL: "y",
 }
@@ -233,20 +214,6 @@ _REBOOT_TIMES: Final = tuple(
 
 # Member of the reboot schedule that only reports the last reboot.
 _LAST_REBOOT: Final = "last_reboot_time"
-
-# Path of the alarm section of current cameras inside the reads that hold it.
-_ALARM_SECTION: Final = ("msg_alarm", "chn1_msg_alarm_info")
-
-# Places of the alarm settings of a camera, each with the path of the settings
-# inside its read, by precedence: the flat settings of battery powered cameras
-# and of cameras paired with a hub, then the section of current firmware read
-# with and without its ranges, then the one older firmware reads.
-_ALARM_SOURCES: Final = (
-    (catalog.ALARM_CONFIG, ()),
-    (catalog.ALERT_CONFIG, _ALARM_SECTION),
-    (catalog.ALERT_CONFIG_BASIC, _ALARM_SECTION),
-    (catalog.ALARM_INFO, _ALARM_SECTION),
-)
 
 # Alarm mode -> the functions of the alarm it uses.
 _ALARM_FUNCTIONS: Final = {
@@ -275,6 +242,11 @@ _ALARM_SOUND_ALIASES: Final = {"1": "3"}
 # legacy sounds.
 _ALARM_SOUND_SHIFT: Final = 2
 
+# Offsets from now of four instants a quarter apart, which cover the coming
+# year: one of them falls in the winter of a zone whose daylight saving time
+# is negative, which lasts longer than a quarter.
+_QUARTERS: Final = tuple(timedelta(days=91 * quarter) for quarter in range(4))
+
 
 @dataclass(frozen=True, kw_only=True)
 class TapoKasaBaseSelectEntityDescription(
@@ -289,14 +261,12 @@ class TapoKasaBaseSelectEntityDescription(
     whose wire value is read.
 
     read_fn, when given, reads the value in place of the query and the path,
-    for a setting that can be in several places. available_fn, when given,
-    tells whether the setting can be used, beyond being reported.
+    for a setting that can be in several places.
     """
 
     wire: Mapping[Any, Any] | None = None
     choices_fn: Callable[[TapoKasaSnapshot, Any], Mapping[str, Any]] | None = None
     read_fn: Callable[[TapoKasaSnapshot], Any] | None = None
-    available_fn: Callable[[TapoKasaSnapshot], bool] | None = None
 
     @override
     def read(self, snapshot: TapoKasaSnapshot, member: str | None = None) -> Any:
@@ -331,12 +301,10 @@ class TapoKasaSelectEntityDescription(
     The method writes what an option carries the way the write description
     tells, unless the option carries a whole request, which is sent as it
     is. native_fn, when given, tells from the snapshot whether the request is
-    a native verb. With per_lens, a multi-lens camera is written the setting
-    of its main lens.
+    a native verb.
     """
 
     native_fn: Callable[[TapoKasaSnapshot], bool] | None = None
-    per_lens: bool = False
 
     def option_request(
         self, choice: Any, member: str | None, lens: int | None
@@ -345,16 +313,10 @@ class TapoKasaSelectEntityDescription(
 
         The lens is the main lens of a multi-lens camera, None otherwise.
         """
-        if isinstance(choice, TapoKasaRequest):
-            return choice
-        request = self.request(choice, member)
-        if not self.per_lens or lens is None:
-            return request
-        ((module, sections),) = (request.params or {}).items()
-        ((section, values),) = sections.items()
-        return TapoKasaRequest(
-            method=request.method,
-            params=catalog.lens_params(module, section, values, lens),
+        return (
+            choice
+            if isinstance(choice, TapoKasaRequest)
+            else self.request(choice, member, lens)
         )
 
     def is_native(self, snapshot: TapoKasaSnapshot) -> bool:
@@ -393,8 +355,9 @@ def _level_of_word(word: Any) -> str | None:
 def _level_of_number(number: Any) -> str | None:
     """Return the third of the scale from 0 to 100 a sensitivity falls into.
 
-    The sensitivity comes as decimal digits in a text; anything else, or a
-    number beyond the scale, stands for no level.
+    It classifies, for display, the sensitivity of the detections that only
+    keep it as a number. The sensitivity comes as decimal digits in a text;
+    anything else, or a number beyond the scale, stands for no level.
     """
     if (
         not isinstance(number, str)
@@ -413,14 +376,19 @@ def _labelled(items: Iterable[tuple[Any, Any]]) -> dict[str, Any]:
     """Return items a device names, by the label each is offered under.
 
     Each item comes as its identifier and its name. An item without a name is
-    labelled by its identifier, and one whose label is already taken gets its
-    identifier after it, so that every item can be picked.
+    labelled by its identifier, and a label shared by several items is
+    followed by the identifier of each, so that every item can be picked and
+    told apart from the others.
     """
-    labelled: dict[str, Any] = {}
-    for identifier, name in items:
-        label = name if isinstance(name, str) and name else str(identifier)
-        labelled[f"{label} ({identifier})" if label in labelled else label] = identifier
-    return labelled
+    labels = [
+        (identifier, name if isinstance(name, str) and name else str(identifier))
+        for identifier, name in items
+    ]
+    counts = Counter(label for _, label in labels)
+    return {
+        f"{label} ({identifier})" if counts[label] > 1 else label: identifier
+        for identifier, label in labels
+    }
 
 
 def _table_items(table: Any) -> list[JsonObject]:
@@ -508,23 +476,6 @@ def _night_vision_choices(
 def _offers_night_vision(snapshot: TapoKasaSnapshot) -> bool:
     """Tell whether a camera lists a night vision mode it offers."""
     return bool(_night_vision_choices(snapshot))
-
-
-def _has_white_lamp(snapshot: TapoKasaSnapshot) -> bool:
-    """Tell whether a camera has a white lamp.
-
-    Cameras without one report its settings too. One model has the lamp
-    without announcing the component, but lists it among its lamps.
-    """
-    lamps = snapshot.get(
-        catalog.NIGHT_VISION_CAPABILITY,
-        "image_capability",
-        "supplement_lamp",
-        "supplement_lamp_type",
-    )
-    return "whiteLamp" in snapshot.info.components or (
-        isinstance(lamps, list) and "white_lamp" in lamps
-    )
 
 
 def _reboot_option(time: Any) -> str | None:
@@ -621,7 +572,7 @@ def _alarm(snapshot: TapoKasaSnapshot) -> _AlarmSettings | None:
             _AlarmSettings(
                 source=source, section=section, sounds=_alarm_sounds(snapshot, source)
             )
-            for source, path in _ALARM_SOURCES
+            for source, path in catalog.ALARM_SOURCES
             if isinstance(section := snapshot.get(source, *path), dict)
             and (path or isinstance(section.get("alarm_mode"), list))
         ),
@@ -672,7 +623,7 @@ def _alarm_write(alarm: _AlarmSettings, changes: JsonObject) -> Any:
     section = alarm.section | changes
     if alarm.source is catalog.ALARM_INFO:
         return TapoKasaRequest(
-            method="set", params=catalog.nest(*_ALARM_SECTION, value=section)
+            method="set", params=catalog.nest(*catalog.ALARM_SECTION, value=section)
         )
     return section
 
@@ -809,14 +760,37 @@ def _time_zone_choices(
     return {name: name for name in (*zones, *extra)}
 
 
+def _standard_offset(zone: ZoneInfo) -> timedelta:
+    """Return the offset of a time zone outside daylight saving time.
+
+    It is the offset the zone has now, less the daylight saving time in
+    force. The zone database keeps the summer time of Ireland as its
+    standard time, with a negative daylight saving time in winter: the
+    winter offset of such a zone, read from an instant of the coming year,
+    is the standard offset the devices expect, and the lower of the two.
+    """
+    utc = dt_util.utcnow()
+    now = utc.astimezone(zone)
+    return min(
+        (
+            (now.utcoffset() or timedelta()) - (now.dst() or timedelta()),
+            *(
+                local.utcoffset() or timedelta()
+                for quarter in _QUARTERS
+                if ((local := (utc + quarter).astimezone(zone)).dst() or timedelta())
+                < timedelta()
+            ),
+        )
+    )
+
+
 def _time_zone_setting(
     snapshot: TapoKasaSnapshot, name: str, zone: ZoneInfo | None
 ) -> JsonObject:
     """Return the settings that select a time zone.
 
     Devices keep the standard offset of their zone, which daylight saving
-    time does not change: the offset the zone has now, less the daylight
-    saving time in force. The zone of the device, when unknown here, is
+    time does not change. The zone of the device, when unknown here, is
     written with the offset the device reports.
     """
     if zone is None:
@@ -824,10 +798,7 @@ def _time_zone_setting(
             "timezone": snapshot.get(catalog.TIMEZONE, "system", "basic", "timezone"),
             "zone_id": name,
         }
-    now = dt_util.utcnow().astimezone(zone)
-    seconds = (
-        (now.utcoffset() or timedelta()) - (now.dst() or timedelta())
-    ).total_seconds()
+    seconds = _standard_offset(zone).total_seconds()
     hours, minutes = divmod(int(abs(seconds)) // 60, 60)
     sign = "-" if seconds < 0 else "+"
     return {"timezone": f"UTC{sign}{hours:02}:{minutes:02}", "zone_id": name}
@@ -892,7 +863,7 @@ SELECTS: Final = (
         value_fn=_alarm_mode_option,
         choices_fn=_alarm_mode_choices,
         method="setAlertConfig",
-        write_path=_ALARM_SECTION,
+        write_path=catalog.ALARM_SECTION,
         native_fn=_legacy_alarm,
     ),
     TapoKasaSelectEntityDescription(
@@ -904,7 +875,7 @@ SELECTS: Final = (
         value_fn=_alarm_sound_option,
         choices_fn=_alarm_sound_choices,
         method="setAlertConfig",
-        write_path=_ALARM_SECTION,
+        write_path=catalog.ALARM_SECTION,
         native_fn=_legacy_alarm,
     ),
     TapoKasaSelectEntityDescription(
@@ -940,7 +911,7 @@ SELECTS: Final = (
         query=catalog.PERSON_DETECTION,
         path=("people_detection", "detection", "sensitivity"),
         value_fn=_level_of_number,
-        wire=_SENSITIVITY_NUMBERS,
+        wire=SENSITIVITY_NUMBERS,
         method="setPersonDetectionConfig",
         per_lens=True,
     ),
@@ -951,7 +922,7 @@ SELECTS: Final = (
         query=catalog.VEHICLE_DETECTION,
         path=("vehicle_detection", "detection", "sensitivity"),
         value_fn=_level_of_number,
-        wire=_SENSITIVITY_NUMBERS,
+        wire=SENSITIVITY_NUMBERS,
         method="setVehicleDetectionConfig",
         per_lens=True,
     ),
@@ -962,7 +933,7 @@ SELECTS: Final = (
         query=catalog.PET_DETECTION,
         path=("pet_detection", "detection", "sensitivity"),
         value_fn=_level_of_number,
-        wire=_SENSITIVITY_NUMBERS,
+        wire=SENSITIVITY_NUMBERS,
         method="setPetDetectionConfig",
         per_lens=True,
     ),
@@ -982,7 +953,7 @@ SELECTS: Final = (
         query=catalog.BARK_DETECTION,
         path=("bark_detection", "detection", "sensitivity"),
         value_fn=_level_of_number,
-        wire=_SENSITIVITY_NUMBERS,
+        wire=SENSITIVITY_NUMBERS,
         method="setBarkDetectionConfig",
     ),
     TapoKasaSelectEntityDescription(
@@ -992,7 +963,7 @@ SELECTS: Final = (
         query=catalog.MEOW_DETECTION,
         path=("meow_detection", "detection", "sensitivity"),
         value_fn=_level_of_number,
-        wire=_SENSITIVITY_NUMBERS,
+        wire=SENSITIVITY_NUMBERS,
         method="setMeowDetectionConfig",
     ),
     TapoKasaSelectEntityDescription(
@@ -1002,7 +973,7 @@ SELECTS: Final = (
         query=catalog.GLASS_DETECTION,
         path=("glass_detection", "detection", "sensitivity"),
         value_fn=_level_of_number,
-        wire=_SENSITIVITY_NUMBERS,
+        wire=SENSITIVITY_NUMBERS,
         method="setGlassDetectionConfig",
     ),
     # Models that do not announce tamper detection answer its read too.
@@ -1049,7 +1020,7 @@ SELECTS: Final = (
         entity_category=EntityCategory.CONFIG,
         query=catalog.WHITE_LAMP_CONFIG,
         path=("image", "switch", "wtl_force_time"),
-        exists_fn=_has_white_lamp,
+        exists_fn=has_white_lamp,
         wire=_WHITE_LAMP_DURATIONS,
         method="setWhitelampConfig",
         per_lens=True,
@@ -1129,15 +1100,6 @@ class TapoKasaBaseSelect(TapoKasaEntity, SelectEntity):
     # Option -> what its write carries, as last read from the device.
     _choices: Mapping[str, Any]
 
-    @property
-    @override
-    def available(self) -> bool:
-        """Return False when the setting is out of reach or cannot be used now."""
-        return super().available and (
-            (usable := self.entity_description.available_fn) is None
-            or usable(self.coordinator.data)
-        )
-
     @override
     def _apply(self, snapshot: TapoKasaSnapshot) -> None:
         """Read the options the device offers and the one it uses."""
@@ -1161,15 +1123,14 @@ class TapoKasaSelect(TapoKasaWriteEntity, TapoKasaBaseSelect):
     async def async_select_option(self, option: str) -> None:
         """Write the option picked."""
         description = self.entity_description
-        await self._async_send(
+        await self._async_write(
+            description,
             description.option_request(
                 self._choices[option],
                 self.member,
                 main_lens(self.coordinator.device.lenses),
             ),
             native=description.is_native(self.coordinator.data),
-            refresh=description.refresh,
-            refresh_delay=description.refresh_delay,
         )
 
 

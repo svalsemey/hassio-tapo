@@ -2,7 +2,7 @@
 
 from dataclasses import FrozenInstanceError, fields
 import json
-from typing import Any
+from typing import Any, Final
 
 from custom_components.tapo_kasa.client.models import (
     TapoKasaConnection,
@@ -18,7 +18,8 @@ from custom_components.tapo_kasa.client.models import (
 )
 import pytest
 
-CONNECTION = TapoKasaConnection(
+# Connection of a synthetic camera reached through the passthrough channel.
+CONNECTION: Final = TapoKasaConnection(
     host="192.0.2.10",
     port=443,
     encryption=TapoKasaEncryption.PASSTHROUGH,
@@ -27,7 +28,8 @@ CONNECTION = TapoKasaConnection(
     login_version=3,
 )
 
-INFO = TapoKasaDeviceInfo(
+# Identity of a synthetic camera with every optional member left out.
+INFO: Final = TapoKasaDeviceInfo(
     device_id="0000000000000000000000000000000000000001",
     mac="02:00:00:00:00:01",
     model="C000",
@@ -38,7 +40,8 @@ INFO = TapoKasaDeviceInfo(
     sw_version="1.0.0 Build 000000 Rel.00000n",
 )
 
-LENS_MASK = TapoKasaQuery(key="lens_mask", method="getLensMaskConfig")
+# Read without parameters or component, as the defaults leave it.
+LENS_MASK: Final = TapoKasaQuery(key="lens_mask", method="getLensMaskConfig")
 
 
 @pytest.mark.parametrize(

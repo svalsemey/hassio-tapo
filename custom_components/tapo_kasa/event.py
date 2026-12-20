@@ -28,7 +28,6 @@ it shares with another doorbell.
 
 from dataclasses import dataclass
 from datetime import datetime, timedelta
-import re
 from typing import Any, Final, NamedTuple, override
 
 from homeassistant.components.event import (
@@ -44,7 +43,12 @@ from homeassistant.util import dt as dt_util
 
 from .client import RING_DEBOUNCE, TapoKasaDeviceKind, TapoKasaSnapshot, catalog
 from .coordinator import TapoKasaConfigEntry
-from .entity import TapoKasaEntity, TapoKasaEntityDescription, async_track_entities
+from .entity import (
+    TapoKasaEntity,
+    TapoKasaEntityDescription,
+    async_track_entities,
+    whole_number,
+)
 from .rings import ring_signal
 
 # Read-only entities: a ring is received, nothing is sent to the device.
@@ -54,11 +58,6 @@ PARALLEL_UPDATES = 0
 # compared in lower case. A doorbell that reports its rings under another
 # type, or not at all, rings on its announcements only.
 _RING_ALARM_TYPES: Final = frozenset({"ring", "doorbell"})
-
-# Unix seconds written as a text, as the devices send them. Only ASCII
-# digits, and few enough of them to stay below the length of text int()
-# refuses to convert.
-_SECONDS: Final = re.compile(r"[0-9]{1,18}")
 
 # Time after a ring learned from the last alarm during which an announcement
 # of the device is that same ring: the device records the alarm and sends
@@ -80,14 +79,9 @@ class _LastAlarm(NamedTuple):
 def _seconds(value: Any) -> int | None:
     """Return the Unix seconds of an alarm, 0 when there was none yet.
 
-    Devices send the seconds as a text, empty before any alarm. A boolean is
-    a JSON true or false, not a number, even though Python counts it as one.
+    Devices send the seconds as a text, which is empty before any alarm.
     """
-    if value == "":
-        return 0
-    if isinstance(value, str):
-        return int(value) if _SECONDS.fullmatch(value) else None
-    return value if type(value) is int and value >= 0 else None
+    return 0 if value == "" else whole_number(value)
 
 
 def _last_alarm(snapshot: TapoKasaSnapshot) -> _LastAlarm | None:

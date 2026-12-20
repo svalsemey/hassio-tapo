@@ -105,6 +105,12 @@
       },
       "glass_break_detection": {
         "name": "Deteksjon av glassknusing"
+      },
+      "alarm_trigger_motion": {
+        "name": "Alarm ved bevegelsesdeteksjon"
+      },
+      "alarm_trigger_person": {
+        "name": "Alarm ved persondeteksjon"
       }
     },
     "siren": {
@@ -615,7 +621,7 @@
       },
       "cloud_password": {
         "title": "TP-Link-konto",
-        "description": "Enheten på {host} styres lokalt som administratoren sin, hvis passord er passordet til TP-Link-kontoen enheten er registrert på. Kompatibilitet med tredjeparter må være slått på i Tapo-appen, under Meg > Tapo Lab > Kompatibilitet med tredjeparter. Passordet sendes bare til enheten, aldri til skyen.",
+        "description": "Enheten på {host} styres lokalt som administratoren sin, hvis passord er passordet til TP-Link-kontoen enheten er registrert på. Kompatibilitet med tredjeparter må være slått på i Tapo-appen, under Meg > Tredjepartstjenester > Kompatibilitet med tredjeparter (Meg > Tapo Lab i eldre versjoner av appen). Passordet sendes bare til enheten, aldri til skyen.",
         "data": {
           "password": "Passord"
         },
@@ -653,7 +659,7 @@
       },
       "reauth_confirm": {
         "title": "Autentiser på nytt",
-        "description": "{name} på {host} avviste den lagrede påloggingsinformasjonen. Skriv inn gjeldende informasjon for TP-Link-kontoen enheten er registrert på. For et kamera, en dørklokke eller en hub må du også kontrollere at kompatibilitet med tredjeparter fortsatt er slått på i Tapo-appen, under Meg > Tapo Lab > Kompatibilitet med tredjeparter.",
+        "description": "{name} på {host} avviste den lagrede påloggingsinformasjonen. Skriv inn gjeldende informasjon for TP-Link-kontoen enheten er registrert på. For et kamera, en dørklokke eller en hub må du også kontrollere at kompatibilitet med tredjeparter fortsatt er slått på i Tapo-appen, under Meg > Tredjepartstjenester > Kompatibilitet med tredjeparter (Meg > Tapo Lab i eldre versjoner av appen).",
         "data": {
           "username": "E-post",
           "password": "Passord"

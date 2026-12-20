@@ -29,9 +29,8 @@ from homeassistant.components.siren import (
     SirenEntityDescription,
     SirenEntityFeature,
 )
-from homeassistant.core import HassJob, HomeAssistant, callback
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
-from homeassistant.helpers.event import async_call_later
 
 from .client import (
     JsonObject,
@@ -70,10 +69,6 @@ _MANUAL_VERB: Final = "do"
 
 # Path of the action, start or stop, inside the payload of the manual alarm.
 _MANUAL_ALARM: Final = ("msg_alarm", "manual_msg_alarm", "action")
-
-# Path of the switch of the alarm inside the reads of current and older camera
-# firmware, which hold the same section of alarm settings.
-_ALARM_ENABLED: Final = ("msg_alarm", "chn1_msg_alarm_info", "enabled")
 
 # Seconds added to the time a siren still sounds before the device is read
 # again, so that the read comes after the device stopped the siren.
@@ -169,10 +164,8 @@ SIRENS: Final = (
         translation_key="siren",
         query=catalog.ALARM_CONFIG,
         path=("enabled",),
-        fallbacks=(
-            (catalog.ALERT_CONFIG, _ALARM_ENABLED),
-            (catalog.ALERT_CONFIG_BASIC, _ALARM_ENABLED),
-            (catalog.ALARM_INFO, _ALARM_ENABLED),
+        fallbacks=tuple(
+            (query, (*path, "enabled")) for query, path in catalog.ALARM_SOURCES[1:]
         ),
         status_query=catalog.SIREN_STATUS,
         method=_STATUS_METHOD,
@@ -215,18 +208,15 @@ class TapoKasaSiren(TapoKasaWriteEntity, SirenEntity):
         after the previous one. A failed refresh plans nothing, since the
         snapshot it leaves is the previous one.
         """
-        self._async_cancel_refresh()
         description = self.entity_description
         if (
             self.coordinator.last_update_success
             and description.sounding(snapshot := self.coordinator.data)
             and (seconds := description.time_left(snapshot))
         ):
-            self._refresh_later = async_call_later(
-                self.hass,
-                seconds + _END_MARGIN,
-                HassJob(self._async_refresh_later, cancel_on_shutdown=True),
-            )
+            self._async_refresh_in(seconds + _END_MARGIN)
+        else:
+            self._async_cancel_refresh()
 
     @override
     async def async_turn_on(self, **_kwargs: Any) -> None:

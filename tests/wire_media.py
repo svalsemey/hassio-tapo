@@ -65,8 +65,9 @@ GLUED_BODY: Final = b"HTTP ERROR 401"
 # Pairs of an Authorization header.
 _PAIR: Final = re.compile(r'([\w-]+)=(?:"([^"]*)"|([^\s,"]*))')
 
-# What a script does: write bytes, pause for a float of seconds, or close.
-type MediaAction = bytes | float | None
+# What a script does: write bytes, pause for a float of seconds or until an
+# event is set, or close.
+type MediaAction = bytes | float | asyncio.Event | None
 
 
 class _Sink(Protocol):
@@ -364,7 +365,8 @@ class MediaWire:
 
     Used as an async context manager, the wire answers the connections the
     client opens in memory; dials records them, refuse makes them fail with
-    an OSError and hang never completes them.
+    an OSError and hang never completes them, hanging counting the dials
+    that hang until they are cancelled.
     """
 
     def __init__(
@@ -400,6 +402,7 @@ class MediaWire:
         self.dials: list[tuple[str, int, int]] = []
         self.refuse: OSError | None = None
         self.hang = False
+        self.hanging = 0
         self.errors: list[BaseException] = []
         self._tasks: set[asyncio.Task[None]] = set()
         self._patch = patch.object(asyncio, "open_connection", self._open_connection)
@@ -435,7 +438,11 @@ class MediaWire:
         if self.refuse is not None:
             raise self.refuse
         if self.hang:
-            await asyncio.Event().wait()
+            self.hanging += 1
+            try:
+                await asyncio.Event().wait()
+            finally:
+                self.hanging -= 1
         loop = asyncio.get_running_loop()
         reader = asyncio.StreamReader(limit=limit, loop=loop)
         protocol = asyncio.StreamReaderProtocol(reader, loop=loop)
@@ -452,6 +459,7 @@ class MediaWire:
         async def handle(
             reader: asyncio.StreamReader, writer: asyncio.StreamWriter
         ) -> None:
+            """Serve one connection on its socket and close it afterwards."""
             try:
                 await self.serve_connection(reader, writer)
             finally:
@@ -508,7 +516,9 @@ class MediaWire:
             if action is None:
                 sink.close()
                 return
-            if isinstance(action, float):
+            if isinstance(action, asyncio.Event):
+                await action.wait()
+            elif isinstance(action, float):
                 await asyncio.sleep(action)
             else:
                 sink.write(action)

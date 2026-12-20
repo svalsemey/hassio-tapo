@@ -5,7 +5,7 @@ from collections.abc import Generator
 from dataclasses import replace
 import inspect
 from json import dumps, loads
-from typing import override
+from typing import Final, override
 from unittest.mock import patch
 
 from aiohttp import ClientSession
@@ -33,14 +33,17 @@ from custom_components.tapo_kasa.client.transport import (
 import pytest
 from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 
-CONNECTION = TapoKasaConnection(
+# Connection and account of the synthetic device the transports are built for.
+CONNECTION: Final = TapoKasaConnection(
     host="192.0.2.10",
     port=443,
     encryption=TapoKasaEncryption.PASSTHROUGH,
     dialect=TapoKasaDialect.CAMERA,
     https=True,
 )
-CREDENTIALS = TapoKasaCredentials(username="admin", password="synthetic-password")
+CREDENTIALS: Final = TapoKasaCredentials(
+    username="admin", password="synthetic-password"
+)
 
 
 class EchoTransport(TapoKasaTransport):

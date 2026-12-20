@@ -3,6 +3,7 @@
 from itertools import combinations
 from json import dumps
 import re
+from typing import Final
 
 from custom_components.tapo_kasa.client import catalog
 from custom_components.tapo_kasa.client.catalog import (
@@ -42,6 +43,7 @@ from custom_components.tapo_kasa.client.catalog import (
     lens_params,
     nest,
     on_off,
+    section_params,
     write_request,
 )
 from custom_components.tapo_kasa.client.models import (
@@ -55,12 +57,12 @@ from custom_components.tapo_kasa.client.models import (
 import pytest
 
 # Every read the module declares, by the name of its constant.
-DECLARED = {
+DECLARED: Final = {
     name: value for name, value in vars(catalog).items() if type(value) is TapoKasaQuery
 }
 
 # Identity of the synthetic hub whose snapshots the accessors read.
-HUB_INFO = TapoKasaDeviceInfo(
+HUB_INFO: Final = TapoKasaDeviceInfo(
     device_id="0A" * 20,
     mac="02:00:00:00:02:00",
     model="H200",
@@ -72,7 +74,7 @@ HUB_INFO = TapoKasaDeviceInfo(
 )
 
 # Kinds of device that speak the camera vocabulary.
-CAMERA_KINDS = frozenset(TapoKasaDeviceKind) - {TapoKasaDeviceKind.CHIME}
+CAMERA_KINDS: Final = frozenset(TapoKasaDeviceKind) - {TapoKasaDeviceKind.CHIME}
 
 
 def _kinds(query: TapoKasaQuery) -> frozenset[TapoKasaDeviceKind]:
@@ -274,6 +276,16 @@ def test_lens_params() -> None:
     assert lens_params("image", "switch", {"ldc": "on"}, 2) == {
         "image": {"chn_id": [2], "switch_chn": {"2": {"ldc": "on"}}}
     }
+
+
+def test_section_params() -> None:
+    """Test that a section is written as it is without a lens, per lens with one."""
+    assert section_params("image", "switch", {"ldc": "on"}, None) == {
+        "image": {"switch": {"ldc": "on"}}
+    }
+    assert section_params("image", "switch", {"ldc": "on"}, 2) == lens_params(
+        "image", "switch", {"ldc": "on"}, 2
+    )
 
 
 @pytest.mark.parametrize(

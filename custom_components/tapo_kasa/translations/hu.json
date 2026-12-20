@@ -14,7 +14,7 @@
         "name": "Adatvédelmi mód"
       },
       "doorbell_ring": {
-        "name": "{member} ajtócsengő csengetése"
+        "name": "{member}. ajtócsengő csengetése"
       },
       "privacy_zones": {
         "name": "Adatvédelmi zónák"
@@ -105,6 +105,12 @@
       },
       "glass_break_detection": {
         "name": "Üvegtörés-érzékelés"
+      },
+      "alarm_trigger_motion": {
+        "name": "Riasztás mozgásérzékeléskor"
+      },
+      "alarm_trigger_person": {
+        "name": "Riasztás személyérzékeléskor"
       }
     },
     "siren": {
@@ -215,10 +221,10 @@
         "name": "Sziréna időtartama"
       },
       "doorbell_volume": {
-        "name": "{member} ajtócsengő hangereje"
+        "name": "{member}. ajtócsengő hangereje"
       },
       "doorbell_duration": {
-        "name": "{member} ajtócsengő csengetési időtartama"
+        "name": "{member}. ajtócsengő csengetési időtartama"
       },
       "ring_volume": {
         "name": "Csengetés hangereje"
@@ -374,7 +380,7 @@
         }
       },
       "doorbell_ringtone": {
-        "name": "{member} ajtócsengő csengőhangja"
+        "name": "{member}. ajtócsengő csengőhangja"
       },
       "ring_tone": {
         "name": "Csengőhang"
@@ -615,7 +621,7 @@
       },
       "cloud_password": {
         "title": "TP-Link fiók",
-        "description": "A(z) {host} címen lévő eszközt az integráció helyben, rendszergazdaként vezérli, és a rendszergazda jelszava annak a TP-Link fióknak a jelszava, amelyhez az eszköz regisztrálva van. A Tapo alkalmazásban engedélyezni kell a harmadik féltől származó kompatibilitást, az Én > Tapo Lab > Harmadik féltől származó kompatibilitás menüpontban. A jelszót csak az eszköz kapja meg, a felhő soha.",
+        "description": "A(z) {host} címen lévő eszközt az integráció helyben, rendszergazdaként vezérli, és a rendszergazda jelszava annak a TP-Link fióknak a jelszava, amelyhez az eszköz regisztrálva van. A Tapo alkalmazásban engedélyezni kell a harmadik féltől származó kompatibilitást, az Én > Harmadik féltől származó szolgáltatások > Harmadik féltől származó kompatibilitás (az alkalmazás régebbi verzióiban Én > Tapo Lab) menüpontban. A jelszót csak az eszköz kapja meg, a felhő soha.",
         "data": {
           "password": "Jelszó"
         },
@@ -653,7 +659,7 @@
       },
       "reauth_confirm": {
         "title": "Újrahitelesítés",
-        "description": "A(z) {host} címen lévő {name} eszköz elutasította a tárolt hitelesítő adatokat. Adja meg annak a TP-Link fióknak a jelenlegi adatait, amelyhez az eszköz regisztrálva van. Kamera, ajtócsengő vagy hub esetén azt is ellenőrizze, hogy a harmadik féltől származó kompatibilitás továbbra is engedélyezve van-e a Tapo alkalmazásban, az Én > Tapo Lab > Harmadik féltől származó kompatibilitás menüpontban.",
+        "description": "A(z) {host} címen lévő {name} eszköz elutasította a tárolt hitelesítő adatokat. Adja meg annak a TP-Link fióknak a jelenlegi adatait, amelyhez az eszköz regisztrálva van. Kamera, ajtócsengő vagy hub esetén azt is ellenőrizze, hogy a harmadik féltől származó kompatibilitás továbbra is engedélyezve van-e a Tapo alkalmazásban, az Én > Harmadik féltől származó szolgáltatások > Harmadik féltől származó kompatibilitás (az alkalmazás régebbi verzióiban Én > Tapo Lab) menüpontban.",
         "data": {
           "username": "E-mail",
           "password": "Jelszó"

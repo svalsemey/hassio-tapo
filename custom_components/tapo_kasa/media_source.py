@@ -11,19 +11,21 @@ keeps for it: the browser fetches it from the authenticated view of the
 recordings, so that the listing itself never waits for an image.
 
 Identifiers are made of identifiers only, separated by slashes: the config
-entry, the device, the day of the device as eight digits, then the start
-and the end of the recording as Unix times. They are matched as a whole
-against strict patterns, and the entry and the device they name are looked
-up among the loaded config entries before anything is read.
+entry, the registry id of the device, the day of the device as eight
+digits, then the start and the end of the recording as Unix times. The
+registry id stands for the device so that no identifier of the device
+itself reaches the state of a media player that plays a recording. The
+identifiers are matched as a whole against strict patterns, and the entry
+and the device they name are looked up among the loaded config entries and
+the device registry before anything is read.
 
 Listing reads the device over its control channel, through the view of the
 recordings, which takes turns with the downloads and thumbnails it serves
 for the same device, and the recordings helper of the media service the
 config entry shares, which keeps the playback client identifier of the
-device. Playing a recording resolves to
-the relative URL of the view of the recordings, which Home Assistant signs
-for the player; the view downloads, converts and caches the recording on
-demand. A recording that may still be written is not resolved, and a
+device. Playing a recording resolves to the relative URL of the view of the
+recordings, which Home Assistant signs for the player; the view downloads,
+converts and caches the recording on demand. A recording that may still be written is not resolved, and a
 device without memory card, without playback service or without any
 recording gives a translated error instead of an empty listing.
 """
@@ -44,17 +46,11 @@ from homeassistant.components.media_source import (
 )
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
-from homeassistant.helpers import device_registry as dr
 from homeassistant.util import dt as dt_util
 
 from .client import TapoKasaError, TapoKasaRecording, TapoKasaUnsupportedError
 from .const import DOMAIN
-from .coordinator import (
-    TapoKasaConfigEntry,
-    TapoKasaCoordinator,
-    device_identifier,
-    error_translation,
-)
+from .coordinator import TapoKasaConfigEntry, TapoKasaCoordinator, error_translation
 from .media_view import (
     DAY_PATTERN,
     DEVICE_ID_PATTERN,
@@ -70,6 +66,7 @@ from .media_view import (
     parse_day,
     recording_in_progress,
     recording_key,
+    registered_device,
 )
 
 # Identifier of a node below the root: a config entry, optionally followed
@@ -216,43 +213,52 @@ class TapoKasaMediaSource(MediaSource):
         if (located := locate_device(self.hass, entry_id, device_id)) is None:
             raise _failure(BrowseError, "recordings_unavailable")
         if day is None:
-            return await self._async_browse_days(*located, self._title(*located))
+            return await self._async_browse_days(
+                *located, device_id, self._title(*located)
+            )
         if (parsed := parse_day(day)) is None or (
             end is not None and recording_key(*match.groups()) is None
         ):
             raise _failure(BrowseError, "recordings_invalid_identifier")
         return await self._async_browse_day(
-            *located, parsed, None if end is None else (int(start), int(end))
+            *located, device_id, parsed, None if end is None else (int(start), int(end))
         )
 
     def _title(
         self, entry: TapoKasaConfigEntry, coordinator: TapoKasaCoordinator
     ) -> str:
         """Return the name of a device, as the user named it in the registry."""
-        info = coordinator.device.info
-        device = dr.async_get(self.hass).async_get_device_by_identifier(
-            (DOMAIN, device_identifier(entry.entry_id, info)), entry.entry_id
-        )
-        return (device and (device.name_by_user or device.name)) or info.name
+        device = registered_device(self.hass, entry.entry_id, coordinator)
+        return (
+            device and (device.name_by_user or device.name)
+        ) or coordinator.device.info.name
 
     async def _async_browse_entry(
         self, entry: TapoKasaConfigEntry
     ) -> BrowseMediaSource:
-        """List the days of the device of an entry, or the cameras paired with a hub."""
+        """List the days of the device of an entry, or the cameras paired with a hub.
+
+        A device missing from the device registry is left out, since it has
+        no identifier to be browsed by.
+        """
         root, *children = entry.runtime_data.coordinators.values()
         if has_recordings(root.device.info):
-            return await self._async_browse_days(entry, root, entry.title)
+            if (device := registered_device(self.hass, entry.entry_id, root)) is None:
+                raise _failure(BrowseError, "recordings_unavailable")
+            return await self._async_browse_days(entry, root, device.id, entry.title)
         return _directory(
             entry.entry_id,
             entry.title,
             (
                 _directory(
-                    _identifier(entry.entry_id, child.device.info.device_id),
+                    _identifier(entry.entry_id, device.id),
                     self._title(entry, child),
                     (),
                 )
                 for child in children
                 if has_recordings(child.device.info)
+                and (device := registered_device(self.hass, entry.entry_id, child))
+                is not None
             ),
         )
 
@@ -260,10 +266,13 @@ class TapoKasaMediaSource(MediaSource):
         self,
         entry: TapoKasaConfigEntry,
         coordinator: TapoKasaCoordinator,
+        device_id: str,
         title: str,
     ) -> BrowseMediaSource:
-        """List the days of a device that have recordings, the newest first."""
-        device_id = coordinator.device.info.device_id
+        """List the days of a device that have recordings, the newest first.
+
+        The device is named by its device registry id in the identifiers.
+        """
         with _browse_failures():
             days = await self._view.async_days(entry, coordinator)
         if not days:
@@ -286,14 +295,15 @@ class TapoKasaMediaSource(MediaSource):
         self,
         entry: TapoKasaConfigEntry,
         coordinator: TapoKasaCoordinator,
+        device_id: str,
         day: date,
         span: tuple[int, int] | None,
     ) -> BrowseMediaSource:
         """List the recordings of a day, the newest first, or show the one of a span.
 
-        A span the device does not list for the day raises a BrowseError.
+        The device is named by its device registry id in the identifiers. A
+        span the device does not list for the day raises a BrowseError.
         """
-        device_id = coordinator.device.info.device_id
         with _browse_failures():
             recordings = await self._view.async_recordings(entry, coordinator, day)
         nodes = {

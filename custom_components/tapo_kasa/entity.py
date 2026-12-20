@@ -25,8 +25,10 @@ camera that sleeps through the setup gets its entities when it wakes up, and
 a doorbell paired later gets its own, each of them once.
 
 An entity is unavailable while its coordinator fails, while the device no
-longer reports its value or its member, and while the hub reports the device
-out of reach.
+longer reports its value or its member, and, for a camera paired with a hub,
+while the hub reports it out of reach or does not answer itself.
+An entity whose description tells when the device can use its value is also
+unavailable while the device cannot.
 
 Some entities keep a parameter of the actions of other entities of their
 device, such as the step of the moves of the pan and tilt motor, and send
@@ -35,13 +37,17 @@ the actions, while the entity exists.
 
 The helpers that read a snapshot the same way for several platforms live
 here too: whether the device is reached through a hub, whether privacy mode
-masks the lens, which lens the settings of a multi-lens camera are written
-for, and how a whole number the wire spells as digits is read.
+masks the lens, whether a camera has a white lamp of its own, which lens the
+settings of a multi-lens camera are written for, and how a whole number the
+wire spells as digits is read. So does the read of one query on demand, for
+a write that depends on the latest state of the device.
 
 Nothing is assumed after a write: the request is sent, then the device is
-read again and the entity shows what the device answers. A device that
-applies a setting late is read once more after a delay, and a move of the
-pan and tilt motor, which changes no setting, is not followed by a read. A
+read again and the entity shows what the device answers. A write is sent
+the way the description of an entity tells, by a single helper whatever the
+platform. A device that applies a setting late is read once more after a
+delay, which an entity can also plan for itself, and a move of the pan and
+tilt motor, which changes no setting, is not followed by a read. A
 failure of the client becomes a translated error, refused credentials start
 the reauthentication of the config entry, and a device that changed its login
 scheme has its entry reloaded.
@@ -86,10 +92,6 @@ MEMBER: Final = "{member}"
 # Placeholder of a translated entity name that receives the name of the
 # member the entity belongs to.
 MEMBER_PLACEHOLDER: Final = "member"
-
-# Lens whose settings stand for a multi-lens camera, the one the device layer
-# reads them from when the camera lists it.
-_MAIN_LENS: Final = 1
 
 # Whole number as a text, which some firmware sends in place of a JSON
 # integer. Only ASCII digits: int() would also take spaces, underscores and
@@ -139,13 +141,38 @@ def privacy_off(snapshot: TapoKasaSnapshot) -> bool:
     return enabled != "on"
 
 
+def has_white_lamp(snapshot: TapoKasaSnapshot) -> bool:
+    """Tell whether a camera has a white lamp of its own.
+
+    Cameras without a white lamp answer its reads too, so only the component
+    or the lamps listed by the night vision capability tell: one model has
+    the lamp without announcing the component. A floodlight camera lists its
+    floodlight there as a white lamp, which is driven by the floodlight
+    module, not by the white lamp settings.
+    """
+    components = snapshot.info.components
+    lamps = snapshot.get(
+        catalog.NIGHT_VISION_CAPABILITY,
+        "image_capability",
+        "supplement_lamp",
+        "supplement_lamp_type",
+    )
+    return "whiteLamp" in components or (
+        "floodlight" not in components
+        and isinstance(lamps, list)
+        and "white_lamp" in lamps
+    )
+
+
 def _main_of(lenses: tuple[int, ...]) -> int | None:
     """Return the lens that stands for a camera, None when it lists none.
 
-    It is the lens whose settings the snapshot holds: lens 1 when the camera
-    lists it, otherwise the first lens listed.
+    It is the lens whose settings the snapshot holds: the main lens of the
+    catalogue when the camera lists it, otherwise the first lens listed.
     """
-    return _MAIN_LENS if _MAIN_LENS in lenses else next(iter(lenses), None)
+    return (
+        catalog.MAIN_LENS if catalog.MAIN_LENS in lenses else next(iter(lenses), None)
+    )
 
 
 def main_lens(lenses: tuple[int, ...]) -> int | None:
@@ -255,6 +282,25 @@ async def async_execute[ResultT](
         raise HomeAssistantError(**error_translation(err)) from err
 
 
+async def async_read(
+    coordinator: TapoKasaCoordinator, query: TapoKasaQuery
+) -> TapoKasaSnapshot:
+    """Read one query of the device of a coordinator now, as a snapshot.
+
+    The snapshot holds that read alone, for a write that depends on the
+    state of the device at the time of the write rather than on the latest
+    refresh.
+    """
+    return TapoKasaSnapshot(
+        info=coordinator.device.info,
+        values={
+            query.key: await async_execute(
+                coordinator, coordinator.device.async_call(query.method, query.params)
+            )
+        },
+    )
+
+
 @dataclass(frozen=True, kw_only=True)
 class TapoKasaEntityDescription(EntityDescription):
     """Describe an entity that shows one value of a snapshot.
@@ -272,6 +318,9 @@ class TapoKasaEntityDescription(EntityDescription):
     With members_fn, the entity exists once per member that function lists
     in a snapshot, as identifier -> name, and the path holds MEMBER where the
     identifier of the member goes.
+
+    available_fn, when given, tells whether the device can use the value
+    now, beyond reporting it: the entity is unavailable while it cannot.
     """
 
     query: TapoKasaQuery
@@ -280,6 +329,7 @@ class TapoKasaEntityDescription(EntityDescription):
     exists_fn: Callable[[TapoKasaSnapshot], bool] | None = None
     value_fn: Callable[[Any], Any] | None = None
     members_fn: Callable[[TapoKasaSnapshot], Mapping[str, str]] | None = None
+    available_fn: Callable[[TapoKasaSnapshot], bool] | None = None
 
     def read(self, snapshot: TapoKasaSnapshot, member: str | None = None) -> Any:
         """Return the raw value of the entity in a snapshot, None when not reported."""
@@ -317,7 +367,10 @@ class TapoKasaWriteEntityDescription(TapoKasaEntityDescription):
     stands for the member of the entity, and member_key, when given, names
     the parameter that carries the member next to the value. With native,
     the method is a get, set or do verb of the camera dialect, whose
-    parameters sit next to the verb.
+    parameters sit next to the verb. With per_lens, the path is a module, a
+    section and a setting that a multi-lens camera keeps once per lens, and
+    the setting of its main lens is written in the per-lens form; the
+    parameters then hold that module and that section alone.
 
     The device is read again after the write, and once more after
     refresh_delay for a device that applies the setting late. Without
@@ -332,13 +385,23 @@ class TapoKasaWriteEntityDescription(TapoKasaEntityDescription):
     native: bool = False
     refresh: bool = True
     refresh_delay: timedelta | None = None
+    per_lens: bool = False
 
-    def request(self, value: Any, member: str | None = None) -> TapoKasaRequest:
-        """Return the request that writes a value for a member."""
+    def request(
+        self, value: Any, member: str | None = None, lens: int | None = None
+    ) -> TapoKasaRequest:
+        """Return the request that writes a value for a member.
+
+        The lens is the main lens of a multi-lens camera, None otherwise.
+        """
         params = catalog.nest(
             *_resolve(self.write_path or self.path, member),
             value=value if self.encode_fn is None else self.encode_fn(value),
         )
+        if self.per_lens and lens is not None:
+            ((module, sections),) = params.items()
+            ((section, values),) = sections.items()
+            params = catalog.section_params(module, section, values, lens)
         return TapoKasaRequest(
             method=self.method,
             params=params
@@ -389,8 +452,12 @@ class TapoKasaEntity(CoordinatorEntity[TapoKasaCoordinator]):
         """Return False when the device, or the value of the entity, is out of reach."""
         return (
             super().available
-            and self.coordinator.device.online
+            and self.coordinator.online
             and self.entity_description.reported(self.coordinator.data, self.member)
+            and (
+                (available_fn := self.entity_description.available_fn) is None
+                or available_fn(self.coordinator.data)
+            )
         )
 
     def _value(self, snapshot: TapoKasaSnapshot) -> Any:
@@ -446,12 +513,27 @@ class TapoKasaEntity(CoordinatorEntity[TapoKasaCoordinator]):
             return
         await self.coordinator.async_refresh()
         if refresh_delay is not None:
-            self._async_cancel_refresh()
-            self._refresh_later = async_call_later(
-                self.hass,
-                refresh_delay,
-                HassJob(self._async_refresh_later, cancel_on_shutdown=True),
-            )
+            self._async_refresh_in(refresh_delay)
+
+    async def _async_write(
+        self,
+        description: TapoKasaWriteEntityDescription,
+        request: TapoKasaRequest,
+        *,
+        native: bool | None = None,
+    ) -> None:
+        """Send a request the way a write description tells, then read the device.
+
+        The description tells whether the method is a native verb, unless
+        native says so for a description that depends on the snapshot, and
+        whether and when the device is read again.
+        """
+        await self._async_send(
+            request,
+            native=description.native if native is None else native,
+            refresh=description.refresh,
+            refresh_delay=description.refresh_delay,
+        )
 
     async def _async_move(
         self, request: TapoKasaRequest, *, native: bool = False
@@ -468,6 +550,19 @@ class TapoKasaEntity(CoordinatorEntity[TapoKasaCoordinator]):
         """Read the device again, once the delay planned after a write passed."""
         self._refresh_later = None
         await self.coordinator.async_refresh()
+
+    @callback
+    def _async_refresh_in(self, delay: timedelta | float) -> None:
+        """Plan a read of the device after a delay, in place of any planned one.
+
+        A delay given as a number is in seconds.
+        """
+        self._async_cancel_refresh()
+        self._refresh_later = async_call_later(
+            self.hass,
+            delay,
+            HassJob(self._async_refresh_later, cancel_on_shutdown=True),
+        )
 
     @callback
     def _async_cancel_refresh(self) -> None:
@@ -509,12 +604,11 @@ class TapoKasaWriteEntity(TapoKasaEntity):
 
     async def _async_set(self, value: Any) -> None:
         """Write a value of the entity to the device, then read the device again."""
-        description = self.entity_description
-        await self._async_send(
-            description.request(value, self.member),
-            native=description.native,
-            refresh=description.refresh,
-            refresh_delay=description.refresh_delay,
+        await self._async_write(
+            self.entity_description,
+            self.entity_description.request(
+                value, self.member, main_lens(self.coordinator.device.lenses)
+            ),
         )
 
 

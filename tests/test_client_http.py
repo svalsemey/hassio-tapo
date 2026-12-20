@@ -250,6 +250,7 @@ async def test_answer_computed_from_the_request(
     """Test an answer a fake device derives from the request it receives."""
 
     async def answer(method: str, url: URL, data: bytes) -> AiohttpClientMockResponse:
+        """Answer with the reversed body and the sequence number as a cookie."""
         return AiohttpClientMockResponse(
             method,
             url,
@@ -274,6 +275,7 @@ async def test_time_limit(
     """Test that a device which stays silent is reported as a timeout."""
 
     async def never(method: str, url: URL, data: bytes) -> AiohttpClientMockResponse:
+        """Stay silent for longer than any time limit."""
         await asyncio.sleep(3600)
         return AiohttpClientMockResponse(method, url)
 
@@ -583,6 +585,7 @@ async def serve_raw(answer: bytes) -> AsyncGenerator[str]:
     async def handle(
         reader: asyncio.StreamReader, writer: asyncio.StreamWriter
     ) -> None:
+        """Read the head of a request, answer the fixed bytes and hang up."""
         await reader.readuntil(b"\r\n\r\n")
         writer.write(answer)
         writer.close()
@@ -601,6 +604,7 @@ async def test_wire_cookies(real_session: ClientSession) -> None:
     received: list[list[str]] = []
 
     async def handler(request: web.Request) -> web.Response:
+        """Record the cookies received and set a new session cookie."""
         received.append(request.headers.getall("Cookie", []))
         return web.Response(
             headers={"Set-Cookie": f"TP_SESSIONID=ID{len(received)};TIMEOUT=86400"}
@@ -627,6 +631,7 @@ async def test_wire_binary_body(real_session: ClientSession) -> None:
     received: list[tuple[str, str | None, str | None, bytes]] = []
 
     async def handler(request: web.Request) -> web.Response:
+        """Record how the body was sent and answer two bytes."""
         received.append(
             (
                 request.content_type,
@@ -659,6 +664,7 @@ async def test_wire_json_body_and_headers(real_session: ClientSession) -> None:
     }
 
     async def handler(request: web.Request) -> web.Response:
+        """Record the headers and the body received and answer a success."""
         received.append(
             (
                 {name: request.headers.get(name) for name in headers},
@@ -717,6 +723,7 @@ async def test_wire_tls_of_an_old_device(
     """Test an exchange with a self-signed device limited to a legacy suite."""
 
     async def handler(request: web.Request) -> web.Response:
+        """Answer the name of the cipher the TLS handshake settled on."""
         assert request.transport is not None
         return web.Response(text=request.transport.get_extra_info("cipher")[0])
 
@@ -731,6 +738,7 @@ async def test_wire_redirect_is_not_followed(real_session: ClientSession) -> Non
     received: list[str] = []
 
     async def handler(request: web.Request) -> web.Response:
+        """Record the path received and redirect elsewhere."""
         received.append(request.path)
         return web.Response(status=302, headers={"Location": "/elsewhere"})
 
@@ -746,6 +754,7 @@ async def test_wire_time_limit(real_session: ClientSession) -> None:
     release = asyncio.Event()
 
     async def handler(request: web.Request) -> web.Response:
+        """Accept the request and answer only once released."""
         await release.wait()
         return web.Response()
 
@@ -765,6 +774,7 @@ async def test_wire_time_limits_of_the_session_are_not_applied(
     """
 
     async def handler(request: web.Request) -> web.Response:
+        """Answer after a delay longer than the limits of the session."""
         await asyncio.sleep(0.05)
         return web.Response(body=b"late")
 

@@ -2,6 +2,7 @@
 
 from base64 import b64decode, b64encode
 from collections.abc import Callable
+from typing import Final
 from unittest.mock import patch
 
 from custom_components.tapo_kasa.client import crypto
@@ -18,22 +19,22 @@ import pytest
 
 # Session key and initialisation vector of a camera session, with a request
 # and an answer encrypted under them.
-KEY = bytes.fromhex("65c0401253c2753c6e1092ccd70c4e2c")
-IV = bytes.fromhex("d7cf15f0780b79244768c9a223070fd8")
-REQUEST = (
+KEY: Final = bytes.fromhex("65c0401253c2753c6e1092ccd70c4e2c")
+IV: Final = bytes.fromhex("d7cf15f0780b79244768c9a223070fd8")
+REQUEST: Final = (
     b'{"method":"multipleRequest","params":{"requests":[{"method":"getDeviceInfo",'
     b'"params":{"device_info":{"name":["basic_info"]}}}]}}'
 )
-REQUEST_B64 = (
+REQUEST_B64: Final = (
     "bvA+EecTc0f9dV93lt0eHxp4Yug4iBiKS5Cc04URGu4Xek3vVAkHUH/LoQ6scjSALlgUKB8Y7JAY"
     "T+JNmBGI0G2SipTrXln12AU87ACrNSm7D/acWoGPDsXzSti1ANSIl60xcO+Q2Aac+G/MxyvUvb+P"
     "hNnGXk1LTa99MNPSY0vRms9aNFau+Qyx333UhtlT"
 )
-ANSWER = (
+ANSWER: Final = (
     b'{"result":{"responses":[{"method":"getDeviceInfo","result":{"device_info":'
     b'{"basic_info":{"device_model":"C200"}}},"error_code":0}]},"error_code":0}'
 )
-ANSWER_B64 = (
+ANSWER_B64: Final = (
     "pCdwoIGniNnI/vubz5Nm+A3yTly93txfKunx6xM+hjdoVVXcShV4KdPbkRg6A4as9jF8803g4pDs"
     "/mz2nK3c62nTAQ+BllLMbLU9KYYsnJeGq95N6MwwmGwyi1VxCDP/U3m2d0JjTdBOXSAxytKYReOH"
     "RUWQrADjhQgbyMQTec5VxAwTV25sOB/J1yGS43je26PftOp8JGho7V5x/XJULA=="

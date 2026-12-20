@@ -105,6 +105,12 @@
       },
       "glass_break_detection": {
         "name": "유리 파손 감지"
+      },
+      "alarm_trigger_motion": {
+        "name": "동작 감지 시 경보"
+      },
+      "alarm_trigger_person": {
+        "name": "사람 감지 시 경보"
       }
     },
     "siren": {
@@ -615,7 +621,7 @@
       },
       "cloud_password": {
         "title": "TP-Link 계정",
-        "description": "{host}의 기기는 관리자로서 로컬로 제어되며, 관리자 비밀번호는 기기가 등록된 TP-Link 계정의 비밀번호입니다. Tapo 앱의 나 > Tapo Lab > 타사 호환성에서 타사 호환성을 켜야 합니다. 비밀번호는 기기로만 전송되며 클라우드로는 절대 전송되지 않습니다.",
+        "description": "{host}의 기기는 관리자로서 로컬로 제어되며, 관리자 비밀번호는 기기가 등록된 TP-Link 계정의 비밀번호입니다. Tapo 앱의 나 > 타사 서비스 > 타사 호환성(이전 버전의 앱에서는 나 > Tapo Lab)에서 타사 호환성을 켜야 합니다. 비밀번호는 기기로만 전송되며 클라우드로는 절대 전송되지 않습니다.",
         "data": {
           "password": "비밀번호"
         },
@@ -653,7 +659,7 @@
       },
       "reauth_confirm": {
         "title": "재인증",
-        "description": "{host}의 {name}이(가) 저장된 자격 증명을 거부했습니다. 기기가 등록된 TP-Link 계정의 현재 자격 증명을 입력하세요. 카메라, 초인종 또는 허브의 경우 Tapo 앱의 나 > Tapo Lab > 타사 호환성에서 타사 호환성이 계속 켜져 있는지도 확인하세요.",
+        "description": "{host}의 {name}이(가) 저장된 자격 증명을 거부했습니다. 기기가 등록된 TP-Link 계정의 현재 자격 증명을 입력하세요. 카메라, 초인종 또는 허브의 경우 Tapo 앱의 나 > 타사 서비스 > 타사 호환성(이전 버전의 앱에서는 나 > Tapo Lab)에서 타사 호환성이 계속 켜져 있는지도 확인하세요.",
         "data": {
           "username": "이메일",
           "password": "비밀번호"

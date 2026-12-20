@@ -1,7 +1,7 @@
 """Tests of the media player platform of the Tapo / Kasa integration."""
 
 import asyncio
-from collections.abc import AsyncGenerator
+from collections.abc import AsyncGenerator, Iterator
 import logging
 from typing import Any, Final
 from unittest.mock import AsyncMock, patch
@@ -61,7 +61,7 @@ from .conftest import (
     setup_integration,
 )
 from .fake_device import FakeCall, FakeDevice
-from .wire_media import MediaConnection, MediaWire
+from .wire_media import MediaAction, MediaConnection, MediaWire
 
 pytestmark = pytest.mark.usefixtures("entity_registry_enabled_by_default")
 
@@ -587,15 +587,62 @@ async def test_talk_refused(
 
 @pytest.mark.usefixtures("spawn")
 async def test_talk_credentials_refused(
-    hass: HomeAssistant, init_integration: MockConfigEntry
+    hass: HomeAssistant,
+    init_integration: MockConfigEntry,
+    caplog: pytest.LogCaptureFixture,
 ) -> None:
-    """Test that a refused password ends the playback and starts the reauthentication."""
+    """Test that a refused password ends the playback with a warning only.
+
+    The media service answers apart from the connection the reauthentication
+    checks, so that no reauthentication starts.
+    """
     async with MediaWire(password="another password"):
         await _play(hass)
         await hass.async_block_till_done(wait_background_tasks=True)
 
     assert _state(hass) == MediaPlayerState.IDLE
-    assert flow_sources(hass) == ["reauth"]
+    assert not flow_sources(hass)
+    assert (
+        "Living room camera stopped playing on its speaker: "
+        "Credentials refused by the device" in caplog.text
+    )
+    assert init_integration.state is ConfigEntryState.LOADED
+
+
+@pytest.mark.usefixtures("spawn")
+async def test_talk_undecryptable(
+    hass: HomeAssistant,
+    init_integration: MockConfigEntry,
+    media_wire: MediaWire,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Test that media the client cannot decrypt ends the playback with a warning only.
+
+    The device announces media encrypted with a key the client cannot
+    derive, which neither reloads the entry nor starts its reauthentication.
+    """
+
+    def script(
+        connection: MediaConnection, request: JsonObject
+    ) -> Iterator[MediaAction]:
+        """Accept the speaker request, then send an encrypted message."""
+        yield connection.response(request)
+        yield connection.message({"type": "notification"}, encrypt=True)
+
+    media_wire.key_user = "none"
+    media_wire.scripts["talk"] = script
+    with patch.object(hass.config_entries, "async_schedule_reload") as reload:
+        await _play(hass)
+        await hass.async_block_till_done(wait_background_tasks=True)
+
+    assert _state(hass) == MediaPlayerState.IDLE
+    assert (
+        "Living room camera stopped playing on its speaker: Device not supported"
+        in caplog.text
+    )
+    assert init_integration.state is ConfigEntryState.LOADED
+    reload.assert_not_called()
+    assert not flow_sources(hass)
 
 
 @pytest.mark.usefixtures("init_integration")

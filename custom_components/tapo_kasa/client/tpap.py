@@ -14,11 +14,14 @@ lives in the spake2p module.
 Every later request is a binary frame posted to an address that holds the
 session token: a sequence number on four bytes, then the request encrypted
 and authenticated with AES-128-CCM under a nonce made of a prefix fixed by the
-login and of that number. The answer is a frame of the same form. The channel
-only carries batches, so a request made of a single method travels as a batch
-of one and its answer is taken back out of the batch. A batch that succeeds
-without that answer leaves the method unanswered, which is what the caller
-is told.
+login and of that number. The answer is a frame of the same form, under the
+number of the request it answers. Both directions share the key and the
+prefix, so an answer under another number, such as an earlier answer of the
+session played back, and the frame of the request sent back as it is are
+refused as unusable answers. The channel only carries batches, so a request
+made of a single method travels as a batch of one and its answer is taken
+back out of the batch. A batch that succeeds without that answer leaves the
+method unanswered, which is what the caller is told.
 
 A device holds one of two hashes of the account password, and nothing tells
 which before a login succeeds. The first login tries both, and the one that
@@ -80,7 +83,7 @@ from .models import (
     TapoKasaEncryption,
 )
 from .spake2p import (
-    Spake2pKeys,
+    TapoKasaSpake2pKeys,
     channel_keys,
     derive_verifiers,
     login_context,
@@ -185,7 +188,7 @@ def _iterations(value: object) -> int:
 
 def _prove(
     passcode: str, user_random: bytes, seed: bytes, register: JsonObject
-) -> Spake2pKeys | None:
+) -> TapoKasaSpake2pKeys | None:
     """Compute the client side of an exchange from the answer that registers it.
 
     The credential is the passcode in the form the device keeps it, and None
@@ -255,23 +258,31 @@ class _Channel:
         number = (next(self.sequence) & _SEQUENCE_MASK).to_bytes(_SEQUENCE_BYTES)
         return number + self.cipher.encrypt(self.nonce_prefix + number, payload, None)
 
-    def open(self, response: TapoKasaHttpResponse) -> JsonObject:
-        """Return the answer a device sent to a frame.
+    def open(self, response: TapoKasaHttpResponse, frame: bytes) -> JsonObject:
+        """Return the answer a device sent to the frame of a request.
 
         A refusal in clear text raises TapoKasaRetryableError when its code,
         or the HTTP status, tells that a new session can clear it, and
-        TapoKasaDeviceError otherwise. A frame that fails its authentication
-        or does not hold a JSON object raises TapoKasaResponseError.
+        TapoKasaDeviceError otherwise. A frame that does not carry the
+        sequence number of the request, that is the request itself, that
+        fails its authentication or that does not hold a JSON object raises
+        TapoKasaResponseError. An answer sealed under the key and the nonce of
+        the request repeats its frame only when it repeats its plain text.
         """
         code = _refusal_code(response)
         if response.status == HTTPStatus.UNAUTHORIZED or code in _SESSION_CODES:
             raise TapoKasaRetryableError(code=code or 0)
         if code is not None:
             raise TapoKasaDeviceError(code=code)
+        if (
+            response.body == frame
+            or response.body[:_SEQUENCE_BYTES] != frame[:_SEQUENCE_BYTES]
+        ):
+            raise TapoKasaResponseError
         try:
             return decode_json(
                 self.cipher.decrypt(
-                    self.nonce_prefix + response.body[:_SEQUENCE_BYTES],
+                    self.nonce_prefix + frame[:_SEQUENCE_BYTES],
                     response.body[_SEQUENCE_BYTES:],
                     None,
                 )
@@ -331,11 +342,12 @@ class TapoKasaTpapTransport(TapoKasaTransport):
                     await async_post(
                         self._session,
                         channel.url,
-                        data=channel.seal(payload),
+                        data=(frame := channel.seal(payload)),
                         headers=self._headers
                         | {hdrs.CONTENT_TYPE: _FRAME_TYPE, hdrs.ACCEPT: _FRAME_TYPE},
                         timeout=self._timeout,
-                    )
+                    ),
+                    frame,
                 )
             except TapoKasaError, asyncio.CancelledError:
                 self.reset()

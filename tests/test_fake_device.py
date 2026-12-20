@@ -2,7 +2,7 @@
 
 from json import dumps
 from pathlib import Path
-from typing import Any
+from typing import Any, Final
 from unittest.mock import patch
 
 from custom_components.tapo_kasa.client import catalog
@@ -28,10 +28,11 @@ from .fake_device import (
     FakeTransport,
 )
 
-LED_PARAMS = {"led": {"name": ["config"]}}
-LED_RESULT = {"led": {"config": {"enabled": "on"}}}
-CHILD_ID = "CHILD0000000000000000000000000000000001"
-CHILDREN = [{"device_id": f"CHILD{index:04}"} for index in range(14)]
+# Read of the simulated camera, and the children a hub lists.
+LED_PARAMS: Final = {"led": {"name": ["config"]}}
+LED_RESULT: Final = {"led": {"config": {"enabled": "on"}}}
+CHILD_ID: Final = "CHILD0000000000000000000000000000000001"
+CHILDREN: Final = [{"device_id": f"CHILD{index:04}"} for index in range(14)]
 
 
 def batch(*requests: tuple[str, Any]) -> JsonObject:

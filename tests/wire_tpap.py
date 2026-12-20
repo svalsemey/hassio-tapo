@@ -25,7 +25,8 @@ of the client.
 
 Every request is logged: exchanges holds the login steps with their
 parameters and answers, bodies the raw bodies of the login requests, frames
-the raw frames, and proofs whether each proof received was the right one.
+the raw frames, replies the raw answers to the frames, and proofs whether
+each proof received was the right one.
 """
 
 from base64 import b64decode, b64encode
@@ -217,6 +218,7 @@ class TpapWire:
         self.exchanges: list[Exchange] = []
         self.bodies: list[bytes] = []
         self.frames: list[bytes] = []
+        self.replies: list[bytes] = []
         self.urls: list[URL] = []
         self.proofs: list[bool] = []
         self.logins = 0
@@ -296,13 +298,11 @@ class TpapWire:
             return AiohttpClientMockResponse(
                 method, url, status=answer.status, response=answer.body
             )
-        return AiohttpClientMockResponse(
-            method,
-            url,
-            response=answer
-            if isinstance(answer, bytes)
-            else dumps(answer, separators=(",", ":")).encode(),
-        )
+        if not isinstance(answer, bytes):
+            answer = dumps(answer, separators=(",", ":")).encode()
+        if step == FRAME:
+            self.replies.append(answer)
+        return AiohttpClientMockResponse(method, url, response=answer)
 
     def _login(self, step: str, params: JsonObject) -> JsonObject:
         """Answer one login request."""

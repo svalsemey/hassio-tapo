@@ -105,6 +105,12 @@
       },
       "glass_break_detection": {
         "name": "Detectarea spargerii geamurilor"
+      },
+      "alarm_trigger_motion": {
+        "name": "Alarmă la detectarea mișcării"
+      },
+      "alarm_trigger_person": {
+        "name": "Alarmă la detectarea persoanelor"
       }
     },
     "siren": {
@@ -615,7 +621,7 @@
       },
       "cloud_password": {
         "title": "Cont TP-Link",
-        "description": "Dispozitivul de la {host} este controlat local ca administrator al său, a cărui parolă este cea a contului TP-Link în care este înregistrat dispozitivul. Compatibilitatea cu terțe părți trebuie activată în aplicația Tapo, la Eu > Tapo Lab > Compatibilitate cu terțe părți. Parola este trimisă doar dispozitivului, niciodată în cloud.",
+        "description": "Dispozitivul de la {host} este controlat local ca administrator al său, a cărui parolă este cea a contului TP-Link în care este înregistrat dispozitivul. Compatibilitatea cu terțe părți trebuie activată în aplicația Tapo, la Eu > Servicii terțe > Compatibilitate cu terțe părți (Eu > Tapo Lab în versiunile mai vechi ale aplicației). Parola este trimisă doar dispozitivului, niciodată în cloud.",
         "data": {
           "password": "Parola"
         },
@@ -653,7 +659,7 @@
       },
       "reauth_confirm": {
         "title": "Reautentificare",
-        "description": "{name} de la {host} a refuzat datele de autentificare memorate. Introdu-le pe cele actuale ale contului TP-Link în care este înregistrat dispozitivul. Pentru o cameră, o sonerie sau un hub, verifică și dacă compatibilitatea cu terțe părți este în continuare activată în aplicația Tapo, la Eu > Tapo Lab > Compatibilitate cu terțe părți.",
+        "description": "{name} de la {host} a refuzat datele de autentificare memorate. Introdu-le pe cele actuale ale contului TP-Link în care este înregistrat dispozitivul. Pentru o cameră, o sonerie sau un hub, verifică și dacă compatibilitatea cu terțe părți este în continuare activată în aplicația Tapo, la Eu > Servicii terțe > Compatibilitate cu terțe părți (Eu > Tapo Lab în versiunile mai vechi ale aplicației).",
         "data": {
           "username": "E-mail",
           "password": "Parola"

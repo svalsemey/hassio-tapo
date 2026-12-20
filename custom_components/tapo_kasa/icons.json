@@ -144,6 +144,12 @@
       },
       "glass_break_detection": {
         "default": "mdi:glass-fragile"
+      },
+      "alarm_trigger_motion": {
+        "default": "mdi:alarm-light-outline"
+      },
+      "alarm_trigger_person": {
+        "default": "mdi:alarm-light-outline"
       }
     },
     "siren": {

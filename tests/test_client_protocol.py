@@ -7,7 +7,7 @@ import asyncio
 from collections.abc import Sequence
 from contextlib import nullcontext
 import logging
-from typing import Any, NamedTuple
+from typing import Any, Final, NamedTuple
 from unittest.mock import patch
 
 from custom_components.tapo_kasa.client import protocol as protocol_module
@@ -47,26 +47,31 @@ from .fake_device import (
     FakeTransport,
 )
 
-CAMERA = TapoKasaDialect.CAMERA
-SMART = TapoKasaDialect.SMART
-CHILD_ID = "CHILD0000000000000000000000000000000001"
-LED_PARAMS = {"led": {"name": ["config"]}}
-LED_RESULT = {"led": {"config": {"enabled": "on"}}}
-MASK_PARAMS = {"lens_mask": {"name": ["lens_mask_info"]}}
-MASK_RESULT = {"lens_mask": {"lens_mask_info": {"enabled": "off"}}}
-CAMERA_RESPONSES: dict[str, FakeResponse] = {
+# Dialects of the simulated devices.
+CAMERA: Final = TapoKasaDialect.CAMERA
+SMART: Final = TapoKasaDialect.SMART
+# Identifier of the child a parent device relays requests to.
+CHILD_ID: Final = "CHILD0000000000000000000000000000000001"
+# Reads of the simulated camera, with their parameters and results.
+LED_PARAMS: Final = {"led": {"name": ["config"]}}
+LED_RESULT: Final = {"led": {"config": {"enabled": "on"}}}
+MASK_PARAMS: Final = {"lens_mask": {"name": ["lens_mask_info"]}}
+MASK_RESULT: Final = {"lens_mask": {"lens_mask_info": {"enabled": "off"}}}
+# Answers of the simulated devices by method: a result or an error code.
+CAMERA_RESPONSES: Final = {
     "getLedStatus": LED_RESULT,
     "getLensMaskConfig": MASK_RESULT,
     "setLedStatus": 0,
     "getPresetConfig": -40210,
 }
-SMART_RESPONSES: dict[str, FakeResponse] = {
+SMART_RESPONSES: Final = {
     "get_device_info": {"model": "D100C"},
     "get_device_time": {"timestamp": 1797638400},
     "get_pair_list": {"mac_list": []},
     "set_device_info": 0,
 }
-CHILDREN = [{"device_id": f"CHILD{index:04}"} for index in range(14)]
+# Entries of a list too long for one page of ten.
+CHILDREN: Final = [{"device_id": f"CHILD{index:04}"} for index in range(14)]
 
 
 class Bench(NamedTuple):

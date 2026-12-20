@@ -2,9 +2,9 @@
 
 The camera answers ONVIF through OnvifWire on the HTTP mock, next to the
 wire fake of its control channel, and the manager runs as it does in Home
-Assistant, started by the entry setup. Each pull of the manager
-is held by the simulated camera until the test releases it, so that the
-test decides what every pull brings and when.
+Assistant, holding its subscription for the detection sensors. Each pull of
+the manager is held by the simulated camera until the test releases it, so
+that the test decides what every pull brings and when.
 """
 
 import asyncio
@@ -534,3 +534,53 @@ async def test_delete_issue(
     async_delete_issue(hass, ENTRY_ID)
 
     assert issue_registry.async_get_issue(DOMAIN, ISSUE_ID) is None
+
+
+async def test_subscription_follows_sensors(
+    hass: HomeAssistant,
+    issue_registry: ir.IssueRegistry,
+    entity_registry: er.EntityRegistry,
+    onvif: OnvifWire,
+    pulls: Pulls,
+    init_integration: MockConfigEntry,
+) -> None:
+    """Test that the subscription is held only while a detection sensor is enabled.
+
+    Disabling the last sensor cancels the subscription and deletes the repair
+    issue, and an entry set up without any enabled sensor does not subscribe.
+    """
+    await pulls.wait()
+    await pulls.release()
+    ir.async_create_issue(
+        hass,
+        DOMAIN,
+        ISSUE_ID,
+        is_fixable=False,
+        severity=ir.IssueSeverity.WARNING,
+        translation_key="onvif_failed",
+    )
+    others = [
+        sensor.entity_id
+        for sensor in er.async_entries_for_config_entry(entity_registry, ENTRY_ID)
+        if sensor.disabled_by is None and sensor.entity_id != MOTION
+    ]
+    assert others
+    for entity_id in others:
+        entity_registry.async_update_entity(
+            entity_id, disabled_by=er.RegistryEntryDisabler.USER
+        )
+    await hass.async_block_till_done()
+    assert "Unsubscribe" not in onvif.operations()
+    assert issue_registry.async_get_issue(DOMAIN, ISSUE_ID) is not None
+
+    entity_registry.async_update_entity(
+        MOTION, disabled_by=er.RegistryEntryDisabler.USER
+    )
+    await until(lambda: "Unsubscribe" in onvif.operations())
+    assert not onvif.subscriptions
+    assert issue_registry.async_get_issue(DOMAIN, ISSUE_ID) is None
+
+    assert await hass.config_entries.async_reload(init_integration.entry_id)
+    await hass.async_block_till_done()
+    assert init_integration.state is ConfigEntryState.LOADED
+    assert onvif.operations().count("CreatePullPointSubscription") == 1

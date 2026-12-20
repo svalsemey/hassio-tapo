@@ -57,6 +57,8 @@ from .catalog import (
     LENS_QUERIES,
     LENS_SUFFIX,
     LENSES,
+    MAIN_LENS,
+    STOP_PATROL,
 )
 from .const import CODE_MOTOR_BUSY, DEFAULT_RETRIES
 from .errors import (
@@ -97,9 +99,6 @@ _CAMERA_CATEGORY: Final = "camera"
 # itself.
 _KEY_CHILD_COMPONENTS: Final = "child_component_list"
 
-# Lens whose settings stand for the device in a snapshot.
-_FIRST_LENS: Final = "1"
-
 # Methods that move the pan and tilt motor, which the device refuses while a
 # patrol is running.
 _MOTOR_METHODS: Final = frozenset(
@@ -109,19 +108,9 @@ _MOTOR_METHODS: Final = frozenset(
 # Module of a native request that moves the motor.
 _MOTOR_MODULE: Final = "motor"
 
-# Request that ends the patrol of the motor.
-_STOP_PATROL: Final = TapoKasaRequest(
-    method="cruiseStop", params={"motor": {"cruise_stop": {}}}
-)
-
 # For each dialect: the reads of a refresh, the read that carries the identity
 # and the path of the identity inside its result.
-_VOCABULARIES: Final[
-    Mapping[
-        TapoKasaDialect,
-        tuple[tuple[TapoKasaQuery, ...], TapoKasaQuery, tuple[str, ...]],
-    ]
-] = {
+_VOCABULARIES: Final = {
     TapoKasaDialect.CAMERA: (
         CAMERA_QUERIES,
         DEVICE_INFO,
@@ -134,7 +123,7 @@ _VOCABULARIES: Final[
 # child lists are asked to every device of the camera dialect: asking costs
 # nothing more than a refusal, while waiting for the components to know
 # whether to ask would take a second query.
-_NEGOTIATIONS: Final[Mapping[TapoKasaDialect, tuple[TapoKasaQuery, ...]]] = {
+_NEGOTIATIONS: Final = {
     TapoKasaDialect.CAMERA: (
         DEVICE_INFO,
         COMPONENTS,
@@ -315,7 +304,9 @@ def _normalise(value: Any) -> Any:
         return value
     return {
         key.removesuffix(LENS_SUFFIX) if per_lens else key: _normalise(
-            item.get(_FIRST_LENS, next(iter(item.values()), {})) if per_lens else item
+            item.get(str(MAIN_LENS), next(iter(item.values()), {}))
+            if per_lens
+            else item
         )
         for key, item in value.items()
         if not key.startswith(".")
@@ -595,7 +586,7 @@ class TapoKasaDevice:
             if not motor or err.code != CODE_MOTOR_BUSY:
                 raise
         await self.protocol.async_call(
-            _STOP_PATROL.method, _STOP_PATROL.params, child_id=self._child_id
+            STOP_PATROL.method, STOP_PATROL.params, child_id=self._child_id
         )
         return await send()
 

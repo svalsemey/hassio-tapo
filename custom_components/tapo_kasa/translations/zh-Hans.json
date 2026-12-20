@@ -105,6 +105,12 @@
       },
       "glass_break_detection": {
         "name": "玻璃破碎检测"
+      },
+      "alarm_trigger_motion": {
+        "name": "运动检测时报警"
+      },
+      "alarm_trigger_person": {
+        "name": "人体检测时报警"
       }
     },
     "siren": {
@@ -615,7 +621,7 @@
       },
       "cloud_password": {
         "title": "TP-Link 账户",
-        "description": "{host} 上的设备将以管理员身份在本地控制，管理员密码即设备所注册的 TP-Link 账户的密码。必须在 Tapo 应用的“我 > Tapo Lab > 第三方兼容性”中启用第三方兼容性。密码只会发送到设备，绝不会发送到云端。",
+        "description": "{host} 上的设备将以管理员身份在本地控制，管理员密码即设备所注册的 TP-Link 账户的密码。必须在 Tapo 应用的“我 > 第三方服务 > 第三方兼容性”（旧版应用中为“我 > Tapo Lab”）中启用第三方兼容性。密码只会发送到设备，绝不会发送到云端。",
         "data": {
           "password": "密码"
         },
@@ -653,7 +659,7 @@
       },
       "reauth_confirm": {
         "title": "重新认证",
-        "description": "{host} 上的 {name} 拒绝了已存储的凭据。请输入设备所注册的 TP-Link 账户的当前凭据。对于摄像头、门铃或集线器，还请检查 Tapo 应用的“我 > Tapo Lab > 第三方兼容性”中是否仍启用了第三方兼容性。",
+        "description": "{host} 上的 {name} 拒绝了已存储的凭据。请输入设备所注册的 TP-Link 账户的当前凭据。对于摄像头、门铃或集线器，还请检查 Tapo 应用的“我 > 第三方服务 > 第三方兼容性”（旧版应用中为“我 > Tapo Lab”）中是否仍启用了第三方兼容性。",
         "data": {
           "username": "电子邮箱",
           "password": "密码"

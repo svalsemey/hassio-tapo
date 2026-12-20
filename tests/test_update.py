@@ -6,7 +6,7 @@ from datetime import timedelta
 from functools import partial
 from itertools import count
 import logging
-from typing import Any
+from typing import Any, Final
 from unittest.mock import patch
 
 from custom_components.tapo_kasa import update
@@ -64,18 +64,18 @@ pytestmark = pytest.mark.usefixtures("entity_registry_enabled_by_default")
 
 # Firmware entity of the default camera, of the camera paired with the hub,
 # of the hub and of the chime.
-CAMERA_ENTITY = "update.living_room_camera_firmware"
-HUB_CAMERA_ENTITY = "update.garden_camera_firmware"
-HUB_ENTITY = "update.hallway_hub_firmware"
-CHIME_ENTITY = "update.hallway_chime_firmware"
+CAMERA_ENTITY: Final = "update.living_room_camera_firmware"
+HUB_CAMERA_ENTITY: Final = "update.garden_camera_firmware"
+HUB_ENTITY: Final = "update.hallway_hub_firmware"
+CHIME_ENTITY: Final = "update.hallway_chime_firmware"
 
 # Firmware the default camera runs, and the one offered to it in the tests.
-INSTALLED = "1.0.11 Build 231019 Rel.42741n"
-OFFERED = "1.0.12 Build 240301 Rel.50000n"
+INSTALLED: Final = "1.0.11 Build 231019 Rel.42741n"
+OFFERED: Final = "1.0.12 Build 240301 Rel.50000n"
 
 # Offer of a new firmware to a device of the camera dialect, with release
 # notes whose line breaks are escaped as the devices write them.
-OFFER = {
+OFFER: Final = {
     "cloud_config": {
         "upgrade_info": {
             "type": 1,
@@ -88,10 +88,10 @@ OFFER = {
 
 # Requests a device of the camera dialect receives to check for new firmware
 # and to install the firmware offered.
-CHECK = FakeCall(
+CHECK: Final = FakeCall(
     "checkFirmwareVersionByCloud", {"cloud_config": {"check_fw_version": "null"}}
 )
-INSTALL = FakeCall("do", {"cloud_config": {"fw_download": "null"}})
+INSTALL: Final = FakeCall("do", {"cloud_config": {"fw_download": "null"}})
 
 
 @pytest.fixture(name="platforms")

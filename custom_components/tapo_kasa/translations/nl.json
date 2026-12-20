@@ -105,6 +105,12 @@
       },
       "glass_break_detection": {
         "name": "Glasbreukdetectie"
+      },
+      "alarm_trigger_motion": {
+        "name": "Alarm bij bewegingsdetectie"
+      },
+      "alarm_trigger_person": {
+        "name": "Alarm bij persoonsdetectie"
       }
     },
     "siren": {
@@ -615,7 +621,7 @@
       },
       "cloud_password": {
         "title": "TP-Link-account",
-        "description": "Het apparaat op {host} wordt lokaal bediend als zijn beheerder, waarvan het wachtwoord dat is van het TP-Link-account waarop het apparaat is geregistreerd. Compatibiliteit met derden moet zijn ingeschakeld in de Tapo-app, onder Ik > Tapo Lab > Compatibiliteit met derden. Het wachtwoord wordt alleen naar het apparaat verzonden, nooit naar de cloud.",
+        "description": "Het apparaat op {host} wordt lokaal bediend als zijn beheerder, waarvan het wachtwoord dat is van het TP-Link-account waarop het apparaat is geregistreerd. Compatibiliteit met derden moet zijn ingeschakeld in de Tapo-app, onder Ik > Diensten van derden > Compatibiliteit met derden (Ik > Tapo Lab in oudere versies van de app). Het wachtwoord wordt alleen naar het apparaat verzonden, nooit naar de cloud.",
         "data": {
           "password": "Wachtwoord"
         },
@@ -653,7 +659,7 @@
       },
       "reauth_confirm": {
         "title": "Opnieuw authenticeren",
-        "description": "{name} op {host} heeft de opgeslagen inloggegevens geweigerd. Voer de huidige gegevens in van het TP-Link-account waarop het apparaat is geregistreerd. Controleer bij een camera, een deurbel of een hub ook of compatibiliteit met derden nog is ingeschakeld in de Tapo-app, onder Ik > Tapo Lab > Compatibiliteit met derden.",
+        "description": "{name} op {host} heeft de opgeslagen inloggegevens geweigerd. Voer de huidige gegevens in van het TP-Link-account waarop het apparaat is geregistreerd. Controleer bij een camera, een deurbel of een hub ook of compatibiliteit met derden nog is ingeschakeld in de Tapo-app, onder Ik > Diensten van derden > Compatibiliteit met derden (Ik > Tapo Lab in oudere versies van de app).",
         "data": {
           "username": "E-mail",
           "password": "Wachtwoord"

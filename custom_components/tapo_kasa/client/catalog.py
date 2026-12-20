@@ -749,6 +749,29 @@ CHIME_QUERIES: Final = (
     CHIME_ALARMS,
 )
 
+# Path of the alarm section of current cameras inside the reads that hold it.
+ALARM_SECTION: Final = ("msg_alarm", "chn1_msg_alarm_info")
+
+# Places of the alarm settings of a camera, each with the path of the settings
+# inside its read, by precedence: the flat settings of battery powered cameras
+# and of cameras paired with a hub, then the section of current firmware read
+# with and without its ranges, then the one older firmware reads.
+ALARM_SOURCES: Final = (
+    (ALARM_CONFIG, ()),
+    (ALERT_CONFIG, ALARM_SECTION),
+    (ALERT_CONFIG_BASIC, ALARM_SECTION),
+    (ALARM_INFO, ALARM_SECTION),
+)
+
+# Lens whose settings stand for a multi-lens camera when the camera lists it:
+# the settings of the device are read from it and written for it.
+MAIN_LENS: Final = 1
+
+# Request that ends the patrol of the motor of a pan and tilt camera.
+STOP_PATROL: Final = TapoKasaRequest(
+    method="cruiseStop", params={"motor": {"cruise_stop": {}}}
+)
+
 # Reads a multi-lens camera answers once per lens when the lenses are named
 # in the parameters.
 LENS_QUERIES: Final = frozenset(
@@ -797,6 +820,22 @@ def lens_params(module: str, section: str, values: JsonObject, lens: int) -> Jso
     number as text, next to the list that names the lens.
     """
     return {module: {LENS_KEY: [lens], f"{section}{LENS_SUFFIX}": {str(lens): values}}}
+
+
+def section_params(
+    module: str, section: str, values: JsonObject, lens: int | None
+) -> JsonObject:
+    """Return the parameters that set a section, for one lens when one is given.
+
+    Without a lens, the section is written as it is, the form of a camera
+    with a single lens; with one, in the per-lens form of a multi-lens
+    camera.
+    """
+    return (
+        nest(module, section, value=values)
+        if lens is None
+        else lens_params(module, section, values, lens)
+    )
 
 
 def child_ids(snapshot: TapoKasaSnapshot) -> frozenset[str] | None:

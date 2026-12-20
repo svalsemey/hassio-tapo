@@ -12,6 +12,9 @@ device is only read again after a press that changes a value another entity
 shows, such as the use of the memory card after a format. A button is
 unavailable while the device cannot do what it asks for: the format while no
 card is inserted, the moves of the motor while privacy mode masks the lens.
+Formatting the memory card also deletes the converted recordings and
+thumbnails Home Assistant cached for the entry, so that nothing erased is
+served any more.
 
 A restart takes the device down as it handles the request, so the request is
 sent once and never again: a device that stops answering is taken as
@@ -80,6 +83,7 @@ from .entity import (
     is_root,
     privacy_off,
 )
+from .media_view import async_remove_recordings
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -104,20 +108,22 @@ class TapoKasaButtonEntityDescription(
     A press writes press_value under the write path, in the form encode_fn
     gives it, unless params_fn is given: it then builds the whole parameters
     of the method from the latest snapshot and from the parameters the user
-    set, a parameter without a value left out. With restarts, the request takes the device down: it is sent
-    once and a device that stops answering is taken as restarting.
+    set, a parameter without a value left out.
+    With restarts, the request takes the device down: it is sent once and a
+    device that stops answering is taken as restarting. With
+    erases_recordings, the press erases the recordings of the memory card,
+    whose copies cached by Home Assistant are deleted once the device took
+    the request.
 
-    The button is unavailable while available_fn, when given, tells that the
-    device cannot do what the button asks for. The device is only read again
-    after a press with refresh.
+    The device is only read again after a press with refresh.
     """
 
     press_value: Any = None
     params_fn: Callable[[TapoKasaSnapshot, _Parameters], JsonObject | None] | None = (
         None
     )
-    available_fn: Callable[[TapoKasaSnapshot], bool] | None = None
     restarts: bool = False
+    erases_recordings: bool = False
     refresh: bool = False
 
     def press_request(
@@ -262,6 +268,7 @@ BUTTONS: Final = (
         method="formatSdCard",
         write_path=("harddisk_manage", "format_hd"),
         press_value="1",
+        erases_recordings=True,
         refresh=True,
     ),
     TapoKasaButtonEntityDescription(
@@ -352,15 +359,6 @@ class TapoKasaButton(TapoKasaWriteEntity, ButtonEntity):
 
     entity_description: TapoKasaButtonEntityDescription
 
-    @property
-    @override
-    def available(self) -> bool:
-        """Return False while the device cannot do what the button asks for."""
-        return super().available and (
-            (available_fn := self.entity_description.available_fn) is None
-            or available_fn(self.coordinator.data)
-        )
-
     @override
     async def async_press(self) -> None:
         """Send the request of the button, then read the device again if needed."""
@@ -374,12 +372,9 @@ class TapoKasaButton(TapoKasaWriteEntity, ButtonEntity):
                 _async_restart(self.coordinator.device.protocol, request),
             )
             return
-        await self._async_send(
-            request,
-            native=description.native,
-            refresh=description.refresh,
-            refresh_delay=description.refresh_delay,
-        )
+        await self._async_write(description, request)
+        if description.erases_recordings:
+            await async_remove_recordings(self.hass, self.coordinator.config_entry)
 
 
 class TapoKasaClockButton(TapoKasaEntity, ButtonEntity):

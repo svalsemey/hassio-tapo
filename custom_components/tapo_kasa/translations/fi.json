@@ -105,6 +105,12 @@
       },
       "glass_break_detection": {
         "name": "Lasin rikkoutumisen tunnistus"
+      },
+      "alarm_trigger_motion": {
+        "name": "Hälytys liiketunnistuksesta"
+      },
+      "alarm_trigger_person": {
+        "name": "Hälytys henkilötunnistuksesta"
       }
     },
     "siren": {
@@ -615,7 +621,7 @@
       },
       "cloud_password": {
         "title": "TP-Link-tili",
-        "description": "Osoitteessa {host} olevaa laitetta ohjataan paikallisesti sen pääkäyttäjänä, jonka salasana on sen TP-Link-tilin salasana, johon laite on rekisteröity. Kolmannen osapuolen yhteensopivuuden on oltava käytössä Tapo-sovelluksessa kohdassa Minä > Tapo Lab > Kolmannen osapuolen yhteensopivuus. Salasana lähetetään vain laitteelle, ei koskaan pilveen.",
+        "description": "Osoitteessa {host} olevaa laitetta ohjataan paikallisesti sen pääkäyttäjänä, jonka salasana on sen TP-Link-tilin salasana, johon laite on rekisteröity. Kolmannen osapuolen yhteensopivuuden on oltava käytössä Tapo-sovelluksessa kohdassa Minä > Kolmannen osapuolen palvelut > Kolmannen osapuolen yhteensopivuus (sovelluksen vanhemmissa versioissa Minä > Tapo Lab). Salasana lähetetään vain laitteelle, ei koskaan pilveen.",
         "data": {
           "password": "Salasana"
         },
@@ -653,7 +659,7 @@
       },
       "reauth_confirm": {
         "title": "Todenna uudelleen",
-        "description": "{name} osoitteessa {host} hylkäsi tallennetut tunnistetiedot. Anna sen TP-Link-tilin nykyiset tunnistetiedot, johon laite on rekisteröity. Tarkista kameran, ovikellon tai keskittimen kohdalla myös, että kolmannen osapuolen yhteensopivuus on edelleen käytössä Tapo-sovelluksessa kohdassa Minä > Tapo Lab > Kolmannen osapuolen yhteensopivuus.",
+        "description": "{name} osoitteessa {host} hylkäsi tallennetut tunnistetiedot. Anna sen TP-Link-tilin nykyiset tunnistetiedot, johon laite on rekisteröity. Tarkista kameran, ovikellon tai keskittimen kohdalla myös, että kolmannen osapuolen yhteensopivuus on edelleen käytössä Tapo-sovelluksessa kohdassa Minä > Kolmannen osapuolen palvelut > Kolmannen osapuolen yhteensopivuus (sovelluksen vanhemmissa versioissa Minä > Tapo Lab).",
         "data": {
           "username": "Sähköposti",
           "password": "Salasana"

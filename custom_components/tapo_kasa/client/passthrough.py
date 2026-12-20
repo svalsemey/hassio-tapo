@@ -52,6 +52,7 @@ from .const import (
     KEY_ERROR_CODE,
     METHOD_LOGIN,
     RETRYABLE_CODES,
+    SECURE_GENERATION,
     SESSION_CODES,
     USERNAME_CODES,
 )
@@ -81,10 +82,7 @@ _ENVELOPE: Final = "securePassthrough"
 
 # Login scheme asked for in the first request of a login, and listed by the
 # firmware that speaks it: the challenge and digest login.
-_SECURE_LOGIN: Final = "3"
-
-# First login generation whose firmware speaks the challenge and digest login.
-_SECURE_GENERATION: Final = 3
+_SECURE_LOGIN: Final = str(SECURE_GENERATION)
 
 # Size in bytes of the nonce of the client, sent as 16 hexadecimal characters.
 _NONCE_BYTES: Final = 8
@@ -377,7 +375,7 @@ class TapoKasaPassthroughTransport(TapoKasaTransport):
             return await self._async_secure_login(account, cnonce, nonce, confirm)
         if (
             code == CODE_SESSION_EXPIRED
-            and (self._connection.login_version or 0) < _SECURE_GENERATION
+            and (self._connection.login_version or 0) < SECURE_GENERATION
             and _SECURE_LOGIN
             not in (
                 schemes if isinstance(schemes := data.get("encrypt_type"), list) else ()

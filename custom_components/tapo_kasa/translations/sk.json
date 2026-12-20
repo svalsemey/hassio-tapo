@@ -105,6 +105,12 @@
       },
       "glass_break_detection": {
         "name": "Detekcia rozbitia skla"
+      },
+      "alarm_trigger_motion": {
+        "name": "Alarm pri detekcii pohybu"
+      },
+      "alarm_trigger_person": {
+        "name": "Alarm pri detekcii osôb"
       }
     },
     "siren": {
@@ -615,7 +621,7 @@
       },
       "cloud_password": {
         "title": "Účet TP-Link",
-        "description": "Zariadenie na adrese {host} je ovládané lokálne ako jeho správca, ktorého heslo je heslom účtu TP-Link, ku ktorému je zariadenie zaregistrované. V aplikácii Tapo musí byť povolená kompatibilita s produktmi tretích strán, v ponuke Ja > Tapo Lab > Kompatibilita s produktmi tretích strán. Heslo sa odosiela iba do zariadenia, nikdy do cloudu.",
+        "description": "Zariadenie na adrese {host} je ovládané lokálne ako jeho správca, ktorého heslo je heslom účtu TP-Link, ku ktorému je zariadenie zaregistrované. V aplikácii Tapo musí byť povolená kompatibilita s produktmi tretích strán, v ponuke Ja > Služby tretích strán > Kompatibilita s produktmi tretích strán (Ja > Tapo Lab v starších verziách aplikácie). Heslo sa odosiela iba do zariadenia, nikdy do cloudu.",
         "data": {
           "password": "Heslo"
         },
@@ -653,7 +659,7 @@
       },
       "reauth_confirm": {
         "title": "Opätovné overenie",
-        "description": "Zariadenie {name} na adrese {host} odmietlo uložené prihlasovacie údaje. Zadajte aktuálne údaje účtu TP-Link, ku ktorému je zariadenie zaregistrované. Pri kamere, zvončeku alebo hube tiež skontrolujte, či je v aplikácii Tapo stále povolená kompatibilita s produktmi tretích strán, v ponuke Ja > Tapo Lab > Kompatibilita s produktmi tretích strán.",
+        "description": "Zariadenie {name} na adrese {host} odmietlo uložené prihlasovacie údaje. Zadajte aktuálne údaje účtu TP-Link, ku ktorému je zariadenie zaregistrované. Pri kamere, zvončeku alebo hube tiež skontrolujte, či je v aplikácii Tapo stále povolená kompatibilita s produktmi tretích strán, v ponuke Ja > Služby tretích strán > Kompatibilita s produktmi tretích strán (Ja > Tapo Lab v starších verziách aplikácie).",
         "data": {
           "username": "E-mail",
           "password": "Heslo"

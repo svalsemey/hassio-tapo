@@ -19,6 +19,10 @@ and, on the local network, its MAC address. The MAC address is the unique id
 of an entry: a device that has an entry is recognised by it, or by its address
 when the identification could not reveal it, before anything is logged in to.
 
+A device identified again for an entry, or that announces another login
+scheme when it is logged in to, keeps the login generation already known of
+it: what a device announces without credentials never lowers it.
+
 Devices suspend logins after a few refused ones, so a submitted form logs in
 exactly once, through the device layer, and the device is closed again at
 once. What the user is told about a failure is an error key chosen here from
@@ -45,7 +49,6 @@ from homeassistant.config_entries import (
     SOURCE_DHCP,
     SOURCE_REAUTH,
     SOURCE_RECONFIGURE,
-    ConfigEntry,
     ConfigEntryState,
     ConfigFlow,
     ConfigFlowResult,
@@ -99,7 +102,7 @@ from .const import (
     DOMAIN,
     TapoKasaRtspTransport,
 )
-from .coordinator import TapoKasaConfigEntry, error_translation
+from .coordinator import TapoKasaConfigEntry, error_translation, renewed_connection
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -162,7 +165,7 @@ _LOGIN_SCHEMAS: Final = {
 # Camera account of the video streams. Both fields left empty do without it.
 _STREAM_SCHEMA: Final = probatio.Schema(
     {
-        probatio.Optional(CONF_STREAM_USERNAME): str,
+        probatio.Optional(CONF_STREAM_USERNAME): probatio.All(str, probatio.Strip),
         probatio.Optional(CONF_STREAM_PASSWORD): _PASSWORD_SELECTOR,
     }
 )
@@ -249,14 +252,16 @@ class TapoKasaConfigFlow(ConfigFlow, domain=DOMAIN):
     @staticmethod
     @callback
     @override
-    def async_get_options_flow(config_entry: ConfigEntry) -> TapoKasaOptionsFlow:
+    def async_get_options_flow(
+        config_entry: TapoKasaConfigEntry,
+    ) -> TapoKasaOptionsFlow:
         """Return the options flow of an entry."""
         return TapoKasaOptionsFlow()
 
     @classmethod
     @callback
     @override
-    def async_supports_options_flow(cls, config_entry: ConfigEntry) -> bool:
+    def async_supports_options_flow(cls, config_entry: TapoKasaConfigEntry) -> bool:
         """Tell whether an entry has any option to offer.
 
         Both options need the camera account: the transport of the streams,
@@ -271,7 +276,7 @@ class TapoKasaConfigFlow(ConfigFlow, domain=DOMAIN):
         return "reconfigure_host" if self.source == SOURCE_RECONFIGURE else "user"
 
     @property
-    def _entry(self) -> ConfigEntry:
+    def _entry(self) -> TapoKasaConfigEntry:
         """Return the entry a reauthentication or a reconfiguration updates."""
         return (
             self._get_reauth_entry()
@@ -279,7 +284,7 @@ class TapoKasaConfigFlow(ConfigFlow, domain=DOMAIN):
             else self._get_reconfigure_entry()
         )
 
-    def _load_entry(self) -> ConfigEntry:
+    def _load_entry(self) -> TapoKasaConfigEntry:
         """Take over the data of the entry the flow updates; return the entry."""
         self._data = dict((entry := self._entry).data)
         self._host = self._data[CONF_HOST]
@@ -308,7 +313,11 @@ class TapoKasaConfigFlow(ConfigFlow, domain=DOMAIN):
             self._abort_if_unique_id_configured(updates={CONF_HOST: self._host})
 
     async def _async_identify(self) -> str | None:
-        """Identify the device at the address; return an error key on failure."""
+        """Identify the device at the address; return an error key on failure.
+
+        A reconfiguration keeps the login generation known of the device of
+        the entry when the identification announces a lower one.
+        """
         try:
             probe = await async_probe(
                 async_get_clientsession(self.hass, verify_ssl=False),
@@ -319,14 +328,17 @@ class TapoKasaConfigFlow(ConfigFlow, domain=DOMAIN):
             # account is asked for when the client does not drive it.
             if probe.device_type is not None:
                 device_kind(probe.device_type, probe.connection.dialect)
-        except TapoKasaUnsupportedError as err:
-            _LOGGER.debug("Identification of the device failed: %s", err)
-            return "unsupported_device"
         except TapoKasaError as err:
             _LOGGER.debug("Identification of the device failed: %s", err)
-            return "cannot_connect"
+            return (
+                "unsupported_device"
+                if isinstance(err, TapoKasaUnsupportedError)
+                else "cannot_connect"
+            )
         self._connection, self._mac, self._model = (
-            probe.connection,
+            renewed_connection(self._connection, probe.connection)
+            if self.source == SOURCE_RECONFIGURE
+            else probe.connection,
             probe.mac,
             probe.model,
         )
@@ -372,11 +384,11 @@ class TapoKasaConfigFlow(ConfigFlow, domain=DOMAIN):
     async def _async_login(self, username: str, password: str) -> str | None:
         """Log in to the device once and close it; return an error key on failure.
 
-        A device that turns the login down by announcing another scheme than
-        the one it was identified with is tried once more with that scheme,
-        which carries no further attempt on the account. The unique id is
-        taken from the identity read at login when the identification could
-        not reveal the MAC address.
+        A device that turns the login down by announcing another scheme than the
+        one it was identified with is tried once more with that scheme, which
+        carries no further attempt on the account, at the login generation known
+        of the device. The unique id is taken from the identity read at login
+        when the identification could not reveal the MAC address.
         """
         self._error_placeholders = {}
         session = async_get_clientsession(self.hass, verify_ssl=False)
@@ -390,7 +402,9 @@ class TapoKasaConfigFlow(ConfigFlow, domain=DOMAIN):
             except TapoKasaUnsupportedError as err:
                 if (scheme := _announced_scheme(err, connection.encryption)) is None:
                     raise
-                connection = replace(connection, encryption=scheme)
+                connection = renewed_connection(
+                    connection, replace(connection, encryption=scheme)
+                )
                 device = await async_connect(
                     session, connection, credentials, retries=0
                 )
@@ -454,9 +468,17 @@ class TapoKasaConfigFlow(ConfigFlow, domain=DOMAIN):
 
     @callback
     def _async_finish(self) -> ConfigFlowResult:
-        """Store what the flow collected, in the entry it updates or in a new one."""
+        """Store what the flow collected, in the entry it updates or in a new one.
+
+        An entry left without a camera account loses its options, which only
+        apply with one.
+        """
         if self.source in _UPDATE_SOURCES:
-            return self.async_update_reload_and_abort(self._entry, data=self._data)
+            return self.async_update_reload_and_abort(
+                entry := self._entry,
+                data=self._data,
+                options=entry.options if CONF_STREAM_USERNAME in self._data else {},
+            )
         return self.async_create_entry(
             title=self._info.name or self._host, data=self._data
         )
@@ -536,7 +558,7 @@ class TapoKasaConfigFlow(ConfigFlow, domain=DOMAIN):
         errors: dict[str, str] | None = None
         if user_input is not None:
             account = {
-                CONF_STREAM_USERNAME: user_input.get(CONF_STREAM_USERNAME, "").strip(),
+                CONF_STREAM_USERNAME: user_input.get(CONF_STREAM_USERNAME, ""),
                 CONF_STREAM_PASSWORD: user_input.get(CONF_STREAM_PASSWORD, ""),
             }
             if (errors := await self._async_check_stream(account)) is None:

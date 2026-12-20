@@ -2,8 +2,9 @@
 
 The camera answers ONVIF through OnvifWire on the HTTP mock, with a clock of
 its own that the synchronisation sets. The entry has the camera account and
-the option on, so that its setup starts the synchronisation, next to the
-event manager, which shares the ONVIF service of the camera.
+the option on, so that its setup starts the synchronisation. The tests that
+add the detection sensors also run the event manager, which shares the
+ONVIF service of the camera.
 """
 
 from datetime import timedelta
@@ -121,11 +122,14 @@ async def test_failures_logged_once(
     ]
 
 
-@pytest.mark.parametrize("options", [{}])
+@pytest.mark.parametrize(("platforms", "options"), [([Platform.BINARY_SENSOR], {})])
 async def test_option_off(
     hass: HomeAssistant, onvif: OnvifWire, mock_config_entry: MockConfigEntry
 ) -> None:
-    """Test that the clock is left alone unless the option asks for it."""
+    """Test that the clock is left alone unless the option asks for it.
+
+    The events of the detection sensors tell when the setup is over.
+    """
     await setup_integration(hass, mock_config_entry)
     await until(lambda: "PullMessages" in onvif.operations())
 

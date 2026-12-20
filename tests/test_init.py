@@ -12,6 +12,7 @@ from unittest.mock import AsyncMock, patch
 from aiohttp import ClientConnectionError
 from custom_components.tapo_kasa import _PLATFORMS, async_remove_config_entry_device
 from custom_components.tapo_kasa.client import (
+    JsonObject,
     TapoKasaConnection,
     TapoKasaEncryption,
     TapoKasaProbe,
@@ -81,6 +82,26 @@ FORMER_CAMERA: Final = (DOMAIN, f"{ENTRY_ID}_former")
 
 # Repair issue the events of the test entry raise when they keep failing.
 ISSUE_ID: Final = f"onvif_unavailable_{ENTRY_ID}"
+
+# Login generation of the camera login that never sends the password in a
+# form that can be replayed.
+SECURE_GENERATION: Final = 3
+
+# What a device answers in place of a camera announces to steer its login to
+# the MD5 form of the password: older login generations, or none at all.
+WEAK_ANNOUNCEMENTS: Final = [
+    pytest.param(CAMERA | {"encrypt_type": ["1", "2"]}, id="older_generations"),
+    pytest.param(
+        {key: value for key, value in CAMERA.items() if key != "encrypt_type"},
+        id="no_generation",
+    ),
+]
+
+# Unknown form of the password a device names in the SPAKE2+ login.
+UNKNOWN_PASSWORD_FORM: Final = {"type": "password_authkey", "params": {}}
+
+# Entry of the TP-Link Smart Home integration, as it stores a device.
+TPLINK_DOMAIN: Final = "tplink"
 
 
 @pytest.fixture(name="platforms")
@@ -260,10 +281,14 @@ async def test_entities_of_every_platform(
 @pytest.mark.parametrize("fixture_name", [HUB_FIXTURE])
 async def test_former_device_removed(
     hass: HomeAssistant,
+    caplog: pytest.LogCaptureFixture,
     device_registry: dr.DeviceRegistry,
     mock_config_entry: MockConfigEntry,
 ) -> None:
-    """Test that a device the entry no longer reports leaves the registry."""
+    """Test that a device the entry no longer reports leaves the registry.
+
+    The registry is asked to remove it, not to detach the entry from it.
+    """
     mock_config_entry.add_to_hass(hass)
     device_registry.async_get_or_create(
         config_entry_id=ENTRY_ID, identifiers={FORMER_CAMERA}
@@ -276,6 +301,39 @@ async def test_former_device_removed(
         device.identifiers
         for device in dr.async_entries_for_config_entry(device_registry, ENTRY_ID)
     ] == [{HUB}, {HUB_CAMERA}]
+    assert not device_registry.async_get_devices(identifiers={FORMER_CAMERA})
+    assert "remove_config_entry_id" not in caplog.text
+
+
+@pytest.mark.parametrize(
+    ("tplink_data", "tplink_unique_id", "warned"),
+    [
+        pytest.param({CONF_HOST: HOST}, None, True, id="same_host"),
+        pytest.param({CONF_HOST: "192.0.2.77"}, "same", True, id="same_mac"),
+        pytest.param({CONF_HOST: "192.0.2.77"}, None, False, id="other_device"),
+    ],
+)
+async def test_device_shared_with_tplink(
+    hass: HomeAssistant,
+    caplog: pytest.LogCaptureFixture,
+    mock_config_entry: MockConfigEntry,
+    tplink_data: dict[str, Any],
+    tplink_unique_id: str | None,
+    warned: bool,
+) -> None:
+    """Test the warning about a device the TP-Link Smart Home integration also has."""
+    MockConfigEntry(
+        domain=TPLINK_DOMAIN,
+        data=tplink_data,
+        unique_id=mock_config_entry.unique_id
+        if tplink_unique_id
+        else "02:00:00:00:77:77",
+    ).add_to_hass(hass)
+
+    await setup_integration(hass, mock_config_entry)
+
+    assert mock_config_entry.state is ConfigEntryState.LOADED
+    assert ("TP-Link Smart Home integration" in caplog.text) is warned
 
 
 @pytest.mark.parametrize("fixture_name", [HUB_FIXTURE])
@@ -454,6 +512,93 @@ async def test_setup_identifies_device_whose_login_scheme_changed(
         CONF_CONNECTION: stored
     }
     assert hass.states.get("switch.living_room_camera_led").state == STATE_ON
+
+
+@pytest.mark.parametrize("announced", WEAK_ANNOUNCEMENTS)
+async def test_identification_keeps_login_generation(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    camera_wire: PassthroughWire,
+    discovery: DiscoveryWire,
+    announced: JsonObject,
+) -> None:
+    """Test a camera that steers its identification to a weaker login.
+
+    It turns the login down as SPAKE2+ firmware would, then announces older
+    login generations and invites the MD5 form of the password, which can
+    be replayed. The stored generation is kept, the password is never sent
+    in that form and the refused login asks for the account again.
+    """
+    camera_wire.spake_only = True
+    discovery.result = announced
+    mock_config_entry.add_to_hass(hass)
+    data = entry_data(TapoKasaEncryption.PASSTHROUGH)
+    hass.config_entries.async_update_entry(
+        mock_config_entry,
+        data=data
+        | {
+            CONF_CONNECTION: data[CONF_CONNECTION]
+            | {"login_version": SECURE_GENERATION}
+        },
+    )
+
+    async def identify(*args: Any, **kwargs: Any) -> TapoKasaProbe:
+        """Identify the camera, which invites the MD5 form from then on."""
+        camera_wire.spake_only = camera_wire.secure = False
+        return await async_probe(*args, **kwargs)
+
+    with patch(PROBE, side_effect=identify) as probe:
+        await hass.config_entries.async_setup(ENTRY_ID)
+        await hass.async_block_till_done()
+
+    probe.assert_awaited_once()
+    assert mock_config_entry.state is ConfigEntryState.SETUP_ERROR
+    assert flow_sources(hass) == [SOURCE_REAUTH]
+    stored = mock_config_entry.data[CONF_CONNECTION]
+    assert stored["encryption"] == TapoKasaEncryption.PASSTHROUGH
+    assert stored["login_version"] == SECURE_GENERATION
+    assert not any("hashed" in login for login in camera_wire.logins)
+
+
+@pytest.mark.parametrize("encryption", [TapoKasaEncryption.TPAP])
+@pytest.mark.parametrize("announced", WEAK_ANNOUNCEMENTS)
+async def test_spake2p_device_keeps_secure_login(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    mock_config_entry: MockConfigEntry,
+    wire: TpapWire,
+    fake_device: FakeDevice,
+    discovery: DiscoveryWire,
+    announced: JsonObject,
+) -> None:
+    """Test a device known to speak SPAKE2+ that steers its login to the MD5 form.
+
+    It names an unknown form of the password in the SPAKE2+ login, then
+    announces the camera login of older generations. The device counts as
+    speaking the secure generation, so the password is never sent in the
+    MD5 form.
+    """
+    wire.extra_crypt = UNKNOWN_PASSWORD_FORM
+    discovery.result = announced
+    cameras: list[PassthroughWire] = []
+
+    async def identify(*args: Any, **kwargs: Any) -> TapoKasaProbe:
+        """Identify the device, which speaks the older camera login from then on."""
+        aioclient_mock.clear_requests()
+        cameras.append(PassthroughWire(aioclient_mock, fake_device, secure=False))
+        return await async_probe(*args, **kwargs)
+
+    with patch(PROBE, side_effect=identify):
+        await setup_integration(hass, mock_config_entry)
+
+    assert mock_config_entry.state is ConfigEntryState.SETUP_ERROR
+    assert flow_sources(hass) == [SOURCE_REAUTH]
+    stored = mock_config_entry.data[CONF_CONNECTION]
+    assert stored["encryption"] == TapoKasaEncryption.PASSTHROUGH
+    assert stored["login_version"] == SECURE_GENERATION
+    (camera,) = cameras
+    assert camera.logins
+    assert not any("hashed" in login for login in camera.logins)
 
 
 async def test_setup_keeps_port_chosen_by_user(

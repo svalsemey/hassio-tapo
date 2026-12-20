@@ -105,6 +105,12 @@
       },
       "glass_break_detection": {
         "name": "Glass break detection"
+      },
+      "alarm_trigger_motion": {
+        "name": "Alarm on motion detection"
+      },
+      "alarm_trigger_person": {
+        "name": "Alarm on person detection"
       }
     },
     "siren": {
@@ -615,7 +621,7 @@
       },
       "cloud_password": {
         "title": "TP-Link account",
-        "description": "The device at {host} is controlled locally as its administrator, whose password is the one of the TP-Link account the device is registered to. Third-party compatibility must be enabled in the Tapo app, under Me > Tapo Lab > Third-party compatibility. The password is only sent to the device, never to the cloud.",
+        "description": "The device at {host} is controlled locally as its administrator, whose password is the one of the TP-Link account the device is registered to. Third-party compatibility must be enabled in the Tapo app, under Me > Third-Party Services > Third-Party Compatibility (Me > Tapo Lab on older app versions). The password is only sent to the device, never to the cloud.",
         "data": {
           "password": "Password"
         },
@@ -653,7 +659,7 @@
       },
       "reauth_confirm": {
         "title": "Reauthenticate",
-        "description": "{name} at {host} refused the stored credentials. Enter the current ones of the TP-Link account the device is registered to. For a camera, a doorbell or a hub, also check that third-party compatibility is still enabled in the Tapo app, under Me > Tapo Lab > Third-party compatibility.",
+        "description": "{name} at {host} refused the stored credentials. Enter the current ones of the TP-Link account the device is registered to. For a camera, a doorbell or a hub, also check that third-party compatibility is still enabled in the Tapo app, under Me > Third-Party Services > Third-Party Compatibility (Me > Tapo Lab on older app versions).",
         "data": {
           "username": "Email",
           "password": "Password"

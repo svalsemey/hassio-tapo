@@ -105,6 +105,12 @@
       },
       "glass_break_detection": {
         "name": "Rilevamento della rottura dei vetri"
+      },
+      "alarm_trigger_motion": {
+        "name": "Allarme al rilevamento del movimento"
+      },
+      "alarm_trigger_person": {
+        "name": "Allarme al rilevamento delle persone"
       }
     },
     "siren": {
@@ -615,7 +621,7 @@
       },
       "cloud_password": {
         "title": "Account TP-Link",
-        "description": "Il dispositivo all'indirizzo {host} viene controllato localmente come suo amministratore, la cui password è quella dell'account TP-Link a cui è registrato il dispositivo. La compatibilità con terze parti deve essere attivata nell'app Tapo, in Io > Tapo Lab > Compatibilità con terze parti. La password viene inviata solo al dispositivo, mai al cloud.",
+        "description": "Il dispositivo all'indirizzo {host} viene controllato localmente come suo amministratore, la cui password è quella dell'account TP-Link a cui è registrato il dispositivo. La compatibilità con terze parti deve essere attivata nell'app Tapo, in Io > Servizi di terze parti > Compatibilità con terze parti (Io > Tapo Lab nelle versioni meno recenti dell'app). La password viene inviata solo al dispositivo, mai al cloud.",
         "data": {
           "password": "Password"
         },
@@ -653,7 +659,7 @@
       },
       "reauth_confirm": {
         "title": "Autenticati di nuovo",
-        "description": "{name} all'indirizzo {host} ha rifiutato le credenziali memorizzate. Inserisci quelle attuali dell'account TP-Link a cui è registrato il dispositivo. Per una telecamera, un campanello o un hub, verifica anche che la compatibilità con terze parti sia ancora attivata nell'app Tapo, in Io > Tapo Lab > Compatibilità con terze parti.",
+        "description": "{name} all'indirizzo {host} ha rifiutato le credenziali memorizzate. Inserisci quelle attuali dell'account TP-Link a cui è registrato il dispositivo. Per una telecamera, un campanello o un hub, verifica anche che la compatibilità con terze parti sia ancora attivata nell'app Tapo, in Io > Servizi di terze parti > Compatibilità con terze parti (Io > Tapo Lab nelle versioni meno recenti dell'app).",
         "data": {
           "username": "E-mail",
           "password": "Password"

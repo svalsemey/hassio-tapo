@@ -26,6 +26,7 @@ with a capability test: a hub reports the state of its card but not its size.
 from contextlib import suppress
 from dataclasses import dataclass, replace
 from datetime import datetime
+from enum import StrEnum
 from functools import partial
 from math import inf
 import re
@@ -47,9 +48,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.util import dt as dt_util
 
-from .client import JsonObject, TapoKasaSnapshot, catalog
-from .client.device import decode_text
-from .client.models import as_object
+from .client import JsonObject, TapoKasaSnapshot, as_object, catalog, decode_text
 from .coordinator import TapoKasaConfigEntry
 from .entity import (
     TapoKasaEntity,
@@ -61,6 +60,21 @@ from .entity import (
 
 # Read-only entities fed by the coordinator: nothing is sent per entity.
 PARALLEL_UPDATES = 0
+
+
+class TapoKasaLinkType(StrEnum):
+    """Way a device reaches the network, spelled as on the wire."""
+
+    WIFI = "wifi"
+    ETHERNET = "ethernet"
+
+
+class TapoKasaSdCardState(StrEnum):
+    """State of the memory card of a device."""
+
+    NORMAL = "normal"
+    NO_CARD = "no_card"
+
 
 # Path of the list of memory cards inside the answer of the storage read.
 _DISKS: Final = ("harddisk_manage", "hd_info")
@@ -76,12 +90,11 @@ _SIZE_FACTORS: Final = {
     unit: 1 << 10 * power for power, unit in enumerate(("B", "KB", "MB", "GB", "TB"))
 }
 
-# Ways a device reaches the network, as the wire spells them, which are
-# also the translated states of the sensor.
-_LINK_TYPES: Final = ("wifi", "ethernet")
-
-# State of a memory card on the wire -> translated state of the sensor.
-_SD_CARD_STATES: Final = {"normal": "normal", "offline": "no_card"}
+# State of a memory card on the wire -> state of the sensor.
+_SD_CARD_STATES: Final = {
+    "normal": TapoKasaSdCardState.NORMAL,
+    "offline": TapoKasaSdCardState.NO_CARD,
+}
 
 
 def _integer_in(minimum: float, maximum: float, value: Any) -> int | None:
@@ -129,9 +142,9 @@ def _network_name(value: Any) -> str | None:
     return decode_text(value) if isinstance(value, str) and value else None
 
 
-def _link_type(value: Any) -> str | None:
+def _link_type(value: Any) -> TapoKasaLinkType | None:
     """Return how a device reaches the network, None for an unknown way."""
-    return value if value in _LINK_TYPES else None
+    return TapoKasaLinkType(value) if value in TapoKasaLinkType else None
 
 
 def _disk(disks: Any) -> JsonObject:
@@ -144,7 +157,7 @@ def _disk(disks: Any) -> JsonObject:
     return as_object(next(iter(as_object(first).values()), None))
 
 
-def _disk_status(disks: Any) -> str | None:
+def _disk_status(disks: Any) -> TapoKasaSdCardState | None:
     """Return the state of the memory card, None for a state not known."""
     return _SD_CARD_STATES.get(str(_disk(disks).get("status")))
 
@@ -268,7 +281,7 @@ SENSORS: Final = (
         key="link_type",
         translation_key="link_type",
         device_class=SensorDeviceClass.ENUM,
-        options=list(_LINK_TYPES),
+        options=list(TapoKasaLinkType),
         entity_category=EntityCategory.DIAGNOSTIC,
         query=catalog.CONNECTION,
         path=("link_type",),
@@ -280,7 +293,7 @@ SENSORS: Final = (
         key="sd_card_status",
         translation_key="sd_card_status",
         device_class=SensorDeviceClass.ENUM,
-        options=list(_SD_CARD_STATES.values()),
+        options=list(TapoKasaSdCardState),
         entity_category=EntityCategory.DIAGNOSTIC,
         query=catalog.STORAGE,
         path=_DISKS,

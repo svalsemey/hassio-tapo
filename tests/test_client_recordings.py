@@ -452,6 +452,7 @@ def _paged(total: int) -> Any:
     ]
 
     def _answer(params: Any) -> JsonObject:
+        """Answer the window of recordings the request asks for."""
         window = _window(params)
         return _videos(*every[window["start_index"] : window["end_index"] + 1])
 

@@ -105,6 +105,12 @@
       },
       "glass_break_detection": {
         "name": "Detekce rozbití skla"
+      },
+      "alarm_trigger_motion": {
+        "name": "Alarm při detekci pohybu"
+      },
+      "alarm_trigger_person": {
+        "name": "Alarm při detekci osob"
       }
     },
     "siren": {
@@ -615,7 +621,7 @@
       },
       "cloud_password": {
         "title": "Účet TP-Link",
-        "description": "Zařízení na adrese {host} je ovládáno lokálně jako jeho správce, jehož heslo je heslem účtu TP-Link, ke kterému je zařízení zaregistrováno. V aplikaci Tapo musí být povolena kompatibilita s produkty třetích stran, v nabídce Já > Tapo Lab > Kompatibilita s produkty třetích stran. Heslo se odesílá pouze do zařízení, nikdy do cloudu.",
+        "description": "Zařízení na adrese {host} je ovládáno lokálně jako jeho správce, jehož heslo je heslem účtu TP-Link, ke kterému je zařízení zaregistrováno. V aplikaci Tapo musí být povolena kompatibilita s produkty třetích stran, v nabídce Já > Služby třetích stran > Kompatibilita s produkty třetích stran (Já > Tapo Lab ve starších verzích aplikace). Heslo se odesílá pouze do zařízení, nikdy do cloudu.",
         "data": {
           "password": "Heslo"
         },
@@ -653,7 +659,7 @@
       },
       "reauth_confirm": {
         "title": "Znovu ověřit",
-        "description": "Zařízení {name} na adrese {host} odmítlo uložené přihlašovací údaje. Zadejte aktuální údaje účtu TP-Link, ke kterému je zařízení zaregistrováno. U kamery, zvonku nebo hubu také zkontrolujte, zda je v aplikaci Tapo stále povolena kompatibilita s produkty třetích stran, v nabídce Já > Tapo Lab > Kompatibilita s produkty třetích stran.",
+        "description": "Zařízení {name} na adrese {host} odmítlo uložené přihlašovací údaje. Zadejte aktuální údaje účtu TP-Link, ke kterému je zařízení zaregistrováno. U kamery, zvonku nebo hubu také zkontrolujte, zda je v aplikaci Tapo stále povolena kompatibilita s produkty třetích stran, v nabídce Já > Služby třetích stran > Kompatibilita s produkty třetích stran (Já > Tapo Lab ve starších verzích aplikace).",
         "data": {
           "username": "E-mail",
           "password": "Heslo"

@@ -14,7 +14,7 @@
         "name": "Gizlilik modu"
       },
       "doorbell_ring": {
-        "name": "{member} zili için çalma"
+        "name": "Kapı zili {member} için çalma"
       },
       "privacy_zones": {
         "name": "Gizlilik bölgeleri"
@@ -105,6 +105,12 @@
       },
       "glass_break_detection": {
         "name": "Cam kırılması algılama"
+      },
+      "alarm_trigger_motion": {
+        "name": "Hareket algılandığında alarm"
+      },
+      "alarm_trigger_person": {
+        "name": "Kişi algılandığında alarm"
       }
     },
     "siren": {
@@ -215,10 +221,10 @@
         "name": "Siren süresi"
       },
       "doorbell_volume": {
-        "name": "{member} zilinin ses seviyesi"
+        "name": "Kapı zili {member} ses seviyesi"
       },
       "doorbell_duration": {
-        "name": "{member} zilinin çalma süresi"
+        "name": "Kapı zili {member} çalma süresi"
       },
       "ring_volume": {
         "name": "Zil ses seviyesi"
@@ -374,7 +380,7 @@
         }
       },
       "doorbell_ringtone": {
-        "name": "{member} zilinin melodisi"
+        "name": "Kapı zili {member} melodisi"
       },
       "ring_tone": {
         "name": "Zil melodisi"
@@ -615,7 +621,7 @@
       },
       "cloud_password": {
         "title": "TP-Link hesabı",
-        "description": "{host} adresindeki cihaz, yerel olarak yöneticisi olarak kontrol edilir; yöneticinin şifresi, cihazın kayıtlı olduğu TP-Link hesabının şifresidir. Tapo uygulamasında Ben > Tapo Lab > Üçüncü taraf uyumluluğu altında üçüncü taraf uyumluluğu etkinleştirilmiş olmalıdır. Şifre yalnızca cihaza gönderilir, asla buluta gönderilmez.",
+        "description": "{host} adresindeki cihaz, yerel olarak yöneticisi olarak kontrol edilir; yöneticinin şifresi, cihazın kayıtlı olduğu TP-Link hesabının şifresidir. Tapo uygulamasında Ben > Üçüncü taraf hizmetleri > Üçüncü taraf uyumluluğu (uygulamanın eski sürümlerinde Ben > Tapo Lab) altında üçüncü taraf uyumluluğu etkinleştirilmiş olmalıdır. Şifre yalnızca cihaza gönderilir, asla buluta gönderilmez.",
         "data": {
           "password": "Şifre"
         },
@@ -653,7 +659,7 @@
       },
       "reauth_confirm": {
         "title": "Yeniden kimlik doğrula",
-        "description": "{host} adresindeki {name}, kayıtlı kimlik bilgilerini reddetti. Cihazın kayıtlı olduğu TP-Link hesabının güncel bilgilerini girin. Kamera, kapı zili veya hub için ayrıca Tapo uygulamasında Ben > Tapo Lab > Üçüncü taraf uyumluluğu altında üçüncü taraf uyumluluğunun hâlâ etkin olduğunu kontrol edin.",
+        "description": "{host} adresindeki {name}, kayıtlı kimlik bilgilerini reddetti. Cihazın kayıtlı olduğu TP-Link hesabının güncel bilgilerini girin. Kamera, kapı zili veya hub için ayrıca Tapo uygulamasında Ben > Üçüncü taraf hizmetleri > Üçüncü taraf uyumluluğu (uygulamanın eski sürümlerinde Ben > Tapo Lab) altında üçüncü taraf uyumluluğunun hâlâ etkin olduğunu kontrol edin.",
         "data": {
           "username": "E-posta",
           "password": "Şifre"

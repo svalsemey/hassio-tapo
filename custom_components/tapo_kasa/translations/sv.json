@@ -105,6 +105,12 @@
       },
       "glass_break_detection": {
         "name": "Detektering av glaskross"
+      },
+      "alarm_trigger_motion": {
+        "name": "Larm vid rörelsedetektering"
+      },
+      "alarm_trigger_person": {
+        "name": "Larm vid detektering av personer"
       }
     },
     "siren": {
@@ -615,7 +621,7 @@
       },
       "cloud_password": {
         "title": "TP-Link-konto",
-        "description": "Enheten på {host} styrs lokalt som dess administratör, vars lösenord är lösenordet till det TP-Link-konto som enheten är registrerad på. Kompatibilitet med tredje part måste vara aktiverad i Tapo-appen, under Jag > Tapo Lab > Kompatibilitet med tredje part. Lösenordet skickas bara till enheten, aldrig till molnet.",
+        "description": "Enheten på {host} styrs lokalt som dess administratör, vars lösenord är lösenordet till det TP-Link-konto som enheten är registrerad på. Kompatibilitet med tredje part måste vara aktiverad i Tapo-appen, under Jag > Tredjepartstjänster > Kompatibilitet med tredje part (Jag > Tapo Lab i äldre versioner av appen). Lösenordet skickas bara till enheten, aldrig till molnet.",
         "data": {
           "password": "Lösenord"
         },
@@ -653,7 +659,7 @@
       },
       "reauth_confirm": {
         "title": "Autentisera igen",
-        "description": "{name} på {host} avvisade de sparade inloggningsuppgifterna. Ange de aktuella uppgifterna för det TP-Link-konto som enheten är registrerad på. För en kamera, en dörrklocka eller en hubb ska du också kontrollera att kompatibilitet med tredje part fortfarande är aktiverad i Tapo-appen, under Jag > Tapo Lab > Kompatibilitet med tredje part.",
+        "description": "{name} på {host} avvisade de sparade inloggningsuppgifterna. Ange de aktuella uppgifterna för det TP-Link-konto som enheten är registrerad på. För en kamera, en dörrklocka eller en hubb ska du också kontrollera att kompatibilitet med tredje part fortfarande är aktiverad i Tapo-appen, under Jag > Tredjepartstjänster > Kompatibilitet med tredje part (Jag > Tapo Lab i äldre versioner av appen).",
         "data": {
           "username": "E-post",
           "password": "Lösenord"

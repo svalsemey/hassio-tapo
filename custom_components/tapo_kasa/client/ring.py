@@ -27,6 +27,7 @@ the door.
 
 import asyncio
 from collections.abc import Callable
+from contextlib import suppress
 from functools import partial
 from ipaddress import ip_address
 import logging
@@ -36,7 +37,7 @@ from typing import Any, Final, override
 
 from .errors import TapoKasaConnectionError
 
-_LOGGER: Final = logging.getLogger(__name__)
+_LOGGER = logging.getLogger(__name__)
 
 # UDP port to which doorbells and camera hubs send their ring announcements.
 RING_PORT: Final = 20005
@@ -209,10 +210,8 @@ class TapoKasaRingListener:
 
 async def _async_addresses(host: str) -> frozenset[str]:
     """Return the IPv4 addresses a host sends from, as the socket reports them."""
-    try:
+    with suppress(ValueError):
         return frozenset({str(ip_address(host))})
-    except ValueError:
-        pass
     try:
         infos = await asyncio.get_running_loop().getaddrinfo(
             host, None, family=socket.AF_INET, type=socket.SOCK_DGRAM

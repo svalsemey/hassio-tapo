@@ -94,9 +94,6 @@ _FLAT_ALARM_VOLUME: Final = ("siren_volume", "alarm_volume")
 # Flat settings of a camera alarm that hold its duration, in the same order.
 _FLAT_ALARM_DURATION: Final = ("siren_duration", "alarm_duration")
 
-# Path of the alarm section of a current camera inside its read.
-_ALERT_SECTION: Final = ("msg_alarm", "chn1_msg_alarm_info")
-
 # Path of the flags telling which settings of that section the firmware
 # supports, inside the read that asks for the ranges.
 _ALERT_CAPABILITY: Final = ("msg_alarm", "capability")
@@ -262,13 +259,7 @@ class TapoKasaNumberEntityDescription(
                     },
                 ),
             )
-        if lens is not None and self.query in catalog.LENS_QUERIES:
-            module, name = section
-            return TapoKasaRequest(
-                method=self.method,
-                params=catalog.lens_params(module, name, {field: wire}, lens),
-            )
-        return self.request(wire, member)
+        return self.request(wire, member, lens)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -313,7 +304,7 @@ def _alarm_numbers(
             template,
             query=catalog.ALERT_CONFIG,
             fallback=catalog.ALERT_CONFIG_BASIC,
-            path=(*_ALERT_SECTION, field),
+            path=(*catalog.ALARM_SECTION, field),
             exists_fn=partial(_alert_applies, fields, support),
             method="setAlertConfig",
             section=True,
@@ -363,6 +354,7 @@ NUMBERS: Final = (
         query=catalog.MOTION_DETECTION,
         path=("motion_detection", "motion_det", "digital_sensitivity"),
         method="setDetectionConfig",
+        per_lens=True,
     ),
     # The intensity applies the next time the white lamp lights; its scale
     # depends on the model.
@@ -378,6 +370,7 @@ NUMBERS: Final = (
         exists_fn=_has_lamp,
         method="setWhitelampConfig",
         max_fn=_lamp_scale,
+        per_lens=True,
     ),
     TapoKasaNumberEntityDescription(
         key="siren_volume",
@@ -575,13 +568,14 @@ class TapoKasaNumber(TapoKasaWriteEntity, NumberEntity):
     async def async_set_native_value(self, value: float) -> None:
         """Write the setting."""
         description = self.entity_description
-        await self._async_send(
+        await self._async_write(
+            description,
             description.number_request(
                 self.coordinator.data,
                 _number(description, value),
                 self.member,
                 main_lens(self.coordinator.device.lenses),
-            )
+            ),
         )
 
 

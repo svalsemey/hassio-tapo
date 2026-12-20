@@ -105,6 +105,12 @@
       },
       "glass_break_detection": {
         "name": "Détection de bris de verre"
+      },
+      "alarm_trigger_motion": {
+        "name": "Alarme sur détection de mouvement"
+      },
+      "alarm_trigger_person": {
+        "name": "Alarme sur détection de personnes"
       }
     },
     "siren": {
@@ -615,7 +621,7 @@
       },
       "cloud_password": {
         "title": "Compte TP-Link",
-        "description": "L'appareil à l'adresse {host} est contrôlé localement en tant qu'administrateur, dont le mot de passe est celui du compte TP-Link auquel l'appareil est associé. La compatibilité avec les services tiers doit être activée dans l'application Tapo, sous Moi > Tapo Lab > Compatibilité tierce. Le mot de passe est uniquement envoyé à l'appareil, jamais au cloud.",
+        "description": "L'appareil à l'adresse {host} est contrôlé localement avec son compte administrateur, dont le mot de passe est celui du compte TP-Link auquel l'appareil est associé. La compatibilité avec les services tiers doit être activée dans l'application Tapo, sous Moi > Services tiers > Compatibilité tierce (Moi > Tapo Lab dans les anciennes versions de l'application). Le mot de passe est uniquement envoyé à l'appareil, jamais au cloud.",
         "data": {
           "password": "Mot de passe"
         },
@@ -653,7 +659,7 @@
       },
       "reauth_confirm": {
         "title": "Réauthentifier",
-        "description": "{name} à l'adresse {host} a refusé les identifiants enregistrés. Saisissez les identifiants actuels du compte TP-Link auquel l'appareil est associé. Pour une caméra, une sonnette ou un hub, vérifiez aussi que la compatibilité avec les services tiers est toujours activée dans l'application Tapo, sous Moi > Tapo Lab > Compatibilité tierce.",
+        "description": "{name} à l'adresse {host} a refusé les identifiants enregistrés. Saisissez les identifiants actuels du compte TP-Link auquel l'appareil est associé. Pour une caméra, une sonnette ou un hub, vérifiez aussi que la compatibilité avec les services tiers est toujours activée dans l'application Tapo, sous Moi > Services tiers > Compatibilité tierce (Moi > Tapo Lab dans les anciennes versions de l'application).",
         "data": {
           "username": "E-mail",
           "password": "Mot de passe"

@@ -29,7 +29,6 @@ the first generation of Kasa devices and robot vacuums are in that case.
 """
 
 import asyncio
-from collections.abc import Awaitable, Callable
 from contextlib import suppress
 from dataclasses import dataclass
 from functools import cache, partial
@@ -56,6 +55,7 @@ from .const import (
     KLAP_HTTPS_PORT,
     KLAP_PORT,
     METHOD_LOGIN,
+    SECURE_GENERATION,
 )
 from .errors import (
     TapoKasaConnectionError,
@@ -126,10 +126,6 @@ _CAMERA_FAMILIES: Final = frozenset({"SMART.IPCAMERA", "SMART.TAPODOORBELL"})
 # Family of the current dialects whose devices the client does not drive:
 # robot vacuums.
 _UNDRIVEN_FAMILIES: Final = frozenset({"SMART.TAPOROBOVAC"})
-
-# Login generation a camera announces for the challenge and digest login,
-# sent as text in the first request of that login.
-_SECURE_GENERATION: Final = 3
 
 # Longest text read as a login generation, far above the single digit
 # devices announce and far below what an integer conversion refuses.
@@ -356,7 +352,7 @@ def _identify(host: str, port: int | None, result: JsonObject) -> TapoKasaProbe:
         or _text(as_object(result.get("encrypt_info")).get("sym_schm"))
         or (
             _SCHEME_AES
-            if https and login_version == _SECURE_GENERATION
+            if https and login_version == SECURE_GENERATION
             else _SCHEME_TPAP
             if spake
             else None
@@ -447,7 +443,7 @@ async def _async_probe_camera(
                 "method": METHOD_LOGIN,
                 "params": {
                     "cnonce": token_hex(_NONCE_BYTES).upper(),
-                    "encrypt_type": str(_SECURE_GENERATION),
+                    "encrypt_type": str(SECURE_GENERATION),
                     "username": _CAMERA_ACCOUNT,
                 },
             },
@@ -509,15 +505,7 @@ async def _async_probe_klap(
 
 # Requests that identify a device over HTTP, in the order they are tried. The
 # camera login comes first: it settles the greater number of devices.
-_HTTP_PROBES: Final[
-    tuple[
-        Callable[
-            [ClientSession, str, int | None, float],
-            Awaitable[TapoKasaConnection | None],
-        ],
-        ...,
-    ]
-] = (_async_probe_camera, _async_probe_klap)
+_HTTP_PROBES: Final = (_async_probe_camera, _async_probe_klap)
 
 
 async def _async_probe_http(

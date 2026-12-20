@@ -105,6 +105,12 @@
       },
       "glass_break_detection": {
         "name": "Detección de rotura de cristales"
+      },
+      "alarm_trigger_motion": {
+        "name": "Alarma por detección de movimiento"
+      },
+      "alarm_trigger_person": {
+        "name": "Alarma por detección de personas"
       }
     },
     "siren": {
@@ -615,7 +621,7 @@
       },
       "cloud_password": {
         "title": "Cuenta TP-Link",
-        "description": "El dispositivo en {host} se controla localmente como su administrador, cuya contraseña es la de la cuenta TP-Link en la que está registrado el dispositivo. La compatibilidad con terceros debe estar activada en la aplicación Tapo, en Yo > Tapo Lab > Compatibilidad con terceros. La contraseña solo se envía al dispositivo, nunca a la nube.",
+        "description": "El dispositivo en {host} se controla localmente como su administrador, cuya contraseña es la de la cuenta TP-Link en la que está registrado el dispositivo. La compatibilidad con terceros debe estar activada en la aplicación Tapo, en Yo > Servicios de terceros > Compatibilidad con terceros (Yo > Tapo Lab en versiones anteriores de la aplicación). La contraseña solo se envía al dispositivo, nunca a la nube.",
         "data": {
           "password": "Contraseña"
         },
@@ -653,7 +659,7 @@
       },
       "reauth_confirm": {
         "title": "Volver a autenticar",
-        "description": "{name} en {host} rechazó las credenciales guardadas. Introduce las actuales de la cuenta TP-Link en la que está registrado el dispositivo. Para una cámara, un timbre o un hub, comprueba también que la compatibilidad con terceros sigue activada en la aplicación Tapo, en Yo > Tapo Lab > Compatibilidad con terceros.",
+        "description": "{name} en {host} rechazó las credenciales guardadas. Introduce las actuales de la cuenta TP-Link en la que está registrado el dispositivo. Para una cámara, un timbre o un hub, comprueba también que la compatibilidad con terceros sigue activada en la aplicación Tapo, en Yo > Servicios de terceros > Compatibilidad con terceros (Yo > Tapo Lab en versiones anteriores de la aplicación).",
         "data": {
           "username": "Correo electrónico",
           "password": "Contraseña"
