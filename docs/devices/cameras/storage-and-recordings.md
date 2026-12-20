@@ -1,0 +1,436 @@
+# Camera storage and recordings
+
+This document describes the local storage of the Tapo cameras and doorbells that speak the camera dialect (the C, D and TC families reached directly, the battery cameras and doorbells paired with an H200 or H500 camera hub, and the hub itself, which records for the cameras paired with it): the memory card and its state, formatting, loop recording, the recording settings (schedule, recording audio, event clip durations), the cloud storage flags, the recording on a camera hub, and the search of the recordings at request level (days with recordings, recordings of a day, event types, paging). The transfer of a recording, its thumbnail and its formats on the media service are described in [media.md](../../protocols/media.md). The conventions (request notation, value types, kinds, refresh) are those of [system.md](system.md#conventions).
+
+## Summary
+
+| Function | Requests | Devices | Integration status | Entities and features |
+|---|---|---|---|---|
+| Memory card state and space | `getSdCardStatus` | all (hubs and children with a reduced answer) | Implemented | sensors `sd_card_status`, `sd_card_total_space`, `sd_card_free_space`, `sd_card_usage`, `oldest_recording` |
+| Formatting | `formatSdCard` | cameras and doorbells reached directly, hubs | Implemented (no progress shown) | button `format_sd_card` |
+| Loop recording | `getCircularRecordingConfig`, `setCircularRecordingConfig` | all | Not implemented | none |
+| Recording on or off | `getRecordPlan`, `setRecordPlan` | cameras, doorbells | Implemented | switch `recording` |
+| Recording schedule | `getRecordPlan`, `setRecordPlan` | cameras, doorbells | Implemented (write only; the schedule is not shown) | action `tapo_kasa.set_record_plan` |
+| Recording audio | `getAudioConfig`, `setRecordAudio` | cameras, doorbells | Implemented | switch `record_audio` (see [system.md](system.md#audio-settings)) |
+| Event clip length, pre-recording, re-trigger | `getClipsConfig`, `setClipsConfig` | battery cameras | Not implemented | none |
+| Cloud storage | none locally | cameras with a subscription | Not implemented | none |
+| Recording on a camera hub | `getHubStorage`, child search through the hub | H200, H500 and their children | Partially implemented: the recordings of the paired cameras are searched and played; the hub storage itself is not read | media source |
+| Days with recordings | `searchDateWithVideo` | cameras, doorbells, children | Implemented | media source |
+| Recordings of a day | `getUserID`, `searchVideoOfDay`, `searchVideoWithUTC` | cameras, doorbells, children | Partially implemented: the `player_id` form of newer playback versions is not sent | media source |
+| Detection list | `searchDetectionList` | cameras, doorbells | Not implemented | none |
+| Playing a recording | media service (see [media.md](../../protocols/media.md)) | cameras, doorbells, children | Implemented | media source and recordings view |
+
+## Memory card
+
+Cameras and doorbells take a microSD card (component `sdCard`). The H200 hub takes one too (`sdCard` version 2) and records on it for its children; the H500 has a built-in disk instead (component `hardDisk`), reported with the same request and the same answer shape. A camera without a card records nothing locally (a battery camera then keeps no trace of its detections at all).
+
+### Reading the state
+
+```json
+{"method": "getSdCardStatus", "params": {"harddisk_manage": {"table": ["hd_info"]}}}
+```
+
+The selector is `table`, not `name`. The answer is a list of single-member objects, the member being the name of the disk; every known device lists exactly one:
+
+```json
+{"harddisk_manage": {"hd_info": [{"hd_info_1": {"disk_name": "1", "status": "normal", "...": "..."}}]}}
+```
+
+Members of `hd_info_1` on a camera with current firmware:
+
+| Member | Type | Values |
+|---|---|---|
+| `disk_name` | numstr | `"1"`. |
+| `status` | str | `offline`: no card in the slot. `normal`: card mounted and in use. Unconfirmed: the values for a card that is unformatted, being formatted, damaged or read-only (`unformatted`, `formatting`, `abnormal` are expected); a camera with such a card would give them. |
+| `detect_status` | str | Same value as `status` on every known answer. |
+| `loop_record_status` | numstr | `"1"` while the card is full and the oldest recordings are being overwritten, `"0"` otherwise; also `"1"` on hubs and children without a card. |
+| `rw_attr` | str | `rw` with a card, `r` without. |
+| `type` | str | `local`. |
+| `write_protect` | numstr | `"0"`. |
+| `percent` | numstr | `"0"` or `"100"` only; both a nearly empty and a full card report `"100"`, so this member is not the share in use. |
+| `total_space`, `free_space` | str | Rounded size with its unit, such as `"59.4GB"`, `"21.7GB"`; `"0B"` without a card. |
+| `video_total_space`, `video_free_space` | str | Part of the card for video, rounded; the video total is 0 to 5 % below `total_space`. |
+| `picture_total_space`, `picture_free_space`, `msg_push_total_space`, `msg_push_free_space` | str | `"0B"` on every known answer. |
+| `crossline_total_space`, `crossline_free_space` | str | `"0B"`; current firmware only. |
+| `record_duration`, `record_free_duration` | numstr | `"0"` on every known answer. |
+| `record_start_time` | numstr | Unix time of the oldest recording on the card, such as `"1764201600"`; `"0"` without a card. |
+| `total_space_accurate`, `free_space_accurate`, `video_total_space_accurate`, `video_free_space_accurate` | str | Exact sizes in bytes followed by `B`, such as `"63803752448B"`; absent on legacy firmware, on hubs and on children. |
+| `picture_*_accurate`, `msg_push_*_accurate`, `crossline_*_accurate` | str | `"0B"`. |
+| `security_status`, `hardware_security_config`, `password` | numstr, numstr, str | Only on a few models (C460): `"2"`, `"0"`, `""`. Unconfirmed: their meaning (card encryption or card password); the D205 on 1.2.8 also has an option that encrypts the card, which may affect local playback; a camera with the option set would tell. |
+
+Sizes: the rounded members are a decimal number followed by `B`, `KB`, `MB`, `GB` or `TB`, and the multiples are binary even though the names are decimal: `59.4GB` is 59.4 × 1024³ bytes, which matches `63803752448B`. The share in use is `1 − free / total`, from the exact pair when present, otherwise from the rounded pair.
+
+Card states seen:
+
+| State | `status` | `free_space` | `loop_record_status` | `percent` |
+|---|---|---|---|---|
+| No card | `offline` | `0B` | `"0"` | `"0"` |
+| Card with free space | `normal` | more than 0 | `"0"` | `"100"` |
+| Card full, overwriting | `normal` | `0B` | `"1"` | `"0"` or `"100"` |
+
+### Shapes by device
+
+| Device | Answer |
+|---|---|
+| Camera or doorbell, current firmware | The 31 members above (34 with the security members). |
+| Camera on legacy firmware (C100 1.3.x) | 19 members: no `*_accurate`, no `crossline_*`. |
+| H200 hub | Four members: `disk_name`, `status`, `detect_status`, `loop_record_status`. Unconfirmed: whether an H200 with a card adds the space members; an H200 with a card would tell. |
+| H500 hub | The disk with twelve members, in the same `hd_info` list. Unconfirmed: which twelve; a read on an H500 would give them. |
+| Child (through its hub) | The same four members, `status` `offline`: a child has no card of its own and records on the hub. |
+
+The sleeping battery cameras also announce their card state (`sd_status`) in their discovery answer on UDP 20004, without waking up; see [discovery.md](../../protocols/discovery.md).
+
+### Errors
+
+| Code | Name | Meaning |
+|---|---|---|
+| -52409 | SD_CARD_UNPLUGGED | An action on the card without a card. |
+| -71114 | STORAGE_NOT_EXIST | No storage for the request (no card). |
+| -71115 | STORAGE_SD_LOADING | The card is still being mounted. |
+| -52422 | SD_CARD_UNUSABLE | The card cannot be used. |
+| -1104 | SD_CARD_OFFLINE | The card is offline. |
+
+### Integration
+
+`STORAGE` (`getSdCardStatus`, every kind, no gate) in `custom_components/tapo_kasa/client/catalog.py`, read at every refresh. Sensors in `custom_components/tapo_kasa/sensor.py`, all diagnostic, each created only when the first disk reports the member it reads (`_reports_disk`); `_disk` takes the only member of the first item of the list, whatever its name:
+
+| Key | English name | Value |
+|---|---|---|
+| `sd_card_status` | "SD card status" | Enumeration (`TapoKasaSdCardState`): `normal` ("Normal") for `normal`, `no_card` ("No card") for `offline`; any other state gives no value. A child, which reports `offline`, therefore shows "No card". |
+| `sd_card_total_space` | "SD card total space" | Bytes (`_card_size`: the `_accurate` member when present, else the rounded one, binary multiples, `_SIZE` and `_SIZE_FACTORS`), shown in GiB with one decimal; no value when the total is 0. Disabled by default. |
+| `sd_card_free_space` | "SD card free space" | Same, from `free_space`; measurement. Disabled by default. |
+| `sd_card_usage` | "SD card usage" | Percent, `100 × (total − free) / total` (`_disk_usage`); `percent` is ignored. Measurement, one decimal. |
+| `oldest_recording` | "Oldest recording" | Timestamp from `record_start_time`; `"0"` gives no value. Disabled by default. |
+
+Refusals of storage requests are translated by `error_translation` in `custom_components/tapo_kasa/coordinator.py`: `-52409` and `-71114` give `sd_card_missing` ("No SD card is inserted in the device"), `-71115` gives `sd_card_loading` ("The SD card is still loading, try again later"); the other codes give the generic `method_refused`.
+
+## Formatting
+
+```json
+{"method": "formatSdCard", "params": {"harddisk_manage": {"format_hd": "1"}}}
+```
+
+The value is the text `"1"`. The device answers at once and formats the card in the background; every recording on the card is erased, and `record_start_time` starts again with the next recording. Without a card the request is refused (`-52409`, `-71114`). Unconfirmed: the value of `status` while the card is being formatted, how long a format takes, and whether recording and the media service pause meanwhile; reads every few seconds after a format would tell. No progress member is known. A child has no card to format; the card of an H200 is formatted on the hub. Unconfirmed: whether the H500 formats its built-in disk with the same request.
+
+### Integration
+
+Implemented by the button `format_sd_card` ("Format SD card", category configuration, disabled by default, icon `mdi:micro-sd`) in `custom_components/tapo_kasa/button.py`: created for a device reached directly that lists the `sdCard` component and answers `getSdCardStatus` (so cameras, doorbells and the H200, not children, and not the H500 whose component is `hardDisk`); available while a disk of the list reports a `status` other than `offline` (`_card_inserted`). A press sends the request, reads the device again, then deletes the converted recordings and thumbnails Home Assistant cached for the entry (`async_remove_recordings` in `custom_components/tapo_kasa/media_view.py`), so that nothing erased is served any more. No progress is shown.
+
+## Loop recording
+
+```json
+{"method": "getCircularRecordingConfig", "params": {"harddisk_manage": {"name": "harddisk"}}}
+```
+
+Answer `{"harddisk_manage": {"harddisk": {"loop": "on"}}}`. Every known camera, doorbell, hub and child answers it, all with `on`. With `on`, a full card overwrites its oldest recordings (`loop_record_status` `"1"` while it does). Written with:
+
+```json
+{"method": "setCircularRecordingConfig", "params": {"harddisk_manage": {"harddisk": {"loop": "off"}}}}
+```
+
+Unconfirmed: what a device does with `off` once the card is full (stopping the recording is the expected behaviour); a full card with the option off would tell.
+
+Integration: Not implemented.
+
+## Recording settings
+
+### Recording schedule
+
+Cameras and doorbells record on their card (children on their hub) according to a weekly schedule, set in the Tapo app as continuous or event recording. Hubs have no schedule of their own.
+
+```json
+{"method": "getRecordPlan", "params": {"record_plan": {"name": ["chn1_channel"]}}}
+```
+
+Answer `{"record_plan": {"chn1_channel": {...}}}`:
+
+| Member | Type | Values |
+|---|---|---|
+| `enabled` | str | `on`: the device records according to the days below; `off`: it records nothing. |
+| `monday` to `sunday` | str | The ranges of the day, as the text of a JSON list of strings, each `HHMM-HHMM:mode`. Example: `"[\"0000-0800:2\",\"0800-2400:1\"]"`, which decodes to `["0000-0800:2", "0800-2400:1"]`. The end of the day is written `2400`. `"[]"` records nothing that day. |
+
+Modes:
+
+| Digit | Meaning | `module_spec.record_type` name |
+|---|---|---|
+| `1` | Continuous recording during the range. | `timing` |
+| `2` | Event recording: a clip is recorded when a detection triggers during the range. | `motion` |
+
+The time outside the ranges is not recorded. Almost every device is set to `["0000-2400:2"]` every day (event recording all day); continuous recording all day is `["0000-2400:1"]`. Ranges are whole minutes, in the order of the day, and may touch but not overlap. `module_spec.record_max_slot_cnt` is `"10"` on most cameras and `"6"` on some. Unconfirmed: that it is the largest number of ranges a day takes; a write of eleven ranges would tell. Unconfirmed: which detections trigger an event recording (motion only, or every enabled detection such as person or pet, as the recordings of those types suggest).
+
+Write:
+
+```json
+{"method": "setRecordPlan", "params": {"record_plan": {"chn1_channel": {
+  "enabled": "on",
+  "monday": "[\"0000-0800:2\",\"0800-2400:1\"]",
+  "tuesday": "[\"0000-2400:2\"]",
+  "wednesday": "[\"0000-2400:2\"]",
+  "thursday": "[\"0000-2400:2\"]",
+  "friday": "[\"0000-2400:2\"]",
+  "saturday": "[\"0000-2400:2\"]",
+  "sunday": "[\"0000-2400:2\"]"
+}}}}
+```
+
+`enabled` alone switches recording without touching the days. A write that changes a day sends the whole week. Unconfirmed: whether a device keeps the days a write leaves out; a write of one day followed by a read would tell.
+
+The section is always `chn1_channel`. Unconfirmed: whether a dual-lens camera has a `chn2_channel` for its second lens; a read naming it on a C246D would tell.
+
+### Recording audio
+
+Whether recordings carry sound is the `record_audio` section of the audio settings, written with `setRecordAudio`; see [system.md](system.md#audio-settings).
+
+### Event clip durations (battery cameras)
+
+Battery cameras record short clips around each event, with settings of their own (component `clips`, version 2 on the C460):
+
+```json
+{"method": "getClipsConfig", "params": {"clips": {"name": "config"}}}
+```
+
+Answer `{"clips": {"config": {...}}}`:
+
+| Member | Unit | Range | Meaning |
+|---|---|---|---|
+| `clips_length` | s | 20 to 120 | Length of a clip. |
+| `record_buffer` | s | 3 to 10 | Recording kept from before the event (pre-recording). |
+| `retrigger_time` | s | 0 to 60 | Time after a clip before another event starts a new clip. |
+
+Written with `setClipsConfig`, `{"clips": {"config": {"clips_length": 60, "record_buffer": 5, "retrigger_time": 10}}}`, the three members together. Unconfirmed: the JSON type of the members (numbers or digits in strings), and whether the device takes one member alone; a read on a C460 and a write of one member would tell. No such setting is known for mains cameras, whose event clips have a length set by the firmware.
+
+### Integration
+
+| Feature | Status | Where |
+|---|---|---|
+| Read | Implemented | `RECORD_PLAN` (`getRecordPlan`, cameras and doorbells, children included) in `client/catalog.py`. |
+| Recording on or off | Implemented | Switch `recording` ("Recording", category configuration) in `custom_components/tapo_kasa/switch.py`: on when `enabled` is `on`; writes `setRecordPlan` with `enabled` alone, so the days are kept. |
+| Schedule | Implemented (write only) | Entity action `tapo_kasa.set_record_plan` ("Set recording schedule") of the camera entities, built by `async_record_plan_request` in `custom_components/tapo_kasa/services.py` and sent by `async_set_record_plan` of `custom_components/tapo_kasa/camera.py`. Fields: `enabled` (boolean, required) and `monday` to `sunday` (optional lists of `start`, `end`, `mode` with `mode` `continuous` or `motion`, written `1` and `2`, `_RECORD_MODE_CODES`). An end at 00:00 stands for the end of the day (`2400`). Without any day, `enabled` is written alone. With days, the days left out are read from the device just before (`async_read`) and written back as they are, so the whole week is sent. Validation before anything is sent: `service_record_plan_unsupported` when the device reports no schedule, `service_record_range_minutes` for a time with seconds, `service_record_range_order` for a range that does not end after it starts, `service_record_range_overlap` for overlapping ranges. A device with several camera entities is written once. The schedule itself is shown by no entity. |
+| Event clip durations | Not implemented | none |
+| Loop recording | Not implemented | none |
+
+Example of the action (the entity name is a placeholder):
+
+```yaml
+action: tapo_kasa.set_record_plan
+target:
+  entity_id: camera.front_door
+data:
+  enabled: true
+  monday:
+    - start: "00:00"
+      end: "08:00"
+      mode: motion
+    - start: "08:00"
+      end: "00:00"
+      mode: continuous
+  sunday: []
+```
+
+This writes Monday as two ranges, clears Sunday (nothing recorded), and keeps the other days as the device reports them.
+
+## Cloud storage
+
+Recordings may also go to the vendor cloud when the account has a Tapo Care subscription. The device uploads them itself; they are not reachable on the local network. The flags that tell the capability are `cloud_storage` in `module_spec.device_share`, `module_spec.cloud_storage_version` (`"1.0"`), and the components `tapoCare` and `needSubscriptionServiceList`; the subscribed services are listed by `getTapoCareServiceList`, `{"tapo_care": {"name": ["service_list"]}}`. Unconfirmed: the members of that answer and whether any local request tells that cloud recording is active; a camera with a subscription would tell.
+
+Integration: Not implemented.
+
+## Recording on a camera hub
+
+An H200 records the battery cameras and doorbells paired with it (C420, D230 and the other children) on its own card, and an H500 on its built-in disk; the children have no card of their own and report `offline` for theirs. The hub components involved are `hubRecord` (the hub records for its children), `hubPlayback` and `playback` (the hub plays them back; both arrive on the H200 with firmware 1.3.6, with `playback` at version 6), `dataDownload` and `recordDownload` (downloads), and on the H500 `playbackDelete` (deleting recordings) and `eventCenter`. See [camera-hubs.md](../camera-hubs.md) for the hub itself.
+
+- The recordings of a child are searched by relaying the search requests below to the child through its hub (`controlChild`, see [requests.md](../../protocols/requests.md)). A child only searches a day by Unix times (`searchVideoWithUTC`).
+- They are downloaded from the media service of the hub, naming the child; see [media.md](../../protocols/media.md).
+- From firmware 1.6, the H200 also stores the recordings of Wi-Fi cameras that use it as storage (C210, C410 seen). Those cameras are listed by `getGeneralDeviceList`, not by `getChildDeviceList`. Unconfirmed: the request form and the answer of `getGeneralDeviceList`, and how the recordings of such a camera are searched; a capture of the Tapo app browsing them would tell.
+- The storage of the hub as seen by a paired camera is read with `getHubStorage`, `{"hub_manage": {"name": "hub_storage_info"}}`. Unconfirmed: its members; a read on a child would give them.
+- A hub asked for the days with recordings over a long span (from 2000-01-01 in one request) takes about five seconds per year searched, gives up after about ten seconds and then answers empty for about a minute. Searching one year, or one month, at a time avoids it.
+
+Integration: Partially implemented. The recordings of the children are listed and played (see [Media source and recordings view](#media-source-and-recordings-view)); the cameras listed only by `getGeneralDeviceList`, `getHubStorage`, and the deletion of recordings are Not implemented. The days are searched in one request from 2000-01-01 (see [Quirks of the search](#quirks-of-the-search)).
+
+## Recording search
+
+The recordings on a card are listed in two steps: the days that have recordings, then the recordings of one day. All requests use the `playback` module and need the `playback` component. The answers are in the calendar and on the clock of the device: a day is a day of the device's time zone, and the start and end of a recording are Unix times of the device's clock (see [system.md](system.md#clock-and-time-zone)).
+
+### Playback client identifier
+
+The search of a day names a playback client, identified by a number the device hands out:
+
+```json
+{"method": "getUserID", "params": {"system": {"get_user_id": "null"}}}
+```
+
+The answer is flat: `{"user_id": 1}` (a number, or digits in a string on some firmware). The device holds only a few such identifiers: asking for a new one before every search uses them up. A device whose identifiers are all in use answers `-71101` (USER_ID_FULL), typically while a download is running; a second request usually gets one. The same identifier is taken by the media service for downloads and stills (see [media.md](../../protocols/media.md)).
+
+Playback version 6 (component `playback` at version 6: C510W on 1.3.4, H200 from 1.3.6) refuses the identifier in the search of a day with `-71103`; the Tapo app sends instead a member `player_id`, any 32 hexadecimal characters chosen by the client, in place of `id`. Unconfirmed: whether `player_id` alone is enough and whether `getUserID` is still needed on such devices; a search on a C510W 1.3.4 would tell.
+
+### Days with recordings
+
+```json
+{"method": "searchDateWithVideo", "params": {"playback": {"search_year_utility": {"channel": [0], "start_date": "20000101", "end_date": "20261220"}}}}
+```
+
+`channel` is a list here, with `0` for the first lens. The answer lists the days of the span that have at least one recording:
+
+```json
+{"playback": {"search_results": [{"<item name>": {"date": "20261219"}}, {"<item name>": {"date": "20261220"}}]}}
+```
+
+Each item is a single-member object whose member name is not fixed (and some firmware gives the object without the wrapper); its `date` is `YYYYMMDD`. The search is not paged. An answer without the `playback` module comes from a device without a playback service. Unconfirmed: the member names of the items on each firmware; only `date` is known to matter.
+
+### Recordings of a day
+
+A camera or doorbell reached directly searches a day by its date:
+
+```json
+{"method": "searchVideoOfDay", "params": {"playback": {"search_video_utility": {"channel": 0, "date": "20261220", "id": 1, "start_index": 0, "end_index": 999}}}}
+```
+
+A child searches by a span of Unix times; cameras reached directly accept this form too:
+
+```json
+{"method": "searchVideoWithUTC", "params": {"playback": {"search_video_with_utc": {"channel": 0, "start_time": 1766185200, "end_time": 1766271599, "id": 1, "start_index": 0, "end_index": 999}}}}
+```
+
+For a day, the span runs from local midnight to the last second before the next local midnight in the device's time zone, which also holds on the 23-hour and 25-hour days of DST changes. `channel` is a number here.
+
+Answer:
+
+```json
+{"playback": {"search_video_results": [{"<item name>": {"startTime": 1766214000, "endTime": 1766214072, "vedio_type": 2}}]}}
+```
+
+As in the list of days, each item is a single-member object whose member name does not matter, or the recording object itself.
+
+| Member | Type | Values |
+|---|---|---|
+| `startTime`, `endTime` | int or numstr | Unix times of the start and end of the recording, device clock. |
+| `vedio_type` | int | Type of the recording (spelled so by the firmware); see [Recording types](#recording-types). |
+| `video_type` | str | The same, spelled correctly and as digits in a string, on playback version 6. |
+| `events_1` | int | On some battery cameras: bit field of the events in the recording, bit *i* standing for type *i* + 1 (`2` motion, `32` person, `34` both, `128` vehicle). Unconfirmed: whether it is in this answer or only in an event read of the same cameras; a search on a C410 would tell. |
+
+Paging: `start_index` and `end_index` select a window of the list, both included. A day is read window by window until a window comes back shorter than asked or brings nothing new. A recording is listed while it is still being written: its end moves until it is closed. Unconfirmed: whether the answer tells the total count (a `sum` member as in other paged lists); an answer of a busy day would tell.
+
+The search of a day also selects that day for the media service: a camera sends nothing of a recording before the day that holds it was searched last. A download must therefore be preceded by the search of its day.
+
+### Recording types
+
+Types share their numbers with the event types of the Tapo app:
+
+| Type | Recording |
+|---|---|
+| 1 | Continuous (scheduled) recording |
+| 2 | Motion (also the meaning of a missing type) |
+| 3 | Tamper |
+| 4 | Line crossing |
+| 5 | Area intrusion |
+| 6 | Person |
+| 7 | Baby cry |
+| 8 | Vehicle |
+| 9 | Pet |
+| 10 | Doorbell ring |
+| 11 | Dog bark |
+| 12 | Cat meow |
+| 13 | Glass break |
+| 14 | Smoke alarm |
+| 15, 16 | Package delivered, package picked up |
+| 17, 18 | Doorbell call missed, call answered |
+| 19 | Anti-theft |
+| 20, 21, 22 | Face, unfamiliar face, unfamiliar person |
+| 23 to 28 | Baby monitor events |
+| 30 | Baby motion |
+| 31 | Panoramic |
+| 33 | Animal |
+| 36 | Carbon monoxide alarm |
+
+Sound detections (baby cry, bark, meow, glass break) are seen in recordings; they are not known to be sent as ONVIF events. A detection recording has a thumbnail (an image of 640 × 360 kept by the device); a continuous recording has none, and a device asked for one stays silent until the request times out (see [media.md](../../protocols/media.md)). Unconfirmed: the meaning of the types 23 to 28 one by one, and of 29, 32, 34 and 35.
+
+### Detection list
+
+```json
+{"method": "searchDetectionList", "params": {"playback": {"search_detection_list": {"channel": 0, "start_time": 1766185200, "end_time": 1766271599, "start_index": 0, "end_index": 999}}}}
+```
+
+Lists the detections of a span with their start times, paged like the search of a day; it tells where the event lies inside a recording, which is the instant of its thumbnail. Unconfirmed: the members of the answer; a search on a camera with detection recordings would give them.
+
+Integration: Not implemented.
+
+### Errors
+
+| Code | Name | Meaning, recovery |
+|---|---|---|
+| -71101 | USER_ID_FULL | Every playback client identifier is in use (a download is running); ask again. |
+| -71102 | USER_ID_EMPLOYED | The identifier is used by another client. Unconfirmed: when exactly it is answered. |
+| -71103 | USER_ID_INVALID | The identifier is no longer accepted: ask for a new one and search again. On playback version 6, the `id` form itself is refused (see above). |
+| -71105 | PLAYBACK_SEARCH_FAILED | Search without result: a day without recordings, a window past the end of the list, or an identifier the device dropped (asking for a new one and searching again tells them apart). |
+| -71112 | unknown | Answered by some cameras when their recordings are browsed right after start-up. Unconfirmed: its meaning. |
+| -71114, -52409 | STORAGE_NOT_EXIST, SD_CARD_UNPLUGGED | No card. |
+| -71115 | STORAGE_SD_LOADING | The card is still being mounted; try again later. |
+
+### Quirks of the search
+
+- On the autumn DST day (25 October 2026, for example) some cameras (C100, C200, C211, C510W) answer the search of that date with `-71105` although they list the day among the days with recordings; the search by Unix times over the 25 hours of the local day returns its recordings.
+- The C100 version 2 on 1.3.17 (playback version 4, no `recordDownload`) lists its recordings but never sends one over the media service; the Tapo app reads them through another channel. See [media.md](../../protocols/media.md).
+- The search over many years is slow on hubs (see [Recording on a camera hub](#recording-on-a-camera-hub)).
+- Detections of battery cameras show up only once their clip is written: the recordings of the card are not a live event source.
+
+### Integration
+
+Implemented in `custom_components/tapo_kasa/client/recordings.py` (`TapoKasaRecordings`, `TapoKasaRecording`), one instance per device in the media service of the entry (`TapoKasaDeviceMedia` in `custom_components/tapo_kasa/coordinator.py`), with the time zone of the device:
+
+| Aspect | Behaviour |
+|---|---|
+| Identifier | `async_user_id`: `getUserID` once, kept; on `-71101` asked a second time; a `user_id` that is not an integer or digits raises `TapoKasaResponseError`. |
+| Days | `async_days`: `searchDateWithVideo` over a span, items wrapped or not (`_entries`), dates outside the span or invalid left out, sorted. `async_month_days` searches one month but is used by nothing. |
+| Day | `async_recordings`: `searchVideoOfDay` for a device reached directly, `searchVideoWithUTC` from local midnight to the next local midnight minus one second for a child (`_search`, chosen by whether the device has a parent). Windows of 1000 indexes (`_PAGE_SIZE`), at most 20 windows (`_MAX_PAGES`), stopped by a short window or one with nothing new; recordings deduplicated by their start and end, sorted by start. |
+| Errors | `-71103` or `-71105` makes the search ask for a new identifier and send the window again, once. `-71105` after the renewal on the first window means a day without recordings, and `-71105` on a later window the end of the list. An answer without `playback` raises `TapoKasaUnsupportedError`. |
+| Recording | `startTime` and `endTime` as numbers or digits, kept between 1 and 2³² − 1 (`_MIN_EPOCH`, `_MAX_EPOCH`), end not before start; type from `vedio_type`, else `video_type` (`_TYPE_KEYS`), as an integer or `None`. Times are given back as datetimes in the time zone of the device. |
+| `player_id` (playback version 6) | Not implemented: `id` is always sent. |
+| DST day refused with `-71105` | Not implemented: the day is shown as empty. |
+| Detection list, `events_1` | Not implemented. |
+
+## Media source and recordings view
+
+Implemented in `custom_components/tapo_kasa/media_source.py` (media source "Tapo / Kasa") and `custom_components/tapo_kasa/media_view.py` (`TapoKasaRecordingView`).
+
+| Aspect | Behaviour |
+|---|---|
+| Devices with recordings | A camera or doorbell (reached directly or paired with a hub) that lists the `playback` component (`has_recordings`). |
+| Tree | One folder per loaded entry that holds such a device. An entry of a camera or doorbell lists its days directly; an entry of a hub lists its paired cameras, each with its days. Days are the device's days with recordings from 2000-01-01 (`_FIRST_DAY`) to the device's today, in one `searchDateWithVideo`, newest first, titled `YYYY-MM-DD`. A day lists its recordings, newest first, titled with their start and end in the local time of Home Assistant (`HH:MM:SS - HH:MM:SS`). |
+| Identifiers | `<entry id>/<device registry id>/<YYYYMMDD>/<start>/<end>`, identifiers only, matched against strict patterns (`ENTRY_ID_PATTERN`, `DEVICE_ID_PATTERN`, `DAY_PATTERN`, `TIME_PATTERN`); the registry id stands for the device so that no device identifier reaches the state of a media player. |
+| Errors | `recordings_invalid_identifier`, `recordings_unavailable` (entry not loaded, device not registered or unavailable), `recordings_unsupported` (no `playback` module), `recordings_none` (no day with recordings), `recordings_unknown` (the device no longer lists the recording), `recordings_in_progress` (a recording that ended less than 60 seconds ago, `_RECORDING_MARGIN`, may still be written), and the storage errors `sd_card_missing`, `sd_card_loading`, `method_refused` of the device. |
+| Playing | A recording resolves to the relative URL `/api/tapo_kasa/recordings/<entry id>/<device registry id>/<YYYYMMDD>/<start>/<end>.mp4` of the authenticated view, which Home Assistant signs for the player. The view searches the day again right before the download, downloads the transport stream over the media service shared by the entry (at most 2 GiB, `_MAX_DOWNLOAD`), extracts the G.711 audio, and remuxes with the ffmpeg binary of the ffmpeg integration into an MP4 (video copied, audio encoded in AAC, index at the start), within 600 seconds (`_CONVERSION_TIMEOUT`). The audio rate is the microphone `sampling_rate` (`"8"` or `"16"` kHz), else 8000 Hz for A-law and 16000 Hz for µ-law. Details of the transfer are in [media.md](../../protocols/media.md). |
+| Thumbnails | `.jpg` of the same URL, only for recordings whose type is known and not 1 (`has_thumbnail`); the thumbnails of a day reuse the listing read in the last 60 seconds (`_LISTING_LIFETIME`) instead of searching again, and a thumbnail is refused (503) rather than delaying a recording or a listing that waits for the device. |
+| Turns | A device serves one media connection at a time and only the day searched last, so listings, downloads and thumbnails of a device take turns. |
+| Cache | Converted files and thumbnails are kept per entry under the cache folder of Home Assistant (`.cache/tapo_kasa/<entry id>`), served with range requests; files unused for 3 days (`_CACHE_MAX_AGE`) and then the least recently used beyond 1 GiB (`_CACHE_MAX_SIZE`) are deleted after each addition. The folder of an entry is deleted with the entry and when its card is formatted (`async_remove_recordings`). |
+| Not implemented | Browsing by recording type, deleting recordings, downloading the original transport stream, and the second lens of a dual-lens recording (only the first video stream is kept). |
+
+## Integration entities and actions
+
+| Key | Platform | Translation key and English name | Read | Write or action | Category | Enabled by default | Devices |
+|---|---|---|---|---|---|---|---|
+| `sd_card_status` | sensor | `sd_card_status`, "SD card status" (`normal` "Normal", `no_card` "No card") | `hd_info[0].*.status` | none | diagnostic | yes | all that answer `getSdCardStatus` |
+| `sd_card_total_space` | sensor | `sd_card_total_space`, "SD card total space" | `total_space_accurate` or `total_space` | none | diagnostic | no | devices that report the sizes |
+| `sd_card_free_space` | sensor | `sd_card_free_space`, "SD card free space" | `free_space_accurate` or `free_space` | none | diagnostic | no | same |
+| `sd_card_usage` | sensor | `sd_card_usage`, "SD card usage" | total and free sizes | none | diagnostic | yes | same |
+| `oldest_recording` | sensor | `oldest_recording`, "Oldest recording" | `record_start_time` | none | diagnostic | no | devices that report it |
+| `format_sd_card` | button | `format_sd_card`, "Format SD card" | `getSdCardStatus` (component `sdCard`) | `formatSdCard`, then deletion of the cached recordings | configuration | no | cameras, doorbells and the H200 reached directly |
+| `recording` | switch | `recording`, "Recording" | `record_plan.chn1_channel.enabled` | `setRecordPlan` with `enabled` alone | configuration | yes | cameras, doorbells, children |
+| `record_audio` | switch | `record_audio`, "Record audio" | `audio_config.record_audio.enabled` | `setRecordAudio` | configuration | yes | cameras, doorbells that answer `record_audio` |
+| `set_record_plan` | camera entity action | `set_record_plan`, "Set recording schedule" | `getRecordPlan` (existence and days kept) | `setRecordPlan`, whole week | — | — | cameras, doorbells, children |
+| Media source | media source | "Tapo / Kasa" | `getUserID`, `searchDateWithVideo`, `searchVideoOfDay`, `searchVideoWithUTC` | media service download and thumbnail | — | — | cameras, doorbells, children with the `playback` component |
+
+`PARALLEL_UPDATES` is 0 for the sensors and 1 for the buttons and switches; see [architecture.md](../../integration/architecture.md).
+
+## Unconfirmed points
+
+- Values of `status` for an unformatted, formatting, damaged or read-only card; meaning of `security_status`, `hardware_security_config` and `password`, and the effect of card encryption on local playback.
+- Whether an H200 with a card reports the space members; the twelve members of the H500 disk; whether the H500 formats its disk with `formatSdCard`.
+- Behaviour during a format (status, duration, recording and media service).
+- Behaviour with loop recording off once the card is full.
+- Meaning of `record_max_slot_cnt`; detections that trigger an event recording; whether a write of some days keeps the others; whether a dual-lens camera has `chn2_channel`.
+- JSON type of the clip settings and whether one member can be written alone.
+- Members of `getTapoCareServiceList`, `getHubStorage` and `getGeneralDeviceList`, and the search of the recordings of a Wi-Fi camera stored on a hub.
+- Whether `player_id` alone is enough on playback version 6, and whether `getUserID` is still needed there.
+- Item member names of `searchDateWithVideo` on each firmware; whether the search of a day tells a total count; whether `events_1` is in the search answer.
+- Meaning of `-71102` and `-71112`; meaning of the recording types 23 to 29, 32, 34 and 35.
+- Members of the `searchDetectionList` answer.

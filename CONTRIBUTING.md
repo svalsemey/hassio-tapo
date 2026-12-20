@@ -59,14 +59,24 @@ Thank you for your interest in improving Tapo / Kasa for Home Assistant.
 - Branch coverage stays at 100% for the config flow, and above 95% for every
   other module.
 
+## Technical documentation
+
+The [`docs`](docs/README.md) folder describes what each Tapo and Kasa device
+type exposes and how it works: discovery, transports, logins, requests with
+their members and values, events, media, device behaviours and limits, and how
+the integration maps each feature to an entity. Read the documents of a device
+type before working on it, and keep them in step with the code: a change of
+behaviour updates the matching document in the same pull request.
+
 ## Supporting a new device
 
 Support is added from what the device reports, which its diagnostics file
 shows, or the debug logs of the setup when it cannot be added yet. Describe
 the new entities in the platform they belong to, add their names to
 `strings.json` and the translations and their icons to `icons.json`, add or
-extend an anonymized fixture in `tests/fixtures` and update the entity tables
-of the README.
+extend an anonymized fixture in `tests/fixtures`, update the entity tables
+of the README and record what the device exposes in the document of its
+device type in `docs`.
 
 ## Translations
 

@@ -1,0 +1,885 @@
+# TPAP: SPAKE2+ login and AES-CCM channel
+
+This document describes TPAP, the transport of recent Tapo and Kasa firmware
+that replaces the older logins with a password-authenticated key exchange:
+a SPAKE2+ login as defined by RFC 9383 (P-256, SHA-256, HKDF-SHA-256,
+HMAC-SHA-256), with device-specific password forms, followed by a channel of
+binary frames encrypted and authenticated with AES-CCM. It covers the
+discovery of the offer, the `discover`, `pake_register` and `pake_share`
+login requests, the password forms (`extra_crypt`), the key schedule, the
+session cipher, sequence numbers, session lifetime, failure codes and
+lockout, and gives known-answer vectors.
+
+Devices concerned: cameras, doorbells and camera hubs whose firmware
+announces login generation 4 or a `tpap` offer on port 443 (for example a
+C101 hardware 5.0 on firmware 1.4.3, a C510W on firmware 1.3.4), and plugs,
+switches, hubs and robot vacuums of the SMART family on recent firmware (for
+example P110 EU 1.4.0, P100 UK 1.4.0, EP25 1.4.1, KP125M 1.4.1, HS200 1.4.0,
+S505D 1.4.0, H110 1.5.4, RV20 1.3.0). The integration
+(`custom_components/tapo_kasa`, version 0.0.1) implements TPAP for the camera
+dialect only.
+
+The older camera logins on the same port are described in
+[Camera HTTPS control channel](camera-channel.md); the JSON requests carried
+inside a session are described in [Request dialects](requests.md).
+
+Related documents: [Discovery](discovery.md), [Transports](transports.md),
+[Camera HTTPS control channel](camera-channel.md),
+[Request dialects](requests.md), [Media](media.md),
+[Cameras](../devices/cameras/README.md),
+[Plugs and switches](../devices/plugs-and-switches.md),
+[Hubs](../devices/hubs.md), [Architecture](../integration/architecture.md).
+
+## Conventions
+
+| Notation | Meaning |
+|---|---|
+| `a ‖ b` | Concatenation of byte strings (texts are UTF-8 encoded first). |
+| `B64(b)` | Standard Base64 (RFC 4648 section 4 alphabet, `=` padding). Every binary value of the login travels in this form. |
+| `hex(b)` | Lower-case hexadecimal text of bytes. |
+| `HEX(b)` | Upper-case hexadecimal text of bytes. |
+| `LE64(n)` | Unsigned integer `n` on 8 bytes, least significant byte first. |
+| `BE32(n)` | Unsigned integer `n` on 4 bytes, most significant byte first. |
+| `SEC1u(P)` | Uncompressed SEC 1 encoding of a point: `04 ‖ x (32 bytes) ‖ y (32 bytes)`, 65 bytes. |
+| `G` | Generator of P-256. |
+| `n` | Order of P-256: `FFFFFFFF00000000FFFFFFFFFFFFFFFFBCE6FAADA7179E84F3B9CAC2FC632551`. |
+| `HKDF(ikm, salt, info, L)` | HKDF with SHA-256 (RFC 5869); no salt means a salt of 32 zero bytes. |
+| `HMAC(k, m)` | HMAC-SHA-256. |
+
+Scalars are big-endian unsigned integers.
+
+## Where TPAP applies
+
+| Device type | How it announces TPAP | Port and URL scheme | Status in the integration |
+|---|---|---|---|
+| `SMART.IPCAMERA`, `SMART.TAPODOORBELL`, camera hubs (`SMART.TAPOHUB` with `is_support_https: true`) | Discovery: top-level `encrypt_type: ["4"]` with `tpap: {"noc":1,"pake":[2],"port":443,"tls":1}`, or management scheme `TPAP`. HTTP: the first request of the older login answered `{"error_code":-40211}` | 443, `https` | Supported (`TapoKasaEncryption.TPAP`, `TapoKasaDialect.CAMERA`) |
+| `SMART.TAPOPLUG`, `SMART.KASAPLUG`, `SMART.KASASWITCH`, `SMART.TAPOSWITCH` on recent firmware | Discovery: `tpap` with `tls: 0`, `port: 80`, `pake: [2]`, `dac: 0`, `noc: 0`, and `tpap_preferred: true` | 80, `http` | Not supported: the identification refuses a SMART family whose scheme is not KLAP (`_identify` in `client/probe.py`). |
+| `SMART.TAPOHUB` (H100, H110), `SMART.KASAHUB` (KH100) | KH100 1.7.5 lists the component `tpap` and announces `tpap_preferred: false` while it speaks KLAP; H110 1.5.4 asks the `passwd_id` 4 password form | 80, `http` | Not supported (see [Hubs](../devices/hubs.md)). |
+| `SMART.TAPOROBOVAC` (RV20 1.3.0) | `tpap` with `tls: 2`, `port: 4433`, `dac: 1` | 4433, `https` with a certificate of the vendor authority | Not supported. |
+
+A firmware update can move a device from one transport to another (AES or
+KLAP to TPAP), so a stored scheme can become wrong; see
+[How the integration follows a change of scheme](#how-the-integration-follows-a-change-of-scheme).
+
+## The TPAP offer
+
+The `tpap` object appears in the UDP discovery answer (see
+[Discovery](discovery.md)) and in the answer to the `discover` login request
+(see [Discover request](#discover-request)).
+
+| Member | JSON type | Meaning |
+|---|---|---|
+| `pake` | array of integers | Login secrets the device accepts: `2` the account password (`passcode_type` `userpw`); `0` the default passcode (setup mode, before the device is bound to an account); `1` a setup code; `3` a shared token; `5` seen as the account password on some devices of the IoT range. A device in normal operation lists `[2]`; `[0]` means setup mode. |
+| `port` | integer | Port of the TPAP login and channel. |
+| `tls` | integer | `0`: plain HTTP; `1`: HTTPS with a certificate nobody can verify; `2`: HTTPS with a certificate issued by the vendor authority. |
+| `dac` | integer | `0` or `1`. Unconfirmed: meaning (`1` seen together with `tls` 2). |
+| `noc` | integer | `0` or `1`. Unconfirmed: meaning (`1` on cameras, `0` on plugs). |
+| `user_hash_type` | integer | Present in the `discover` answer of some cameras: `1` when the device expects the account name as `HEX(SHA256("admin"))`; absent or another value for `hex(MD5("admin"))`. |
+| `tpap_preferred` (top level of the discovery answer, next to `tpap`) | boolean | `true` when the device prefers TPAP; `false` when *Third-Party Compatibility* keeps the older scheme available. |
+
+### How the integration chooses TPAP
+
+Implemented in `client/probe.py`:
+
+- `_identify` (UDP discovery): a device of the camera dialect uses
+  `TapoKasaEncryption.TPAP` when `tpap.pake` holds `2` (`_SPAKE_SUITE`) or
+  the management scheme is `TPAP`. The port is the port the user typed, else
+  `tpap.port`, else `mgt_encrypt_schm.http_port`, else 443. The connection is
+  HTTPS when `mgt_encrypt_schm.is_support_https` is `true` or `tpap.tls` is a
+  positive integer. The login generation is left as announced (4 in
+  `encrypt_type`).
+- `_async_probe_camera` (HTTP fallback): the first request of the older
+  camera login (account `admin`, no password) answered `-40211`, or answered
+  with a `result.tpap.pake` list holding `2`, selects TPAP over HTTPS on the
+  probed port (443 unless the user typed one), login generation unknown.
+- A device of the SMART dialect is taken by its management scheme
+  (`mgt_encrypt_schm.encrypt_type`): `KLAP` is accepted, and then spoken,
+  even when a `tpap` offer stands next to it; any other scheme, `TPAP`
+  included, is refused with `TapoKasaUnsupportedError` carrying the scheme in
+  lower case (`"tpap"`).
+
+### Third-party compatibility
+
+The Tapo app switch *Me > Third-Party Services > Third-Party Compatibility*
+decides whether a device keeps its older login next to TPAP. Cameras with the
+switch off answer the older login with `-40211`; plugs and hubs with the
+switch on announce `tpap_preferred: false` and keep KLAP or AES. See
+[Camera HTTPS control channel](camera-channel.md#third-party-compatibility-in-the-tapo-app).
+
+## Endpoints and HTTP conventions
+
+| Item | Value |
+|---|---|
+| Login URL | `<scheme>://<host>:<port>/` (request target `/`). The three login requests go there. |
+| Session URL | `<scheme>://<host>:<port>/stok=<stok>/ds`. Every frame goes there. |
+| Method | `POST`, HTTP/1.1. |
+| Login bodies | JSON, `Content-Type: application/json`; answers are JSON. |
+| Frames | Binary, `Content-Type: application/octet-stream`; answers are binary frames or, for a refusal, JSON. |
+| TLS (`tls` 1) | Self-signed certificate matching no host name. |
+
+Integration (`TapoKasaTpapTransport` in `client/tpap.py`):
+
+- Every request carries `requestByApp: true`, `User-Agent: Tapo CameraClient
+  Android` (`APP_HEADERS`) and `Referer: <scheme>://<host>:<port>`. Login
+  requests add `Accept: application/json` and the JSON content type; frames
+  add `Content-Type` and `Accept` `application/octet-stream`. The `Host`
+  header is the one the HTTP client writes. Implemented.
+- The URL scheme is `https` when the connection is HTTPS
+  (`TapoKasaConnection.https`), without certificate verification and with
+  the extra cipher suites of `client/http.py` (see
+  [Camera HTTPS control channel](camera-channel.md#tls)). `tls` 2 (vendor
+  authority) is not checked against that authority. Implemented for `tls` 1;
+  `tls` 2 Not implemented (no device of that kind is supported).
+- One exchange is limited to `DEFAULT_TIMEOUT` (10 s). Bodies and paths are
+  never logged. Implemented.
+
+## Login at a glance
+
+| Step | Direction | Body |
+|---|---|---|
+| 1 | Client → login URL, once per device | `{"method":"login","params":{"sub_method":"discover"}}` |
+| 2 | Device → client | `{"error_code":0,"result":{"tpap":{…,"user_hash_type":1}}}` or a refusal |
+| 3 | Client → login URL | `{"method":"login","params":{"sub_method":"pake_register","username":U,"user_random":B64(r_u),"cipher_suites":[1],"encryption":["aes_128_ccm"],"passcode_type":"userpw"}}` |
+| 4 | Device → client | `{"error_code":0,"result":{"dev_salt":B64(s),"dev_share":B64(Y),"dev_random":B64(r_d),"iterations":i,"cipher_suites":1,"encryption":"aes_128_ccm","extra_crypt":{…}}}` |
+| 5 | Client, no traffic | Credential from the password and `extra_crypt`; `w0`, `w1` by PBKDF2; share `X`; transcript; keys; confirmations. |
+| 6 | Client → login URL | `{"method":"login","params":{"sub_method":"pake_share","user_share":B64(X),"user_confirm":B64(cP)}}` |
+| 7 | Device → client | `{"error_code":0,"result":{"dev_confirm":B64(cV),"stok":S,"start_seq":q,"expired":t}}` |
+| 8 | Client, no traffic | Checks `dev_confirm`; derives the channel key and base nonce. |
+| 9 | Client → session URL | `BE32(seq) ‖ AES-128-CCM(request)` |
+| 10 | Device → client | `BE32(seq) ‖ AES-128-CCM(answer)`, same `seq` |
+
+The device plays the verifier of RFC 9383, the client the prover.
+
+## Discover request
+
+```json
+{"method":"login","params":{"sub_method":"discover"}}
+```
+
+Posted to the login URL, without any credential.
+
+| Device | Reply | Meaning |
+|---|---|---|
+| Camera offering TPAP | `{"error_code":0,"result":{"tpap":{"noc":1,"pake":[2],"port":443,"tls":1}}}`, possibly with `user_hash_type` | Offer, and form of the account name. |
+| Camera with firmware that refuses discover (C510W 1.3.4) | `{"error_code":-40209}` | No information; the older login answers `-40211`. |
+| Camera speaking the older secure login | `{"error_code":-40413,"result":{"data":{"code":-40401,"encrypt_type":["3"],"time":10,"max_time":10}}}` | Older login offered; this reply counts towards the lockout of the older login. |
+| SMART device without TPAP firmware | `{"error_code":1003}` | TPAP not available. |
+| SMART device, compatibility off | `{"error_code":0,"result":{"sub_method":"discover","tpap":{"tls":0,"port":80,"pake":[2],"dac":0,"noc":0},"mac":"00-00-5E-00-53-01"}}` | Offer and MAC address. |
+| SMART device, compatibility on | `result.tpap_preferred: false` without `tpap` | Older scheme kept. |
+| SMART device locked after failed logins | `{"error_code":-2101,…}` | See [Lockout](#lockout). |
+
+On SMART devices, `discover` does not count towards the lockout.
+Unconfirmed: whether it counts on cameras that offer TPAP.
+
+Integration (`_async_login` in `client/tpap.py`): the transport sends
+`discover` once, before its first login (`_username` still `None`), through
+`_async_login_step`, so a lockout announced in the reply is honoured. A reply
+matching `{"result":{"tpap":{"user_hash_type":1}}}` sets the account name to
+`HEX(SHA256("admin"))`; any other reply, refusals included, sets
+`hex(MD5("admin"))`. The result is kept for the life of the transport (until
+the config entry is reloaded). Implemented. The probe does not send
+`discover`; the SMART uses of the reply (`mac`, `tpap_preferred`, `1003`) are
+Not implemented.
+
+## Register request
+
+```json
+{"method":"login","params":{"sub_method":"pake_register","username":"21232f297a57a5a743894a0e4a801fc3","user_random":"ICEiIyQlJicoKSorLC0uLzAxMjM0NTY3ODk6Ozw9Pj8=","cipher_suites":[1],"encryption":["aes_128_ccm"],"passcode_type":"userpw"}}
+```
+
+| Member | JSON type | Value |
+|---|---|---|
+| `sub_method` | string | `pake_register`. |
+| `username` | string | Account name in hash form: `hex(MD5("admin"))` = `21232f297a57a5a743894a0e4a801fc3`, or `HEX(SHA256("admin"))` = `8C6976E5B5410415BDE908BD4DEE15DFB167A9C873FC4BB8A81F6F2AB448A918` when `discover` announced `user_hash_type` 1. Cameras know no other account than `admin`, whatever the account the password belongs to. |
+| `user_random` | string | `B64` of 32 random bytes `r_u` drawn for this login. |
+| `cipher_suites` | array of integers | `[1]`: SPAKE2+ on P-256 with SHA-256, HKDF-SHA-256 and HMAC-SHA-256. |
+| `encryption` | array of strings | Channel ciphers the client accepts: `aes_128_ccm`; devices also know `aes_256_ccm` and `chacha20_poly1305`. |
+| `passcode_type` | string | `userpw`: the account password is the secret. |
+
+Integration: `_async_handshake` (`_CIPHER_SUITES`, `_CHANNEL_CIPHERS`,
+`_PASSCODE_TYPE`, `_RANDOM_BYTES`); the members are written in the order
+above. Implemented, with `aes_128_ccm` only.
+
+### Register reply
+
+```json
+{"error_code":0,"result":{"dev_salt":"AAECAwQFBgcICQoLDA0ODw==","dev_share":"BL4G3Ukv…9QY=","dev_random":"QEFCQ0RFRkdISUpLTE1OT1BRUlNUVVZXWFlaW1xdXl8=","iterations":5000,"cipher_suites":1,"encryption":"aes_128_ccm","extra_crypt":{"type":"password_shadow","params":{"passwd_id":5,"passwd_prefix":"$5$x1hYMevsEYq2APg+$","passwd_rounds":5000}}}}
+```
+
+| Member | JSON type | Meaning |
+|---|---|---|
+| `dev_salt` | string (Base64) | PBKDF2 salt `s` (16 bytes in the examples). |
+| `dev_share` | string (Base64) | Share `Y` of the device, a P-256 point in SEC 1 form (uncompressed, 65 bytes, or compressed, 33 bytes). |
+| `dev_random` | string (Base64) | 32 random bytes `r_d` of the device. |
+| `iterations` | integer | PBKDF2 iteration count; 5000 on the devices examined. |
+| `cipher_suites` | integer | Suite chosen, `1`. |
+| `encryption` | string | Channel cipher chosen: `aes_128_ccm` (16-byte key), `aes_256_ccm` or `chacha20_poly1305` (32-byte keys). |
+| `extra_crypt` | object, optional | Form in which the device keeps the password; see [Password forms](#password-forms). Absent when the passcode is used as it is. |
+
+Integration (`_prove`, run in a worker thread with `asyncio.to_thread`
+because PBKDF2 and the point arithmetic take tens of milliseconds):
+
+- A missing member, a member that cannot be Base64-decoded, an iteration count that is
+  not an integer between 1 and 1 000 000 (`_MAX_ITERATIONS`, a bound on the
+  work a device that has proved nothing yet can impose), or a `dev_share`
+  that is not a point of the curve raise `TapoKasaResponseError`.
+  Implemented.
+- `cipher_suites`, `encryption` and the length of `dev_random` are not
+  checked; the channel is always AES-128-CCM. Partially implemented: a device
+  that picks another cipher fails at the first frame.
+- An `extra_crypt` the client does not know raises
+  `TapoKasaUnsupportedError(scheme="tpap")` before `pake_share`, so no proof
+  is spent. Implemented.
+
+## Password forms
+
+The secret of the exchange is derived in two stages: the **passcode**, a
+hash form of the account password chosen by the device family, then the
+**credential**, the passcode transformed as `extra_crypt` says.
+
+### Passcode
+
+| Device family | Passcode | Status in the integration |
+|---|---|---|
+| Cameras, doorbells, camera hubs | `hex(MD5(P))`, 32 lower-case characters | Implemented (first form tried). |
+| Cameras, doorbells, camera hubs | `HEX(SHA256(P))`, 64 upper-case characters | Implemented (second form tried). Unconfirmed: which firmware holds this form. |
+| SMART devices (plugs, switches, hubs) | The account password `P` itself | Not implemented. |
+| Any device with `pake` `[0]` (setup mode) | The default passcode (see [Default passcode](#default-passcode)) | Not implemented. |
+
+Nothing tells the client which camera form the device holds before a proof
+succeeds. The integration tries the forms in the order of `_PASSCODE_FORMS`
+on the first login of a transport, then only the form that worked
+(`_passcode_form`); see [Login attempts](#login-attempts).
+
+### `extra_crypt`
+
+| `type` | `params` | Credential fed to PBKDF2 | Status in the integration |
+|---|---|---|---|
+| absent, `null` or empty | — | The passcode unchanged (cameras). Unconfirmed: SMART devices without `extra_crypt` may use the text `<username>/<password>`. | Implemented for cameras. |
+| `password_shadow` | `passwd_id` 1 | MD5-crypt (`$1$`) text of the passcode | Not implemented: `TapoKasaUnsupportedError`. |
+| `password_shadow` | `passwd_id` 2 | `hex(SHA1(passcode))`, 40 characters | Implemented. Seen on P100 1.4.0. |
+| `password_shadow` | `passwd_id` 3 | `hex(SHA1(hex(MD5(username)) ‖ "_" ‖ MAC))`, MAC in upper case with colons. Unconfirmed: whether the password really takes no part in this form. | Not implemented. |
+| `password_shadow` | `passwd_id` 4 | The passcode unchanged (H110 1.5.4) | Not implemented. |
+| `password_shadow` | `passwd_id` 5 | SHA-256-crypt (`$5$`) text of the passcode under `passwd_prefix` (and `passwd_rounds`) | Implemented, see below. |
+| `password_authkey` | `authkey_tmpkey`, `authkey_dictionary` | The password masked by exclusive or with the temporary key over the dictionary | Not implemented. Unconfirmed: exact algorithm. |
+| `password_sha_with_salt` | `sha_name` (0 → `admin`, otherwise `user`), `sha_salt` (Base64) | `hex(SHA256(name ‖ salt ‖ password))` | Not implemented. |
+
+Integration: `shadow_credential` in `client/spake2p.py`. The `type` is
+compared without regard to case; `passwd_id` is accepted as an integer or as
+its decimal text. Anything else returns `None`, which `_async_handshake`
+turns into `TapoKasaUnsupportedError(scheme="tpap")`.
+
+### SHA-256-crypt (`passwd_id` 5)
+
+The credential is the complete text of the SHA-256-crypt scheme of Unix
+password hashing (`$5$`), computed over the passcode:
+
+```
+$5$[rounds=<R>$]<salt>$<43 characters>
+```
+
+- `passwd_prefix` is the salt specification: `$5$`, an optional
+  `rounds=<R>$`, then the salt, of which at most 16 characters count;
+  anything from the next `$` on is ignored. Example: `$5$x1hYMevsEYq2APg+$`.
+- Rounds: 5000 when the specification names none; a named count is raised to
+  at least 1000. The `rounds=` part appears in the result only when the
+  specification names it.
+- The result is the credential, `$5$` and salt included.
+
+Integration: `sha256_crypt` in `client/spake2p.py`, written out from the
+algorithm (no platform `crypt` routine), with at most 100 000 rounds
+(`_CRYPT_MAX_ROUNDS`; more raises `ValueError`, reported as
+`TapoKasaResponseError`). The separate `passwd_rounds` member is not read:
+the rounds come from `passwd_prefix` only. Partially implemented.
+Unconfirmed: whether a device ever announces a `passwd_rounds` that differs
+from the rounds of its prefix (5000 by default); all examples agree.
+
+## SPAKE2+ computation
+
+The exchange follows RFC 9383 with the cipher suite
+`P256-SHA256-HKDF-SHA256-HMAC-SHA256`. The device-specific parts are the
+derivation of `w0` and `w1`, the context, and the empty identities.
+
+### Constants
+
+| Name | Value (compressed SEC 1) |
+|---|---|
+| `M` | `02886e2f97ace46e55ba9dd7242579f2993b64e16ef3dcab95afd497333d8fa12f` |
+| `N` | `03d8bbd6c639c62937b04d997f38c3770719c629d7014d49a24b4f98baa1292b49` |
+
+These are the points RFC 9383 gives for P-256; nobody knows their discrete
+logarithms.
+
+### Verifier scalars
+
+```
+material = PBKDF2-HMAC-SHA256(credential, dev_salt, iterations, 80 bytes)
+w0 = int(material[0:40])  mod n
+w1 = int(material[40:80]) mod n
+```
+
+The credential is the text of [Password forms](#password-forms), UTF-8
+encoded. 40 bytes per scalar (8 more than the order needs) make the
+reduction practically uniform. The device holds `w0` and `L = w1·G`.
+
+### Shares and shared points
+
+```
+x  = random scalar, 1 ≤ x < n
+X  = x·G + w0·M                      (user_share, sent uncompressed)
+Y  = dev_share                       (must be a point of the curve)
+Z  = x·(Y − w0·N)
+V  = w1·(Y − w0·N)
+```
+
+Integration: `scalar_from_seed` draws `x` as
+`int(40 random bytes) mod (n − 1) + 1` (`_SEED_BYTES`), so `x` is never 0;
+`decode_point` accepts the uncompressed and compressed forms and refuses a
+point off the curve; `spake2p_prove` computes the rest. The point arithmetic
+is written out in `client/spake2p.py` (`point_add`, `point_multiply`) because
+the cryptography package does not add arbitrary points. Implemented.
+
+Unconfirmed: whether a device answers a `user_share` sent in compressed
+form; the integration always sends 65 bytes.
+
+### Context and transcript
+
+```
+context = SHA256("PAKE V1" ‖ r_u ‖ r_d)                   (32 bytes)
+TT = LE64(32) ‖ context
+   ‖ LE64(0)  ‖ idProver   (empty)
+   ‖ LE64(0)  ‖ idVerifier (empty)
+   ‖ LE64(65) ‖ SEC1u(M)
+   ‖ LE64(65) ‖ SEC1u(N)
+   ‖ LE64(65) ‖ SEC1u(X)
+   ‖ LE64(65) ‖ SEC1u(Y)
+   ‖ LE64(65) ‖ SEC1u(Z)
+   ‖ LE64(65) ‖ SEC1u(V)
+   ‖ LE64(32) ‖ w0 (32 bytes, big-endian)
+```
+
+`r_u` and `r_d` are the raw 32 bytes behind `user_random` and `dev_random`.
+Every point enters the transcript uncompressed, whatever form it travelled
+in. With empty identities the transcript is 534 bytes long.
+
+### Key schedule and confirmations
+
+```
+K_main                    = SHA256(TT)
+K_confirmP ‖ K_confirmV   = HKDF(K_main, no salt, "ConfirmationKeys", 64)
+user_confirm (cP)         = HMAC(K_confirmP, SEC1u(Y))
+expected dev_confirm (cV) = HMAC(K_confirmV, SEC1u(X))
+K_shared                  = HKDF(K_main, no salt, "SharedKey", 32)
+```
+
+Each side confirms with the share of the **other** side, as RFC 9383
+prescribes.
+
+Integration: `spake2p_prove` returns `TapoKasaSpake2pKeys` (`share`,
+`confirmation`, `expected`, `shared_key`); `login_context` builds the
+context. Implemented.
+
+## Share request
+
+```json
+{"method":"login","params":{"sub_method":"pake_share","user_share":"BPJMpUe0…TxB4=","user_confirm":"2MXbfrpb1sdu/lTvou/t+7cGlZK+mT3Jiq5gU3zZnEM="}}
+```
+
+| Member | JSON type | Value |
+|---|---|---|
+| `sub_method` | string | `pake_share`. |
+| `user_share` | string | `B64(SEC1u(X))`, 88 characters. |
+| `user_confirm` | string | `B64(cP)`, 44 characters. |
+
+### Share reply
+
+```json
+{"error_code":0,"result":{"dev_confirm":"Px9BtS3ujSYitFnCPVNLH+Yz3NMhhcN4rU0cKtD3rII=","stok":"<S>","start_seq":7,"expired":3600}}
+```
+
+| Member | JSON type | Meaning |
+|---|---|---|
+| `dev_confirm` | string (Base64) | Confirmation `cV` of the device, 32 bytes. |
+| `stok` | string | Session token (some firmware is said to name it `sessionId`; Unconfirmed). Bearer secret. |
+| `start_seq` | integer | Sequence number of the first frame. |
+| `expired` | integer | Lifetime of the session in seconds. |
+
+A wrong credential is answered with a refusal instead (see
+[Error codes](#error-codes)).
+
+Integration (`_async_handshake`):
+
+- A `dev_confirm` that is missing or not Base64, a missing or empty `stok`,
+  or a `start_seq` that is not an integer raise `TapoKasaResponseError`.
+- `dev_confirm` is compared with the expected value in constant time
+  (`bytes_eq`). A mismatch means a device that accepted the proof without
+  holding the password: `TapoKasaAuthError` is raised and no other passcode
+  form is tried.
+- The lifetime is `expired` when it is an integer between 1 and 86 400
+  (`_MAX_LIFETIME`), else 3600 s (`_DEFAULT_LIFETIME`).
+- Other members of the reply are ignored. Implemented.
+
+## Session cipher
+
+```
+key        = HKDF(K_shared, salt "tp-kdf-salt-aes128-key", info "tp-kdf-info-aes128-key", 16)
+base_nonce = HKDF(K_shared, salt "tp-kdf-salt-aes128-iv",  info "tp-kdf-info-aes128-iv",  12)
+nonce(seq) = base_nonce[0:8] ‖ BE32(seq)
+frame      = BE32(seq) ‖ AES-128-CCM(key, nonce(seq), plaintext, no associated data) ‖ tag (16 bytes)
+```
+
+- AES-CCM with a 12-byte nonce and a 16-byte tag; the ciphertext has the
+  length of the plaintext, so a frame is 20 bytes longer than its JSON text.
+- Both directions use the same key and the same nonce construction. The
+  answer to a frame carries the sequence number of that frame.
+- The plaintext of a request and of an answer is UTF-8 JSON.
+- For `aes_256_ccm` and `chacha20_poly1305` the key is 32 bytes.
+  Unconfirmed: the HKDF labels of those ciphers.
+
+Integration: `channel_keys` in `client/spake2p.py`; `_Channel.seal` and
+`_Channel.open` in `client/tpap.py` with `AESCCM(key, tag_length=16)` and
+`nonce_prefix = base_nonce[0:8]` (`_NONCE_PREFIX_BYTES`). Implemented for
+`aes_128_ccm`; `aes_256_ccm` and `chacha20_poly1305` Not implemented.
+
+### Sequence numbers
+
+- The first frame carries `start_seq`; every later frame of the session
+  carries the next integer, one per frame sent, whatever its outcome.
+- A device answers a frame under the same number. An answer under another
+  number is not an answer to that frame.
+- The number is a 32-bit unsigned value. Unconfirmed: what a device does
+  after `0xFFFFFFFF`; the integration wraps to 0 (`_SEQUENCE_MASK`).
+
+Integration (`_Channel.open`): an answer whose first four bytes differ from
+those of the request, or that is byte for byte the request frame (a
+reflection: with the same key and nonce in both directions, only an
+identical plaintext gives an identical frame), raises
+`TapoKasaResponseError`; so does an answer whose tag does not verify
+(`InvalidTag`) or whose plaintext is not a JSON object. Implemented.
+
+### Answers in clear text
+
+A device that refuses a frame (session unknown, tag not verified) answers
+with a JSON object in clear text, for example `{"error_code":-40401}`, or
+with HTTP status 401. A frame can start with the byte `{` (`0x7B`) when the
+first byte of its sequence number has that value, so the body is read as a
+refusal only when it parses as a JSON object with a non-zero integer
+`error_code`.
+
+Integration (`_refusal_code`, `_Channel.open`): HTTP 401, or a refusal code
+in `RETRYABLE_CODES` or `-40420`, raises `TapoKasaRetryableError` with that
+code; any other refusal code raises `TapoKasaDeviceError`. Implemented.
+
+## Request wrapping
+
+Camera firmware takes only batches on this channel:
+
+```json
+{"method":"multipleRequest","params":{"requests":[{"method":"getDeviceInfo","params":{"device_info":{"name":["basic_info"]}}}]}}
+```
+
+and answers
+
+```json
+{"error_code":0,"result":{"responses":[{"method":"getDeviceInfo","result":{…},"error_code":0}]}}
+```
+
+SMART devices on TPAP take a request as it is (a single method or a batch
+the caller built) and answer `{"error_code":…,"result":…}`.
+
+Integration (`TapoKasaTpapTransport.async_send`): a request whose `method`
+is not `multipleRequest` is sent as a batch of one, and the first element of
+`result.responses` is returned in its place. A batch answer without that
+element is returned whole when it carries a non-zero `error_code`, and
+replaced by `{"error_code":-100001}` (`CODE_NOT_QUERIED`, "method left
+unanswered") when it reports a success. A batch request is sent and answered
+as it is. Implemented for the camera dialect; the SMART behaviour is Not
+implemented.
+
+## Session lifetime and renewal
+
+- The session lasts `expired` seconds from the login. Unconfirmed: whether
+  activity extends it.
+- A device that no longer knows a session answers its frames with HTTP 401
+  or a clear refusal (`-40401`, `-40421` token invalid, `-40420` tag check
+  failed, `-2402` on SMART devices).
+
+Integration:
+
+- The transport logs in again before a frame when no session exists or the
+  lifetime is over (`_Channel.deadline` on the monotonic clock, no margin).
+  Implemented.
+- Any failure of an exchange, and a cancellation, forgets the session
+  (`reset`), because the number the device expects next is then unknown. A
+  lost session is reported as `TapoKasaRetryableError`; the request layer
+  pauses 1 s and repeats the query on a new session, up to 3 more times
+  (`TapoKasaProtocol._async_run`, see [Request dialects](requests.md)). The
+  transport itself never repeats a frame. Implemented.
+- `reset` keeps what was learned about the device: the account name form
+  and the passcode form. Implemented.
+
+## Login attempts
+
+| Login | Requests | Integration |
+|---|---|---|
+| First login of a transport | `discover`, then for each passcode form in turn `pake_register` + `pake_share` until one is accepted | Up to 5 requests when both forms are refused. |
+| Later logins | `pake_register` + `pake_share` with the form that worked; once more after a pause of 2 s (`_RELOGIN_PAUSE`) if that proof is refused | Some firmware refuses the first proof that follows the end of a session and accepts the same proof a moment later. |
+
+A proof refusal is a `pake_share` answered with `-40401` or `-40418`
+(`_PROOF_CODES`). When every attempt is refused, the last refusal is raised
+as `TapoKasaAuthError`. Any other failure (lockout, connection, other code)
+ends the login at once, since it says nothing about the passcode form. An
+empty password is refused with `TapoKasaAuthError` without any traffic.
+Implemented.
+
+## Error codes
+
+| Code | Where | Meaning | Integration reaction |
+|---|---|---|---|
+| `-40211` | Older camera login | Firmware that only offers TPAP. | Switch to TPAP (see [Camera HTTPS control channel](camera-channel.md#login-error-codes)). |
+| `-40209` | `discover` on some cameras | Discover refused. | Account name `hex(MD5("admin"))` assumed. |
+| `-40401` | `pake_share` | Proof refused: wrong password or wrong passcode form. | Next passcode form, then `TapoKasaAuthError` (translation key `invalid_auth`, reauthentication). |
+| `-40401` | Frame | Session unknown. | `TapoKasaRetryableError`, new login. |
+| `-40418` | `pake_share` | TPAP authentication failed. | As `-40401` at `pake_share`. |
+| `-40420` | Frame | TPAP tag signature check failed. | `TapoKasaRetryableError`, new login. |
+| `-40421` | Frame | TPAP session token invalid. | `TapoKasaRetryableError`, new login. |
+| `-40210` | Login request | Protocol format error (request the device cannot use). | `TapoKasaDeviceError` during a login; `TapoKasaRetryableError` on a frame. |
+| `-40404` with `sec_left` | Any login request | Logins suspended (cameras). | `TapoKasaLockoutError`; see [Lockout](#lockout). |
+| `-1501`, `1111`, `1100`, `1003`, `-1005`, `-40412`, `-40411`, `-60502` | Login request | Credentials or account refused. | `TapoKasaAuthError` (`_CREDENTIAL_CODES`), raised at once; no other passcode form is tried. |
+| `1003` | `discover` on SMART devices | TPAP not available on this firmware. | Not implemented (SMART TPAP). |
+| `-2101` | Any login request, `discover` included (SMART devices) | Attempt limit reached: logins locked. `error_info.lockedMinute` (minutes) and `error_info.remainAttempts`. | `TapoKasaDeviceError` (translation key `method_refused`); the lock duration is not read. Partially implemented. |
+| `-2201` | `pake_register` | Cipher suites not supported. | `TapoKasaDeviceError`. |
+| `-2202` | `pake_register` | Passcode type not supported. | `TapoKasaDeviceError`. |
+| `-2203` | `pake_share` | Wrong credentials (SMART devices). | `TapoKasaDeviceError`. Not handled as refused credentials. |
+| `-2402` | Frame | Session invalid (SMART devices). | `TapoKasaDeviceError`. Not handled as a lost session. |
+| Other non-zero | Login request | — | `TapoKasaDeviceError` with the top-level code (or the detail code when the top level has none); `TapoKasaResponseError` when the reply has neither a result nor a code. |
+| Other non-zero | Frame | — | `TapoKasaRetryableError` for codes of `RETRYABLE_CODES`, `TapoKasaDeviceError` otherwise. |
+
+Reading order of a login reply (`_login_result`): a `result` object with
+`error_code` 0 or absent is a success; otherwise the detail codes
+(`error_info.code`, `data.code`, `result.code`, `result.data.code`) and then
+the top-level code are searched for a code of `_CREDENTIAL_CODES`; otherwise
+the top-level code, else the last detail code, makes a `TapoKasaDeviceError`.
+
+## Lockout
+
+- Cameras: the lockout of the older camera login applies to TPAP login
+  requests as well (`-40404` with `sec_left`, or `sec_left` in `result.data`;
+  see [Camera HTTPS control channel](camera-channel.md#lockout)).
+  Unconfirmed: whether cameras use `-2101` too.
+- SMART devices: `-2101` with `error_info.lockedMinute` and
+  `error_info.remainAttempts`, also in answer to `discover`. A KH100 locks
+  after 15 wrong passwords. Unconfirmed: lock duration when `lockedMinute`
+  is absent.
+
+Integration: every TPAP login request goes through `_async_login_step` of
+`client/transport.py`, which reads `sec_left` and `-40404` anywhere in the
+reply, raises `TapoKasaLockoutError` and sends nothing until the announced
+end (same behaviour and same translation keys as for the older camera
+login). Implemented for the camera form; `-2101` Not implemented as a
+lockout.
+
+## Default passcode
+
+Before a device is bound to an account (`pake` `[0]`), its passcode is
+derived from its MAC address:
+
+```
+seed     = "GqY5o136oa4i6VprTlMW2DpVXxmfW8" ‖ MAC[3:6] ‖ MAC[0:3]     (raw MAC bytes)
+passcode = HEX(HKDF(seed, salt "tp-kdf-salt-default-passcode", info "tp-kdf-info-default-passcode", 32))
+```
+
+Integration: Not implemented, on purpose: only devices bound to an account
+are supported.
+
+## Concurrency
+
+One exchange at a time per device: the transport holds `_lock` around the
+login and around each frame, since the sequence numbers only make sense in
+the order the device receives them and two logins would cancel each other.
+The request layer serialises whole queries, and the cameras paired with a
+hub share the session of the hub. Implemented.
+
+## How the integration follows a change of scheme
+
+- A camera that answers the older login with `-40211` is switched to TPAP:
+  the config flow logs in again with TPAP once (`_announced_scheme` in
+  `config_flow.py`); a loaded entry is reloaded and the device identified
+  again (`TapoKasaCoordinator.async_handle_failure`, `_async_connect` in
+  `__init__.py`), and the new connection parameters are stored in the entry.
+  Implemented.
+- A TPAP device whose `extra_crypt` is unknown raises
+  `TapoKasaUnsupportedError(scheme="tpap")`; the same path then ends with the
+  translation key `unsupported_device`. Implemented.
+- `renewed_connection` (`coordinator.py`) counts a device known to speak TPAP
+  as speaking the secure camera generation at least, so that a later
+  identification that announces the older login never leads to the
+  plain-hash login. Implemented.
+- The upper-case SHA-256 form of the password is exposed as `media_hash`
+  after a successful TPAP login, whichever passcode form the login used, on
+  the assumption that the media service of these devices takes that form
+  (Unconfirmed). Nothing reads it yet (see [Media](media.md)).
+
+## Logging and redaction
+
+- The password, the passcode, the credential, `w0`, `w1`, the scalars, the
+  keys, the token and the URL of the session never appear in logs: the
+  channel object excludes them from its representation, `async_post` logs
+  only the host and the first path segment cut at `=`, and the transport logs
+  only "Login accepted by the device, session valid for %s s" and the index
+  of a refused passcode form. Implemented.
+- Diagnostics redact `stok`, `token`, `nonce`, `key`, `password`,
+  `username` among others (`TO_REDACT` in `diagnostics.py`). Implemented.
+
+## Implementation status
+
+| Feature | Status | Where |
+|---|---|---|
+| TPAP selection for cameras, doorbells and camera hubs (discovery, HTTP probe, `-40211`) | Implemented | `client/probe.py`, `client/passthrough.py` (`_verdict`), `config_flow.py`, `__init__.py` |
+| TPAP for SMART devices (plugs, switches, hubs) | Not implemented | Refused at identification. |
+| `discover` and account name form (`user_hash_type`) | Implemented | `TapoKasaTpapTransport._async_login` |
+| Register request, `aes_128_ccm` offer | Implemented | `_async_handshake` |
+| Check of `cipher_suites`, `encryption`, `dev_random` length in the register reply | Not implemented | — |
+| Camera passcode forms (MD5 lower case, SHA-256 upper case) and memory of the form | Implemented | `_PASSCODE_FORMS`, `_passcode_form` |
+| `extra_crypt` none, `password_shadow` 2 and 5 | Implemented | `shadow_credential`, `sha256_crypt` |
+| `passwd_rounds` member | Not implemented | Rounds taken from `passwd_prefix`. |
+| `password_shadow` 1, 3, 4, `password_authkey`, `password_sha_with_salt`, SMART raw password | Not implemented | Unknown forms raise `TapoKasaUnsupportedError`. |
+| SPAKE2+ prover (RFC 9383), point validation | Implemented | `client/spake2p.py` |
+| Constant-time check of `dev_confirm` | Implemented | `_async_handshake` (`bytes_eq`) |
+| AES-128-CCM channel, sequence numbers, reflection and replay refusal | Implemented | `_Channel` |
+| `aes_256_ccm`, `chacha20_poly1305` | Not implemented | — |
+| Session lifetime from `expired` | Implemented | `_Channel.deadline` |
+| Lost session detection and new login | Implemented | `_Channel.open`, `TapoKasaProtocol._async_run` |
+| Camera lockout (`-40404`, `sec_left`) | Implemented | `_async_login_step` |
+| SMART lockout `-2101` (`lockedMinute`) | Not implemented | Reported as a refused request. |
+| `-2203`, `-2402` | Not implemented | Reported as a refused request. |
+| Default passcode (`pake` 0), setup code, shared token | Not implemented | On purpose. |
+| `tls` 2 with the vendor certificate authority | Not implemented | — |
+
+## Known-answer vectors
+
+Every value below was computed from the formulas of this document and agrees
+with the integration: `tests/test_client_spake2p.py` checks the RFC 9383
+vector, `tests/test_client_tpap.py` replays vectors A, B and C and the
+zero-key frame byte for byte. Lower-case hexadecimal stands for raw bytes.
+
+### RFC 9383 test vector (key schedule check)
+
+With the context `SPAKE2+-P256-SHA256-HKDF-SHA256-HMAC-SHA256 Test Vectors`,
+`idProver` `client` and `idVerifier` `server`, the transcript is 570 bytes
+long and:
+
+| Value | Result |
+|---|---|
+| `w0` | `bb8e1bbcf3c48f62c08db243652ae55d3e5586053fca77102994f23ad95491b3` |
+| `w1` | `7e945f34d78785b8a3ef44d0df5a1a97d6b3b460409a345ca7830387a74b1dba` |
+| `x` | `d1232c8e8693d02368976c174e2088851b8365d0d79a9eee709c6a05a2fad539` |
+| `y` | `717a72348a182085109c8d3917d6c43d59b224dc6a7fc4f0483232fa6516d8b3` |
+| `X` | `04ef3bd051bf78a2234ec0df197f7828060fe9856503579bb1733009042c15c0c1de127727f418b5966afadfdd95a6e4591d171056b333dab97a79c7193e341727` |
+| `Y` | `04c0f65da0d11927bdf5d560c69e1d7d939a05b0e88291887d679fcadea75810fb5cc1ca7494db39e82ff2f50665255d76173e09986ab46742c798a9a68437b048` |
+| `K_main` | `4c59e1ccf2cfb961aa31bd9434478a1089b56cd11542f53d3576fb6c2a438a29` |
+| `K_confirmP` | `871ae3f7b78445e34438fb284504240239031c39d80ac23eb5ab9be5ad6db58a` |
+| `K_confirmV` | `ccd53c7c1fa37b64a462b40db8be101cedcf838950162902054e644b400f1680` |
+| `cP` | `926cc713504b9b4d76c9162ded04b5493e89109f6d89462cd33adc46fda27527` |
+| `cV` | `9747bcc4f8fe9f63defee53ac9b07876d907d55047e6ff2def2e7529089d3e68` |
+| `K_shared` | `0c5f8ccd1413423a54f6c1fb26ff01534a87f893779c6e68666d772bfd91f3e7` |
+
+### Vector A: SHA-256 passcode, `password_shadow` 5
+
+Inputs:
+
+| Input | Value |
+|---|---|
+| Password | `secret pw` |
+| Passcode (`HEX(SHA256(P))`) | `7320FF2D9FBC4EDA5FF8AE496978B392AED3F0B8508D3BBD9C060EC6C98389AE` |
+| `extra_crypt` | `{"type":"password_shadow","params":{"passwd_id":5,"passwd_prefix":"$5$x1hYMevsEYq2APg+$","passwd_rounds":5000}}` |
+| `dev_salt` | `000102030405060708090a0b0c0d0e0f` (`AAECAwQFBgcICQoLDA0ODw==`) |
+| `iterations` | 5000 |
+| `r_u` | `202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f` (`ICEiIyQlJicoKSorLC0uLzAxMjM0NTY3ODk6Ozw9Pj8=`) |
+| `r_d` | `404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f` (`QEFCQ0RFRkdISUpLTE1OT1BRUlNUVVZXWFlaW1xdXl8=`) |
+| `x` | `606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e80` |
+| `y` (device scalar) | `808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9ea0` |
+| Account name | `21232f297a57a5a743894a0e4a801fc3` |
+
+Results:
+
+| Value | Result |
+|---|---|
+| Credential | `$5$x1hYMevsEYq2APg+$v.G13h2HfzM.IDWh6ZlyvXaZZ8b.8zW0OWnYh9w2aU1` |
+| PBKDF2 output (80 bytes) | `9e14cd1bf403a3d8499341aebec245862b6e695321e6c4d59cbceaa56e72555c1bc979c297f1280081abcd7b446e9b4cee2a35bd73a854f93459cc440025c4734f0f857f1a4fdd2f5ef7e6329e8fbc75` |
+| `w0` | `3d96e5862ca9d49254dd4e52e57f565758015e0a886d0abe67b8c30ef78626cc` |
+| `w1` | `3298d109ad8dec3156566f84872906ad0bfcd79e766472c9add02b7bb9b7ad2d` |
+| `L = w1·G` | `0498d5abf8bb8f554a02f0a1a7ed5cbb5ae5f32a548acaf06b7b355d6157a9c230c3230cbd6bf40cabb363a25f980dc7aca955b57f795b83c4fe091414e8bd9c93` |
+| `Y` (`dev_share`) | `04be06dd492fd69c12caa6259a80070646350216a97409240acb5ef7e5d4916fb4957e0a7692f94395911c0d215d157b118892c5db9bfa5b6fd386630522caf506` |
+| `X` (`user_share`) | `04f24ca547b41fb98f6ca997efa45596e9ccf641e29e012ba05bbdd0441284b1529319727dd6cd32f8b28acd38708c5c2d4e9d7eb9c2c67162d7ce4a540853c41e` |
+| `Z` | `046b69af1000c47cd3677fe37d9da7a90ec6a37676bf5e09642afacd76010778740a97aeaafabae64d1b184db8f87233fe135a06bfd85b8f50436d7330c455dfc5` |
+| `V` | `04043cba0d79597afdd045cf2aa3d7ee6a96c446e000f349a5da65034879ad1d885f0405085f3159812b34b92f434477facf68f26658834cd5a852189c75a37cac` |
+| `context` | `541dbe166eda1ea04745df1a70a11d5a173e947a7dfbe98379d6c349085f1e99` |
+| Transcript length | 534 bytes |
+| `K_main` | `faa44dc820ff60b3979232c38b4b7b6deb758eab2f17316e030ead42ba1869ba` |
+| `K_confirmP` | `a8d667d63cfb40e53c7f00781d787742f14802e81daa108f22563d4f3cc10cf9` |
+| `K_confirmV` | `1dc1854660df11af6bc623a9421959541f2d26319abfefc291c9c2b3091e9f4f` |
+| `user_confirm` | `d8c5db7eba5bd6c76efe54efa2efedfbb7069592be993dc98aae60537cd99c43` (`2MXbfrpb1sdu/lTvou/t+7cGlZK+mT3Jiq5gU3zZnEM=`) |
+| `dev_confirm` | `3f1f41b52dee8d2622b459c23d534b1fe633dcd32185c378ad4d1c2ad0f7ac82` (`Px9BtS3ujSYitFnCPVNLH+Yz3NMhhcN4rU0cKtD3rII=`) |
+| `K_shared` | `5061275fe6211dffa4e86f22178edaf25e4fdb25906980e92224e083c2973d1a` |
+| Channel key | `1e787fce9fcbe40857d1d3ff10f4397a` |
+| Base nonce | `89dbebb7e41a1e7a20ba0ee7` |
+| Nonce for `seq` 7 | `89dbebb7e41a1e7a00000007` |
+
+Wire bodies of vector A:
+
+```
+pake_register request:
+{"method":"login","params":{"sub_method":"pake_register","username":"21232f297a57a5a743894a0e4a801fc3","user_random":"ICEiIyQlJicoKSorLC0uLzAxMjM0NTY3ODk6Ozw9Pj8=","cipher_suites":[1],"encryption":["aes_128_ccm"],"passcode_type":"userpw"}}
+
+pake_register reply:
+{"error_code":0,"result":{"dev_salt":"AAECAwQFBgcICQoLDA0ODw==","dev_share":"BL4G3Ukv1pwSyqYlmoAHBkY1AhapdAkkCste9+XUkW+0lX4KdpL5Q5WRHA0hXRV7EYiSxdub+ltv04ZjBSLK9QY=","dev_random":"QEFCQ0RFRkdISUpLTE1OT1BRUlNUVVZXWFlaW1xdXl8=","iterations":5000,"cipher_suites":1,"encryption":"aes_128_ccm","extra_crypt":{"type":"password_shadow","params":{"passwd_id":5,"passwd_prefix":"$5$x1hYMevsEYq2APg+$","passwd_rounds":5000}}}}
+
+pake_share request:
+{"method":"login","params":{"sub_method":"pake_share","user_share":"BPJMpUe0H7mPbKmX76RVlunM9kHingEroFu90EQShLFSkxlyfdbNMviyis04cIxcLU6dfrnCxnFi185KVAhTxB4=","user_confirm":"2MXbfrpb1sdu/lTvou/t+7cGlZK+mT3Jiq5gU3zZnEM="}}
+
+pake_share reply:
+{"error_code":0,"result":{"dev_confirm":"Px9BtS3ujSYitFnCPVNLH+Yz3NMhhcN4rU0cKtD3rII=","stok":"fakestok","start_seq":7,"expired":3600}}
+```
+
+Frames of vector A (session URL `https://192.0.2.1:443/stok=fakestok/ds`):
+
+Request, `seq` 7, plaintext (128 bytes)
+`{"method":"multipleRequest","params":{"requests":[{"method":"getDeviceInfo","params":{"device_info":{"name":["basic_info"]}}}]}}`,
+frame (148 bytes, tag `209262d95a5e7d63ff4785136a3948bd`):
+
+```
+00000007d098c22422e85b631c4e6633e96837d43539b9e02faa12fb3616a0b8fdc976573f7712980efcab014ce580905b4c4bc4439d65679706546e6371573241e538daa710c1a7baa969eb46ea59c9bf8d7037a4a3d038d3db0ff3a3a828e277baca646dc489a1ca147bd7904357f7822292acfdb9db7bd27538c09d66d5219052bf45209262d95a5e7d63ff4785136a3948bd
+```
+
+Answer, `seq` 7, plaintext (153 bytes)
+`{"error_code": 0, "result": {"responses": [{"method": "getDeviceInfo", "result": {"echo": {"device_info": {"name": ["basic_info"]}}}, "error_code": 0}]}}`,
+frame (173 bytes, tag `adf2efbcac0ed6c048d7f5b2a6431c77`):
+
+```
+00000007d098ca3324ef46585d1b203bbe3e638d6975fec02fa812f23140b8b4a49b65402d6a0ed447e2fa5113b4ae8e0a555d9211a97a67c04302616961316d15eb3ecbaa1bd1a1fbe000a752e00890f189337fe5b5817f8ac842b5fcfe3aa37680d56368cef4f2df507a94c7060eefb7619da8acea987f99793fdcd658f7358369ad1ad7512ee89ff206238990942a888c367b96d64d81e5515b5cf2adf2efbcac0ed6c048d7f5b2a6431c77
+```
+
+Request, `seq` 8, plaintext
+`{"method":"multipleRequest","params":{"requests":[{"method":"a","params":{}},{"method":"b","params":{}}]}}`,
+frame (tag `bdc17455cb5b2c6f8afeb52dd07f1886`):
+
+```
+0000000833102862d057cc85dd2f3daa3d6a4fdcbdc97a8abae3589ad0ee4abc7412a77a9fcfc9e1017bea8cae101acd3daff22038aa0da221f8306e1bc371ae23977cd5d5f34f8a988bf6cbe9d91402f6710ea9ca68072d13ba681bb833e188c227fe81bb66f8f828c15cb1813cbdc17455cb5b2c6f8afeb52dd07f1886
+```
+
+Answer, `seq` 8, plaintext
+`{"error_code": 0, "result": {"responses": [{"method": "a", "result": {"echo": {}}, "error_code": 0}, {"method": "b", "result": {"echo": {}}, "error_code": 0}]}}`,
+frame (tag `158ef4b7340574facc13ac022ce93177`):
+
+```
+0000000833102075d650d1be9c7a7ba26a3c1b85e1853daabae15893d7b852b02d40b46d8dd2d5ad4865bbdcf14134d36cb6e4766a9e12a276bd6667568b73b673932d8c9bf70cc2d99da78cb0ca065de02a57b9d2304f6012ea2056a84eaec5d623aedaf625a7ee73c703819935049a4331a65d643ee090bc8a0c9c9d4d64610f239441ee96ce8393738bcb80db1ce1548e99b55df7fb998938efa78c29654f5204c9bc158ef4b7340574facc13ac022ce93177
+```
+
+### Vector B: MD5 passcode, no `extra_crypt`
+
+| Input | Value |
+|---|---|
+| Password | `secret pw` |
+| Passcode = credential (`hex(MD5(P))`) | `7124c008ca67e047512f8120c47bb854` |
+| `dev_salt` | `f0f1f2f3f4f5f6f7f8f9fafbfcfdfeff` (`8PHy8/T19vf4+fr7/P3+/w==`) |
+| `iterations` | 5000 |
+| `r_u` | 32 bytes `a5` (`paWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaU=`) |
+| `r_d` | 32 bytes `5a` (`WlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlo=`) |
+| `x` | `00000000ffffffff00000000000000004319055258e8617b0c46353d039cdab0` (32 bytes `ff` reduced modulo `n − 1`, plus 1) |
+| `y` | `0101010101010101010101010101010101010101010101010101010101010102` |
+
+| Value | Result |
+|---|---|
+| `w0` | `06effa793351a19ef0e257a74a01a0c5764e4a0dc4abb87fc92857aaf27b022c` |
+| `w1` | `acfb4ffba11a43ea9882fc622e886b5435d238267d47aab809d921ce09256e23` |
+| `dev_share` | `BM3ph/8w972hYoMXcDK4QLEsEYmN68QsVJ+IdIngIko9fXvhrbeMdVXYFP9Epw3VBA0RneztY+qudGWm0JKS9tY=` |
+| `user_share` | `BHSmO6fRM3svwxBIU4t8rpDm9ItsRHvrNXMfBDrFaLZUnJ0EmFEt2zYBqLTIHkGZkJhL/Ow5ggkUg5bo8eJLm0U=` |
+| `context` | `b538002ec3ce6ca00314d82713e524d977932bef0b0192eaf34b0ed87ed62f57` |
+| `K_main` | `53916ec2e6b65680679a20a1f7f84071204a4222998f3e73b0581a3e25598eea` |
+| `user_confirm` | `rhGyNs3AUrhux8Vov7HRQ8GxsZ7YHuwEOG9xtuA45io=` |
+| `dev_confirm` | `+7E2Lb9KaftHu2qh2WkMpzyMUF35MPdKCzrQDEP+z3o=` |
+| `K_shared` | `535c8f604755b563583bf19d734f414565121251ee8b4dba170078e29fc782de` |
+| Channel key | `34aa17279c81eab3f935d6ad5b2a77f1` |
+| Base nonce | `198edcf4c3383215ff5eb5c3` |
+
+Request `seq` 7, same 128-byte plaintext as vector A:
+
+```
+000000072ba645574faeec6f1e195a522a7c04d2a7c44b31a951ff91cbac6745ce6dda6878e9c7e0a999eea42f1e252cdaebe5be7a049c284e0e8966fcfc310a3b057e076ad8dc882b2ab6bc739b8ecc4f7585c2441ef2f712760761bbccea76f7a2b6353209b589aa392ac708375b4b0fac20f6e98625c137217fecb3bc7f1101951a173ef4200385fbfb65683a23168a99726e
+```
+
+### Vector C: SHA-256 passcode, `password_shadow` 2
+
+Same inputs as vector A, `extra_crypt`
+`{"type":"password_shadow","params":{"passwd_id":2}}`.
+
+| Value | Result |
+|---|---|
+| Credential (`hex(SHA1(passcode))`) | `375a87012c3087dcb9c96f687dc353e18f567aad` |
+| `w0` | `d530eccd441e497d91feb84c94535ecad44cb734ac07f7758df1cd440f619878` |
+| `w1` | `7e3f6d664bba7a57ff9a75c65207dbcd95c1e5c7753ac0d97fd37ceef642f5e2` |
+| `dev_share` | `BH/8PD0cVzAr9EYCcYEVrkEMLZa0iIBTUoIzfmWFR43dj3xSMKuc1XHZT9ZMokFGYAEVOG4Jo/2/rFhYYdofxK4=` |
+| `user_share` | `BDO1/wjlSGcOZjFTx7n2fOOrSNGNuVtBRWLHgrBzwXOJ+JnwGBpt70Yn2OSb46rr6tJR0I49qUCZ0aCQgdPaaIk=` |
+| `user_confirm` | `Kn+VksF6YvKoHgnEbKTKxFj5QpgYhe6IgboE5lqzrp8=` |
+| `dev_confirm` | `qkMbfxfjd7EtdyDEMhrfBCU9ye+U4PSYVTHCKzOjzYw=` |
+| `K_shared` | `2161d3b743728653b2c72d9ec26b6b9db6a36feb52d36d152592d441307e21b2` |
+| Channel key | `0c5e37f46f7e0a78cfe460865571b2f6` |
+| Base nonce | `26fe341b71eee8253e50ca9f` |
+
+### Channel-only vectors
+
+| Inputs | Frame |
+|---|---|
+| Key 16 zero bytes, base nonce 12 zero bytes, `seq` 1, plaintext `{"method":"multipleRequest","params":{"requests":[]}}` (53 bytes) | `00000001095d9dd9b3d2ce62864ca5033b29ec888ca837c0fb21abea557e402d013fc0b32ccba5f8313e77f2a96a759bb08da50e664759faccb7ce7392ebd839f03e029ae6fedb748d` (73 bytes) |
+| `K_shared` = bytes `00` to `1f`, giving key `1f477a8c3d031511dcfd57aa01895887` and base nonce `4240c38bb08a77faaae56105`; `seq` `0x01020304`, plaintext `{"method":"get_device_info"}` | `01020304c0331c1c36a5df4ce0c68e5a27b2667ebf842dc994a3fd24b9e860a60fab76d4b66b9b669d95cca10c012f13` (48 bytes) |
+
+Answers the client must refuse (under the vector A session, answering the
+second frame):
+
+| Answer body (hexadecimal) | Why |
+|---|---|
+| `7b6e6f74206a736f6e` (`{not json`) | Starts like JSON but is neither a refusal nor a frame. |
+| `0000000873686f7274` | Too short to hold a tag. |
+| `00000008` followed by 40 zero bytes | Right shape, tag does not verify. |
+
+### Password form vectors
+
+| Input | Result |
+|---|---|
+| `hex(MD5("admin"))` | `21232f297a57a5a743894a0e4a801fc3` |
+| `HEX(SHA256("admin"))` | `8C6976E5B5410415BDE908BD4DEE15DFB167A9C873FC4BB8A81F6F2AB448A918` |
+| `hex(MD5("secret pw"))` | `7124c008ca67e047512f8120c47bb854` |
+| `HEX(SHA256("secret pw"))` | `7320FF2D9FBC4EDA5FF8AE496978B392AED3F0B8508D3BBD9C060EC6C98389AE` |
+| `hex(SHA1("abc"))` | `a9993e364706816aba3e25717850c26c9cd0d89d` |
+| `hex(SHA1("7124c008ca67e047512f8120c47bb854"))` | `79445b79b29fa946cb8790783f44d46ce715a479` |
+| SHA-256-crypt of `x`, prefix `$5$x1hYMevsEYq2APg+$` (or without the final `$`) | `$5$x1hYMevsEYq2APg+$WuWU9OpY6mEesHZD5oBFDJexbnXc2FDd.SjdPWiaKF3` |
+| SHA-256-crypt of `7124c008ca67e047512f8120c47bb854`, prefix `$5$x1hYMevsEYq2APg+$` | `$5$x1hYMevsEYq2APg+$tMV7KRN.oYqPVx01B2UVSyx2hE1FmBFgE54lk4JlXqC` |
+| SHA-256-crypt of the SHA-256 passcode, prefix `$5$rounds=5000$x1hYMevsEYq2APg+$` | `$5$rounds=5000$x1hYMevsEYq2APg+$v.G13h2HfzM.IDWh6ZlyvXaZZ8b.8zW0OWnYh9w2aU1` |
+| Same, prefix `$5$rounds=10$x1hYMevsEYq2APg+$` (raised to 1000 rounds) | `$5$rounds=1000$x1hYMevsEYq2APg+$rnAqJ7BTWf6O8LVZ32mKHWj2zvmzNkjZVUH9de.aph3` |
+| Same, prefix `$5$AbCdEfGhIjKlMnOpQrStUv$` (salt cut to 16 characters) | `$5$AbCdEfGhIjKlMnOp$h11csMvOdDXdD5q7KDmS5.1FPFB3BJdn6qba9cwu5f9` |
+| Default passcode of MAC `00:00:5E:00:53:01` (formula of [Default passcode](#default-passcode)) | `19CC511EF00702B10545602453DC5229C514CB80088161D709F279E145DB1D06` |
+
+## Unconfirmed points
+
+- Meaning of the `dac` and `noc` members of the offer.
+- Whether `discover` counts towards the lockout on cameras.
+- Which camera firmware holds the upper-case SHA-256 passcode rather than
+  the MD5 one, and whether that form hashes the password or its MD5 form.
+- The SMART credential when `extra_crypt` is absent (`<username>/<password>`
+  or the password alone).
+- The `passwd_id` 3 formula (it involves no password as described) and the
+  exact `password_authkey` algorithm.
+- Whether a device announces a `passwd_rounds` that differs from the rounds of
+  `passwd_prefix`.
+- Whether a device accepts a compressed `user_share`.
+- The alternative name `sessionId` of the token.
+- The HKDF labels for `aes_256_ccm` and `chacha20_poly1305`.
+- What happens after sequence number `0xFFFFFFFF`.
+- Whether activity extends a session beyond `expired`.
+- Whether cameras use `-2101` and its `lockedMinute`, and the lock duration of
+  SMART devices when `lockedMinute` is absent.
+- Whether the media service of TPAP cameras takes the upper-case SHA-256
+  form of the password whatever the login passcode form.
+- The default passcode formula has not been checked against a device in
+  setup mode.
