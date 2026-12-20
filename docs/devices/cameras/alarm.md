@@ -338,6 +338,12 @@ The automatic alarm sounds only within its schedule.
 | Read | `getAlertPlan` | `{"msg_alarm_plan": {"name": "chn1_msg_alarm_plan"}}` | `msg_alarm_plan.chn1_msg_alarm_plan` |
 | Read | `getAlarmPlan` | `{"msg_alarm_plan": {}}` | Flat form of battery devices and hub children |
 
+The C100, C101, C110, C200, C210, C220, C225, C325WB, C460, C520WS, C720,
+D130, TC40, TC65, TC70 and TD21 answer `getAlertPlan`, the battery devices
+C460 and TD21 included; no answer of the D230 behind its hub is known. The
+read does not depend on the `alert` component: the D130 and the TD21 answer
+it without announcing that component.
+
 The section holds `enabled` (`on`, `off`) and `alarm_plan_1`, a text
 `"HHMM-HHMM,<days>"`: a start and an end time (`"0000-0000"` for the whole
 day, `"1800-0700"` for a night that runs past midnight) and a mask of the
@@ -381,8 +387,8 @@ Known refusals:
 | Device | Firmware | Behaviour |
 |---|---|---|
 | Cameras paired with a hub | All | The hub relays no `do` order: the manual order has no effect; the status write works |
-| TC46 | 1.1.10 | Refuses `manual_msg_alarm` with -40106; another form, under `msg_alarm.manual_alarm`, is accepted (Unconfirmed: its exact shape) |
-| C320WS | Some firmware | Refuses the manual order, the status write and the sound preview (-40106, -40210); the Tapo app has no manual siren for it |
+| TC46 | 1.1.10 | Unconfirmed: refuses `manual_msg_alarm` with -40106 and accepts another form, under `msg_alarm.manual_alarm`, whose exact shape is not known; a capture of the Tapo app starting the alarm would confirm both |
+| C320WS | Some firmware | Unconfirmed: refuses the manual order, the status write and the sound preview (-40106, -40210), and the Tapo app has no manual siren for it; a diagnostics file and a capture of the Tapo app would confirm it |
 | Cameras with a privacy mode | All | With the privacy mode on, the alarm is refused with -64324 |
 
 **Integration.** The `siren` entity (`SIRENS` and `TapoKasaSiren` in
@@ -454,12 +460,12 @@ keeps the ones answered.
 
 | Device | Firmware | Quirk |
 |---|---|---|
-| C520WS hardware 2.0 | 1.2.6 | `getLastAlarmInfo`, `getAlarmConfig` and `getSirenTypeList` fail, while `getAlertTypeList` lists three sounds (`Siren`, `Emergency`, `Red Alert`) and `getAlertConfig` holds the settings |
-| C100 hardware 5.0 | 1.5.7 | `getLastAlarmInfo` with `msg_alarm` fails with -40210, while `getAlertConfig` works |
+| C520WS hardware 2.0 | 1.2.6 | Unconfirmed: `getLastAlarmInfo`, `getAlarmConfig` and `getSirenTypeList` fail, while `getAlertTypeList` lists three sounds (`Siren`, `Emergency`, `Red Alert`) and `getAlertConfig` holds the settings; a diagnostics file of that firmware would confirm it |
+| C100 hardware 5.0 | 1.5.7 | Unconfirmed: `getLastAlarmInfo` with `msg_alarm` fails with -40210, while `getAlertConfig` works; a diagnostics file of that firmware would confirm it |
 | Some cameras | Various | `getAlarmConfig` fails with -40210 (the section reads hold the settings) |
-| C320WS | Some firmware | No manual alarm, see [Manual start and stop](#manual-start-and-stop) |
-| TC46 | 1.1.10 | The manual order is refused with -40106 |
-| C420 through a hub | Various | Flat settings with the word `siren`; a write wrapped in `msg_alarm` with the word `sound` was refused with 66507 |
+| C320WS | Some firmware | Unconfirmed: no manual alarm, see [Manual start and stop](#manual-start-and-stop) |
+| TC46 | 1.1.10 | Unconfirmed: the manual order is refused with -40106, see [Manual start and stop](#manual-start-and-stop) |
+| C420 through a hub | Various | Flat settings with the word `siren`. Unconfirmed: a write wrapped in `msg_alarm` with the word `sound` is refused with 66507; a write of each form would confirm it |
 | Hubs (H200, H500) | All | `getAlertConfig` answers an empty object |
 | Every section | All | `sound_alarm_enabled` and `light_alarm_enabled` read `on` whatever the mode; the order of `alarm_mode` is not stable |
 | Every section | All | `alarm_duration` reads `"0"` unless set |

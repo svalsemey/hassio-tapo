@@ -90,13 +90,12 @@ app shows as the state of an air conditioner is the last state the hub sent.
   that the SPAKE2+ secret is built from the password unchanged (see
   [protocols/tpap.md](../protocols/tpap.md)).
 - **Credentials.** The Tapo account e-mail and password, as for every smart
-  device. One H110 has been reported to refuse both the account and the
-  factory credentials on KLAP while answering the first KLAP exchange; the
-  explanation offered is that the hub kept a password of its own, set at
-  pairing. Unconfirmed: whether
-  this depends on the "Third-Party Compatibility" setting of the Tapo app or
-  on the app version used for pairing; other H110 units are driven locally
-  with the account credentials.
+  device. Unconfirmed: that an H110 can refuse both the account and the factory
+  credentials on KLAP while answering the first KLAP exchange, possibly
+  because it kept a password of its own set at pairing, and whether this
+  depends on the "Third-Party Compatibility" setting of the Tapo app or on
+  the app version used for pairing; the `handshake1` proof of such a hub,
+  checked against each candidate pair, would confirm it.
 - **DHCP.** Unconfirmed: the host name of the H110.
 
 ## How remotes are stored

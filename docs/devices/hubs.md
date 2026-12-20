@@ -106,6 +106,14 @@ Transport by firmware, as announced in `mgt_encrypt_schm.encrypt_type`:
 | H100 1.5.23 (AU), 1.6.1 | `KLAP` | KLAP version 2 on port 80 |
 | KH100 1.5.12 (EU), 1.7.5 (UK) | `KLAP` | KLAP version 2 on port 80 |
 | H100 1.7.10 (newest firmware seen) | `KLAP`, with a TPAP block where announced | KLAP version 2 on port 80; TPAP on port 80 without TLS (`tls` 0) where announced |
+| H110 (sensor and IR hub), most firmware | not known (Unconfirmed) | KLAP version 2 on port 80 |
+| H110 1.5.4 | not known (Unconfirmed) | TPAP on port 80; its login asks for the account password unchanged (`passwd_id` 4, see [../protocols/tpap.md](../protocols/tpap.md)) |
+
+A firmware update can move a hub from AES to KLAP or TPAP: the transport
+stored with a configuration must be identified again when the stored one
+stops answering (see [Third-Party Compatibility](#third-party-compatibility)
+for the signs of each move). The H110 is described in
+[ir-hubs.md](ir-hubs.md); its sub-GHz side behaves as described here.
 
 The transports are described in
 [../protocols/transports.md](../protocols/transports.md) (AES secure
@@ -154,6 +162,33 @@ which also happens when two-factor authentication is switched on for the
 account. Switching the setting off and on again in the app restored local
 access. A client should translate HTTP 403 on `handshake1` into a message
 that names this setting.
+
+On firmware that has TPAP, the setting decides which schemes the hub
+accepts. The unauthenticated TPAP request
+`{"method":"login","params":{"sub_method":"discover"}}` sent to `/` on port
+80 tells them apart (shapes in [../protocols/tpap.md](../protocols/tpap.md)):
+
+| Setting | Discover answer | Schemes the hub accepts |
+|---|---|---|
+| Off | `result.sub_method` `discover`, a `result.tpap` object (`tls` 0, `port` 80, `pake` [2]) and `result.mac` | TPAP only: KLAP is refused with HTTP 403 on `handshake1` or `handshake2`, and the AES key exchange is refused as well. |
+| On | `result.tpap_preferred` false, without a `tpap` object | The scheme the hub announces at discovery (AES or KLAP). A hub that announces AES may still refuse the AES key exchange with `1003`; it then accepts a TPAP login with `tls` 0, port 80 and `pake` [2], although the discover answer did not offer it. |
+| Firmware without TPAP | `{"error_code": 1003}` | AES or KLAP, as announced. |
+
+Other signs that the scheme of a hub changed:
+
+- A KLAP `handshake1` answered with status 200 and a body that is not the
+  48 bytes of the KLAP answer (an HTML page): the firmware no longer speaks
+  KLAP.
+- An AES key exchange answered `1003` before any login: the firmware moved to
+  TPAP (or to KLAP). After a successful key exchange, `1003` is a refusal of
+  the session or of the credentials instead (see
+  [../protocols/transports.md](../protocols/transports.md)).
+- HTTP 403 on a KLAP request of an established session is a lost session,
+  not a compatibility refusal: a new handshake follows.
+
+Unconfirmed: the details of the TPAP login of an H100 on firmware 1.7.10
+(the `pake` list and the password form it asks for); its discover answer
+and a TPAP login would confirm them.
 
 ### Network paths
 
@@ -311,7 +346,7 @@ parameters unless stated. Batches of at most five methods in a
 | Method | Params | Effect |
 |---|---|---|
 | `set_device_info` | writable members of `get_device_info`, such as `{"nickname": "<Base64 name>"}` | Renames the hub. Unconfirmed: a rename followed by `get_device_info` would confirm it. |
-| `set_device_time` | `{"timestamp": <epoch s>, "time_diff": <minutes>, "region": "<IANA zone>"}` (`region` optional) | Sets the clock. |
+| `set_device_time` | `{"timestamp": <epoch s>, "time_diff": <minutes>, "region": "<IANA zone>"}` (`region` optional) | Sets the clock. To set the time only, send `time_diff` and `region` as last read. Unconfirmed: that a hub applies it; a write followed by `get_device_time` would confirm it. |
 | `set_led_info` | the whole object read with `get_led_info`, with `led_rule` changed (`always`, `never` or `night_mode`) | LED rule. Sending only `led_rule` is not known to work; always send the whole object. |
 | `set_auto_update_info` | the whole object read with `get_auto_update_info`, with `enable` changed | Automatic updates. |
 | `device_reboot` | `{"delay": 1}` | Restarts the hub after the delay in seconds. Every child is unreachable until the hub is back, and child reads may fail for minutes (see [Quirks](#quirks-and-failure-modes)). |
@@ -355,7 +390,14 @@ Behaviour of `play_alarm`:
 - `alarm_duration` absent: the siren plays until `stop_alarm`. `0`: the tone
   plays once. `n`: the siren plays for `n` seconds. Unconfirmed: whether an
   absent duration really means "until stopped" or "the stored duration" on
-  every firmware; sending the duration explicitly avoids the question.
+  every firmware; sending the duration explicitly avoids the question. An
+  absent duration combined with a lost `stop_alarm` leaves the siren
+  sounding, so a client always sends one.
+- `alarm_duration` `0` plays the tone once, as a preview: `in_alarm` does
+  not stay true for the length of the tone, and with `alarm_volume` `mute`
+  nothing at all can be observed. Unconfirmed: this behaviour is documented
+  but no capture of a `play_alarm` with duration 0 is known; a
+  `get_device_info` read during such a tone would confirm it.
 - `alarm_volume` `mute` sets `in_alarm` true without any sound: a silent
   alarm that rules and the app can still see.
 - An unknown tone name is refused with −1008 (invalid parameters).
@@ -377,15 +419,32 @@ Example (placeholders):
 Ranges for a client:
 
 - Duration: 1 to 600 seconds is the range used for the H100 and KH100; the
-  hub was seen storing 300. The H200 accepts 0 to 6000 seconds. Unconfirmed:
-  the true maximum of the H100; a `set_alarm_configure` above 600 would show
-  it.
-- Volume from a 0 to 1 level (as the siren platform of Home Assistant gives
-  it): 0 → `mute`, then thirds of the range → `low`, `normal`, `high`. The
-  hub takes the names: never send a number as `alarm_volume`.
-- The H200 has its own siren methods (`getSirenConfig`, `setSirenConfig`,
-  `getSirenTypeList`, `getSirenStatus`, `setSirenStatus`) with the volume as
-  the text `"1"` to `"10"`; see [camera-hubs.md](camera-hubs.md).
+  hub was seen storing 300. For the H200 a range of 0 to 6000 seconds is
+  used. Unconfirmed: the true maximum of the H100; a `set_alarm_configure`
+  above 600 would show it.
+- Volume words: `mute`, `low`, `normal`, `high`. From a 0 to 1 level (as the
+  siren platform of Home Assistant gives it): 0 → `mute`, above 0 up to 1/3
+  → `low`, up to 2/3 → `normal`, above → `high`; back to a level: `mute` 0,
+  `low` 1/3, `normal` 2/3, `high` 1. The hub takes the words: never send a
+  number as `alarm_volume`.
+- A tone must be one of `alarm_type_list`; a client checks it before
+  sending, since the hub answers −1008 to any other name.
+- The H200 and H500 have their own siren methods (`getSirenConfig`,
+  `setSirenConfig`, `getSirenTypeList`, `getSirenStatus`, `setSirenStatus`)
+  with the volume as a number written as text (`"1"` to `"10"`; `"6"` seen
+  on an H500); see [camera-hubs.md](camera-hubs.md).
+
+### Hubs without the siren reads
+
+An H100 on firmware 1.2.3 lists the component `alarm` (version 1), but no
+answer of `get_alarm_configure` or `get_support_alarm_type_list` is known
+from that firmware (nor of `get_device_load_info`, although it lists
+`device_load`). Unconfirmed: whether that firmware answers these reads; a
+read of each would confirm it. A client therefore builds the siren from the
+component and `in_alarm` alone, sends no `alarm_type` when it has no tone
+list, and takes the defaults (volume `normal`, duration 300 seconds, the
+stored value seen on a KH100 1.2.3) when the configuration is absent,
+refused, `null` or `{}`.
 
 ## Child list
 
@@ -430,6 +489,7 @@ learned" and never as "fewer children":
   the index and served the first page again);
 - an answer without the list member, such as `{"start_index": 0, "sum": 0}`
   (seen on camera hubs that do have children);
+- a list in which a `device_id` appears twice;
 - a component list answer without `child_component_list`;
 - an error on any page, including −1001 and `INTERNAL_QUERY_ERROR`, which
   hubs answer for minutes after a reboot;
@@ -520,12 +580,16 @@ from an incomplete read stays, unavailable.
 | `subg.trigger.button` | `SMART.TAPOSENSOR` | S200B, S200D | [hub-children.md](hub-children.md#s200b-button-and-s200d-remote-dimmer) |
 | `subg.plugswitch.switch` | `SMART.TAPOSWITCH` | S210, S220 | [hub-children.md](hub-children.md#s210-and-s220-battery-light-switches) |
 | `subg.trv` | `SMART.KASAENERGY` | KE100, KE110 | [hub-children.md](hub-children.md#ke100-thermostatic-radiator-valve) |
-| `camera` | `SMART.IPCAMERA`, `SMART.TAPODOORBELL` | battery cameras and doorbells | Camera hubs only: [camera-hubs.md](camera-hubs.md) |
+| `camera` | `SMART.IPCAMERA`, `SMART.TAPODOORBELL` | battery cameras and doorbells | Camera hubs only: [camera-hubs.md](camera-hubs.md). The H500 names this category `ipcamera` in its list of categories it can pair; whether its child list says `camera` or `ipcamera` is Unconfirmed. |
+| `ir.remote` | `SMART.TAPOREMOTE` | IR remotes stored by the H110 | H110 only: [ir-hubs.md](ir-hubs.md); the H110 also lists an internal virtual child for its infrared side |
 
 The family `SMART.KASAENERGY` of the radiator valves names the Kasa brand
 even when the valve is paired with a Tapo H100. A child whose category is
 unknown must be skipped (and logged once), never allowed to break the hub or
-its other children.
+its other children. A `subg.` category the client does not know still
+carries the members common to every child, so a
+client can show its availability, battery, signal and firmware without
+knowing the type.
 
 ## Addressing a child
 
@@ -640,10 +704,10 @@ The list is static; read it once when a pairing starts.
 | Step | Request | Answer and notes |
 |---|---|---|
 | 1 | `begin_scanning_child_device`, no params | The accessory must be in pairing mode (button held until its LED blinks). |
-| 2 | wait | About 10 seconds, or poll step 3 until `scan_status` is `idle`. |
+| 2 | wait | About 10 seconds, or poll step 3 every few seconds until `scan_status` is `idle`, giving up some seconds after `scan_wait_time` (28 seconds) has passed. |
 | 3 | `get_scan_child_device_list` with `{"scan_list": <device_category_list of the step above>}` | `child_device_list` (list of `{"device_id", "category", "device_model", "name"}`, `name` in Base64), `scan_status` (`scanning` or `idle`), `scan_wait_time` (integer, seconds the hub keeps scanning: 28 seen). |
 | 4 | stop when the list is empty | Nothing was found. |
-| 5 | `add_child_device_list` with **the whole answer of step 3** as params | The hub binds the accessories found. |
+| 5 | `add_child_device_list` with **the whole answer of step 3** as params | The hub binds the accessories found. Unconfirmed: whether the hub needs the whole answer or only its `child_device_list` member; a pairing captured from the Tapo app would confirm it. |
 | 6 | read the child list again | A found `device_id` that is now listed is paired. Read the component list again as well: a new child is only usable once its components are known. |
 
 Example of step 3 (placeholders):
@@ -672,10 +736,20 @@ to be used.
 
 ### Camera hubs
 
-An H200 pairs with `getSupportChildDeviceCategory` (which adds an `ipcamera`
-entry), `startScanChildDevice`, `getScanChildDeviceList`,
-`addScanChildDeviceList` and `removeChildDeviceList`, each with its
-parameters under `childControl`; see [camera-hubs.md](camera-hubs.md).
+An H200 or H500 pairs and unpairs with the methods of the camera dialect,
+each with its parameters under `childControl`:
+
+| Step | Request |
+|---|---|
+| Categories | `getSupportChildDeviceCategory` `{"childControl": {}}` → `device_category_list` `[{"category"}]`; an H500 on firmware 1.3.18 answered `ipcamera`, `subg.plugswitch` and `subg.trigger` (no `subg.trv`); no answer of an H200 is known |
+| Start | `startScanChildDevice` `{"childControl": {"category": [<categories>]}}` |
+| Poll | `getScanChildDeviceList` `{"childControl": {"category": [<categories>]}}` |
+| Add | `addScanChildDeviceList` `{"childControl": {"child_device_list": [<entries found>]}}` |
+| Unpair | `removeChildDeviceList` `{"childControl": {"child_device_list": [{"device_id": "<child id>"}]}}` |
+
+Unconfirmed: the categories a camera hub expects in the scan requests and
+the answers of the scan; a pairing captured from the Tapo app would confirm
+them. See [camera-hubs.md](camera-hubs.md).
 
 ## Trigger logs and event history
 
@@ -693,7 +767,7 @@ to be read.
 | Param | JSON type | Meaning |
 |---|---|---|
 | `start_id` | integer | Id from which entries are returned, going back in time. `0` returns the newest entries. |
-| `page_size` | integer | Most entries returned. Without it the hub returns 5. 10 is a safe value; the maximum is Unconfirmed. |
+| `page_size` | integer | Most entries returned. Without it the hub returns 5. Unconfirmed: that a hub accepts 10 and the maximum it accepts; a read with `page_size` 10 would confirm the first. A client that asks for 10 should fall back to 5 if the hub answers −1008. |
 
 ### Answer
 
@@ -740,6 +814,11 @@ Example (placeholders):
 A long press of an S200 is logged as `singleClick` on release. An unknown
 event name must be ignored (and logged once), never break the read.
 
+Unconfirmed: no captured trigger log holds a `rotation` entry; its shape
+(`params.rotate_deg`, signed, in steps of 30 degrees) is known from the
+local rules, whose predicates use `rotate_deg`, and from documentation. A
+log read after a turn of an S200D dial would confirm it.
+
 ### Reading the log without losing or repeating events
 
 1. Keep, per child, the highest `id` already delivered (the watermark).
@@ -782,6 +861,9 @@ event name must be ignored (and logged once), never break the read.
   `sum` 0 whatever the presses; on that combination button events are not
   available locally. T100 and T110 on the same H200 work through their
   state members.
+- A camera hub refuses the same request received twice within one second
+  (−40109): reads of a log through an H200 or H500 must be at least one
+  second apart.
 
 ## Local rules and push
 
@@ -862,10 +944,24 @@ battery levels.
 | `fw_download` | hub or child | Starts the download and installation of the offered firmware; no params. |
 | `get_auto_update_info`, `set_auto_update_info` | hub only | See [Hub methods](#hub-methods). Children answer −1001: only the hub updates itself automatically. |
 
-Download `status`: 0 idle or done, 2 downloading, 3 flashing (wait
-`upgrade_time` seconds), negative values are errors; 4 was seen on a T110
-with `download_progress` 30 while an update was pending (meaning Unconfirmed,
-probably the hub handing the image over to the sleeping child).
+Values of `get_fw_download_state.status`:
+
+| `status` | Meaning |
+|---|---|
+| 0 | Idle, or done. |
+| 1, 2 | Downloading; `download_progress` gives the percentage. |
+| 3 | Downloaded: the device installs it and restarts next (`upgrade_time` and `reboot_time` give the seconds each step takes). An update fetched by the automatic updates stays at 3 until it is installed. For a hub child, the hub may still report 3 while the child already runs the new firmware: compare `fw_ver` with the version offered. |
+| 4 | Awaiting transfer: the hub holds the child's image and sends it when the child is next reachable, so a sleeping child, or one with a flat battery, stays at 4 for hours. Seen on a T110 with `download_progress` 30 while an update was pending. |
+| −1001 | Download failed. |
+| −1002 | Installation check failed. |
+| −1003 | Transfer from the hub to the child failed. |
+| −1004 | Battery too low to update. |
+| other negative | Failed, with that code. |
+| any other value | Unknown: to be treated as such, never as progress. |
+
+`upgrade_time` and `reboot_time` are optional: an H100 that picks up a
+pending update of a child (seen with a T100 and a T110) reports it
+downloading for a moment without them.
 
 - `get_latest_fw` asks the vendor cloud and may take about 10 seconds; read
   it rarely (every few hours) and never in the fast refresh.
@@ -873,9 +969,12 @@ probably the hub handing the image over to the sleeping child).
   cloud); −1402 was also seen. Neither is a failure of the device.
 - A parser must not require `auto_upgrade` in the answer of a child.
 - The Tapo app updates the hub before its children when both have an update.
-- Unconfirmed: how long the update of a sleeping child takes and whether it
-  waits for the child's next report; following `get_fw_download_state` of
-  a child during an update would show it.
+- The device restarts after an installation, so it is unreachable for a
+  while and its session is lost; its new `fw_ver` shows once it answers
+  again.
+- Unconfirmed: how long the update of a sleeping child takes once the hub
+  holds its image; following `get_fw_download_state` of a child during an
+  update would show it.
 
 ## How child states change
 
@@ -955,7 +1054,8 @@ Rules that go with the plan:
 | Answer without list member | `{"start_index": 0, "sum": 0}` without `child_device_list`, or a component answer without `child_component_list`. | "Nothing learned": keep the known children and their known components. |
 | Offline child | `status` `offline`; a write is answered only after a long delay; the list keeps the last values. | Children unavailable; refuse writes locally with a clear error. |
 | Slow offline detection | A sensor without battery stayed `online` for hours. | Nothing to do; say so in the documentation of the entities. |
-| Repeated write | −40109 when the same request is sent twice within one second. | Do not resend a write at once; debounce sliders. |
+| Repeated request | −40109 when the same request is sent twice within one second (camera hubs; Unconfirmed on an H100 or KH100). | Do not resend a request at once; debounce sliders; space identical reads by at least one second. |
+| Firmware drift | After an update, an AES hub answers `1003` to the key exchange, or a KLAP hub answers `handshake1` with an HTML page. | Identify the hub again and use the scheme it now offers. |
 | Write through the hub | A write can answer −1001 (or fail to decrypt) and still be applied, typically with rapid writes to a valve. | Read the state back before reporting a failure; do not blindly retry non-idempotent writes. |
 | Unknown child category or member | New firmware adds categories and renames members (T110 `is_open` became `open`). | Parse each child on its own; skip and log unknown categories; accept both names of a renamed member. |
 | Bare firmware text | A T310 reported `fw_ver` `1.5.0` without the build part. | Parse the version from the leading `x.y.z`. |
@@ -973,21 +1073,27 @@ Codes specific to hubs and their children; the generic codes are in
 | Code | Where | Meaning |
 |---|---|---|
 | 0 | anywhere | Success. |
-| −1001 | child methods | Unspecific error: method not handled by this child (`get_device_time`, `get_device_usage`, `get_auto_update_info`, `qs_component_nego`), hub just rebooted, or a rapid write that may still have been applied. |
+| −1001 | child methods | Unspecific error: method not handled by this child (`get_device_time`, `get_device_usage`, `get_auto_update_info`, `qs_component_nego`; through an H200 also `get_double_click_info`), hub just rebooted, or a rapid write that may still have been applied. A refused child read concerns that read only, never the child or the session. |
 | −1002 | hub or child | Unknown method. |
 | −1003 | hub or child | JSON not understood (a batch the device could not read). |
 | −1008 | hub or child | Invalid parameters: unknown siren tone, a summer mode write of a valve without both `enable` and `mode`, and so on. |
-| −1301 | relay | Device error reported by the hub for a child. Whether another attempt helps is Unconfirmed. |
+| −1301 | relay | Device error that the hub returns for a child or for one of its methods; it concerns that child or method only. Whether another attempt helps is Unconfirmed. |
 | −1401 | `get_latest_fw` | No firmware information available (cloud unreachable). |
 | −1402 | `get_latest_fw` | Seen; meaning Unconfirmed. |
 | −40106 | camera hub | Method not supported: `control_child` sent to an H200 or H500. |
-| −40109 | hub | The same request was received within one second. |
+| −40109 | camera hub | The same request was received within one second (H200, H500, and cameras). Unconfirmed on an H100 or KH100. |
 | −40203 | pairing | The sensor is already bound to a hub. |
-| −40210, 40210 | camera hub relay | Protocol format error: a smart-format request refused by an H200 or H500. |
+| −40210, 40210 | camera hub relay | Protocol format error, with either sign: a smart-format request refused by an H200 or H500 for a child (`err_code` of a `controlChild` element); it concerns that child's method only. |
 | −50021 | camera hub relay | The hub does not support this child model (`err_code` of a `controlChild` element). |
 | 9999 | hub | Session timed out: log in again. |
-| `INTERNAL_QUERY_ERROR` | hub, after a reboot | Reported by name; its numeric code is Unconfirmed. Transient. |
-| HTTP 403 | KLAP `handshake1` | Local access refused (see [Third-Party Compatibility](#third-party-compatibility)). |
+| `1003` (positive) | AES key exchange before login; TPAP `discover` | The firmware moved away from AES (key exchange) or has no TPAP (`discover`). See [Third-Party Compatibility](#third-party-compatibility). |
+| `INTERNAL_QUERY_ERROR` | hub, after a reboot | Known by this name only; its numeric code is Unconfirmed. Transient. |
+| HTTP 403 | KLAP `handshake1` or `handshake2` | Local access refused (see [Third-Party Compatibility](#third-party-compatibility)). On a request of an established session, a lost session instead. |
+| HTTP 200 with an HTML page | KLAP `handshake1` | The firmware no longer speaks KLAP. |
+
+The negative values of `get_fw_download_state.status` (−1001 to −1004) are
+states of a firmware update, not error codes of the request; see
+[Firmware](#firmware-of-the-hub-and-of-its-children).
 
 ## Hubs of the camera dialect with smart children
 
@@ -1004,11 +1110,17 @@ are the same smart children as on an H100. What differs for those children:
 | Inner methods for a sensor | smart names (`get_trigger_logs`, `set_device_info`, ...) | the same smart names |
 | Button trigger logs | work | `sum` 0 on H200 1.6.1 with S200B 1.13.0; `get_double_click_info` and other guesses answered −1001 |
 | Child count in identity | none | `getDeviceInfo` `child_num` counts cameras only and may disagree with the list |
+| Empty answers | a present, empty list with `sum` 0 means no children | an H500 answered both child lists with `start_index` 0 and `sum` 0, without the list member (EU firmware 1.3.20) or with an empty list (US firmware 1.3.18), while its `child_num` was 2 and 6: on a camera hub neither shape proves that the hub has no children |
+| Components of the children | `{"id", "ver_code"}` | `{"id", "ver_code"}` for smart children and `{"name", "version"}` for cameras, mixed in one answer |
+| Reads refused by every child | `get_device_time`, `get_device_usage` (except S210 and S220), `get_auto_update_info`, `qs_component_nego` answer −1001 | the same four answer −1001 |
+| Connections | | Unconfirmed: an H200 on firmware 1.7.5 closes idle HTTP keep-alive connections from its side; see [camera-hubs.md](camera-hubs.md) |
 
 Unconfirmed: whether an H200 answers `get_temp_humidity_records`,
-`set_device_info` and `get_trigger_logs` with `page_size` for its smart
-children as an H100 does; a capture on an H200 with sensors would confirm
-it.
+`set_device_info`, `set_temperature_unit` and `get_trigger_logs` with
+`page_size` for its smart children as an H100 does; a capture on an H200
+with sensors would confirm it. Unconfirmed: whether a camera hub that
+answers an empty child list while `child_num` is not 0 still relays to its
+children by `device_id`; a relayed read sent to such a hub would confirm it.
 
 ## What the integration does today
 
@@ -1022,6 +1134,8 @@ in the code of version 0.0.1.
 | Kind | `custom_components/tapo_kasa/client/device.py`, `device_kind` | In `TapoKasaDialect.SMART` only a family containing `CHIME` is accepted; `SMART.TAPOHUB` and `SMART.KASAHUB` raise `TapoKasaUnsupportedError`. In the camera dialect a family ending in `HUB` is `TapoKasaDeviceKind.HUB`: that kind is the H200 and H500 only. |
 | Configuration flow | `custom_components/tapo_kasa/config_flow.py` | The identification step calls `device_kind` on the family discovery revealed and shows the form error `unsupported_device` ("The device or its login scheme is not supported"). A hub reached only over HTTP (no discovery answer) gets the same error at login, when `_info` calls `device_kind` on `get_device_info.type`. |
 | Transports | `custom_components/tapo_kasa/client/models.py`, `TapoKasaEncryption` | `PASSTHROUGH` (camera login over HTTPS, `custom_components/tapo_kasa/client/passthrough.py`), `TPAP` (`custom_components/tapo_kasa/client/tpap.py`) and `KLAP` (`custom_components/tapo_kasa/client/klap.py`). There is no transport for the AES secure passthrough over HTTP with `handshake` and `login_device`. |
+| KLAP refusals | `custom_components/tapo_kasa/client/klap.py`, `TapoKasaKlapTransport._async_handshake`, `_KlapSession.open` | Any status other than 200 on `handshake1` or `handshake2`, and a first answer that is not 48 bytes long, raise `TapoKasaResponseError`: HTTP 403 of a hub whose Third-Party Compatibility is off and the HTML page of a firmware that left KLAP are not told apart, and no message names the setting (the setup texts of `custom_components/tapo_kasa/strings.json` mention it for cameras, doorbells and hubs). HTTP 403 on a request of an established session raises `TapoKasaRetryableError` and opens a new session. |
+| TPAP on plain HTTP | `custom_components/tapo_kasa/client/tpap.py`, `TapoKasaTpapTransport`; `custom_components/tapo_kasa/client/probe.py`, `_identify` | The TPAP transport is only used for the camera dialect: a smart family announcing TPAP is refused at identification, and the `discover` answers of smart devices (`tpap` offer, `tpap_preferred`, `1003`) are not used. |
 | Request rules | `custom_components/tapo_kasa/client/protocol.py`, `_RULES[TapoKasaDialect.SMART]` | Ready but never exercised against a hub: batches of at most 5 methods (`batch_size`), a single method sent alone (`batch_single` false), fallback to one method per request when batches are refused (`batch_fallback`), relay `_smart_relay` (`control_child` with `requestData`, answer under `responseData`, stamped with `request_time_milis` and `terminal_uuid`), paging `_smart_page` (`start_index` at the top of the params). |
 | Paging | `custom_components/tapo_kasa/client/protocol.py`, `TapoKasaProtocol.async_list`, `_async_pages`, `_MAX_PAGES` (50) | Pages until `sum` is reached, but returns the entries read so far, as a success, when a page is empty, when `sum` is missing, when a page starts elsewhere than asked and when the page cap is hit. Trigger logs (paged by `start_id`, newest first) are not handled. |
 | Child lists | `custom_components/tapo_kasa/client/catalog.py`, `CHILD_DEVICES`, `CHILD_COMPONENTS`; `custom_components/tapo_kasa/client/device.py`, `_async_child_lists`, `_async_whole_list`, `_camera_children` | Only the camera-dialect reads (`getChildDeviceList` and `getChildDeviceComponentList` with `childControl`, gated on the component `childControl`). `_camera_children` keeps only entries whose `category` is `camera`: smart children of an H200 are ignored. |
@@ -1070,6 +1184,16 @@ Every feature of this document is **Not implemented**.
     `lastOnboardingTimestamp` and `eventId` in diagnostics.
 11. DHCP matchers for the host names of the H100 and KH100 (Unconfirmed: the
     host names they use; a DHCP capture would confirm them).
+12. A new identification when the stored scheme stops answering (AES key
+    exchange answered `1003`, KLAP `handshake1` answered by an HTML page),
+    and a message naming Third-Party Compatibility on HTTP 403 at a KLAP
+    handshake (see [Third-Party Compatibility](#third-party-compatibility)).
+13. `play_alarm` always sent with an explicit `alarm_duration`, and the tone
+    checked against `alarm_type_list` before sending.
+14. Firmware progress read with the table of
+    [Firmware](#firmware-of-the-hub-and-of-its-children): status 4 is a wait
+    for the child, not progress, and status 3 with the offered `fw_ver`
+    already running is done.
 
 ### Hub entities
 
@@ -1102,10 +1226,14 @@ Children are linked to it through `via_device` (as `custom_components/tapo_kasa/
 ## Unconfirmed points
 
 - Region codes other than `EU`, `UK` and `AU`.
-- Whether an H100 1.7.10 announcing TPAP still accepts KLAP in every case.
-- Renaming the hub with `set_device_info` `{"nickname"}`.
+- Whether an H100 1.7.10 announcing TPAP still accepts KLAP in every case,
+  and the details of its TPAP login.
+- Renaming the hub with `set_device_info` `{"nickname"}`, and setting its
+  clock with `set_device_time`.
 - `play_alarm` without `alarm_duration`: until stopped, or the stored
-  duration.
+  duration; `play_alarm` with `alarm_duration` 0 (the tone played once).
+- Whether an H100 1.2.3 answers `get_alarm_configure`,
+  `get_support_alarm_type_list` and `get_device_load_info`.
 - Values of `in_alarm_source` other than `""` and `ring`.
 - The highest siren duration an H100 accepts.
 - The read of the component `alarm_logs` (`get_alarm_triggers` and similar
@@ -1114,8 +1242,9 @@ Children are linked to it through `via_device` (as `custom_components/tapo_kasa/
 - Meaning of `subg_phyid` and of `cur_load_num`.
 - Whether several `control_child` requests can share one outer
   `multipleRequest`.
-- The maximum `page_size` of `get_trigger_logs`, and whether `start_id` is
-  inclusive when paging back.
+- Whether `get_trigger_logs` accepts a `page_size` of 10, its maximum, and
+  whether `start_id` is inclusive when paging back.
+- The shape of a `rotation` entry in a captured trigger log.
 - Whether trigger log reads are answered from the hub's store without waking
   the child.
 - The full list of comfort events of the T310 and T315 (`tooHumid`,
@@ -1124,11 +1253,20 @@ Children are linked to it through `via_device` (as `custom_components/tapo_kasa/
   silence only).
 - Meaning of −1301 and −1402, and the numeric code of
   `INTERNAL_QUERY_ERROR`.
-- Download `status` 4 of a child firmware update.
+- How long a child stays at download `status` 4 once the hub holds its
+  image.
+- Pairing: whether `add_child_device_list` needs the whole scan answer or
+  its list only, and the categories and answers of the scan on camera hubs.
 - The local push through rules on any hub or firmware other than an H100
   1.7.10 with an S200D 1.12.0.
 - H200 parity for smart children (`get_temp_humidity_records`,
-  `set_device_info`, `get_trigger_logs` with `page_size`).
+  `set_device_info`, `set_temperature_unit`, `get_trigger_logs` with
+  `page_size`).
+- Whether a camera hub that answers an empty child list while `child_num`
+  is not 0 still relays to its children, and the child list shapes of H500
+  firmware other than 1.3.18 and 1.3.20.
+- The sub-GHz children of the H110 on every firmware.
+- Whether −40109 also exists on the H100 and KH100.
 - The DHCP host names of the H100 and KH100.
 
 ## Related documents

@@ -32,7 +32,7 @@ and the code organisation in [architecture.md](../integration/architecture.md).
 | Mains camera or doorbell reached directly (C100, C200, C210, C220, C520WS, D130…) | Yes | Yes | Yes | Yes, with a memory card | Supported |
 | Dual-lens camera (C246D…) | Yes, four paths | Yes | Yes | Yes | Supported |
 | Battery camera or doorbell reached directly (C410, C425, C460, D210, D230…) | No | No | Yes, wakes the device | Yes | Supported (stills, recordings, speaker; no live video) |
-| Hybrid doorbell (D235, D260) | Unconfirmed when wired | Reported absent on the D235; unconfirmed on a wired D260 | Yes | Yes | Supported as a battery device when it lists the `battery` component |
+| Hybrid doorbell (D235, D260) | Unconfirmed when wired | Unconfirmed: absent on the D235; not known on a wired D260 | Yes | Yes | Supported as a battery device when it lists the `battery` component |
 | Camera or doorbell paired with a camera hub | No | No | Yes, through the hub | Yes, through the hub | Supported (stills, recordings, speaker; no live video) |
 | Camera hub (H200 family) | No video of its own | No | Relays for its children | Relays for its children | Supported |
 
@@ -91,8 +91,8 @@ outside letters, digits and `_.-~` becomes `%XX`, a space becomes `%20`, and
 `:`, `@` and `/` cannot break the address. An IPv6 host is written between
 brackets.
 
-Unconfirmed: some firmware is reported to decode form encoding only, where a
-space is `+`. Whether every firmware decodes `%20` the same way would be
+Unconfirmed: some firmware decodes form encoding only, where a space is
+`+`. Whether every firmware decodes `%20` the same way would be
 confirmed by an RTSP session with a camera account whose password contains a
 space, on several firmware versions.
 
@@ -260,8 +260,11 @@ response = MD5(HA1 ":" nonce ":00000001:" cnonce ":auth:" HA2)
 Authorization: Digest username="admin",realm="TP-LINK IP-Camera",uri="/stream",algorithm=MD5,nonce="a1b2c3d4e5f60718a1b2c3d4e5f60718",nc=00000001,cnonce="<48 hexadecimal characters>",qop=auth,response="<32 hexadecimal characters>",opaque="64943214654649846565646421"
 ```
 
-- `uri` is always `/stream`, without the query a hub child's request line
-  carries; `HA2` covers the same text.
+- `uri` is `/stream`, without the query a hub child's request line
+  carries; `HA2` covers the same text. The newer request shape of camera
+  hubs differs: its challenge names `algorithm="SHA-256"` and its `uri`
+  covers the query (see
+  [Recordings stored on a camera hub](#recordings-stored-on-a-camera-hub)).
 - `nc` is always `00000001`: each connection logs in once.
 - The integration draws `cnonce` as 24 random bytes in hexadecimal
   (`token_hex(24)`).
@@ -562,12 +565,9 @@ closes the connection, so a client cuts it by measuring the duration it
 received. It is the only way to read the recordings of some hubs (see
 above). Status: **Not implemented**; the integration only uses `download`.
 
-Unconfirmed: newer camera hub firmware is reported to take a different
-request shape for paired cameras (a `type` of `download` with the camera's
-`camera_mac` and `media_type` 0), to answer "nonce is missing" unless a
-`playback` request primed the session, and to need about 3 s between two
-clips. A capture of the Tapo app reading a clip through a recent H200
-firmware would confirm the shape.
+Newer camera hub firmware takes another request shape for the recordings it
+stores; see
+[Recordings stored on a camera hub](#recordings-stored-on-a-camera-hub).
 
 ### Live preview
 
@@ -657,15 +657,110 @@ challenge and the same TP-Link account password. Because the stream kind is
 in the request line, a connection serves one kind only, which is one more
 reason why the integration opens a connection per channel.
 
+This is the shape the integration sends to every hub. Unconfirmed: which hub
+firmware still serves it; an H200 on firmware 1.7.5 serves the recordings it
+stores with the shape below.
+
+### Recordings stored on a camera hub
+
+An H200 on firmware 1.7.5 serves the recordings it keeps (those of its
+paired cameras and those of the Wi-Fi cameras it stores, see
+[storage-and-recordings.md](../devices/cameras/storage-and-recordings.md#wi-fi-cameras-stored-on-an-h200))
+with this shape, on TCP 8800 of the hub.
+
+**Request line.** The camera, the kind of transfer and the client are in the
+query:
+
+```http
+POST /stream?deviceId=0123456789ABCDEF0123456789ABCDEF01234567&type=download&playerId=0f1e2d3c-4b5a-4968-8776-655443322110&media_type=0 HTTP/1.1
+Content-Type: multipart/mixed;boundary=--client-stream-boundary--
+Connection: keep-alive
+Content-Length: -1
+
+```
+
+| Query member | Value |
+|---|---|
+| `deviceId` | `device_id` of the camera, as the hub lists it. The Tapo app names the camera by `camera_mac` instead, with its MAC address; the hub accepts either. Unconfirmed: the way the MAC address is written there. |
+| `type` | `download` |
+| `playerId` | Client identity, the same value as `player_id` in the requests below |
+| `media_type` | `0`: recording |
+
+**Login.** The hub challenges as in
+[Login](#login-http-digest-with-a-hashed-password), with
+`algorithm="SHA-256"`, `qop="auth"` and `encrypt_type="3"`. The secret is
+`upper(hex(SHA-256(password)))` of the TP-Link account; the digest is
+computed with SHA-256 in place of MD5 (RFC 7616), its `Authorization` header
+names `algorithm=SHA-256`, and its `uri`, which HA2 covers, is the whole
+request target, path and query.
+
+**Control parts.** The client then sends JSON parts, as in
+[Requests, responses and notifications](#requests-responses-and-notifications),
+with `X-Data-Window-Size: 50`:
+
+```json
+{"type":"request","seq":1,"params":{"method":"get","download":{"dev_id":"0123456789ABCDEF0123456789ABCDEF01234567","client_id":1,"start_time":"1797681600","end_time":"1797681671","media_type":0,"player_id":"0f1e2d3c-4b5a-4968-8776-655443322110","channels":[0],"streams":[]}}}
+```
+
+| Member | JSON type | Value |
+|---|---|---|
+| `dev_id` | string | `device_id` of the camera |
+| `client_id` | integer | `1` |
+| `start_time`, `end_time` | string | Unix seconds of the recording, as the search listed them |
+| `media_type` | integer | `0` |
+| `player_id` | string | Client identity, the `playerId` of the request line |
+| `channels` | array of integers | `[0]` |
+| `streams` | array | Empty |
+
+- The hub answers with `error_code` and `session_id`; every later part of
+  the client carries that session as `X-Session-Id`.
+- The recording follows as `video/mp2t` parts, numbered by
+  `X-Data-Sequence` from 1. Every 25th part is acknowledged with a
+  `stream_sequence` notification carrying `X-Data-Received`.
+- Each media part is encrypted as in [Payload encryption](#payload-encryption)
+  and carries an HMAC that the client checks. Unconfirmed: the header that
+  carries it and the key it is computed with; a capture of a download would
+  give them.
+- The client sends a heartbeat every 15 s while the transfer runs.
+  Unconfirmed: the form of the heartbeat part.
+- The hub ends the clip with the `stream_status` notification `finished`.
+- A transfer is stopped by the request
+  `{"type":"request","seq":2,"params":{"method":"do","stop":"null"}}`.
+- A pre-connected session (header `X-Preconn: 1`, request target `/stream`
+  without a query) accepts a request and never answers it: a client does not
+  use it.
+
+Unconfirmed, each from a single observation:
+
+- A hub that answers "Nonce is missing from key exchange" serves the
+  transfer once a `type=playback` session was opened first.
+- A hub accepts new media sessions slowly: two to four clips in a row can
+  make it refuse sessions for minutes, and about 3 s between two sessions
+  avoids it. It serves one media session at a time.
+- The older shape of these transfers had `type=sdvod` and a `playback`
+  wrapper in the request.
+
+Captures of an H200 on 1.7.x reading several clips in a row would confirm
+them.
+
+Integration: **Not implemented**. The integration sends the shape of
+[Hub children](#hub-children) (`type=sdvod`, the `download` request without
+`dev_id`), its digest always names `algorithm=MD5` with `uri="/stream"`, and
+it sends no heartbeat and no stop request (`_query`, `_authorization` in
+`custom_components/tapo_kasa/client/media.py`).
+
 ### Keep-alive, closing and concurrency
 
-- There is no keep-alive message: the data parts and their
+- No keep-alive message is known on cameras: the data parts and their
   acknowledgements are the only traffic. Unconfirmed: whether, and after how
   long, the device closes a logged-in connection left idle; timing an idle
   connection would confirm it. The integration reuses an idle connection
   only while the device has not closed it, and opens a new one otherwise.
-- There is no stop request. A live preview, a talk or a download is ended by
-  closing the connection.
+  The newer shape of hub transfers has a heartbeat every 15 s (see
+  [Recordings stored on a camera hub](#recordings-stored-on-a-camera-hub)).
+- No stop request is known on cameras: the integration ends a live preview,
+  a talk or a download by closing the connection. The newer shape of hub
+  transfers has one (`do` with `stop`).
 - A device serves a few media clients at a time and few playback sessions
   (codes `-52407`, `-52417`, `-52435`). The Tapo app holds the media port
   while it shows the device; the playback client identifiers are a small
@@ -833,7 +928,7 @@ the media session `download` requests.
 | Code | Meaning | Integration (`async_user_id`, `_async_read_user_id`) |
 |---|---|---|
 | `-71101` | Every identifier in use (a download in progress causes it) | Asked once more |
-| `-71102` | Identifier "employed": the Tapo app holds the media port | Not handled: raised |
+| `-71102` | Identifier "employed" by another client. Unconfirmed: answered while the Tapo app holds the media port | Not handled: raised, shown as the generic refusal |
 | `-71103` | Identifier no longer accepted (answered by the day search) | New identifier, search sent again once |
 
 ### Days with recordings
@@ -863,8 +958,8 @@ without playback service (`TapoKasaUnsupportedError` in the integration).
 the whole range from 2000-01-01 (`_FIRST_DAY`) to the device's today in one
 request.
 
-Unconfirmed: a camera hub is reported to take about 5 s per year of range on
-this search and to answer an empty list beyond about 10 s, so that a search
+Unconfirmed: a camera hub takes about 5 s per year of range on this
+search and answers an empty list beyond about 10 s, so that a search
 from 2000 could come back empty on a hub. A timed search over growing ranges
 on an H200 would confirm it; asking month by month (`async_month_days`)
 would avoid it.
@@ -935,13 +1030,22 @@ local day returns the whole day. The integration uses the date form for a
 camera reached directly, so that day comes out empty on those models
 (**Partially implemented**).
 
-**Playback component version 6.** Cameras whose `playback` component is
-version 6 (a C510W on 1.3.4) refuse the `id` form with `-71103`; the Tapo app
-sends `player_id` (any 32 hexadecimal characters) in place of `id`, and the
-answer spells the type `video_type`, as a string. The integration always
-sends `id`: the search fails on such cameras (**Not implemented**).
-Unconfirmed: single report; a diagnostics file of a `playback` version 6
-camera and a search with `player_id` would confirm it.
+**Playback component version 6.** Devices whose `playback` component is
+version 6 (a C510W on 1.3.4, an H200 from 1.3.6) refuse the `id` form with
+`-71103`, also after a new identifier; the search then names the client by
+`player_id` in place of `id`, and the answer spells the type `video_type`, as
+a string. An H200 takes a version 4 UUID with hyphens, the form of the media
+session's `player_id`. The integration always sends `id`: the search fails on
+such devices (**Not implemented**). Unconfirmed: the form a C510W on 1.3.4
+takes (32 hexadecimal characters, a UUID without its hyphens, rather than
+the hyphenated form), and whether the search must use the same value as the
+media session; searches with both forms on a C510W 1.3.4 would confirm it.
+
+**Wi-Fi cameras stored on a hub.** An H200 searches the recordings it keeps
+for a Wi-Fi camera on the hub itself, with `child_device_id` and `player_id`
+in `searchDateWithVideo` and `searchVideoWithUTC`, by pages of 100; see
+[storage-and-recordings.md](../devices/cameras/storage-and-recordings.md#wi-fi-cameras-stored-on-an-h200).
+**Not implemented**.
 
 ### Recording types
 
@@ -1162,8 +1266,9 @@ Status: **Implemented**.
 | Second lens in downloaded recordings | Dual-lens cameras | Partially implemented: first video stream only | `media_view.py` `_remux_command` |
 | Recording thumbnails | Detection recordings | Implemented | `media_view.py` `_async_capture` |
 | Real-time `playback` (fallback for hubs whose `download` sends nothing) | H200 1.7.7 and similar | Not implemented | — |
-| Recent hub request shape (`camera_mac`) | Recent H200 firmware | Not implemented | — |
-| Search with `player_id` (`playback` version 6) | C510W 1.3.4 and similar | Not implemented | `client/recordings.py` |
+| Newer hub transfer shape (`type=download`, SHA-256 digest over path and query, `dev_id`, heartbeat, `stop`) | H200 1.7.5 and later firmware | Not implemented | `client/media.py` `_query`, `_authorization` |
+| Search with `player_id` (`playback` version 6) | C510W 1.3.4, H200 from 1.3.6 | Not implemented | `client/recordings.py` |
+| Recordings an H200 keeps for Wi-Fi cameras (`child_device_id`) | H200 from 1.6 | Not implemented | — |
 | Day search over the UTC span for a camera reached directly (daylight saving day) | C100, C200, C211, C510W | Partially implemented (hub children only) | `client/recordings.py` `_search` |
 | `-71102` (identifier held by the Tapo app) | All | Not implemented | `client/recordings.py` |
 | Speaker (talk) | Every lensed device with a speaker | Implemented | `media_player.py` `TapoKasaSpeaker` |
@@ -1273,7 +1378,7 @@ See [The speaker stream](#the-speaker-stream) for the exact bytes of
 
 - Whether a wired hybrid doorbell (D235, D260) opens RTSP and ONVIF.
 - Whether every firmware decodes a `%20`-encoded space in the RTSP
-  credentials (some are reported to need `+`).
+  credentials (some firmware may need `+`).
 - The sub stream resolution per model, and the number of simultaneous RTSP
   sessions per model.
 - How a device provisioned without a cloud account (C101 1.5.7) expects the
@@ -1285,11 +1390,18 @@ See [The speaker stream](#the-speaker-stream) for the exact bytes of
 - Whether a device stops sending when a window is left unacknowledged.
 - Whether `channels` `[1]` gives a snapshot of the second lens.
 - The request shape of recent camera hub firmware for paired cameras
-  (`camera_mac`, priming by `playback`, pause between clips).
+  (`camera_mac` and its MAC format, priming by `playback`, pause between
+  clips), and which hub firmware still serves the older `type=sdvod` shape.
+- Whether every step of the newer hub login uses SHA-256 (the secret as
+  well as HA1, HA2 and the response), the header and key of the HMAC that
+  follows each encrypted part, and the form of the 15-second heartbeat.
 - The talk modes other than `aec`, and whether the device sends its
   microphone on the talk session.
 - Whether the device uses the PTS of the speaker stream.
 - Whether and when the device closes an idle media connection.
 - The duration of the day-range search on camera hubs.
-- The `player_id` form of the day search on `playback` version 6.
+- The `player_id` form of the day search on a C510W (32 hexadecimal
+  characters or a hyphenated UUID), and whether it must match the media
+  session's.
+- Whether `-71102` always means that the Tapo app holds the media service.
 - The recording type numbers beyond 1, 2, 6 and 8.

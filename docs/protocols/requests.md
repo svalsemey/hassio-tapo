@@ -496,11 +496,11 @@ refused during a refresh is left out of the snapshot and held back (see
 | `-2203` | TPAP: wrong credentials | `pake_share` (SMART) | Refused method. |
 | `-2402` | TPAP session invalid | TPAP frame (SMART) | Refused method. |
 | `-40209` | Invalid arguments; invalid login credentials; `discover` refused | Camera, login | Refused method. |
-| `-40211` | Missing necessary parameters: older camera login withdrawn for TPAP | Camera login | `TapoKasaUnsupportedError(scheme="tpap")`, switch to TPAP. |
+| `-40211` | Missing necessary parameters, answered to the first login request. Three causes: the request carried no `cnonce`; the account-wide Third-Party Compatibility option was not applied to this device; firmware that only accepts TPAP. Unconfirmed: the option is left unapplied when the device was offline while it was turned on, and turning it off and on while the device is online, then closing the Tapo app, cures it; a first login request before and after that remedy would confirm it. See [Camera HTTPS control channel](camera-channel.md#login-error-codes) | Camera login | `TapoKasaUnsupportedError(scheme="tpap")`, switch to TPAP. On a device that does not speak TPAP the configuration flow ends with `unsupported_device`, and at a refresh every such error schedules a reload of the entry (`async_handle_failure` in `coordinator.py`), each reload sending logins again: **Partially implemented**. |
 | `-40401` | Session expired (invalid `stok`); during a login, an invitation to the plain-hash login or a refused proof | Camera, TPAP | Retryable on a session; see [Camera HTTPS control channel](camera-channel.md#login-error-codes) for logins. |
-| `-40404` | Device blocked after failed logins (`sec_left`) | Camera login | `TapoKasaLockoutError`, nothing sent until the end. |
+| `-40404` | Device blocked after failed logins; the seconds left are in `sec_left`, under `data` or `error_info` on some firmware and under `result` on others. Unconfirmed: during a lockout, `pake_register` of a C120 and a C121 on 1.9.4 answers `{"error_code": -40404, "result": {"sec_left": 166}}`, and the older camera login places `sec_left` under `result` too; a login attempt during a lockout on such firmware would confirm it | Camera login, TPAP | `TapoKasaLockoutError`, nothing sent until the end; `sec_left` is looked for in `error_info`, `data`, `result` and `result.data` (`client/transport.py`). |
 | `-40405` … `-40409` | Factory state, out of limit, other error, system blocked, nonce expired | Camera login | Refused method. |
-| `-40411`, `-60502` | Account name refused | Camera login | Authentication failure. |
+| `-40411`, `-60502` | Account name refused. `-60502` (unknown user name) comes inside `result.data.code` of an outer `-40401`. Unconfirmed: the secure login answers it whenever the name is not `admin` (the account e-mail address was refused by a C200 on 1.3.17, an H200 and an H500), while a D235 on 1.2.2 accepted the e-mail address and refused `admin` | Camera login | Authentication failure; the integration always logs in as `admin`. |
 | `-40412` | HomeKit login failed | Login | Authentication failure. |
 | `-40413` | Invalid nonce; also the challenge of the secure camera login | Camera | Retryable on a session; challenge during a login. |
 | `-40414` | Login needs the local password | Camera login | Refused method. |
@@ -562,13 +562,15 @@ refused during a refresh is left out of the snapshot and held back (see
 | `-64306` | Presets full | `presets_full` |
 | `-64324` | Privacy mode on | `privacy_mode_on` |
 | `-64336` | Motor facing a masked area | `motor_masked_area` |
+| `-40214` | Unconfirmed: answered now and then to a move to a preset (C210, and the second lens of a C246D) and to a notification write; its meaning is unknown, and the same request may succeed when sent again | `method_refused` |
 | `-52409` | SD card unplugged | `sd_card_missing` |
 | `-71114` | Storage does not exist | `sd_card_missing` |
 | `-71115` | SD card loading | `sd_card_loading` |
 | `-52422` | SD card unusable | `method_refused` |
 | `-1104` | SD card offline | `method_refused` |
 | `-71101` | Every playback client identifier in use | Recordings: see [Storage and recordings](../devices/cameras/storage-and-recordings.md) |
-| `-71102`, `-71103` | Playback client identifier taken, invalid | Recordings: a new identifier for `-71103` |
+| `-71102`, `-71103` | Playback client identifier taken (Unconfirmed: answered while the Tapo app holds the media service), invalid | Recordings: a new identifier for `-71103`; `-71102` is raised (`method_refused`) |
+| `-71112` | Unconfirmed: answered to a recording search sent while the device starts or is browsed at start-up; its meaning is unknown | Recordings: raised without retry (`method_refused`) |
 | `-71105` | Playback search failed (also a day without recordings) | Recordings: search again with a new identifier |
 | `-52402` | Video on demand: invalid request | Media: see [Media](media.md) |
 | `-52405`, `-52407`, `-52419` | Too many requests, clients, HTTPS clients | Media |
@@ -850,6 +852,9 @@ Integration:
 | Legacy IOT dialect | Not implemented | — |
 | Classification of codes, retries, pauses, lock | Implemented | `client/const.py`, `_guard`, `_async_run` |
 | `-40109` (repeated request), `40108` (device timeout) specific handling | Not implemented | Constants declared, unused. |
+| Lockout seconds under `result`, `data`, `error_info` or `result.data` | Implemented | `client/transport.py` (`_details`) |
+| `-40211` on a device that does not speak TPAP: remedy shown, at most one reload | Not implemented: switch to TPAP, `unsupported_device` in the configuration flow, a reload at each refresh that meets it | `client/passthrough.py` (`_verdict`), `coordinator.py` (`async_handle_failure`) |
+| Own texts for `-71102`, `-71112`, `-40214` | Not implemented: generic `method_refused` | `coordinator.py` (`_REFUSAL_KEYS`) |
 | Hold-back of refused reads | Implemented | `TapoKasaDevice._record` |
 | Local refusal of writes to offline children | Implemented | `TapoKasaDevice._async_send` |
 | Motor busy: stop patrol and resend | Implemented | `_MOTOR_METHODS`, `STOP_PATROL` |
@@ -875,3 +880,11 @@ Integration:
   a pause between requests, and how long.
 - Whether a camera that refused a repeated request (`-40109`) takes the same
   request again after one second, which a client would need to retry it.
+- The meaning of `-40214` and `-71112`, and whether `-71102` always means
+  that the Tapo app holds the media service.
+- The cause of a `-40211` when Third-Party Compatibility was left unapplied,
+  and the remedy that clears it.
+- The placement of `sec_left` under `result` on the older camera login and
+  on `pake_register` of C120 and C121 firmware 1.9.4.
+- The account name each model accepts at the secure login (`admin`, or the
+  e-mail address on a D235 1.2.2).

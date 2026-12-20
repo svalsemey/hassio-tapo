@@ -334,7 +334,7 @@ clear-text status members next to the usual ones:
 
 A TCP connection attempt to port 443 wakes the device. Unconfirmed: the
 exact JSON types of `battery_charging`, `power_save_status` and `lens_mask`,
-the short `"sleep": false` blips of about 0.1 s every 4 s reported on some
+the short `"sleep": false` blips of about 0.1 s every 4 s seen on some
 models (two consecutive answers are then needed before trusting a wake), and
 that a device ignores a connection attempt coming from its own gateway
 address; captures of a C425 or C460 answer while asleep and awake would
@@ -427,7 +427,7 @@ names the generation of the request dialect.
 |---|---|---|---|---|
 | `IOT.SMARTPLUGSWITCH` | Kasa | legacy | Plugs, power strips, wall switches and dimmers of the first Kasa generation | HS100, HS103, HS110, KP115, HS300, KP303, HS200, HS210, HS220, KS230 |
 | `IOT.SMARTBULB` | Kasa | legacy | Bulbs and light strips of the first Kasa generation | LB130, KL110, KL130, KL430 |
-| `IOT.IPCAMERA` | Kasa | legacy | Kasa cameras | EC60 |
+| `IOT.IPCAMERA` | Kasa | legacy | Kasa cameras of the first generation | EC60; expected for the EC70, EC71, KC100, KC110, KC200 (Unconfirmed) |
 | `SMART.KASAPLUG` | Kasa | smart | Newer Kasa plugs and strips | EP25, EP40M, KP125M |
 | `SMART.KASASWITCH` | Kasa | smart | Newer Kasa wall switches, dimmers, fan controllers | HS200 (hardware 5), HS220 (hardware 3), KS205, KS225, KS240 |
 | `SMART.KASAHUB` | Kasa | smart | Kasa hub | KH100 |
@@ -487,7 +487,7 @@ The first matching row decides.
 | Family | Scheme | HTTPS | Dialect | Transport | Default port |
 |---|---|---|---|---|---|
 | `SMART.IPCAMERA`, `SMART.TAPODOORBELL` | any | any | camera | Camera HTTPS channel, or TPAP when offered | 443 |
-| `IOT.IPCAMERA` | any | any | legacy | Kasa camera HTTPS endpoint with Basic authentication | 10443 |
+| `IOT.IPCAMERA` | any | any | legacy | Kasa camera HTTPS endpoint (LINKIE) with Basic authentication: `/data/LINKIE.json` with the Kasa account, or `/data/LINKIE2.json` with `admin`; on the EC70 and EC71, legacy XOR over TCP for the system information only. Video on HTTPS 19443 | 10443 (9999 for the EC70 and EC71) |
 | `SMART.TAPOROBOVAC` | `AES` | any | smart | Plain JSON over TLS with a token | 4433 |
 | `SMART.TAPOROBOVAC` | `TPAP` | yes | smart | TPAP over TLS checked against the vendor certificate authority (`tls` 2) | 4433 |
 | any other `SMART.*` | `AES` or `TPAP` | yes | camera | Camera HTTPS channel, or TPAP when offered (this is how the camera hubs, family `SMART.TAPOHUB`, are told apart from the smart hubs) | 443 |
@@ -551,7 +551,8 @@ Highest precedence first:
 3. `mgt_encrypt_schm.http_port`, for every transport except legacy XOR.
 4. The default of the transport: 80 for KLAP and AES over plain HTTP, 4433
    for KLAP and plain JSON over HTTPS, 443 for the camera channel, 9999 for
-   XOR, 10443 for the Kasa camera endpoint.
+   XOR, 10443 for the Kasa camera endpoint, 19443 for the video of the Kasa
+   cameras of the first generation.
 
 ### Kind of device
 
@@ -616,7 +617,7 @@ object.
 | `mic_type` or `type` | string | `IOT.SMARTPLUGSWITCH`, `IOT.SMARTBULB`, `IOT.IPCAMERA` | Family. Most firmware uses `mic_type`; some older plugs and the cameras use `type` |
 | `model` | string | `HS110(EU)` | Model with its region between brackets |
 | `mac` | string | `00:00:5E:00:53:20` | MAC address of plugs, strips, switches and dimmers, colon separated |
-| `mic_mac` | string | `00005E005321` or colon separated | MAC address of bulbs and light strips, usually 12 hexadecimal digits without separator. Cameras carry both `mac` and `mic_mac` |
+| `mic_mac` | string | `00005E005321` or colon separated | MAC address of bulbs and light strips, usually 12 hexadecimal digits without separator. Cameras carry `mic_mac`, colon separated. Unconfirmed: whether they carry `mac` as well |
 | `deviceId` | string | 40 hexadecimal digits | Stable device identifier |
 | `hwId`, `oemId`, `fwId` | string | 32 hexadecimal digits | Hardware, OEM and (older firmware) firmware identifiers |
 | `sw_ver` | string | `1.2.5 Build 171213 Rel.101523` | Firmware: version before the first space, build after it |
@@ -632,7 +633,8 @@ object.
 | `rssi`, `status` (`new`, `configured`), `obd_src` (`tplink`, `apple`), `updating`, `led_off`, `relay_state`, `on_time`, `active_mode`, `icon_hash`, `next_action`, `ntc_state`, `brightness` | mixed | | State and provisioning |
 | `latitude_i`, `longitude_i` (integers, degrees × 10000) or `latitude`, `longitude` | mixed | | Location of the device |
 | `is_color`, `is_dimmable`, `is_variable_color_temp`, `light_state`, `preferred_state`, `ctrl_protocols`, `dev_state`, `disco_ver`, `heapsize`, `is_factory`, `lighting_effect_state`, `LEF` | mixed | | Bulbs: capabilities and light state |
-| `camera_switch`, `led_status`, `resolution`, `system_time`, `a_type`, `c_opt`, `f_list`, `new_feature`, `bind_status`, `is_cal`, `last_activity_timestamp` | mixed | | Cameras |
+| `camera_switch`, `led_status`, `resolution`, `system_time`, `a_type`, `c_opt`, `f_list`, `new_feature`, `bind_status`, `is_cal`, `last_activity_timestamp` | mixed | | Cameras; see [../devices/cameras/README.md](../devices/cameras/README.md#discovery-and-system-information) |
+| `signal_level` | number | | Wi-Fi signal of an EC70 when `rssi` is absent. Unconfirmed: which firmware sends it, and its unit |
 
 Unconfirmed: the scale of `latitude_i` and `longitude_i` (degrees multiplied
 by 10000); a device whose location is known would confirm it.
@@ -664,7 +666,7 @@ The first matching row wins, evaluated on the system information:
 | Scheme | legacy XOR |
 | HTTPS | only for `IOT.IPCAMERA` |
 | Login version | `stream_version` for `IOT.IPCAMERA`, none otherwise |
-| Port | 9999 for plugs, strips, switches, dimmers and bulbs (TCP); 10443 for cameras |
+| Port | 9999 for plugs, strips, switches, dimmers and bulbs (TCP); 10443 for cameras (the LINKIE endpoint; its path and account are not announced, see [transports.md](transports.md#kasa-camera-endpoint)); 9999 (TCP) for the system information of the EC70 and EC71; 19443 for the video of every camera |
 
 A device could answer both the legacy probe and the current one. Unconfirmed:
 whether any firmware does; if so, the current answer is the one to trust,

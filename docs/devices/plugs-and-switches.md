@@ -295,7 +295,7 @@ keeps announcing `AES` but refuses the AES handshake with error 1003; with it
 off, it announces `TPAP`. A client must therefore read the scheme from every
 discovery answer, not only at setup, and must be able to move an existing
 device from AES or KLAP to TPAP. Unconfirmed: the same move on P100, P115 and
-bulbs (reported as login refusals with HTTP 403 after firmware 1.4.x); a
+bulbs (login refusals with HTTP 403 after firmware 1.4.x); a
 discovery answer of each on 1.4.x would confirm it.
 
 An unauthenticated `POST http://<host>:80/` with

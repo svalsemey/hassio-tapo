@@ -47,7 +47,7 @@ address would confirm it.
 | Pull points | Announced at creation; `/onvif/Subscription?Idx=<n>` on Tapo cameras |
 | Envelope | SOAP 1.2, `Content-Type: application/soap+xml; charset=utf-8; action="<action URI>"` |
 | Credentials | The camera account created in the Tapo app (the RTSP account), as a WS-Security UsernameToken with a password digest |
-| Devices | Mains powered cameras and doorbells. Battery cameras and doorbells (C410, C425, C460, D210, D230) have no ONVIF, nor have cameras and doorbells paired with a hub; the D235 is reported without ONVIF |
+| Devices | Mains powered cameras and doorbells. Battery cameras and doorbells (C410, C425, C460, D210, D230) have no ONVIF, nor have cameras and doorbells paired with a hub. Unconfirmed: the D235 serves no ONVIF in any power mode |
 
 The device may announce addresses with another host than the one it is
 reached at (a translated address, a wrong port). The integration keeps only
@@ -502,7 +502,7 @@ is described in [doorbells.md](../devices/doorbells.md#the-press-of-the-button).
 | Sender | The doorbell itself when reached directly; the H100 or H200 hub for a doorbell paired with it, from the hub's address |
 | Payload | Undocumented. A ring is told by the source address and the arrival alone |
 | Repetitions | One press may produce several datagrams in quick succession |
-| Condition | Sent only while a chime (D100C) or a hub (H100, H200) is paired with the doorbell: a D260 sent nothing until an H100 was paired, and a D205 stopped sending after a firmware update (1.2.8) until it was paired with an H100 |
+| Condition | Sent only while a chime (D100C) or a hub (H100, H200) is paired with the doorbell. Unconfirmed: a D260 on firmware 1.6.8 sent nothing until an H100 was paired, and a D205 stopped sending after a firmware update (1.2.8) until it was paired with an H100; a capture of a press before and after the pairing would confirm it |
 | Authentication | None: any host of the local network can send a datagram with a forged source address |
 
 A hub's datagram tells that one of its doorbells rang, not which one.
@@ -575,8 +575,9 @@ A ring is fired once whichever way it arrives first:
 Status: doorbell press **Implemented**. A doorbell whose firmware does not
 report its rings in its last alarm, and that shares a hub with another
 doorbell, loses its announced rings (the hub's datagram cannot be
-attributed). A battery doorbell such as the D210 may not update its last
-alarm at all, so it only rings through datagrams.
+attributed). Unconfirmed: a battery doorbell such as the D210 does not
+update its last alarm at all, so it only rings through datagrams; a read of
+its last alarm right after a press would confirm it.
 
 Unconfirmed: the exact `last_alarm_type` of a press (`ring` and `doorbell`
 are assumed); reading `getLastAlarmInfo` right after a press would confirm
@@ -633,17 +634,22 @@ cameras and doorbells.
 
 | Member | JSON type | Value |
 |---|---|---|
-| `start_index`, `end_index` | integer | Window of the list, both included; up to 1000 items per page, paged until a short page |
+| `start_index`, `end_index` | integer | Window of the list, both included; up to 1000 items per page (`end_index` at most `start_index` + 999) |
 | `channel` | integer | `0` |
 | `start_time`, `end_time` | integer | Unix seconds on the device clock |
+
+The answer is `playback.search_detection_list`, a plain list of items, with
+`to_be_continued` set to `1` while further pages follow. A client asks the
+next window until `to_be_continued` is `0` or absent, or a page comes back
+shorter than its window.
 
 Each item of the answer:
 
 | Member | JSON type | Meaning |
 |---|---|---|
 | `start_time`, `end_time` | integer | Unix seconds of the detection clip |
-| `alarm_type` | integer | Coarse kind: 2 motion, 6 person, 8 seen with a vehicle; other values unknown |
-| `events_1` | integer, sometimes a string | Bit field of the kinds: bit *i* set means recording type *i* + 1 (see [media.md](media.md#recording-types)). Values seen: 2 motion, 32 person, 128 vehicle, 34 person while moving, 130 vehicle while moving; one firmware set bit 19 for a person detected by its AI |
+| `alarm_type` | integer | Main kind, a number of the recording type table (see [media.md](media.md#recording-types)): 2 motion, 6 person and 8 vehicle seen |
+| `events_1` | integer, sometimes a string of digits | Bit field of the kinds: bit *i* set means recording type *i* + 1 (so 2 motion, 32 person, 128 vehicle, 256 pet). Values seen: 2 motion, 32 person, 128 vehicle, 34 person while moving, 130 vehicle while moving; one firmware set bit 19 for a person detected by its AI |
 
 The pair (start time, alarm type) is unique. An item only appears once its
 clip is written to the card (the clip lasts more than about 7 s and is
@@ -655,9 +661,11 @@ Status: **Not implemented**. It would give person, vehicle and pet events,
 and the sound detections (types 7, 11, 12, 13), to battery devices and hub
 children, and to every camera with a card.
 
-Unconfirmed: the pet bit, and the members of the answer object around the
-item list; a diagnostics answer of `searchDetectionList` on a camera with
-pet detection would confirm them.
+Unconfirmed: that pets set bit 8 (256) as the type table implies, where
+`to_be_continued` sits next to the list, and whether a camera paired with a
+hub answers the search relayed through the hub; a diagnostics answer of
+`searchDetectionList` on a camera with pet detection, and a relayed search,
+would confirm them.
 
 ### Discovery answer of a sleeping battery device
 

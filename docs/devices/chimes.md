@@ -210,9 +210,14 @@ and whether a running tone can be stopped by a request.
 | `set_led_off` | `{"led_off":0\|1}` | Switches the status LED on (`0`) or off (`1`) |
 
 The `get_led_info` / `set_led_info` pair of the other smart dialect devices
-(`led_rule` `always`, `never` or `night_mode`) is not the one the chime
-uses: a chime with two paired doorbells answered it with
-`SCHEDULE_INDEX_ERROR`.
+(`led_rule` `always`, `never` or `night_mode`) is not the one the chime is
+known to use. Unconfirmed: a D100C sharing a doorbell with a second chime
+(an H100 hub paired with the same doorbell) answered `get_led_info` with
+`SCHEDULE_INDEX_ERROR` at every start, and whether a D100C answers
+`get_led_info` at all in other set-ups; a `get_led_info` read on a chime
+that is the only one of its doorbell would confirm it. Unconfirmed: that
+the chime applies `set_led_off`, since no write was read back; a
+`get_device_info` read after the write would confirm it.
 
 ### Restart
 
@@ -238,13 +243,16 @@ zone). No local request that sets the clock of a chime is known.
 
 Unconfirmed: the units of `upgrade_time` and `reboot_time` (a D100C
 reports 5 for both; minutes are expected), the units of the update window,
-and the status values other than 0, 2 and 3.
+the status values other than 0, 2 and 3, and whether `fw_download` behaves
+on a D100C as on the other smart dialect devices (progress states, restart
+at the end); an installation with `get_fw_download_state` read every second
+would confirm it.
 
 ### Other requests
 
 | Request | Answer |
 |---|---|
-| `get_connect_cloud_state` | `status`: `0` while the chime is connected to the vendor cloud |
+| `get_connect_cloud_state` | `status`: `0` while the chime is connected to the vendor cloud. Unconfirmed: the other values |
 | `get_device_usage` | `{}` on a D100C |
 | `get_wireless_scan_info` | The Wi-Fi networks the chime sees |
 
@@ -412,6 +420,8 @@ ONVIF, which a chime does not have.
 | Restart | Implemented |
 | Signal strength, signal level, network name | Implemented |
 | Firmware offered and download progress | Partially implemented: no installation (`fw_download`) |
+| Chime refusing the session with HTTP 403 at handshake1 | Partially implemented: reported as a generic error, without the remedy |
+| Chime announcing TPAP on HTTP port 80 | Not implemented: refused as not supported |
 | Automatic firmware update (`get_auto_update_info`, `set_auto_update_info`) | Not implemented |
 | Cloud connection state (`get_connect_cloud_state`) | Not implemented |
 | Clock | Partially implemented: read, shown by no entity, cannot be set |
@@ -422,13 +432,21 @@ ONVIF, which a chime does not have.
 
 ## Quirks
 
-- **HTTP 403 at login**: a D100C on firmware 1.3.1, or after some time of
-  use, answered `/app/handshake1` with HTTP 403. One discovery answer of
-  such a chime announced `encrypt_type` `TPAP` with `http_port` 80 and
-  `lv` 2. A reset of the chime, or turning the third-party compatibility
-  option of the Tapo app off and on and restarting the chime, brought KLAP
-  back. The integration refuses a chime that announces TPAP as not
-  supported, since the smart dialect is only driven over KLAP.
+- **HTTP 403 at login**: Unconfirmed: a D100C on firmware 1.3.1, or after
+  some time of use, answers `/app/handshake1` with HTTP 403, and one
+  discovery answer of such a chime announced `encrypt_type` `TPAP` with
+  `http_port` 80 and `lv` 2; a reset of the chime, or turning the
+  Third-Party Compatibility option of the Tapo app off and on and
+  restarting the chime, brought KLAP back. A discovery answer and a
+  handshake1 of a D100C on 1.3.1, before and after the remedy, would confirm
+  it. The integration refuses a chime that announces TPAP as not
+  supported, since the smart dialect is only driven over KLAP (the probe
+  accepts a smart dialect device on KLAP only, `async_probe` in
+  `custom_components/tapo_kasa/client/probe.py`). A 403 at handshake1
+  raises the generic `TapoKasaResponseError` (`_async_handshake` in
+  `custom_components/tapo_kasa/client/klap.py`), shown as "cannot connect"
+  in the configuration flow and as an invalid answer at run time, without
+  the remedy (**Partially implemented**).
 - **Mixed JSON types**: `type` and `volume` of the ring settings are text,
   `duration` and `on_off` numbers; the chime expects them back as it gives
   them.
@@ -436,8 +454,8 @@ ONVIF, which a chime does not have.
 - **No doorbell names**: the chime only knows its doorbells by their MAC
   addresses.
 - **LED**: the chime keeps an `led_off` flag, the reverse of an LED state,
-  and does not use the `led_rule` requests of the other smart dialect
-  devices.
+  and is not known to use the `led_rule` requests of the other smart
+  dialect devices.
 - **Per-doorbell reads**: the ring settings take one request per doorbell,
   so the number of requests of a refresh grows with the pairings.
 
@@ -458,4 +476,10 @@ ONVIF, which a chime does not have.
   window, and the status values of `get_fw_download_state` other than 0, 2
   and 3.
 - The request of the silent hours (do not disturb) of a chime.
-- When and why a D100C switches from KLAP to TPAP.
+- When and why a D100C switches from KLAP to TPAP, and whether its HTTP
+  403 at handshake1 always comes with that switch.
+- Whether a D100C answers `get_led_info` (`SCHEDULE_INDEX_ERROR` was seen
+  on a chime that shares its doorbell with a second chime), and whether it
+  applies `set_led_off`.
+- Whether `fw_download` behaves on a D100C as on the other smart dialect
+  devices, and the values of `get_connect_cloud_state.status` other than 0.

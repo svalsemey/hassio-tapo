@@ -1,18 +1,21 @@
 # Tapo cameras
 
 This document covers the Tapo cameras: the mains powered indoor and outdoor
-cameras (C100, C101, C110, C120, C200, C201, C206, C210, C211, C216, C220,
-C225, C236, C246D, C250, C260, C310, C320WS, C325WB, C500, C510W, C520WS,
-C530WS, C560WS, C575D, C610, C710, C720, C840, TC40, TC55, TC60, TC65, TC70,
-TC72, TC82, TC85), the battery and solar cameras (C401, C402, C403, C410,
-C420, C420S2, C425, C460), and what they share with the doorbells (D130,
-D205, D225, D230, D235, TD21) and the camera hubs (H200, H500), which speak
+cameras (C100, C101, C110, C120, C121, C200, C201, C206, C210, C211, C216,
+C220, C225, C230, C236, C246D, C250, C260, C310, C320WS, C325WB, C500, C510W,
+C51A, C520WS, C530W, C530WS, C545D, C560WS, C575D, C710, C720, C840, TC40,
+TC46, TC55, TC60, TC65, TC70, TC71, TC72, TC85), the battery and solar
+cameras (C235WB, C400, C401, C402, C403, C410, C411, C420, C420S2, C425,
+C460, C610, C615F, TC82, TC90), and what they share with the doorbells
+(D130, D205, D210, D225, D230, D235, D260, TD20, TD21) and the camera hubs
+(H200, H500), which speak
 the same camera dialect. It describes what such a device is, the models and
 their capabilities, the device model (identity, components, lenses), how
 capabilities are detected, the refresh cycle, the shape of the answers of the
 common reads, the
 [Kasa cameras of the first generation](#kasa-cameras-of-the-first-generation)
-(EC60, not supported), and how the integration models a camera. Each feature
+(EC60, EC70, EC71, KC100, KC110 and KC200, not supported, with the KC300,
+KH300 and KD110 that share their video port), and how the integration models a camera. Each feature
 (detection, alarm, image and light, pan and tilt, system, storage and
 recordings, power) has its own document, listed in the
 [feature index](#feature-index); the doorbells, the chime and the camera
@@ -34,7 +37,7 @@ module and a section of the device configuration (`{"lens_mask":
 | `SMART.TAPODOORBELL` | Every Tapo doorbell, reached directly or paired with a camera hub | camera | HTTPS, TCP 443 |
 | `SMART.TAPOHUB` reached over HTTPS | Camera hubs H200 and H500 | camera | HTTPS, TCP 443 |
 | `SMART.TAPOCHIME` | D100C chime | smart (snake_case methods such as `get_device_info`) | KLAP over HTTP, TCP 80 |
-| `IOT.IPCAMERA` | Kasa EC60 and the other [Kasa cameras of the first generation](#kasa-cameras-of-the-first-generation) | IOT camera dialect | LINKIE over HTTPS, TCP 10443 |
+| `IOT.IPCAMERA` | Kasa EC60; Unconfirmed, expected for the KC100, KC110, KC200, EC70 and EC71: the [Kasa cameras of the first generation](#kasa-cameras-of-the-first-generation) | IOT camera dialect | LINKIE over HTTPS, TCP 10443 (EC70: legacy XOR on TCP 9999, read only); video over HTTPS, TCP 19443 |
 
 The `SMART.TAPOHUB` family string is shared by several kinds of hub: the
 camera hubs (H200, H500) speak the camera dialect over HTTPS 443, while the
@@ -75,14 +78,17 @@ media service, and their events only from the control channel.
 |---|---|---|
 | Mains | No `battery` component, no `battery_percent` member | Always awake: answers the control channel, RTSP and ONVIF at any time. |
 | Battery | `battery` component; `power` is `BATTERY`; `battery_percent`, `low_battery`, `battery_charging`, `power_save_mode` members in `getDeviceInfo` | Sleeps between events. A sleeping camera does not answer on TCP 443 until it wakes (see [refresh cycle](#refresh-cycle)). No RTSP, no ONVIF. |
-| Solar | Battery camera with a solar panel (C460, and the solar bundles such as C420S2); the same members as a battery camera | Same protocol behaviour as a battery camera; the panel only changes `battery_charging`. Unconfirmed: whether a solar camera reports its panel input anywhere; a device answering a read with a solar member would confirm it. |
-| Hybrid doorbell | Doorbells that run on battery or on the doorbell wiring | Reports the battery members; whether it then stays awake when wired is Unconfirmed: the value of `power` on a wired hybrid doorbell would confirm it. |
+| Solar | Battery camera with a solar panel (C460, TC90, and the solar bundles such as C420S2 and the C411 kit); the same members as a battery camera, and `getPowerMode` answers `power_mode` `SOLAR` on a C460 | Same protocol behaviour as a battery camera. Unconfirmed: whether a solar camera reports its panel input (the Tapo app shows a daily solar charge of a TC90); a `getBatteryStatistic` answer would confirm it. See [power.md](power.md). |
+| Hybrid doorbell | Doorbells that run on battery or on the doorbell wiring (D235, D260) | Reports `power` or `power_mode` `wired_always_on` when wired and kept awake, and sleeps like a battery doorbell otherwise. Unconfirmed: whether it still reports the battery members, and serves RTSP and ONVIF, while wired and always on; a `getDeviceInfo` answer and a port check in that mode would confirm it. See [power.md](power.md#hybrid-devices). |
 
 A battery camera exists in two attachments:
 
 - **Standalone (Wi-Fi):** it joins the Wi-Fi network and is reached
-  directly on TCP 443 when awake. Such cameras list the `noHubBatteryCam`
-  component besides `battery`.
+  directly on TCP 443 when awake. The C460 and the TD21 list the
+  `noHubBatteryCam` component besides `battery`. Unconfirmed: that this
+  component marks a battery device that runs without a hub, as its name
+  suggests; the component list of a battery camera paired with a hub would
+  confirm it.
 - **Paired with a camera hub:** it talks to an H200 or H500 over a sub-GHz
   radio link and a private Wi-Fi link of the hub, and is reached only
   through the hub (child relay). See [camera-hubs.md](../camera-hubs.md).
@@ -130,6 +136,7 @@ way on every model. The status is the one of the integration, version 0.0.1.
 | C101 | Mains | not recorded | hw 5.0, firmware 1.4.3 announces TPAP (`encrypt_type` `["4"]`, `tpap.pake` `[2]`, port 443, `tls` 1) | Supported |
 | C110 | Mains | not recorded | hw 2.0, firmware 1.4.3, secure password login | Supported |
 | C120 | Mains, indoor or outdoor | not recorded | | Supported |
+| C121 | Mains | not recorded | Unconfirmed: firmware 1.9.4 answers a login lockout with `result.sec_left` (see [Errors specific to cameras](#errors-specific-to-cameras)), and firmware 1.3.2 changed the audio of the recordings (see [system.md](system.md#quirks)) | Supported |
 | C200 | Mains, pan and tilt | `ptz`, `patrol`, `smartTrack` | hw 1.0 firmware 1.3.17 secure password login; hw 5.0 firmware 1.4.6 announces TPAP | Supported |
 | C201 | Mains | not recorded | | Supported |
 | C206 | Mains | not recorded | | Supported |
@@ -138,42 +145,58 @@ way on every model. The status is the one of the integration, version 0.0.1.
 | C216 | Mains | not recorded | | Supported |
 | C220 | Mains, pan and tilt | `ptz`, `patrol`, `smartTrack` | hw 1.0, firmware 1.2.2 and 1.2.5 | Supported |
 | C225 | Mains, pan and tilt | `ptz`, `patrol`, `smartTrack` | hw 2.0, firmware 1.0.11 | Supported |
+| C230 | Mains, pan and tilt (Unconfirmed) | not recorded | Unconfirmed: firmware 1.9.1 logs in with TPAP, and a preset delete answers success while keeping the preset (see [ptz.md](ptz.md)) | Supported |
+| C235WB | Battery | not recorded | Unconfirmed: battery or solar powered, no ONVIF; a `battery` component would confirm it (see [power.md](power.md)) | Supported |
 | C236 | Mains | not recorded | | Supported |
 | C246D | Mains, dual lens (fixed wide-angle lens and moving telephoto lens) | Two lenses in `getAllChnInfo`, lens linkage (`getDualCamLinkage`), pan and tilt of the moving lens | hw 1.0 | Supported |
 | C250 | Mains | not recorded | | Supported |
 | C260 | Mains | not recorded | | Supported |
 | C310 | Mains, outdoor | not recorded | | Supported |
-| C320WS | Mains, outdoor | not recorded | | Supported |
+| C320WS | Mains, outdoor | not recorded | Unconfirmed: hardware 2.0 has no working floodlight or manual alarm request (see [image-and-light.md](image-and-light.md#floodlight) and [alarm.md](alarm.md#manual-start-and-stop)), and firmware 1.6.5 takes a stream quality write (see [image-and-light.md](image-and-light.md#writes-and-status)) | Supported |
 | C325WB | Mains, outdoor | `whiteLamp` (spotlight) | hw 1.0, firmware 1.1.17 and 1.4.4 | Supported |
+| C400 | Battery, paired with the H200 of its kit | not recorded | Unconfirmed: the hub of a C400 kit (version 2) reported `child_num` 2 with an empty child list (see [power.md](power.md)) | Supported |
 | C401 | Battery | not recorded | Unconfirmed: battery model by product line; a `battery` component would confirm it | Supported |
 | C402 | Battery | not recorded | same as C401 | Supported |
 | C403 | Battery | not recorded | same as C401 | Supported |
 | C410 | Battery | not recorded | same as C401 | Supported |
+| C411 | Battery, also sold as a solar kit | not recorded | same as C401 | Supported |
 | C420 | Battery; standalone or paired with an H200 | As a hub child: flat alarm read with siren and light, per-field image reads | | Supported |
 | C420S2 | Battery | not recorded | Unconfirmed: whether this kit name is also the model a camera reports; its `device_model` would confirm it | Supported |
 | C425 | Battery | not recorded | same as C401 | Supported |
 | C460 | Battery or solar | `battery`, `whiteLamp` | hw 1.0, firmware 1.2.0. Serves neither RTSP nor ONVIF; reached on TCP 443 and 8800 only | Supported |
 | C500 | Mains, outdoor | not recorded | | Supported |
 | C510W | Mains, outdoor | not recorded | firmware 1.3.4 announces TPAP | Supported |
-| C520WS | Mains, outdoor, pan and tilt | `ptz`, `patrol`, `smartTrack`, `whiteLamp` | hw 1.0, firmware 1.2.8 | Supported |
+| C51A | Mains | not recorded | Unconfirmed: firmware 1.3.4 answers -40211 to the first login request (see [Errors specific to cameras](#errors-specific-to-cameras)) | Supported |
+| C520WS | Mains, outdoor, pan and tilt | `ptz`, `patrol`, `smartTrack`, `whiteLamp` | hw 1.0, firmware 1.2.8. Unconfirmed: hw 2.0 firmware 1.2.6 has its own alarm reads and refuses the native `do` move (see [alarm.md](alarm.md#models-and-firmware-quirks) and [ptz.md](ptz.md)) | Supported |
+| C530W | Mains, outdoor, pan and tilt (Unconfirmed) | not recorded | Unconfirmed: the Tapo app offers a surveillance mode that patrols the presets (see [ptz.md](ptz.md)) | Supported |
 | C530WS | Mains, outdoor | not recorded | | Supported |
-| C560WS | Mains, outdoor | not recorded | | Supported |
+| C545D | Mains, dual lens with a moving lens (Unconfirmed) | not recorded | Unconfirmed: "tap to locate" in the Tapo app (see [ptz.md](ptz.md)) | Supported |
+| C560WS | Mains, outdoor | not recorded | Unconfirmed: firmware 1.1.10 logs in with TPAP; firmware 1.1.12 answers `searchFacesInfo` and `getFaceDetectionStatistics`; its AI person detection sets bit 19 of `events_1` (see [detection.md](detection.md)) | Supported |
 | C575D | Mains, outdoor | not recorded | | Supported |
-| C610 | Mains | not recorded | | Supported |
+| C610 | Battery | not recorded | Unconfirmed: battery or solar powered, without ONVIF; a `battery` component would confirm it (see [power.md](power.md)) | Supported |
+| C615F | Battery | not recorded | same as C610 | Supported |
 | C710 | Mains | not recorded | | Supported |
 | C720 | Mains, outdoor floodlight | `floodlight` | hw 1.0, firmware 1.2.3 | Supported |
 | C840 | Mains | not recorded | | Supported |
 | TC40 | Mains, pan and tilt | `ptz`, `patrol`, `smartTrack`, `whiteLamp` | hw 2.0, firmware 1.0.4 | Supported |
-| TC55 | Mains | not recorded | | Supported |
+| TC46 | Mains | not recorded | Unconfirmed: firmware 1.1.10 refuses the manual alarm `manual_msg_alarm` with -40106 (see [alarm.md](alarm.md#manual-start-and-stop)) | Supported |
+| TC55 | Mains, floodlight | not recorded | Unconfirmed: three PIR sensors, each with its own switch and sensitivity (see [detection.md](detection.md#pir-sensor-battery-devices)) | Supported |
 | TC60 | Mains | not recorded | | Supported |
 | TC65 | Mains | not recorded | hw 1.0, firmware 1.3.9 | Supported |
 | TC70 | Mains, pan and tilt | `ptz`, `patrol`, `smartTrack`; tamper read answered without its component | hw 3.0, firmware 1.3.11 | Supported |
+| TC71 | Mains, pan and tilt (Unconfirmed) | not recorded | | Supported |
 | TC72 | Mains | not recorded | | Supported |
-| TC82 | Mains | not recorded | | Supported |
+| TC82 | Battery | not recorded | Unconfirmed: port 443 times out while it sleeps, and it can stay out of reach for 10 minutes to 2 hours (see [power.md](power.md)) | Supported |
 | TC85 | Mains | not recorded | | Supported |
+| TC90 | Battery with solar charging | not recorded | Unconfirmed: the Tapo app shows a daily solar charge; a live view through the media service lags 5 to 10 s (see [power.md](power.md)) | Supported |
 
 Baby-cry, tamper and line-crossing detection are present on most recorded
 indoor and outdoor models.
+
+The C121, C230, C235WB, C400, C411, C51A, C530W, C545D, C615F, TC46, TC71
+and TC90 have not been tested with the integration; they are driven like any
+other camera of the dialect, and a diagnostics file of each would confirm
+the facts this table gives for them.
 
 ### Doorbells, hubs and chime
 
@@ -183,10 +206,13 @@ their own documents.
 | Model | Family | Power and attachment | Facts | Document | Status |
 |---|---|---|---|---|---|
 | D130 | `SMART.TAPODOORBELL` | Mains (wired) | hw 1.0, firmware 1.1.9; `led` version 2 (LED value `auto`) | [doorbells.md](../doorbells.md) | Supported |
-| D205 | `SMART.TAPODOORBELL` | not recorded | | [doorbells.md](../doorbells.md) | Supported |
+| D205 | `SMART.TAPODOORBELL` | not recorded | Unconfirmed: firmware 1.2.8 can encrypt its memory card (see [system.md](system.md#media-encryption)) | [doorbells.md](../doorbells.md) | Supported |
+| D210 | `SMART.TAPODOORBELL` | Battery | Unconfirmed: never updates its last alarm, neither in `getLastAlarmInfo` nor in its discovery answer (see [detection.md](detection.md#last-alert)); not tested with the integration | [doorbells.md](../doorbells.md), [power.md](power.md) | Supported |
 | D225 | `SMART.TAPODOORBELL` | not recorded | | [doorbells.md](../doorbells.md) | Supported |
 | D230 | `SMART.TAPODOORBELL` | Battery, paired with an H200 | hw 1.20, firmware 1.1.19 | [doorbells.md](../doorbells.md), [camera-hubs.md](../camera-hubs.md) | Supported |
-| D235 | `SMART.TAPODOORBELL` | not recorded | | [doorbells.md](../doorbells.md) | Supported |
+| D235 | `SMART.TAPODOORBELL` | Hybrid: battery or doorbell wiring | `power` or `power_mode` `wired_always_on` when wired and kept awake; taken as a battery device by the integration while it reports its battery (see [power.md](power.md#hybrid-devices)) | [doorbells.md](../doorbells.md), [power.md](power.md) | Supported |
+| D260 | `SMART.TAPODOORBELL` | Hybrid: battery or doorbell wiring | same as D235; not tested with the integration | [doorbells.md](../doorbells.md), [power.md](power.md) | Supported |
+| TD20 | `SMART.TAPODOORBELL` | not recorded | Unconfirmed: its host name starts with `td`; no pattern of `dhcp` in `custom_components/tapo_kasa/manifest.json` matches such a name, so it would not be discovered by DHCP; not tested with the integration | [doorbells.md](../doorbells.md) | Supported |
 | TD21 | `SMART.TAPODOORBELL` | Battery | hw 2.0, firmware 1.1.5; `led` version 2; announces power, battery and sleep state in clear at discovery | [doorbells.md](../doorbells.md) | Supported |
 | H200 | `SMART.TAPOHUB` | Mains, Ethernet or Wi-Fi | hw 1.0, firmware 1.3.2 and 1.3.6; secure password login, TPAP announced on later firmware | [camera-hubs.md](../camera-hubs.md) | Supported |
 | H500 | `SMART.TAPOHUB` | Mains | TPAP announced; Unconfirmed: the port, which a discovery answer would confirm | [camera-hubs.md](../camera-hubs.md) | Supported |
@@ -364,15 +390,21 @@ component of every dialect is [smart-components.md](../../reference/smart-compon
 | Component | Feature | Reads and writes | Version notes | Document |
 |---|---|---|---|---|
 | `account` | Local accounts of the device | none used | | |
-| `alarmDetection` | Alarm triggered by a detection | | Unconfirmed: what it adds to `alert` | [alarm.md](alarm.md) |
+| `alarmDetection` | Unconfirmed: detection of the sound of a smoke or carbon monoxide alarm (recording event types 14 and 36), as its name suggests | none known | C225 (version 1) | [detection.md](detection.md#other-detections) |
 | `alert` | Siren and alarm light on detection | `getAlertConfig`, `setAlertConfig`, `getAlertTypeList`, `getAlertEventType` | Version 1 (older firmware): `getAlertConfig` gives no answer; the older `getLastAlarmInfo` `msg_alarm` read stands in | [alarm.md](alarm.md) |
-| `audio` | Speaker, microphone, audio recording | `getAudioConfig`, `setSpeakerVolume`, `setMicrophoneVolume`, `setRecordAudio` | | [image-and-light.md](image-and-light.md) |
+| `antiTheft` | Unconfirmed: anti-theft alarm of battery devices (recording event type 19; `anti_theft_status` in `getDeviceInfo`) | none known | C460, D230, TD21 (version 3) | [detection.md](detection.md#other-detections) |
+| `aov`, `aovSupportHub` | Unconfirmed: meaning | none known | C460 (version 1 each) | [power.md](power.md) |
+| `audio` | Speaker, microphone, audio recording | `getAudioConfig`, `setSpeakerVolume`, `setMicrophoneVolume`, `setRecordAudio` | | [system.md](system.md#audio-settings) |
+| `audioCapability`, `audioSourceCapability` | Limits of the speaker and the microphone; Unconfirmed: the meaning of `audioSourceCapability` | native `get` `audio_capability` | TD21 (version 1 each) | [system.md](system.md#audio-capability) |
 | `babyCryDetection` | Baby crying detection | `getBCDConfig`, `setBCDConfig` | | [detection.md](detection.md) |
 | `barkDetection` | Dog bark detection | `getBarkDetectionConfig` | | [detection.md](detection.md) |
 | `battery` | Battery power | members of `getDeviceInfo` | | [power.md](power.md) |
 | `bleOnboarding` | Setup over Bluetooth | none | | |
-| `blockZone` | Zones excluded from detection | Unconfirmed: the read | | [detection.md](detection.md) |
+| `blockZone` | Unconfirmed: privacy zones, the masked parts of the picture | `getCoverConfig` (answered without depending on the component) | Every camera | [image-and-light.md](image-and-light.md#privacy-zones) |
 | `chimeCtrl` | Mechanical or electronic chime wired to a doorbell | | | [doorbells.md](../doorbells.md) |
+| `cipcPassthroughRelayCompress` | Unconfirmed: compression of relayed requests | none | C200 | |
+| `clips` | Clip length, pre-recording and re-trigger time of battery devices | `getClipsConfig`, `setClipsConfig` | C460 (2), D230 (1), TD21 (2) | [storage-and-recordings.md](storage-and-recordings.md) |
+| `darkLightNightVision` | Unconfirmed: colour night image of colour-night models | none known | C325WB (version 3) | [image-and-light.md](image-and-light.md) |
 | `dataDownload` | Download of stored data (hubs) | | | [storage-and-recordings.md](storage-and-recordings.md) |
 | `dayNightMode` | Day and night switching | `setDayNightModeConfig` (values read with the image module) | | [image-and-light.md](image-and-light.md) |
 | `detection` | Motion detection | `getDetectionConfig`, `setDetectionConfig`, `getLastAlarmInfo` (`system`) | Version 3: the motion section carries `people_enabled`, `vehicle_enabled`, `non_vehicle_enabled` | [detection.md](detection.md) |
@@ -380,52 +412,66 @@ component of every dialect is [smart-components.md](../../reference/smart-compon
 | `deviceShare` | Sharing with other Tapo accounts | none | | |
 | `diagnose` | Diagnose mode | `getDiagnoseMode`, `setDiagnoseMode` | | [system.md](system.md) |
 | `doorbellNightVision` | Night vision of a doorbell | | | [doorbells.md](../doorbells.md) |
-| `encryption` | Unconfirmed: meaning | | | |
+| `encryption` | Media encryption | `getMediaEncrypt`, `setMediaEncrypt` | C225, C325WB, TD21; the read is answered without the component | [system.md](system.md#media-encryption) |
 | `firmware` | Firmware update | `getFirmwareUpdateStatus`, `getCloudConfig`, `checkFirmwareVersionByCloud`, `getFirmwareAutoUpgradeConfig` | | [system.md](system.md) |
 | `floodlight` | Floodlight (C720) | `getFloodlightStatus`, `getFloodlightConfig`, `getFloodlightCapability` | | [image-and-light.md](image-and-light.md) |
 | `glassDetection` | Glass break detection | `getGlassDetectionConfig` | | [detection.md](detection.md) |
 | `hdr` | HDR video | `getVideoQualities` (`hdr` member) | | [image-and-light.md](image-and-light.md) |
 | `homekit` | Apple Home pairing | none | | |
+| `hubManage` | Unconfirmed: storage of a Wi-Fi camera on a camera hub | `getHubStorage` | C101, C210, C325WB, C460, TD21 | [storage-and-recordings.md](storage-and-recordings.md) |
+| `imageStyle` | Unconfirmed: picture style | `image.common.style` | C460 (version 3) | [image-and-light.md](image-and-light.md) |
 | `infLamp` | Infrared lamp | | Unconfirmed: dedicated reads | [image-and-light.md](image-and-light.md) |
 | `intrusionDetection` | Area intrusion detection | | | [detection.md](detection.md) |
 | `iotCloud` | Cloud connection | none | | |
 | `ldc` | Lens distortion correction | `getLdc`, `setLdc` | Read answered without the component on many cameras | [image-and-light.md](image-and-light.md) |
 | `led` | Status LED | `getLedStatus`, `setLedStatus` | Version 2 (D130, TD21): the LED also takes `auto` | [system.md](system.md) |
-| `lensMask` | Privacy mode (lens masked) | `getLensMaskConfig`, `setLensMaskConfig` | | [system.md](system.md) |
+| `lensMask` | Privacy mode (lens masked) | `getLensMaskConfig`, `setLensMaskConfig` | | [image-and-light.md](image-and-light.md#privacy-mode) |
 | `lightFrequency` | Anti-flicker 50 or 60 Hz | `getLightFrequencyInfo`, `setLightFrequencyInfo` | | [image-and-light.md](image-and-light.md) |
+| `lightsensor` | Unconfirmed: ambient light sensor | none known | C720 | [image-and-light.md](image-and-light.md#floodlight) |
 | `linecrossingDetection` | Line crossing detection | `getLinecrossingDetectionConfig` | | [detection.md](detection.md) |
-| `markerBox` | Boxes drawn around detected objects | | | [detection.md](detection.md) |
+| `localCtrl` | Unconfirmed: local control flag | none | C101 | |
+| `manualAlarm` | Manual start and stop of the alarm | native `do` `msg_alarm.manual_msg_alarm` | C720 (version 1); other cameras accept the order without it | [alarm.md](alarm.md#manual-start-and-stop) |
+| `markerBox` | Unconfirmed: frames drawn around the detected targets | none known | C220, C225, C325WB, C460, C520WS, C720, D130, TD21 | [detection.md](detection.md#other-detections) |
 | `meowDetection` | Cat meow detection | `getMeowDetectionConfig` | | [detection.md](detection.md) |
 | `msgPush` | Notifications to the Tapo app | `getMsgPushConfig`, `setMsgPushConfig` | | [system.md](system.md) |
 | `needSubscriptionServiceList` | Cloud subscription services | none | | |
 | `nightVisionMode` | Night vision modes (infrared, full colour, smart) | `getNightVisionModeConfig`, `getNightVisionCapability` | Read answered without the component on many cameras | [image-and-light.md](image-and-light.md) |
-| `noHubBatteryCam` | Battery camera usable without a hub | none | | [power.md](power.md) |
+| `noHubBatteryCam` | Unconfirmed: battery camera usable without a hub, as its name suggests | none | C460, TD21; not used by the integration to class a device as battery powered | [power.md](power.md) |
 | `nvmp` | Unconfirmed: meaning | | | |
-| `osd` | On-screen display text | | | [image-and-light.md](image-and-light.md) |
+| `osd` | On-screen display text | `getOsd`, native `set` with `OSD` | Version 2 on most cameras, 3 on the D130 | [image-and-light.md](image-and-light.md#on-screen-display) |
 | `packageDetection` | Parcel delivered or picked up (doorbells) | | | [detection.md](detection.md) |
 | `panoramicView` | Panoramic picture of a pan and tilt camera | | | [ptz.md](ptz.md) |
-| `patrol` | Patrol along presets | `getPatrolAction`, `setPatrolStatus`, `cruiseMove`, `cruiseStop` | | [ptz.md](ptz.md) |
+| `patrol` | Patrol along presets | `getPatrolAction`, `setPatrolStatus`, `getPatrolSchedule`, `cruiseMove`, `cruiseStop` | | [ptz.md](ptz.md) |
 | `personDetection` | Person detection | `getPersonDetectionConfig` | Version 1: no sensitivity member | [detection.md](detection.md) |
 | `petDetection` | Pet detection | `getPetDetectionConfig` | | [detection.md](detection.md) |
+| `pir` | PIR sensor that wakes a battery device | `getPirSensitivity`, `setPirSensitivity` | C460, D230, TD21 | [detection.md](detection.md#pir-sensor-battery-devices) |
+| `pirDetection` | Several PIR sensors, each with its switch and sensitivity | `getPirDetCapability`, `getPirDetConfig`, `setPirDetConfig` | C720 (version 1) | [detection.md](detection.md#pir-sensor-battery-devices) |
 | `playback` | Search and playback of recordings | `searchDateWithVideo`, `searchVideoOfDay` and the media service | Version 6: searches need a `player_id` | [storage-and-recordings.md](storage-and-recordings.md) |
 | `ptz` | Pan and tilt motor, presets | `getPresetConfig`, `motorMove`, `motorMoveToPreset`, `relativeMove`, `manualCalibrate` | | [ptz.md](ptz.md) |
 | `quickResponse` | Recorded answers of a doorbell | `getQuickRespList` | | [doorbells.md](../doorbells.md) |
 | `quickSetup` | Initial setup | none | | |
 | `record` | Recording to the SD card | `getRecordPlan`, `setRecordPlan` | | [storage-and-recordings.md](storage-and-recordings.md) |
 | `recordDownload` | Download of recordings | media service | | [storage-and-recordings.md](storage-and-recordings.md) |
+| `relayPreConnection` | Unconfirmed: early connection of the cloud relay | none | various | |
 | `ring` | Doorbell button | | | [doorbells.md](../doorbells.md) |
 | `sdCard` | SD card | `getSdCardStatus`, `formatSdCard` | | [storage-and-recordings.md](storage-and-recordings.md) |
+| `smartAutoExposure` | Unconfirmed: smart automatic exposure | none known | C460 | [image-and-light.md](image-and-light.md) |
 | `smartTrack` | Smart tracking | `getSmartTrackConfig` | | [ptz.md](ptz.md) |
-| `staticIp` | Static IP configuration | none | | |
+| `snapshot`, `streamGrab` | Unconfirmed: still pictures | media service | `snapshot`: C220, C325WB, C460, C720, TD21; `streamGrab`: C460, D230, TD21 | [media.md](../../protocols/media.md) |
+| `staticIp` | Unconfirmed: fixed address configuration | none known | C100, C101, C110, C210, C220, C225, C325WB, C720, D130, TC40 | [system.md](system.md#ip-address) |
+| `streamCapability` | Unconfirmed: stream limits | `getVideoCapability` is answered without it | C101, TD21 | [image-and-light.md](image-and-light.md#video-stream-settings) |
 | `system` | System functions | `rebootDevice`, `getReboot`, `setDeviceAlias` | | [system.md](system.md) |
 | `tamperDetection` | Camera tampering detection | `getTamperDetectionConfig` | Read answered without the component on older firmware | [detection.md](detection.md) |
 | `tapoCare` | Cloud recording subscription | none | | |
 | `targetTrack` | Motion tracking of a pan and tilt camera | `getTargetTrackConfig`, `setTargetTrackConfig` | Comes with `ptz` | [ptz.md](ptz.md) |
+| `timeFormat` | Unconfirmed: 12 or 24 hour time of the on-screen display | none known | C101, C210, C220, C325WB, C460, C720, TD21 | [image-and-light.md](image-and-light.md#on-screen-display) |
 | `timezone` | Time zone | `getTimezone`, `setTimezone` | | [system.md](system.md) |
 | `upnpc` | UPnP port mapping | none | | |
 | `vehicleDetection` | Vehicle detection | `getVehicleDetectionConfig` | | [detection.md](detection.md) |
 | `video` | Video quality, resolution, codec | `getVideoQualities`, `getVideoCapability` | Version 1: older answer shape | [image-and-light.md](image-and-light.md) |
 | `videoRotation` | Image flip | `getRotationStatus`, `setRotationStatus` | Read answered without the component on many cameras | [image-and-light.md](image-and-light.md) |
+| `wakeUp` | Wake-up trigger of a battery doorbell | `getWakeUpConfig`, `setWakeUpConfig` | D230, TD21 | [detection.md](detection.md#pir-sensor-battery-devices) |
+| `webrtc`, `webrtcBypassDtls`, `webrtcCapability` | Unconfirmed: WebRTC live view for the Tapo app | none known | C325WB (version 1 each) | |
 | `whiteLamp` | Spotlight | `getWhitelampStatus`, `getWhitelampConfig`, `getWhitelampCapability`, `reverseWhitelampStatus` | Reads answered by more cameras than list the component | [image-and-light.md](image-and-light.md) |
 
 Components of a camera hub (`childControl`, `childInherit`,
@@ -814,12 +860,12 @@ version 2). On older firmware and on hubs the section also carries
 
 Request: `{"lens_mask": {"name": ["lens_mask_info"]}}`. Answer:
 `{"lens_mask": {"lens_mask_info": {"enabled": "off"}}}`. `on` masks the
-lens: no video, no detection. See [system.md](system.md).
+lens: no video, no detection. See [image-and-light.md](image-and-light.md#privacy-mode).
 
 ### Privacy zones: `getCoverConfig`
 
 Request: `{"cover": {"name": ["cover"]}}`. Answer:
-`{"cover": {"cover": {"enabled": "off"}}}`. See [system.md](system.md).
+`{"cover": {"cover": {"enabled": "off"}}}`. See [image-and-light.md](image-and-light.md#privacy-zones).
 
 ### Notifications: `getMsgPushConfig`
 
@@ -837,11 +883,13 @@ Request: `{"system": {"name": ["last_alarm_info"]}}`. Answer:
 {"system": {"last_alarm_info": {"last_alarm_type": "motion", "last_alarm_time": "1766150000"}}}
 ```
 
-`last_alarm_type` names the detection (`motion`, `person`, `ring` on a
-doorbell…), `last_alarm_time` its Unix time; both empty when nothing was
-detected yet. It is the only way to learn of detections on a battery
-camera or a camera paired with a hub. Some battery doorbells do not update
-it on a ring. See [detection.md](detection.md).
+`last_alarm_type` names the detection (`motion` is the only value seen on
+cameras; a doorbell reports its rings there too), `last_alarm_time` its Unix
+time; both empty when nothing was detected yet. Between two reads, it is
+the only trace a battery camera or a camera paired with a hub leaves of its
+detections, besides the recording index of its memory card
+(`searchDetectionList`). Unconfirmed: the battery doorbell D210 does not
+update it. See [detection.md](detection.md#last-alert).
 
 ### All reads at a glance
 
@@ -866,8 +914,9 @@ with a hub answers it through the relay.
 | `getReboot` | `{"timing_reboot": {"name": ["reboot"]}}` | nested | no | [system.md](system.md) |
 | `getLedStatus` | `{"led": {"name": ["config"]}}` | nested | yes | [system.md](system.md) |
 | `getSdCardStatus` | `{"harddisk_manage": {"table": ["hd_info"]}}` | nested (list) | yes | [storage-and-recordings.md](storage-and-recordings.md) |
-| `getLensMaskConfig` | `{"lens_mask": {"name": ["lens_mask_info"]}}` | nested | yes | [system.md](system.md) |
-| `getCoverConfig` | `{"cover": {"name": ["cover"]}}` | nested | Unconfirmed | [system.md](system.md) |
+| `getLensMaskConfig` | `{"lens_mask": {"name": ["lens_mask_info"]}}` | nested | yes | [image-and-light.md](image-and-light.md#privacy-mode) |
+| `getCoverConfig` | `{"cover": {"name": ["cover"]}}` | nested | Unconfirmed | [image-and-light.md](image-and-light.md#privacy-zones) |
+| `getMediaEncrypt` | `{"cet": {"name": ["media_encrypt"]}}` | nested | yes | [system.md](system.md#media-encryption) |
 | `getMsgPushConfig` | `{"msg_push": {"name": ["chn1_msg_push_info"]}}` | nested | yes | [system.md](system.md) |
 | `getDetectionConfig` | `{"motion_detection": {"name": ["motion_det"]}}` | nested, per lens | yes | [detection.md](detection.md) |
 | `getPersonDetectionConfig` | `{"people_detection": {"name": ["detection"]}}` | nested, per lens | yes | [detection.md](detection.md) |
@@ -880,6 +929,9 @@ with a hub answers it through the relay.
 | `getTamperDetectionConfig` | `{"tamper_detection": {"name": ["tamper_det"]}}` | nested, per lens | Unconfirmed | [detection.md](detection.md) |
 | `getLinecrossingDetectionConfig` | `{"linecrossing_detection": {"name": ["detection", "arming_schedule"]}}` | nested, per lens | Unconfirmed | [detection.md](detection.md) |
 | `getLastAlarmInfo` | `{"system": {"name": ["last_alarm_info"]}}` | nested | yes | [detection.md](detection.md) |
+| `getPackageDetectionConfig` | `{"package_detection": {"name": ["detection"]}}` | nested | Unconfirmed | [detection.md](detection.md#package-detection) |
+| `getPirSensitivity`, `getPirDetCapability`, `getPirDetConfig`, `getWakeUpConfig` | `{"pir": {"name": "config"}}`, `{"pir_detection": …}`, `{"wake_up": {"name": "config"}}` | nested | Unconfirmed | [detection.md](detection.md#pir-sensor-battery-devices) |
+| `searchDetectionList` | `{"playback": {"search_detection_list": {…}}}` | nested (list), paged | Unconfirmed | [detection.md](detection.md#recording-index) |
 | `getLdc` | `{"image": {"name": ["switch", "common"]}}` | nested, per lens | yes (one field) | [image-and-light.md](image-and-light.md) |
 | `getLightFrequencyInfo` | `{"image": {"name": ["common"]}}` | nested, per lens | yes (one field) | [image-and-light.md](image-and-light.md) |
 | `getRotationStatus` | `{"image": {"name": ["switch"]}}` | nested | yes (one field) | [image-and-light.md](image-and-light.md) |
@@ -895,16 +947,20 @@ with a hub answers it through the relay.
 | `getLastAlarmInfo` (alarm settings) | `{"msg_alarm": {"name": ["chn1_msg_alarm_info"]}}` | nested | no | [alarm.md](alarm.md) |
 | `getAlertTypeList`, `getAlertEventType` | `{"msg_alarm": …}` | nested | Unconfirmed | [alarm.md](alarm.md) |
 | `getSirenStatus`, `getSirenTypeList`, `getLightTypeList` | `{"msg_alarm": {}}` | flat | yes | [alarm.md](alarm.md) |
-| `getAudioConfig` | `{"audio_config": {"name": ["speaker", "microphone", "record_audio"]}}` | nested | yes | [image-and-light.md](image-and-light.md) |
+| `getAlertPlan`, `getAlarmPlan` | `{"msg_alarm_plan": {"name": "chn1_msg_alarm_plan"}}`, `{"msg_alarm_plan": {}}` | nested, flat | Unconfirmed | [alarm.md](alarm.md#schedules) |
+| `getAudioConfig` | `{"audio_config": {"name": ["speaker", "microphone", "record_audio"]}}` | nested | yes | [system.md](system.md#audio-settings) |
 | `getVideoQualities` | `{"video": {"name": ["main"]}}` | nested | yes | [image-and-light.md](image-and-light.md) |
 | `getVideoCapability` | `{"video_capability": {"name": ["main", "minor"]}}` | nested | yes | [image-and-light.md](image-and-light.md) |
+| `getOsd` | `{"OSD": {"name": ["logo", "date", "week", "font"], "table": ["label_info"]}}` | nested | no (a shorter form answers empty) | [image-and-light.md](image-and-light.md#on-screen-display) |
+| `getBatteryStatus`, `getPowerMode` and the other reads of the `battery` module | `{"battery": {"name": "status"}}`, `{"battery": {"name": "power"}}`… | nested | Unconfirmed | [power.md](power.md#battery-requests) |
 | `getRecordPlan` | `{"record_plan": {"name": ["chn1_channel"]}}` | nested | yes | [storage-and-recordings.md](storage-and-recordings.md) |
 | `getPresetConfig` | `{"preset": {"name": ["preset"]}}` | nested | Unconfirmed: no paired camera with a motor is known | [ptz.md](ptz.md) |
 | `getTargetTrackConfig` | `{"target_track": {"name": ["target_track_info"]}}` | nested | Unconfirmed | [ptz.md](ptz.md) |
 | `getSmartTrackConfig` | `{"smart_track": {"name": "smart_track_info"}}` | nested | Unconfirmed | [ptz.md](ptz.md) |
 | `getPatrolAction` | `{"patrol": {"get_patrol_action": {}}}` | nested | Unconfirmed | [ptz.md](ptz.md) |
+| `getPatrolSchedule` | `{"patrol": {"get_patrol_schedule": {}}}` | nested | Unconfirmed | [ptz.md](ptz.md#patrol-schedule) |
 | `getDualCamLinkage`, `readLinkageTargetSetting`, `getLinkageTargetCapability` | `{"dual_cam_linkage": …}` | nested | no | [ptz.md](ptz.md) |
-| `getMusicConfig`, `getMusicList` | `{"music": {"get_music_config": 0}}`, `{"music": {"get_music_list": 0}}` | nested | Unconfirmed | [image-and-light.md](image-and-light.md) |
+| `getMusicConfig`, `getMusicList` | `{"music": {"get_music_config": 0}}`, `{"music": {"get_music_list": 0}}` | flat | Unconfirmed | [system.md](system.md#music-baby-monitors) |
 | `getQuickRespList` | `{"quick_response": {}}` | nested | Unconfirmed | [doorbells.md](../doorbells.md) |
 | `getChildDeviceList`, `getChildDeviceComponentList` | `{"childControl": {"start_index": 0}}` | flat, paged | hub only | [camera-hubs.md](../camera-hubs.md) |
 | `getSirenStatus`, `getSirenConfig`, `getSirenTypeList` (hub) | `{"siren": {}}` | flat | hub only | [camera-hubs.md](../camera-hubs.md) |
@@ -918,67 +974,77 @@ therefore reads each image setting through the method that owns it.
 
 ### Errors specific to cameras
 
-| Code | Meaning |
-|---|---|
-| `-40106` | Unknown method (feature missing). |
-| `-40210` | Bad request; also the answer to most methods sent outside a batch. |
-| `-100001` | Method not handled when sent alone. |
-| `-64302`, `-64321` | Preset not found. |
-| `-64303` | Motor busy (often a patrol is running); stopping the patrol (`cruiseStop`) and retrying once works. |
-| `-64304` | Motor at its end stop. |
-| `-64306` | No room for another preset. |
-| `-64324` | Privacy mode is on: motor and image actions are refused. |
-| `-64336` | Target inside a masked area. |
-| `-52409`, `-71114` | No SD card. |
-| `-71115` | SD card still loading. |
-| `-40401`, `-40421`, `9999` | Session expired, token invalid, session timeout: log in again. |
-| `-40404` | Device blocked after too many failed logins (lockout). |
+| Code | Meaning | Integration |
+|---|---|---|
+| `-40101` | Parameter refused: a value outside the range of the model (a white lamp intensity above 5 on a C120 with firmware 1.9.3). | `method_refused` |
+| `-40106` | Unknown method (feature missing). Unconfirmed: also the manual alarm of a TC46 with firmware 1.1.10. | In `UNSUPPORTED_CODES` (`custom_components/tapo_kasa/client/const.py`): a refused read is held back, then dropped; a write gives `method_refused`; the siren falls back to the status write. |
+| `-40107` | Unconfirmed: the generic native `do` move refused by a C520WS hardware 2.0 with firmware 1.2.6, whose named motor methods work. | `method_refused` |
+| `-40109` | The same request repeated within one second. | `method_refused` |
+| `-40209` | Invalid arguments. Unconfirmed: a C520WS hardware 2.0 with firmware 1.2.6 answers it to `setLightFrequencyInfo` writing `inf_type`. | `method_refused` |
+| `-40210` | Bad request; also the answer to most methods sent outside a batch. | Same as `-40106`; when it answers the whole request, a new session and new attempts (`RETRYABLE_CODES`, up to `DEFAULT_RETRIES`). |
+| `-40211` | First login request refused for missing parameters: firmware that only accepts the TPAP login, or a request without `cnonce`. Unconfirmed: a device that did not get the *Third-Party Compatibility* setting of the Tapo app, typically because it was offline when the setting was turned on, answers it too (two C121 on the same firmware differed this way, and a C51A with firmware 1.3.4 answered it), and turning the setting off and on again while the device is online clears it. | The device is taken as one that only accepts the TPAP login (`CODE_MISSING_PARAMS`, `custom_components/tapo_kasa/client/passthrough.py`), see [tpap.md](../../protocols/tpap.md). |
+| `-40214` | Unconfirmed: a move to a preset that sometimes fails (C210, C246D); meaning unknown. | `method_refused` |
+| `-40401`, `-40421`, `9999` | Session expired, token invalid, session timeout: log in again. | New session and new attempts (`RETRYABLE_CODES`, up to `DEFAULT_RETRIES`). |
+| `-40404` | Device blocked after too many failed logins (lockout). The seconds left come in `sec_left`, which some firmware puts in the `result` object of the answer, next to another code (C121 with firmware 1.9.4 during the TPAP login). | `sec_left` is read wherever it is (`_seconds_left` in `custom_components/tapo_kasa/client/transport.py`); no login is sent before the lockout ends (`TapoKasaLockoutError`). |
+| `-40411`, `-60502` | User name not accepted by the login (plain-hash login, secure login). | Credentials refused (`USERNAME_CODES`). |
+| `-52409`, `-71114` | No SD card. | `sd_card_missing` |
+| `-64302`, `-64321` | Preset not found. | `preset_not_found` |
+| `-64303` | Motor busy (often a patrol is running); stopping the patrol (`cruiseStop`) and retrying once works. | `motor_busy` |
+| `-64304` | Motor at its end stop. | `motor_end_stop` |
+| `-64306` | No room for another preset. | `presets_full` |
+| `-64324` | Privacy mode is on: motor and image actions are refused. | `privacy_mode_on` |
+| `-64336` | Target inside a masked area. | `motor_masked_area` |
+| `-71102` | Recording search refused: the identifier is used by another client (see [storage-and-recordings.md](storage-and-recordings.md)). | `method_refused` |
+| `-71112` | Unconfirmed: answered when the recordings are browsed right after start-up; meaning unknown. | `method_refused` |
+| `-71115` | SD card still loading. | `sd_card_loading` |
+| `-90404` | Firmware install refused on a low battery. | `update_low_battery` |
+| `-100001` | Method not handled when sent alone. | The same code marks a method a batch answer left out (`CODE_NOT_QUERIED`). |
+| `66507` | An alarm write of a C420 paired with a hub refused (settings wrapped in `msg_alarm`, mode `sound`). | `method_refused` |
 
-The login codes are in [camera-channel.md](../../protocols/camera-channel.md).
+The texts in the last column are the translation keys of `error_translation`
+and `_REFUSAL_KEYS` in `custom_components/tapo_kasa/coordinator.py`;
+`method_refused` is the generic refusal ("The device refused the request
+{method} with error code {code}"). The login codes are in
+[camera-channel.md](../../protocols/camera-channel.md).
 
 ## Kasa cameras of the first generation
 
 The Kasa cameras of the first generation (the Kasa Cam and Kasa Spot line:
-EC60, and the KC models such as KC100, KC110 and KC200) belong to the IOT
-line of Kasa devices, not to the Tapo camera range. They share nothing with
-the camera dialect described above. Only answers of the EC60 (hardware 4.0,
-firmware 2.3.22) have been examined; Unconfirmed: that every KC model speaks
-the same channel, which a discovery answer of each would confirm.
+EC60, EC70, EC71, KC100, KC110 and KC200) belong to the IOT line
+of Kasa devices, not to the Tapo camera range, and share nothing with the
+camera dialect described above. They have two local channels: a settings
+channel on HTTPS 10443 (*LINKIE*) or, on the EC70, a read of the system
+information over the legacy XOR transport on TCP 9999; and a video channel
+on HTTPS 19443. Three other Kasa devices use port 19443 without any known
+control channel: the KC300 battery camera, its KH300 hub and the KD110
+doorbell.
 
-### What is known
+### Models and channels
 
-- **Family and identity.** The family is `IOT.IPCAMERA`. Unlike the other IOT
-  devices, whose system information sits in `system.get_sysinfo`, a camera
-  nests it one level deeper, in `system.get_sysinfo.system`.
-- **Discovery.** The IOT discovery datagram on UDP 9999 (XOR-obfuscated
-  JSON, see [discovery.md](../../protocols/discovery.md)). The answer
-  carries `stream_version`, which tells which login generation the camera
-  expects.
-- **Control channel.** HTTPS on TCP 10443, self-signed certificate, the
-  *LINKIE* transport: `POST https://<host>:10443/data/LINKIE2.json` (or
-  `/data/LINKIE.json` on some models), HTTP Basic authentication, body
-  `content=<value>` where the value is the URL-quoted Base64 of the request
-  JSON obfuscated with the IOT XOR autokey cipher (initial key 171), without
-  the 4-byte length prefix the IOT TCP transport uses. The answer is
-  obfuscated the same way. The Basic password is the MD5 digest, in
-  hexadecimal, of the password: either the Kasa account (e-mail address and
-  password) or the local default account `admin` with password `admin`.
-  Unconfirmed: which of the two a camera bound to a Kasa account accepts;
-  a login with each would confirm it. See [transports.md](../../protocols/transports.md).
-- **Modules.** Settings are grouped under `smartlife.cam.ipcamera.<name>`
-  namespaces: `switch` (camera on or off), `led`, `videoControl`
-  (resolution, flip), `dayNight` (night vision), `motionDetect`,
-  `soundDetect`, `delivery` (cloud upload). Each namespace takes `get_…` and
-  `set_…` methods in the IOT style:
-  `{"smartlife.cam.ipcamera.led": {"get_status": {}}}`. A namespace the
-  camera does not have answers `{"err_code": -10008}`.
-- **Video.** A mixed audio and video stream at
-  `https://<host>:19443/https/stream/mixed`, under the same Basic
-  authentication.
-- **No RTSP, no ONVIF** on these models.
+| Model | Family | Settings and state | Video | Basis |
+|---|---|---|---|---|
+| EC60 | `IOT.IPCAMERA` | LINKIE, HTTPS 10443 | HTTPS 19443 | System information of an EC60 (hardware 4.0, firmware 2.3.22) |
+| KC100, KC110, KC200 | `IOT.IPCAMERA` expected | LINKIE, HTTPS 10443, `/data/LINKIE.json` with the Kasa account | HTTPS 19443 | Requests known to work on these three models |
+| EC70 | `IOT.IPCAMERA` (Unconfirmed) | System information only, legacy XOR on TCP 9999; no setting is written | HTTPS 19443 | Requests known to work on this model |
+| EC71 | Unconfirmed | Unconfirmed: as the EC70 | Unconfirmed: as the EC70 | Expected to behave like the EC70 |
+| KC300 (paired with a KH300), KH300, KD110 | Not known | None known | Unconfirmed: port 19443 answers, see [Related Kasa devices on port 19443](#related-kasa-devices-on-port-19443) | Not known |
+
+None of them offers RTSP or ONVIF.
+
+### Discovery and system information
+
+The cameras answer the IOT discovery datagram on UDP 9999 (XOR-obfuscated
+JSON without length prefix, see
+[discovery.md](../../protocols/discovery.md#legacy-kasa-discovery-on-udp-9999)).
+The answer is the system information, `{"system":{"get_sysinfo":{...}}}`,
+whose family is given in `type` (or `mic_type`). Unlike the other IOT
+devices, whose system information sits in `system.get_sysinfo`, a camera
+nests it one level deeper, in `system.get_sysinfo.system`.
+`stream_version` gives the login version of the LINKIE endpoint, which is
+always reached over HTTPS.
 
 System information of an EC60 (hardware 4.0, firmware 2.3.22), limited to
-the members known to be there; values are placeholders:
+the members known to be there; values are placeholders except the identity:
 
 ```json
 {
@@ -986,6 +1052,10 @@ the members known to be there; values are placeholders:
     "get_sysinfo": {
       "system": {
         "type": "IOT.IPCAMERA",
+        "model": "EC60(US)",
+        "dev_name": "Kasa Spot, 24/7 Recording",
+        "hw_ver": "4.0",
+        "sw_ver": "2.3.22 Build 20230731 rel.69808",
         "camera_switch": "on",
         "led_status": "on",
         "resolution": "720P",
@@ -1013,56 +1083,206 @@ the members known to be there; values are placeholders:
 | Member | Meaning |
 |---|---|
 | `type` | Family, `IOT.IPCAMERA`. |
-| `camera_switch` | Camera on or off (`on`, `off`). |
+| `model` | Model with its region, `EC60(US)`. |
+| `dev_name` | Product description, `Kasa Spot, 24/7 Recording` on the EC60. |
+| `hw_ver` | Hardware version, `4.0`. |
+| `sw_ver` | Firmware version with its build, `2.3.22 Build 20230731 rel.69808`. |
+| `camera_switch` | Camera on or off (`on`, `off`); the same state as `smartlife.cam.ipcamera.switch`. |
 | `led_status` | Status LED (`on`, `off`). |
 | `resolution` | Video resolution (`720P`, `1080P`). |
 | `rssi` | Wi-Fi signal strength, dBm. |
-| `stream_version` | Login generation of the video stream. |
-| `mic_mac` | MAC address of a second interface. Unconfirmed: which one. |
+| `stream_version` | Login version of the LINKIE endpoint (`2`). Unconfirmed: what it changes. |
+| `mic_mac` | A MAC address, colon separated. Unconfirmed: whether it is the one of the Wi-Fi interface, as on the IOT bulbs, or of a second interface. |
 | `bind_status` | Whether the camera is bound to a Kasa account. |
 | `status` | Setup state (`new` seen). |
 | `updating` | Firmware update in progress. |
 | `is_cal` | Unconfirmed: believed to tell whether the clock is set. |
-| `last_activity_timestamp` | Unix time of the last detection. |
+| `last_activity_timestamp` | Unix time of the last detection (see [Motion](#motion-of-the-first-generation)). |
 | `system_time` | Unix time of the camera clock. |
 | `latitude`, `longitude` | Location set in the Kasa app; personal data. |
-| `a_type`, `c_opt`, `f_list`, `new_feature` | Unconfirmed: feature lists of the firmware. |
+| `a_type`, `c_opt`, `f_list`, `new_feature` | Integer and list members. Unconfirmed: feature lists of the firmware. |
 
-The identity members (model, hardware and firmware versions, identifiers,
-MAC address, name) are also present. Unconfirmed: their exact names in the
-camera variant of the system information; a full answer of a second model
-would confirm them.
+The device identifier, the name given by the owner and a `mac` member are
+not among the members known. Unconfirmed: whether they are there and under
+which names; a full answer of a second model would confirm it.
 
-Related devices outside this line:
+The EC60 answers every namespace of the other IOT devices it is asked
+(`emeter`, `smartlife.iot.LAS`, `smartlife.iot.PIR`, `smartlife.iot.dimmer`,
+`smartlife.iot.smartbulb.lightingservice`) with `err_code` -10008 and the
+message "Unsupported API call"; a namespace a camera does not have answers
+the same way.
 
-- The KC300 battery camera works behind the KH300 Kasa hub; its port 19443
-  answers something other than JSON, and nothing more is known of its
-  protocol.
-- The KD110 Kasa doorbell uses port 19443 as well and is not a Tapo
-  device.
+### Settings over LINKIE
 
-### Status
+The settings channel is an HTTPS endpoint on TCP 10443 that takes the legacy
+dialect, obfuscated, in a form field. Two variants are known:
 
-**Not supported.** The integration does not drive any IOT camera. Its
-identification (`async_probe` in `custom_components/tapo_kasa/client/probe.py`)
-asks only UDP 20002 and 20004, then the camera login on TCP 443 and the KLAP
-handshake on TCP 80, none of which an IOT camera is known to answer, so such
-a camera is reported as unreachable; a device that announces a family
-outside `SMART.` is reported as unsupported (`TapoKasaUnsupportedError`).
-Unconfirmed: whether an EC60 answers the discovery probe on UDP 20002; an
-answer would confirm it.
+| Path | Basic user name | Basic password | Known on |
+|---|---|---|---|
+| `/data/LINKIE.json` | E-mail address of the Kasa account | Lower-case hexadecimal MD5 of the account password | KC100, KC110, KC200 |
+| `/data/LINKIE2.json` | `admin` | `21232f297a57a5a743894a0e4a801fc3` (the lower-case hexadecimal MD5 of `admin`, used as a literal text) | Unconfirmed: which models and firmware answer it |
+
+| Element | Value |
+|---|---|
+| Request | `POST https://<host>:10443/data/LINKIE.json` or `POST https://<host>:10443/data/LINKIE2.json` |
+| Headers | `Authorization: Basic <base64 of "<user name>:<password>">`, `Content-Type: application/x-www-form-urlencoded` |
+| Body | `content=<value>`, where the value is the URL-quoted Base64 of the request JSON obfuscated with the IOT XOR autokey cipher (initial key 171), without the 4-byte length prefix of the TCP transport |
+| Answer | The Base64 of the answer JSON, obfuscated the same way; a plain JSON answer on error |
+| Request JSON | One or more namespaces, each holding one method: `{"smartlife.cam.ipcamera.led": {"get_status": {}}}`. Requests that work also carry a top-level `"context": {"source": "<uuid>"}` with a random UUID. Unconfirmed: whether the camera requires it |
+
+Unconfirmed: which variant a camera bound to a Kasa account accepts, and
+whether every model answers both paths; a login with each would confirm it.
+The encoding of a request is detailed in
+[transports.md](../../protocols/transports.md#kasa-camera-endpoint).
+
+Settings are grouped under `smartlife.cam.ipcamera.<name>` namespaces, each
+taking `get_…` and `set_…` methods in the IOT style:
+
+| Namespace | Methods | Values |
+|---|---|---|
+| `smartlife.cam.ipcamera.switch` | `get_is_enable`, `set_is_enable` | `{"value": "on"}` or `{"value": "off"}`: camera on (video and detection) or off (privacy) |
+| `smartlife.cam.ipcamera.led` | `get_status`, `set_status` | Status LED, on or off. Unconfirmed: that it takes `{"value": ...}` like the switch |
+| `smartlife.cam.ipcamera.videoControl` | `get_rotation_degree`, `set_rotation_degree` | Image rotation, `0` or `180` degrees |
+| `smartlife.cam.ipcamera.videoControl` | `get_power_frequency`, `set_power_frequency` | Mains frequency for anti-flicker, `50` or `60` (Hz) |
+| `smartlife.cam.ipcamera.videoControl` | `set_resolution` | Video resolution, as in `resolution` |
+| `smartlife.cam.ipcamera.dayNight` | `get_mode`, `set_mode` | Night vision, `auto`, `on` or `off` |
+| `smartlife.cam.ipcamera.motionDetect` | `get_is_enable`, `set_is_enable` | Motion detection on or off |
+| `smartlife.cam.ipcamera.motionDetect` | `get_sensitivity`, `get_sensitivity_level` and their setters | Sensitivity, with a day value and a night value |
+| `smartlife.cam.ipcamera.motionDetect` | `get_min_trigger_time` and its setter | Minimum duration of a motion before it counts, in milliseconds, with a day value and a night value |
+| `smartlife.cam.ipcamera.motionDetect` | `get_detect_area` and its setter | Detection zones: up to 5, each a quadrilateral given by its four corners |
+| `smartlife.cam.ipcamera.soundDetect` | `get_is_enable`, `get_sensitivity` and their setters | Sound detection on or off, and its sensitivity |
+| `smartlife.cam.ipcamera.delivery` | `get_clip_audio_is_enable` and its setter | Whether the clips sent to the cloud carry audio |
+| `system` | `set_alias` | Name of the camera |
+| `wireless` | `get_uplink` | Wi-Fi uplink of the camera |
+| `dateTime` | `get_time_zone`, `get_time` | Time zone and clock of the camera |
+
+Unconfirmed: the members of the setters other than `set_is_enable`, and
+whether the last three namespaces carry the `smartlife.cam.ipcamera.` prefix
+like the others; a request of each would confirm them.
+
+### System information of the EC70 and EC71
+
+The EC70 has no known settings channel. It answers
+`{"system":{"get_sysinfo":{}}}` on the
+[legacy XOR transport](../../protocols/transports.md#legacy-xor-transport)
+(TCP 9999, 4-byte length prefix, autokey 171), and the answer gives the
+Wi-Fi signal (`rssi`, or `signal_level` when `rssi` is absent) and the MAC
+address. Nothing is written to the camera over this channel.
+
+Unconfirmed: that the EC70 reports the family `IOT.IPCAMERA`, whether these
+members sit in `system.get_sysinfo` or one level deeper as on the EC60, and
+whether it also answers the LINKIE endpoint; a legacy discovery answer and a
+LINKIE request would confirm them. Unconfirmed: that the EC71 behaves like
+the EC70 in every point; a discovery answer and a stream request would
+confirm it.
+
+### Video on port 19443
+
+Every camera of this line streams its video on HTTPS 19443, the EC70 and
+EC71 as well as the KC models and the EC60.
+
+| Element | Value |
+|---|---|
+| Address | `https://<host>:19443/https/stream/mixed?video=h264&audio=g711&resolution=hd` |
+| Authentication | HTTP Basic, user name the e-mail address of the Kasa account, password derived from the account password |
+| Answer | A multipart body of indefinite length, carrying H.264 video and G.711 audio; each part has an `X-Timestamp` header. Some cameras send the body with chunked transfer encoding |
+| Certificate | Self-signed, see [TLS](#tls-of-the-first-generation) |
+
+Unconfirmed: the form of the password in the Basic credentials (its Base64,
+the password as typed, or its lower-case hexadecimal MD5); a stream request
+with each form on an EC70 and on a KC100 would confirm it. The variant of
+the stream for each query value other than the ones above is not known.
+
+### Motion of the first generation
+
+The cameras report their detections to the cloud only; no local event
+channel is known. The one local trace of a detection is
+`last_activity_timestamp` in the system information, the Unix time of the
+last one: a client that reads the system information at intervals infers a
+motion from a change of that member and holds it for a short time (30 s,
+for example). Motion can otherwise only be computed from the video.
+
+### TLS of the first generation
+
+The certificate of ports 10443 and 19443 is self-signed with a weak key and
+cannot be verified. A client allows TLS versions down to 1.0 to reach these
+ports. Unconfirmed: the highest TLS version and the cipher suites each model
+offers; a TLS handshake with each model would confirm them.
+
+The TLS context of the integration (`_tls_context` in
+`custom_components/tapo_kasa/client/http.py`) skips verification and adds
+legacy cipher suites, but keeps the minimum version of the platform, TLS 1.2
+on current Home Assistant installations: a camera that offers only TLS 1.0
+or 1.1 cannot complete a handshake with it.
+
+### Related Kasa devices on port 19443
+
+No control channel is known for these devices, and the camera dialect does
+not apply to them:
+
+- KC300, a battery camera paired with a KH300 hub. Unconfirmed: that its
+  port 19443 answers something other than JSON, that it is set up with a
+  Kasa account only, and whether that port belongs to the camera or to its
+  hub; a capture of the Kasa app would confirm its protocol.
+- KH300, the hub of the KC300 cameras. Unconfirmed: its family, dialect and
+  transport; a discovery answer would confirm them.
+- KD110, a Kasa video doorbell (see [doorbells.md](../doorbells.md)).
+  Unconfirmed: that port 19443, the video port of the EC70, answers another
+  protocol on it; a capture of the Kasa app would confirm what it serves.
+
+Unconfirmed: whether these devices serve the stream described in
+[Video on port 19443](#video-on-port-19443).
+
+### Status of the first generation
+
+| Device type or feature | Status |
+|---|---|
+| EC60, EC70, EC71, KC100, KC110, KC200 | Not supported |
+| KC300, KH300, KD110 | Not supported |
+| LINKIE settings channel | Not implemented |
+| System information over the legacy XOR transport | Not implemented |
+| Video on port 19443 | Not implemented |
+| Motion from `last_activity_timestamp` | Not implemented |
+
+The integration drives none of these devices. How its identification
+(`async_probe` in `custom_components/tapo_kasa/client/probe.py`) ends for
+them:
+
+- Its discovery datagram goes to UDP 20002 and 20004 only
+  (`_DISCOVERY_PORTS`), never to UDP 9999, where these cameras answer.
+  Unconfirmed: whether any of them answers UDP 20002; a capture would
+  confirm it. One that did with the family `IOT.IPCAMERA` would be refused
+  by `_identify`, because the family does not start with `SMART`
+  (`_FAMILY_PREFIX`): `TapoKasaUnsupportedError`, shown in the form as
+  `unsupported_device`.
+- Without a discovery answer, `_async_probe_http` sends the first request of
+  the camera login to HTTPS 443 (`_async_probe_camera`) and the first KLAP
+  exchange to HTTP 80 (`_async_probe_klap`). These devices are not known to
+  listen on either port. When both connections fail, it raises
+  `TapoKasaConnectionError`, shown as `cannot_connect`; when a port answers
+  with something it does not recognise, it raises
+  `TapoKasaUnsupportedError`, shown as `unsupported_device`.
+- A port typed in the form replaces the port of both requests. With 10443
+  or 19443, the camera login is posted to the root path of that HTTPS port
+  and the KLAP exchange sends plain HTTP to it: no answer is recognised, so
+  the result is `unsupported_device`, or `cannot_connect` when both
+  connections fail, which is the case when the TLS handshake fails (see
+  [TLS](#tls-of-the-first-generation)).
+- No DHCP matcher of `custom_components/tapo_kasa/manifest.json` matches a
+  host name starting with `ec`, `kc`, `kd` or `kh`, so DHCP starts no
+  discovery flow for them.
 
 ## Feature index
 
 | Feature | What it covers | Document |
 |---|---|---|
-| Detection | Motion, person, vehicle, pet, baby cry, bark, meow, glass break, tamper, line crossing, intrusion, package; sensitivity, regions, ONVIF events, last alarm | [detection.md](detection.md) |
-| Alarm | Siren and alarm light on detection, manual alarm, sounds, volume, duration | [alarm.md](alarm.md) |
-| Image and light | Flip, lens distortion correction, anti-flicker, day and night, night vision modes, spotlight, floodlight, night light, HDR, video quality, audio | [image-and-light.md](image-and-light.md) |
-| Pan and tilt | Motor moves, presets, patrol, motion tracking, calibration, dual-lens linkage | [ptz.md](ptz.md) |
-| System | Name, LED, privacy mode, privacy zones, notifications, time zone, clock, daylight saving, diagnose mode, scheduled reboot, restart, firmware | [system.md](system.md) |
+| Detection | Motion, person, vehicle, pet, baby cry, bark, meow, glass break, tamper, line crossing, intrusion, package, PIR; sensitivity, regions, ONVIF events, last alarm, recording index and event types | [detection.md](detection.md) |
+| Alarm | Siren and alarm light on detection, manual alarm, sounds, volume, duration, schedule, light types | [alarm.md](alarm.md) |
+| Image and light | Privacy mode, privacy zones, LED, flip, lens distortion correction, anti-flicker, day and night, night vision modes, spotlight, floodlight, night light, HDR, video quality, on-screen display | [image-and-light.md](image-and-light.md) |
+| Pan and tilt | Motor moves, presets, patrol, patrol schedule, motion tracking, calibration, dual-lens linkage | [ptz.md](ptz.md) |
+| System | Name, LED, network and IP address, audio, music of baby monitors, notifications, media encryption, time zone, clock, daylight saving, diagnose mode, scheduled reboot, restart, firmware, error codes | [system.md](system.md) |
 | Storage and recordings | SD card state and format, record plan, circular recording, search, download and playback of recordings | [storage-and-recordings.md](storage-and-recordings.md) |
-| Power | Battery level and state, charging, power saving, sleep and wake | [power.md](power.md) |
+| Power | Battery level and state, charging, power source, battery requests (power saving, operating mode, statistics), battery components, sleep and wake, hybrid doorbells | [power.md](power.md) |
 | Doorbells | Ring button, ring events, chime control, quick responses | [doorbells.md](../doorbells.md) |
 | Chime | D100C chime, ringtones per doorbell | [chimes.md](../chimes.md) |
 | Camera hubs | H200 and H500, paired cameras and doorbells | [camera-hubs.md](../camera-hubs.md) |
@@ -1234,7 +1454,7 @@ Recordings are offered in the media browser (`media_source.py`); see
 |---|---|
 | Tapo cameras (`SMART.IPCAMERA`), mains, battery and solar, reached directly | Supported |
 | Tapo cameras paired with a camera hub | Supported (see [camera-hubs.md](../camera-hubs.md)) |
-| Kasa IOT cameras (`IOT.IPCAMERA`: EC60, KC models) | Not supported |
+| Kasa cameras of the first generation (`IOT.IPCAMERA`: EC60, EC70, EC71, KC100, KC110, KC200) and the KC300, KH300 and KD110 | Not supported (see [Status of the first generation](#status-of-the-first-generation)) |
 | Identification without credentials | Implemented |
 | Login scheme change after a firmware update | Implemented |
 | Identity, components, lenses | Implemented |
@@ -1258,13 +1478,19 @@ Recordings are offered in the media browser (`media_source.py`); see
 - Whether `device_name` follows the alias after a rename.
 - The meaning of `features`, `ffs`, `is_cal`, `mobile_access`,
   `no_rtsp_constrain`, `tss` and `channel_plan_code`.
-- Whether a solar camera reports its panel input, and whether a wired hybrid
-  doorbell reports another `power` value and stays awake.
+- Whether a solar camera reports its panel input, and whether a hybrid
+  doorbell wired and kept awake (`wired_always_on`) still reports its
+  battery and serves RTSP and ONVIF.
 - How long a battery camera stays awake after a request.
 - The component names of the night light and music features (C840 and baby
   cameras).
-- The meaning of the `alarmDetection`, `encryption`, `nvmp` and `infLamp`
-  components, and the read behind `blockZone`.
+- The meaning of the `alarmDetection`, `antiTheft`, `aov`, `aovSupportHub`,
+  `audioSourceCapability`, `markerBox`, `noHubBatteryCam`, `nvmp`,
+  `staticIp`, `timeFormat` and `infLamp` components, and the read behind
+  `blockZone`.
+- The power source of the C235WB, C610, C615F and TC82, and the facts given
+  for the models not tested with the integration (C121, C230, C235WB, C400,
+  C411, C51A, C530W, C545D, C615F, TC46, TC71, TC90, D210, D260, TD20).
 - The meaning of each `type` value of `upgrade_info`, and the numbering of
   the days of `getReboot` other than `7`.
 - Whether `getCoverConfig`, the sound detections, tamper, line crossing,
@@ -1272,7 +1498,14 @@ Recordings are offered in the media browser (`media_source.py`); see
   answered by a camera paired with a hub.
 - The battery models among C401, C402, C403, C410 and C425, the model a C420S2
   camera reports, and the port of the H500.
-- For the Kasa IOT cameras: which Basic credentials a camera bound to an
-  account accepts, the exact names of the identity members, the meaning of
-  `a_type`, `c_opt`, `f_list`, `new_feature` and `mic_mac`, and whether an
-  EC60 answers UDP 20002.
+- For the Kasa cameras of the first generation: the family of the KC
+  models, the EC70 and the EC71; which LINKIE variant (`/data/LINKIE.json`
+  with the Kasa account or `/data/LINKIE2.json` with `admin`) each model and
+  firmware answers; the members of the LINKIE setters other than
+  `set_is_enable` and the prefix of the `system`, `wireless` and `dateTime`
+  namespaces; the names of the device identifier, MAC address and
+  name members; the meaning of `stream_version`, `is_cal`, `a_type`,
+  `c_opt`, `f_list`, `new_feature` and `mic_mac`; the form of the password
+  of the video on port 19443; the TLS versions each model offers; whether
+  any of them answers UDP 20002; and the protocol of the KC300, KH300 and
+  KD110 on port 19443.

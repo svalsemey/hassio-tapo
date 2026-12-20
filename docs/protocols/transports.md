@@ -11,7 +11,8 @@ its renewal, the HTTP details, the reactions of the devices to errors, the
 accounts and default credentials, which device families use it, test vectors,
 and how the integration implements and selects it. Two minor transports of
 the same product range, the plain JSON over TLS of older robot vacuum
-firmware and the HTTPS endpoint of Kasa cameras, are described briefly.
+firmware and the HTTPS settings and video endpoints of the first-generation
+Kasa cameras, are described briefly.
 
 It covers the Tapo plugs, power strips, switches, bulbs, light strips, smart
 hubs (H100, KH100, H110), the Tapo chime (D100C), the robot vacuums, the
@@ -41,12 +42,13 @@ error codes) are in [requests.md](requests.md).
 
 | Transport | Carrier, default port | Authentication | Protection of the messages | Families | Integration |
 |---|---|---|---|---|---|
-| Legacy XOR | TCP 9999, length-prefixed messages | none | Autokey XOR obfuscation (no secret) | `IOT.SMARTPLUGSWITCH`, `IOT.SMARTBULB` on original firmware | Not implemented |
+| Legacy XOR | TCP 9999, length-prefixed messages | none | Autokey XOR obfuscation (no secret) | `IOT.SMARTPLUGSWITCH`, `IOT.SMARTBULB` on original firmware; the system information of the EC70 and EC71 cameras | Not implemented |
 | KLAP version 1 | HTTP 80 | Proof of knowledge of `MD5(MD5(user) ‖ MD5(password))` | AES-128-CBC with a counter in the vector, SHA-256 signature | `IOT.SMARTPLUGSWITCH` on firmware of 2020-2021 (HS100 UK hardware 4.1) | Implemented |
 | KLAP version 2 | HTTP 80; HTTPS 4433 when announced | Proof of knowledge of `SHA-256(SHA-1(user) ‖ SHA-1(password))` | Same as version 1 | Every smart-dialect device announcing `KLAP` (plugs, strips, switches, bulbs, smart hubs, chime, some robot vacuums), and legacy-dialect devices announcing `lv` 2 | Implemented |
 | AES secure passthrough | HTTP 80 | RSA key exchange, then a login with hashed account | AES-128-CBC under a session key and vector, base64 inside JSON | Older firmware of the smart-dialect plugs, switches and hubs (H100 EU up to 1.5.10, KH100 up to 1.5.6) | Not implemented |
 | Plain JSON over TLS with a token | HTTPS 4433 | Login with the upper-case hexadecimal MD5 of the password | TLS only | Robot vacuums on older firmware | Not implemented |
-| Kasa camera endpoint | HTTPS 10443 | HTTP Basic, fixed account | Base64 of XOR obfuscation | `IOT.IPCAMERA` (EC60) | Not implemented |
+| Kasa camera endpoint (LINKIE) | HTTPS 10443 | HTTP Basic: the Kasa account with the MD5 of its password, or the fixed account `admin` | Base64 of XOR obfuscation | `IOT.IPCAMERA` (EC60; KC100, KC110, KC200) | Not implemented |
+| Kasa camera video endpoint | HTTPS 19443 | HTTP Basic with the Kasa account | TLS only | First-generation Kasa cameras (EC60, EC70, EC71, KC100, KC110, KC200) | Not implemented |
 | Camera HTTPS channel | HTTPS 443 | Challenge and digest login, or plain-hash login | AES-128-CBC envelope inside TLS | Cameras, doorbells, camera hubs | Implemented, see [camera-channel.md](camera-channel.md) |
 | TPAP | HTTP 80, HTTPS 443 or 4433 | SPAKE2+ | AES-128-CCM frames | Newest firmware of every line | Implemented for the camera dialect, see [tpap.md](tpap.md) |
 
@@ -106,8 +108,9 @@ Set-Cookie: TP_SESSIONID=<opaque token>;TIMEOUT=86400
 
 ### TLS
 
-Only the HTTPS variants are concerned (KLAP on port 4433, and the camera
-channel described elsewhere).
+Only the HTTPS variants are concerned (KLAP on port 4433, the Kasa camera
+endpoints on ports 10443 and 19443, and the camera channel described
+elsewhere).
 
 - The certificates are self-signed and match no host name; they are not
   verified.
@@ -116,6 +119,9 @@ channel described elsewhere).
   `AES256-GCM-SHA384`, `AES256-SHA256`, `AES128-GCM-SHA256`,
   `AES128-SHA256`, `AES256-SHA`, `AES128-SHA`, `ECDHE-RSA-AES128-SHA`,
   `ECDHE-RSA-AES256-SHA`.
+- The first-generation Kasa cameras have a self-signed certificate with a
+  weak key, and a client allows TLS versions down to 1.0 to reach them.
+  Unconfirmed: the highest version each model offers.
 - The transport protocol inside TLS is unchanged.
 
 ### Connections
@@ -169,6 +175,12 @@ pushed by the cloud when the device was bound to the account.
 - The camera channel uses another account scheme (fixed user name `admin`
   and the cloud password, or a camera account): see
   [camera-channel.md](camera-channel.md).
+- The first-generation Kasa cameras take the account in HTTP Basic
+  authentication: on the `/data/LINKIE.json` variant of the
+  [Kasa camera endpoint](#kasa-camera-endpoint), the e-mail address and the
+  lower-case hexadecimal MD5 of the password; on the
+  [video endpoint](#kasa-camera-video-endpoint), the e-mail address and a
+  form of the password that is Unconfirmed.
 
 ### Default credentials
 
@@ -179,7 +191,7 @@ as they are because a client needs them.
 |---|---|---|
 | `kasa@tp-link.net` | `kasaSetup` | Kasa devices on KLAP. A Kasa device bound to an account answers, apparently at random, with the hash of this pair instead of the hash of the account of its owner |
 | *e-mail of the owner* | `kasaSetup` | Kasa devices on KLAP. Unconfirmed: the Kasa app uses this pair, with the e-mail trimmed and in lower case, when the discovery answer carries `ANS` |
-| `admin` | `21232f297a57a5a743894a0e4a801fc3` | Kasa cameras (Basic authentication of the Kasa camera endpoint). The password is the lower-case hexadecimal MD5 of `admin`, used as a literal text |
+| `admin` | `21232f297a57a5a743894a0e4a801fc3` | First-generation Kasa cameras (Basic authentication of the `/data/LINKIE2.json` variant of the Kasa camera endpoint). The password is the lower-case hexadecimal MD5 of `admin`, used as a literal text |
 | `test@tp-link.net` | `test` | Tapo devices that were never bound to an account, on the AES secure passthrough and on the plain JSON over TLS |
 | `admin` | `admin` | Tapo cameras not yet set up, login generation other than 3 |
 | `admin` | `TPL075526460603` | Tapo cameras not yet set up, login generation 3 |
@@ -198,7 +210,8 @@ The first generation of Kasa plugs, power strips, wall switches, dimmers,
 bulbs and light strips take their requests on TCP port 9999, obfuscated with
 an autokey XOR. Nothing is secret: the obfuscation has a fixed key and no
 login exists. Every device on the network can be controlled by anyone who
-reaches the port.
+reaches the port. The EC70 and EC71 Kasa cameras answer their system
+information read on the same port, and nothing else is known of them there.
 
 ### Framing
 
@@ -271,6 +284,7 @@ prefix; it is used for discovery (see
 |---|---|
 | `IOT.SMARTPLUGSWITCH` | Plugs HS100, HS103, HS105, HS110, KP100, KP105, KP115, KP125, KP401, EP10; strips HS107, HS300, KP200, KP303, KP400, EP40; switches HS200, HS210, KS200, KS200M; dimmers HS220, ES20M, KP405, KS220, KS220M, KS230, on their original firmware |
 | `IOT.SMARTBULB` | Bulbs KL50, KL60, KL110, KL110B, KL120, KL125, KL130, KL135, LB100, LB110, LB120, LB130, LB230; light strips KL400L5, KL400L10, KL420L5, KL430 |
+| `IOT.IPCAMERA` (Unconfirmed for these models) | Cameras EC70 and EC71: `{"system":{"get_sysinfo":{}}}` only, read for the Wi-Fi signal and the MAC address; no setting is written (see [../devices/cameras/README.md](../devices/cameras/README.md#system-information-of-the-ec70-and-ec71)) |
 
 Later firmware of several of these models moved to KLAP (see
 [KLAP](#klap)), and some hardware revisions moved to the smart dialect
@@ -409,7 +423,7 @@ Other answers seen:
 | Answer | Meaning |
 |---|---|
 | HTTP 200 with the 6-byte body `200 OK`, or the HTML page `<html><body><center>200 OK</center></body></html>` | The firmware does not serve KLAP on this port any more (moved to another scheme, third-party access off). Not a credential problem |
-| HTTP 403 | Seen on an H100 with firmware 1.7.10 until "Third-Party Compatibility" was turned off and on again, and on camera hubs (H200), which do not speak KLAP |
+| HTTP 403 | Seen on an H100 with firmware 1.7.10 until "Third-Party Compatibility" was turned off and on again, and on camera hubs (H200), which do not speak KLAP. Unconfirmed: a D100C chime on firmware 1.3.1, or after some time of use, answers it too, cured by a reset or by turning "Third-Party Compatibility" off and on and restarting the chime (see [chimes.md](../devices/chimes.md#quirks)). The integration raises the generic `TapoKasaResponseError` (`_async_handshake` in `custom_components/tapo_kasa/client/klap.py`), which names no remedy |
 | HTTP 404 | Unconfirmed: a firmware that moved to another scheme |
 
 ### Checking the proof
@@ -425,7 +439,7 @@ request:
 - no match is the only sign of wrong credentials a KLAP device ever gives:
   it answers no status code for a wrong account, and the client simply never
   sends the second exchange. The device sees nothing, and no lockout after
-  failed KLAP handshakes has been reported.
+  failed KLAP handshakes is known.
 
 The candidates worth checking are, in order: the account typed by the user;
 the same with its e-mail trimmed and in lower case; the e-mail as typed and
@@ -819,7 +833,7 @@ goes into the query of every later request: `/app?token=<token>`.
   of the account of a configured device, since it would hide a changed
   password.
 - Unconfirmed: whether devices on this transport lock logins after a number
-  of failures, as TPAP firmware does; no lockout has been reported.
+  of failures, as TPAP firmware does; none is known.
 
 ### Session lifetime
 
@@ -938,22 +952,53 @@ whatever scheme they announce. The products are described in
 
 ### Kasa camera endpoint
 
-Kasa cameras of the first generation (`IOT.IPCAMERA`, for example EC60)
-answer the legacy dialect on an HTTPS endpoint.
+The Kasa cameras of the first generation (`IOT.IPCAMERA`: EC60, and the
+KC100, KC110 and KC200) answer the legacy dialect on an HTTPS endpoint of
+TCP port 10443, called LINKIE. Two variants are known; they differ by path
+and by account:
+
+| Path | Basic user name | Basic password | Known on |
+|---|---|---|---|
+| `/data/LINKIE.json` | E-mail address of the Kasa account | Lower-case hexadecimal MD5 of the account password | KC100, KC110, KC200 |
+| `/data/LINKIE2.json` | `admin` | `21232f297a57a5a743894a0e4a801fc3` | Unconfirmed: which models and firmware |
 
 | Element | Value |
 |---|---|
-| Address | `POST https://<host>:10443/data/LINKIE2.json` |
-| Authentication | `Authorization: Basic YWRtaW46MjEyMzJmMjk3YTU3YTVhNzQzODk0YTBlNGE4MDFmYzM=` (the fixed pair `admin` / `21232f297a57a5a743894a0e4a801fc3`) |
+| Address | `POST https://<host>:10443/data/LINKIE.json` or `POST https://<host>:10443/data/LINKIE2.json` |
+| Authentication | `Authorization: Basic <base64 of "<user name>:<password>">`; for the fixed pair, `Basic YWRtaW46MjEyMzJmMjk3YTU3YTVhNzQzODk0YTBlNGE4MDFmYzM=` |
 | Content type | `application/x-www-form-urlencoded` |
 | Body | `content=<V>`, where `V` is the base64 of the XOR-obfuscated request (obfuscation of the [legacy XOR transport](#legacy-xor-transport), without length prefix), percent-encoded (`+`, `/` and `=` included) |
-| Answer | the body is the base64 of the XOR-obfuscated JSON answer |
+| Answer | the body is the base64 of the XOR-obfuscated JSON answer; an error comes back as plain JSON |
+| Request JSON | namespaces and methods of the legacy dialect; requests that work also carry a top-level `"context": {"source": "<uuid>"}` (Unconfirmed: whether it is required) |
 | Login version | `stream_version` of the system information (Unconfirmed: what it changes) |
+| TLS | self-signed certificate with a weak key; TLS versions down to 1.0 allowed |
 
 Example: the body that asks `{"system":{"get_sysinfo":{}}}` is
 `content=0PKB%2BIv%2FmvfV75S20bTAn%2ByV5o%2Fhh%2BjK8Iv2i%2FY%3D`.
 
+The namespaces the cameras answer on this endpoint are listed in
+[../devices/cameras/README.md](../devices/cameras/README.md#settings-over-linkie).
+
 Integration: Not implemented; `IOT.IPCAMERA` is refused by the probe.
+
+### Kasa camera video endpoint
+
+Every Kasa camera of the first generation (EC60, EC70, EC71, KC100, KC110,
+KC200) streams its video on HTTPS port 19443.
+
+| Element | Value |
+|---|---|
+| Address | `https://<host>:19443/https/stream/mixed?video=h264&audio=g711&resolution=hd` |
+| Authentication | HTTP Basic; the user name is the e-mail address of the Kasa account, the password is derived from the account password (Unconfirmed: its Base64, the password as typed, or its lower-case hexadecimal MD5) |
+| Answer | a multipart body of indefinite length, H.264 video and G.711 audio, with an `X-Timestamp` header in each part; some cameras send it with chunked transfer encoding |
+| TLS | self-signed certificate with a weak key; TLS versions down to 1.0 allowed |
+
+The KC300, its KH300 hub and the KD110 doorbell also listen on port 19443.
+Unconfirmed: what they serve there; a capture of the Kasa app would confirm
+it. See
+[../devices/cameras/README.md](../devices/cameras/README.md#video-on-port-19443).
+
+Integration: Not implemented.
 
 ### Locks
 
@@ -1169,7 +1214,8 @@ this document on the formulas and on the wire.
 | KLAP version 1 and version 2, HTTP and HTTPS | Implemented (reached by chimes only, see [discovery.md](discovery.md#after-the-probe)) |
 | AES secure passthrough over HTTP | Not implemented |
 | Plain JSON over TLS with a token | Not implemented |
-| Kasa camera endpoint | Not implemented |
+| Kasa camera endpoint (LINKIE, HTTPS 10443) | Not implemented |
+| Kasa camera video endpoint (HTTPS 19443) | Not implemented |
 | Camera HTTPS channel | Implemented, see [camera-channel.md](camera-channel.md) |
 | TPAP | Implemented for the camera dialect, see [tpap.md](tpap.md) |
 
@@ -1198,5 +1244,10 @@ this document on the formulas and on the wire.
   compatibility mode; plain JSON in `result.response`.
 - Whether devices on the AES secure passthrough lock logins after failures.
 - Whether the H110 accepts the AES key exchange on any firmware.
-- What `stream_version` changes on the Kasa camera endpoint.
+- What `stream_version` changes on the Kasa camera endpoint; which LINKIE
+  variant each Kasa camera model and firmware answers; whether the
+  `context` member is required.
+- The form of the password in the Basic credentials of the Kasa camera
+  video endpoint, and what the KC300, KH300 and KD110 serve on port 19443.
+- The highest TLS version each first-generation Kasa camera offers.
 - The cloud-keyed local channel of the DL-series locks.

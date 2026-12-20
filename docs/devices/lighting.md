@@ -148,9 +148,9 @@ Discovery, accounts and transports are the same as for plugs: see
   firmware of L900-10 US 1.0.11 and L920-5 EU 1.0.7).
 - The L530EA on 1.4.2 negotiates the `tpap` component and announces
   `tpap_preferred: false`: it still logs in with KLAP. Unconfirmed: lights
-  moving to TPAP on firmware 1.4.x (L510 hardware 3, L610, L630 have been
-  reported refusing their previous login after such an update); a discovery
-  answer on those firmware would confirm it.
+  moving to TPAP on firmware 1.4.x (L510 hardware 3, L610 and L630
+  refusing their previous login after such an update); a discovery answer
+  on those firmware would confirm it.
 - Kasa IOT lights answer the legacy probe on UDP 9999 with their whole
   `get_sysinfo` and are reached on TCP 9999 without an account.
 - A smart light is a bulb when it has the `brightness` component and is not

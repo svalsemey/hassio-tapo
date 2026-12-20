@@ -48,7 +48,7 @@ repository.
 |---|---|
 | [devices/README.md](devices/README.md) | Product families, dialects and transports, catalogue of every model with its status |
 | [devices/catalogue.json](devices/catalogue.json) | The same catalogue, machine-readable |
-| [devices/cameras/README.md](devices/cameras/README.md) | Tapo cameras: device model, components and capabilities, refresh cycle, answer shapes; first-generation Kasa cameras |
+| [devices/cameras/README.md](devices/cameras/README.md) | Tapo cameras: device model, components and capabilities, refresh cycle, answer shapes; first-generation Kasa cameras (settings over LINKIE, video on port 19443) |
 | [devices/cameras/detection.md](devices/cameras/detection.md) | Motion, person, pet, vehicle, sound, tamper, line crossing, intrusion and other detections |
 | [devices/cameras/alarm.md](devices/cameras/alarm.md) | Siren and light alarm, sounds, volume, duration, triggers |
 | [devices/cameras/image-and-light.md](devices/cameras/image-and-light.md) | Privacy mode, night vision, image settings, status LED, floodlight and spotlight |
@@ -58,7 +58,7 @@ repository.
 | [devices/cameras/power.md](devices/cameras/power.md) | Battery and solar devices, power saving and reachability |
 | [devices/doorbells.md](devices/doorbells.md) | Doorbells: button press, ring, chime pairing, messages |
 | [devices/chimes.md](devices/chimes.md) | Chimes: tones, volume, paired doorbells |
-| [devices/camera-hubs.md](devices/camera-hubs.md) | H200 family camera hubs and the cameras and doorbells paired with them |
+| [devices/camera-hubs.md](devices/camera-hubs.md) | Camera hubs (H200, H500) and the cameras and doorbells paired with them |
 | [devices/hubs.md](devices/hubs.md) | Smart hubs (H100, KH100 and others): alarm, child list, child relay, trigger logs |
 | [devices/hub-children.md](devices/hub-children.md) | Every hub child type: sensors, buttons, thermostatic valves |
 | [devices/plugs-and-switches.md](devices/plugs-and-switches.md) | Plugs, power strips, wall switches, dimmers, fan controllers |
@@ -72,7 +72,7 @@ repository.
 | Document | Content |
 |---|---|
 | [protocols/discovery.md](protocols/discovery.md) | UDP discovery, direct probing, choice of transport and login version |
-| [protocols/transports.md](protocols/transports.md) | Legacy XOR, KLAP and AES secure passthrough over HTTP |
+| [protocols/transports.md](protocols/transports.md) | Legacy XOR, KLAP and AES secure passthrough over HTTP; the settings and video endpoints of the first-generation Kasa cameras |
 | [protocols/camera-channel.md](protocols/camera-channel.md) | Camera HTTPS control channel and its logins |
 | [protocols/tpap.md](protocols/tpap.md) | TPAP transport (SPAKE2+) |
 | [protocols/requests.md](protocols/requests.md) | Request dialects, batches, child relay, error codes |

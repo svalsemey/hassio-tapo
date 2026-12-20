@@ -4,8 +4,8 @@ This document describes the motorised functions of the Tapo cameras that
 speak the camera dialect: pan and tilt moves, presets, patrols, calibration,
 automatic tracking of a moving target and the link between the two lenses of
 a dual-lens camera. The cameras with a pan and tilt motor are the C200, C210,
-C220, C225, C246D, C520WS, TC40 and TC70 (and, unconfirmed, the C230, C545D
-and TC72). For each function it gives the requests, their members with
+C220, C225, C246D, C520WS, TC40 and TC70 (and, unconfirmed, the C230,
+C530W, C545D, TC71 and TC72). For each function it gives the requests, their members with
 type, range and enumeration, the models and firmware differences, the known
 quirks, and what the integration does with it in version 0.0.1: its buttons,
 selects, switches, numbers and actions, each with its status.
@@ -52,10 +52,10 @@ lists `targetTrack`. The other motor components are optional extras.
 | C220 | 1.0, 1.2.2 and 1.2.5 | 1 | 1 | 1 | 1 | 1 | |
 | C225 | 2.0, 1.0.11 | 1 | 1 | 1 | 1 | 1 | |
 | C246D | | listed | | | | | Dual lens: a fixed wide lens and a moving lens; `ptz` is listed by the camera itself; the rest of its component list is not documented |
-| C520WS | 1.0, 1.2.8 | 1 | 1 | 1 | 1 | 1 | Outdoor; hardware 2.0 with firmware 1.2.6 refuses the native `do` move |
+| C520WS | 1.0, 1.2.8 | 1 | 1 | 1 | 1 | 1 | Outdoor. Unconfirmed: hardware 2.0 with firmware 1.2.6 refuses the native `do` move |
 | TC40 | 2.0, 1.0.4 | 1 | 1 | 1 | | | Outdoor |
 | TC70 | 3.0, 1.3.11 | 1 | 1 | | | | Legacy firmware |
-| C230, C545D, TC72 | | | | | | | Unconfirmed: a pan and tilt motor is expected; component lists not known |
+| C230, C530W, C545D, TC71, TC72 | | | | | | | Unconfirmed: a pan and tilt motor is expected; component lists not known. The Tapo app offers the C530W a surveillance mode that patrols its presets |
 
 The figures in the component columns are component versions.
 
@@ -143,11 +143,13 @@ answer comes before or after the end of the move.
   area the user masked for the motor with `-64336`. Unconfirmed: whether the
   motor first moves up to the end stop or to the edge of the area, and how
   such an area is defined in the Tapo app.
-- Firmware differences: the C520WS hardware 2.0 with firmware 1.2.6 refuses
-  the native `do` form with `-40107`, and a generic method or a `motor`
-  section without `move` with `-40209`; the named method `motorMove` works.
-  Older firmware accepts the native form.
-- A positive `x_coord` pans right on the TC72, the C520WS and the C225.
+- Firmware differences: older firmware accepts the native form.
+  Unconfirmed: the C520WS hardware 2.0 with firmware 1.2.6 refuses the
+  native `do` form with `-40107`, and a generic method or a `motor` section
+  without `move` with `-40209`, while the named method `motorMove` works; a
+  diagnostics file of that firmware would confirm it.
+- Unconfirmed: a positive `x_coord` pans right on the TC72, the C520WS and
+  the C225; a move of each would confirm it.
 
 What the integration does (`custom_components/tapo_kasa/button.py`,
 `BUTTONS`, `_move`):
@@ -195,8 +197,9 @@ implemented.
 
 ### Absolute and continuous moves
 
-Method names `absoluteMove` and `stopMove` are accepted by current firmware
-(C520WS 1.2.6), with a `motor` section. The legacy capability announces
+Unconfirmed: method names `absoluteMove` and `stopMove` are accepted by
+current firmware (C520WS 1.2.6), with a `motor` section; a request of each
+would confirm it. The legacy capability announces
 absolute, relative and continuous moves. Unconfirmed: the params of
 `absoluteMove` (normalised positions from -1 to 1 like those of the presets
 are likely), of a continuous move and of `stopMove`; a capture of the Tapo
@@ -274,9 +277,9 @@ Example with two presets (made-up names):
 - A camera without any preset answers every list empty.
 - Positions are normalised on every firmware, including legacy firmware whose
   motor capability speaks in degrees.
-- A C220 with firmware 1.1.1 has been reported to answer an empty list while
-  the Tapo app showed presets. Unconfirmed: another read of the presets on
-  that firmware.
+- Unconfirmed: a C220 with firmware 1.1.1 answers an empty list while the
+  Tapo app shows presets; another read of the presets on that firmware would
+  confirm it.
 
 What the integration does (`entity.py`, `presets`): the presets are read on
 every refresh and paired by position from `id` and `name`, keeping only pairs
@@ -353,9 +356,8 @@ camera entities (`services.py`, `save_preset_request`, `SAVE_PRESET_SCHEMA`;
 | Method | `deletePreset` |
 | Params | `{"preset": {"remove_preset": {"id": ["2"]}}}`; `id` is a list |
 
-- A C230 has been reported to answer success while keeping the preset.
-  Unconfirmed: on which firmware; reading the presets after the delete
-  tells.
+- Unconfirmed: a C230 answers success while keeping the preset, on a
+  firmware not known; reading the presets after the delete would confirm it.
 - Unconfirmed: whether several identifiers may be deleted in one request.
 
 What the integration does: action `tapo_kasa.delete_preset` (Delete preset)
@@ -437,8 +439,13 @@ category (`switch.py`, `SWITCHES`, `_patrolling`).
 
 ### Patrol schedule
 
-`getPatrolSchedule` with `{"patrol": {"get_patrol_schedule": {}}}` exists.
-Unconfirmed: its answer and its write. Status: Not implemented.
+`getPatrolSchedule` with `{"patrol": {"get_patrol_schedule": {}}}` answers
+under `patrol.patrol`, like `getPatrolAction`. Its answer is expected to
+hold whether the patrol is set on and its schedule, while `action` of
+`getPatrolAction` tells what the motor does at the moment. Unconfirmed: its
+members and its write; answers taken with the patrol on and off would give
+them. Status: Not implemented: the patrol switch takes its state from
+`getPatrolAction` only.
 
 ## Calibration
 
@@ -610,7 +617,7 @@ retry sends `cruiseStop` to the same child.
 | `-64305` | Preset added while the motor moves | `method_refused` with the method and the code |
 | `-64324` | Refused because privacy mode is on | `privacy_mode_on`: "The device refuses this request while privacy mode is on" |
 | `-40214` | Seen now and then on `motorMoveToPreset` (C210, C246D); Unconfirmed meaning | `method_refused` |
-| `-40107` | Native `do` move refused (C520WS hardware 2.0, firmware 1.2.6) | not met: the integration sends `motorMove` |
+| `-40107` | Unconfirmed: native `do` move refused (C520WS hardware 2.0, firmware 1.2.6) | not met: the integration sends `motorMove` |
 | `-40209` | Invalid arguments, for example a `motor` section without `move` | `method_refused` |
 | `-40106`, `-40105`, `-40210` | Method or section not supported | a read is held back then given up; a write raises `method_refused` |
 

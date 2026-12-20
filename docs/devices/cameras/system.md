@@ -39,6 +39,7 @@ This document describes the system functions of the Tapo cameras and doorbells t
 | Microphone mute, noise cancelling | `getAudioConfig`, `setMicrophoneVolume` | cameras, doorbells | Implemented | switches `microphone`, `noise_cancellation` |
 | Echo cancelling, speaker mute, codec, bitrate, audio capability | `getAudioConfig`, native `get` `audio_capability` | cameras, doorbells | Not implemented | none |
 | Recording audio | `getAudioConfig`, `setRecordAudio` | cameras, doorbells | Implemented | switch `record_audio` |
+| Music of baby monitors | `getMusicConfig`, `getMusicList`, `setMusicState`, `setMusicConfig` | baby monitors (C840) | Partially implemented: the auto-off timer (`timeoutperiod`) is not handled | media player `music_player` |
 | Notifications | `getMsgPushConfig`, `setMsgPushConfig` | cameras, doorbells | Implemented | switches `notifications`, `rich_notifications` |
 | Media encryption | `getMediaEncrypt`, `setMediaEncrypt` | cameras, doorbells, hubs | Not implemented | none |
 | Diagnose mode | `getDiagnoseMode`, `setDiagnoseMode` | cameras, doorbells, hubs | Implemented | switch `diagnose_mode` |
@@ -407,6 +408,12 @@ Answer `{"network": {"wan": {...}}}`:
 
 Some 1.3.x firmware adds `.name` (`wan`) and `.type` (`interface`).
 
+The C100, C101, C110, C210, C220, C225, C325WB, C720, D130 and TC40 announce
+the component `staticIp`, whose name suggests that a fixed address can be
+set on the device. Unconfirmed: its requests; a capture of the Tapo app
+setting a fixed address would give them. Integration: Not implemented (the
+address is neither read nor set; the `proto` member is not shown).
+
 ### Wi-Fi backup network (hubs)
 
 A hub can keep a second Wi-Fi network for its cameras:
@@ -479,7 +486,7 @@ Integration: Implemented by the switch `led` ("LED", category configuration) in 
 
 ## Audio settings
 
-Cameras and doorbells list the `audio` component (versions 2 and 3); the TD21 also lists `audioCapability`. The speaker plays sound sent through the media service and the microphone feeds the streams and the recordings; playback and talk themselves are described in [media.md](../../protocols/media.md). Hubs have no audio settings.
+Cameras and doorbells list the `audio` component (versions 2 and 3); the TD21 also lists `audioCapability` and `audioSourceCapability` (version 1 each; Unconfirmed: the meaning of the latter, likely the sources the device can play). The speaker plays sound sent through the media service and the microphone feeds the streams and the recordings; playback and talk themselves are described in [media.md](../../protocols/media.md). Hubs have no audio settings.
 
 ### Reading the settings
 
@@ -552,6 +559,7 @@ The method name `setMicrophoneVolume` is the same for the three microphone setti
 
 - Some hubs answer a batch that holds `getAudioConfig` with a broken batch answer, which also loses the other reads of the batch; the read must not be sent to a hub.
 - A recording of a device whose microphone is G.711 A-law at 8 kHz carries that audio; the integration uses `sampling_rate` to convert recordings (see [storage-and-recordings.md](storage-and-recordings.md)).
+- Unconfirmed: firmware 1.3.2 of the C121 changed the audio of its recordings, and a return to the earlier firmware restored it; what changed is unknown, and an `audio_config` read on both firmware versions would tell.
 
 ### Integration
 
@@ -565,6 +573,30 @@ The method name `setMicrophoneVolume` is the same for the three microphone setti
 | Recording audio | Implemented | Switch `record_audio` ("Record audio") written with `setRecordAudio`. |
 | Echo cancelling, speaker mute, codec, bitrate, children's audio algorithms, audio capability | Not implemented | none |
 | Speaker playback | Implemented elsewhere | Media player of the speaker, see [media.md](../../protocols/media.md). |
+
+### Music (baby monitors)
+
+Baby monitors (C840) hold tracks of their own (lullabies) and play them on their speaker by themselves. The music is driven over the control channel, not the media service.
+
+| Direction | Method | Parameters | Answer or effect |
+|---|---|---|---|
+| Read | `getMusicConfig` | `{"music": {"get_music_config": 0}}` | Flat `play_state`, `songindex`, `volume`, `playmode` |
+| Read | `getMusicList` | `{"music": {"get_music_list": 0}}` | Flat `music_list`, a list of `{"index", "music_name"}` |
+| Write | `setMusicState` | `{"music": {"set_music_play_state": {"state": 1, "songindex": 2}}}` | `state` 1 plays, 2 pauses; `songindex`, optional, chooses the track |
+| Write | `setMusicConfig` | `{"music": {"config": {"playmode": 1}}}` or `{"music": {"config": {"volume": 40}}}` | Sets the repeat mode or the volume |
+| Read | `getMusicCapability` | `{"music": {"name": "capability"}}` | Unconfirmed: the limits of the player |
+
+| Member | Values |
+|---|---|
+| `play_state` | `Playing`, `Pause` |
+| `songindex` | Index of the current track, a number, as text on some firmware |
+| `volume` | 0 to 100 |
+| `playmode` | 0 repeats the current track, 1 repeats the list; there is no mode without repeat |
+| `index`, `music_name` | Index of a track, a number or a text of digits, and its name |
+
+Unconfirmed: the music configuration also holds `timeoutperiod`, a timer after which the music stops by itself; its unit and its values are unknown, and a read after the timer is changed in the Tapo app would give them. Unconfirmed: whether the cameras paired with a hub answer these requests.
+
+Integration: the media player `music_player` (`TapoKasaMusicPlayer` and `MUSIC_PLAYERS` in `custom_components/tapo_kasa/media_player.py`, reads `MUSIC_CONFIG` and `MUSIC_LIST` in `client/catalog.py`) exists on any camera or doorbell whose music configuration reports a `play_state` text, and shows no state for a `play_state` other than the two above. It plays, pauses, picks a track by its name (as a source), moves to the next or previous track around the list in the order of the indexes, sets the volume and the repeat mode (repeat off is written as 1, list repeat), and reads the device again after each action. Status: Implemented. The auto-off timer (`timeoutperiod`) and the capability read: Not implemented.
 
 ## Notifications
 
@@ -599,7 +631,7 @@ The media service (TCP 8800, see [media.md](../../protocols/media.md)) may encry
 {"method": "getMediaEncrypt", "params": {"cet": {"name": ["media_encrypt"]}}}
 ```
 
-Answer `{"cet": {"media_encrypt": {"enabled": "on"}}}`. Written with `setMediaEncrypt`, `{"cet": {"media_encrypt": {"enabled": "off"}}}`. Cameras, doorbells, hubs and children answer the read. The native read `{"method": "get", "cet": {"name": ["vhttpd"]}}` gives the port of the media service, `cet.vhttpd.port` `"8800"`. Unconfirmed: what turning the encryption off changes on the media service (plain streams, or only another key exchange); a media session after the write would tell.
+Answer `{"cet": {"media_encrypt": {"enabled": "on"}}}`. Written with `setMediaEncrypt`, `{"cet": {"media_encrypt": {"enabled": "off"}}}`. Cameras, doorbells, hubs and children answer the read. The C225, C325WB and TD21 announce the component `encryption`, but the read does not depend on it: devices that do not announce it answer the read as well. The native read `{"method": "get", "cet": {"name": ["vhttpd"]}}` gives the port of the media service, `cet.vhttpd.port` `"8800"`. Unconfirmed: what turning the encryption off changes on the media service (plain streams, or only another key exchange); a media session after the write would tell. Unconfirmed: a D205 with firmware 1.2.8 can encrypt its memory card, and its recordings may then be unreadable through the media service; whether this is the setting of `cet.media_encrypt` is unknown, and a recording download with the setting on and off would tell.
 
 Integration: Not implemented (neither read nor written; the media service is used as the device serves it).
 
@@ -745,7 +777,9 @@ Answer `{"app_component": {"app_component_list": [{"name": "firmware", "version"
 | `led` | Status LED; version 2 adds `auto`. |
 | `timezone` | Time zone and clock (cameras, doorbells); hubs list `dateTime` instead. |
 | `diagnose` | Diagnose mode and network diagnosis; every device but children. |
-| `audio`, `audioCapability` | Audio settings; audio capability read. |
+| `audio`, `audioCapability`, `audioSourceCapability` | Audio settings; audio capability read; Unconfirmed: the meaning of `audioSourceCapability` (TD21). |
+| `encryption` | Media encryption (C225, C325WB, TD21); the read is answered without it. |
+| `staticIp` | Unconfirmed: fixed address settings (C100, C101, C110, C210, C220, C225, C325WB, C720, D130, TC40). |
 | `msgPush` | Push notifications. |
 | `iotCloud`, `tapoCare`, `needSubscriptionServiceList` | Cloud link and paid services. |
 | `sdCard`, `record`, `playback`, `recordDownload` | Memory card and recordings, see [storage-and-recordings.md](storage-and-recordings.md). |
@@ -837,7 +871,9 @@ Option `time_sync` ("Synchronize the clock", options flow, entries with a camera
 - Whether a device that fails to join a new network falls back to the previous one.
 - Whether `setLedStatus` accepts `auto`.
 - Meaning of `factory_noise_cancelling`, `hs`, `ns`, `system_volume`; requests that write `echo_cancelling` and the speaker `mute`; whether volumes as strings are accepted.
-- Effect of turning media encryption off.
+- Effect of turning media encryption off, and whether the memory card encryption of the D205 is the same setting.
+- The requests of `staticIp` and the meaning of `audioSourceCapability`.
+- Unit and values of the music timer `timeoutperiod`; answer of `getMusicCapability`; whether hub children answer the music requests.
 - Answer shape of `checkDiagnoseStatus` and whether it runs as a task.
 - Whether a bound device accepts `changeAdminPassword`.
 - Request that restores the sections of `config_recovery`.

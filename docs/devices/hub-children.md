@@ -217,8 +217,15 @@ H500).
 | Method | Answer members |
 |---|---|
 | `get_latest_fw` | `fw_ver` (string), `need_to_upgrade` (boolean), `type` (integer: 0 nothing new, 1 or 2 an update exists), `release_date` (string `YYYY-MM-DD` or empty), `release_note` (string), `fw_size` (integer; **absent when an update is offered**), `hw_id`, `oem_id` (strings, often empty) |
-| `get_fw_download_state` | `status` (integer: 0 idle or done, 2 downloading, 3 flashing, 4 seen with progress 30 while an update was pending, negative an error), `download_progress` (integer, percent), `reboot_time` (5), `upgrade_time` (5), `cloud_cache_seconds` (1); **no `auto_upgrade`** |
+| `get_fw_download_state` | `status` (integer: 0 idle or done, 1 or 2 downloading, 3 downloaded and installing next, 4 awaiting transfer from the hub, −1001 to −1004 and other negative values failed; the full table is in [hubs.md](hubs.md#firmware-of-the-hub-and-of-its-children)), `download_progress` (integer, percent), `reboot_time` (5), `upgrade_time` (5), `cloud_cache_seconds` (1); **no `auto_upgrade`**; `reboot_time` and `upgrade_time` may be absent |
 | `fw_download` | starts the update; no params |
+
+- The hub downloads a child's image first and sends it when the child is
+  next reachable: a sleeping child, or one with a flat battery, stays at
+  status 4 until then, and −1004 means its battery is too low to update.
+- The hub may still report status 3 while the child already runs the new
+  firmware: the update is done when the child's `fw_ver` shows the offered
+  version.
 
 - `get_latest_fw` asks the vendor cloud through the hub and may take about
   10 seconds; a T110 1.9.0 did not answer it at all. Read it every few
@@ -561,6 +568,7 @@ on `device_id` and `position`.
 | Method | Params | Answer or effect |
 |---|---|---|
 | `set_device_info` | `{"device_on": true}` or `false` | Switches the relay. |
+| `set_led_off` | `{"led_off": 0}` or `1` | LED setting of the switch. Unconfirmed: the method is the one of the smart-dialect chimes and is not known from an S210 or S220; a write followed by a read of `led_off` would confirm it. |
 | `get_device_usage` | none | `time_usage` with `today`, `past7`, `past30` (integers, minutes on). |
 | `get_schedule_rules` | none, then `{"start_index": n}` | `enable`, `rule_list`, `schedule_rule_max_count` (32), `start_index`, `sum`. |
 | `get_countdown_rules` | none | `enable`, `rule_list`, `countdown_rule_max_count` (1). |
@@ -797,7 +805,7 @@ listed 10 children. Its firmware 1.7.5 lists the component
 | IR remotes of the H110 | See [ir-hubs.md](ir-hubs.md) | see that document |
 | Presence sensors | KH100 1.7.5 lists `support_presence_sensor` 1; no presence child, category or member is known | Not supported; Unconfirmed |
 | Smoke sensors | No smoke sensor pairing with these hubs has been seen; by the naming pattern a `subg.trigger.` category would be expected | Not supported; Unconfirmed |
-| S110E | Listed by a hub with an on/off state no client drives; category and members unknown | Not supported; Unconfirmed |
+| S110E | Unconfirmed: an S110E pairs with a hub and is listed as one of its children, but no control of it is known, not even an on/off control; its category, family and members are unknown. The hub's child list entry for an S110E would establish them. Until then it falls under the rule of the next row. | Not supported |
 | Any other `subg.` category | Must not break the hub: expose the common members (availability, battery, signal, firmware) and log the unknown category once, with the entry in diagnostics | Not supported |
 
 ## What the integration does today
@@ -868,9 +876,9 @@ Summary of the entities per type (all **Not implemented**):
   unit.
 - S200B and S200D: the double-click setter (`set_double_click_info`
   expected).
-- S210 and S220: one list entry per gang or one for both; `led_off` values;
-  meaning of `original_device_id`; whether `at_low_battery` also exists on
-  some firmware.
+- S210 and S220: one list entry per gang or one for both; `led_off` values
+  and the `set_led_off` write; meaning of `original_device_id`; whether
+  `at_low_battery` also exists on some firmware.
 - KE100: half-degree writes on 2.15.0 (`target_temp` or
   `target_temp_float`); child lock method; set point range writes; summer
   mode write method name; `set_temperature_correction` params; reads of
@@ -879,9 +887,9 @@ Summary of the entities per type (all **Not implemented**):
 - KE110: unit of `boost_temp`, meaning of `boost_remain_time` and
   `hold_on_remain_time`, unit of `hold_on_time`, the boost and hold writes.
 - Presence sensors, smoke sensors and the S110E.
-- Whether the H200 answers `get_temp_humidity_records`, `set_device_info`
-  and `get_trigger_logs` with `page_size` for its smart children as an
-  H100 does.
+- Whether the H200 answers `get_temp_humidity_records`, `set_device_info`,
+  `set_temperature_unit` and `get_trigger_logs` with `page_size` for its
+  smart children as an H100 does.
 
 ## Related documents
 

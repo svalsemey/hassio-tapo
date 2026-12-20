@@ -15,8 +15,10 @@ camera hub in [../camera-hubs.md](../camera-hubs.md) and
 
 | Model | Kind | Power | Reached | Status |
 |---|---|---|---|---|
-| C410, C411 | Camera | Battery | Directly | Supported, as a battery device |
+| C410, C411 | Camera | Battery (the C411 is also sold as a solar kit) | Directly | Supported, as a battery device |
 | C420, C425, C420S | Camera | Battery | Directly, or through an H200 hub | Supported, as a battery device |
+| C400 | Camera | Battery | Through the H200 hub of its kit | Supported, as a battery device |
+| C235WB | Camera | Battery | Directly | Supported, as a battery device |
 | C460 | Camera | Battery with solar charging | Directly | Supported, as a battery device |
 | C610, C615F | Camera | Battery | Directly | Supported, as a battery device |
 | TC82 | Camera | Battery | Directly | Supported, as a battery device |
@@ -31,9 +33,24 @@ images (see [Integration behaviour](#integration-behaviour)).
 
 Several of these cameras are sold with, or accept, a solar panel that
 charges their battery. Unconfirmed: which models beyond the C460 and the
-TC90, and the power source the C610, C615F and TC82 report on the wire; a
-`getDeviceInfo` and a `getPowerMode` answer of each would confirm the
-members below.
+TC90, and the power source the C235WB, C400, C411, C610, C615F and TC82
+report on the wire; a `getDeviceInfo` and a `getPowerMode` answer of each
+would confirm the members below. None of the C235WB, C400, C411, C615F, TC90
+and D210 has been tested with the integration.
+
+Model facts known for these devices, each to be confirmed:
+
+- Unconfirmed: the Tapo app shows a daily solar charge of a TC90, as a
+  percentage ("Solar Charge Data"); `getBatteryStatistic` is the closest
+  known read, and its answer on a TC90 would confirm it.
+- Unconfirmed: a live view through the media service shows the picture of a
+  TC90 5 to 10 seconds late.
+- Unconfirmed: a TC82 stays out of reach most of the time, its port 443
+  timing out while it sleeps, and wakes 10 minutes to 2 hours later; a log of
+  connection attempts to a sleeping TC82 would confirm it.
+- Unconfirmed: the hub of a C400 kit (version 2) reported `child_num` 2
+  with an empty child list; a child list read of such a kit would confirm it
+  (see [../camera-hubs.md](../camera-hubs.md)).
 
 ## Power source
 
@@ -57,6 +74,24 @@ which name; `getDeviceInfo`, `getBatteryStatus` and `getPowerMode` answers
 of several firmware versions would confirm it.
 
 A mains powered camera is not known to report any of these members.
+
+Battery devices also announce components of their own in
+`getAppComponentList` (see [README.md](README.md#components-getappcomponentlist)):
+
+| Component | Models (version) | Meaning |
+|---|---|---|
+| `battery` | C460 (3), D230, TD21 | The battery requests below |
+| `noHubBatteryCam` | C460, TD21 | Unconfirmed: a battery camera that runs without a hub, as its name suggests |
+| `batCamStatistics` | D230 (1) | Battery statistics, read with `getBatteryStatistic` |
+| `batCamOsd` | D230 (1) | Unconfirmed: the on-screen display of a battery camera, likely its battery level |
+| `aov`, `aovSupportHub` | C460 (1 each) | Unconfirmed: meaning (the name suggests always-on video, a continuous recording at a low frame rate, and its support behind a hub) |
+| `clips` | C460 (2), D230 (1), TD21 (2) | Clip settings (see [storage-and-recordings.md](storage-and-recordings.md)) |
+| `pir`, `wakeUp` | `pir`: C460, D230, TD21; `wakeUp`: D230, TD21 | PIR sensitivity and wake-up trigger (see [detection.md](detection.md#pir-sensor-battery-devices)) |
+| `antiTheft` | C460, D230, TD21 (3) | Unconfirmed: anti-theft alarm; `anti_theft_status` of `basic_info` reports its state |
+
+A `getAppComponentList` answer with and without a hub, and a capture of the
+Tapo app around each feature, would confirm the meanings marked
+Unconfirmed. The integration reads none of these components but `battery`.
 
 ## Battery state
 
@@ -253,7 +288,8 @@ A battery device serves no ONVIF, so its detections are not pushed to the
 local network. Two local sources tell about them:
 
 - the last alarm (`getLastAlarmInfo`, see [../doorbells.md](../doorbells.md)):
-  the type and time of the latest alarm only;
+  the type and time of the latest alarm only. Unconfirmed: a D210 updates
+  it neither there nor in its discovery answer;
 - the recording index of the memory card, read with `searchDetectionList`
   (see [storage-and-recordings.md](storage-and-recordings.md)):
 
@@ -283,13 +319,17 @@ detection in `events_1` (256, event type 9, by the numbering above).
 
 The D235 and D260 doorbells run either on their battery or on the doorbell
 wiring. On the wiring they can be kept awake (`power` or `power_mode`
-`wired_always_on`), and then serve RTSP and ONVIF like a mains powered
-doorbell. On battery, or on the wiring without "always on", they sleep like
-any battery device. Users of a D235 saw their automations stop until the
-"always on" mode was turned off. Unconfirmed: whether a hybrid doorbell
-still reports `battery_percent` and the `battery` component while wired
-and always on; a `getDeviceInfo` and a `getAppComponentList` answer in that
-mode would confirm it.
+`wired_always_on`). On battery they serve neither RTSP nor ONVIF, and on
+battery, or on the wiring without "always on", they sleep like any battery
+device.
+
+Unconfirmed: whether a hybrid doorbell wired and always on serves RTSP and
+ONVIF like a mains powered doorbell (a D235 was found without any ONVIF
+service), whether it still reports `battery_percent` and the `battery`
+component in that mode, and why a D235 in the "always on" mode stopped
+setting off automations until the mode was turned off; a `getDeviceInfo`
+and a `getAppComponentList` answer and a check of ports 554 and 2020 in
+each mode would confirm it.
 
 ## Integration behaviour
 
@@ -314,8 +354,10 @@ Partially implemented, with these limits:
 - a device that reports its source only as `power_mode` `SOLAR`, without
   the component nor `battery_percent`, would be taken as mains powered;
 - a hybrid doorbell that reports its battery while it runs wired and
-  always on is taken as battery powered, and loses its stream, its ONVIF
-  events and its 30-second refresh;
+  always on is taken as battery powered, and gets no stream, no ONVIF
+  events and the 10-minute refresh: the value `wired_always_on` of `power`
+  or `power_mode` is not considered;
+- the `noHubBatteryCam` component is not considered either;
 - the refresh interval of a device and its ONVIF access are set when the
   entry is set up, and the still pace of its camera entity when the entity
   is created: a change of power source takes full effect at the next
@@ -439,5 +481,9 @@ still images from the media service:
 - Whether the UDP discovery datagram counts as a login attempt.
 - The `events_1` bit of a pet detection, and whether a camera paired with a
   hub answers `searchDetectionList`.
+- The meaning of `noHubBatteryCam`, `batCamOsd`, `aov` and `aovSupportHub`.
+- The power source members of the C235WB, C400, C411 and TC90; the daily
+  solar charge of the TC90 on the wire; whether a D210 updates its last
+  alarm.
 - The members a hybrid doorbell reports while wired and always on.
 - The meaning of `cam_uptime` and `last_activity_timestamp`.

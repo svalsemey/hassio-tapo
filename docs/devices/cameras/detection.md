@@ -316,6 +316,11 @@ The module is `people_detection`, not `person_detection`.
 `sensitivity`, a number from 0 to 100 as text (`"50"`, `"60"`, `"80"` seen).
 With `personDetection` version 1 the section has no `sensitivity`.
 
+Unconfirmed: the Tapo app offers a C500 eleven person sensitivity levels, 0
+to 10, where other models get off, low, normal and high; how these levels
+map to the number on the wire is unknown. A read of the section after each
+level is chosen on a C500 would tell.
+
 **Alarm, events.** Alarm trigger `people`; ONVIF item `IsPeople` (see the
 [topic table](#onvif-events)); recording event type 6.
 
@@ -623,7 +628,15 @@ Unconfirmed: the full list of models with `pirDetection`.
 
 The wake-up setting of a battery doorbell tells whether it wakes only on a
 press of its button (`doorbell`) or also on a detection (`detection`).
-Unconfirmed: the members of `pir_capability`.
+
+The PIR sensitivity, `pir.config.sensitivity` in the answer, is a number
+written as a text, `"10"` to `"100"`, set in steps of 10 on the C460. The
+`pir_detection` module lists one value per sensor in `channel_enabled` and
+in `sensitivity`, in the order of the sensors. Unconfirmed: that
+`pir_capability` gives the number of sensors and the highest sensitivity,
+and that the TC55 floodlight has three sensors; a read of
+`getPirDetCapability` and `getPirDetConfig` on a model with several sensors
+would confirm both.
 
 **Integration.** None of these requests is sent: **Not implemented**.
 
@@ -635,11 +648,11 @@ Unconfirmed: the members of `pir_capability`.
 | Face recognition (familiar and unfamiliar faces) | Recording event types 20 (face), 21 (unfamiliar face) and 22 (unfamiliar person). The C560WS with firmware 1.1.12 answers `searchFacesInfo` and `getFaceDetectionStatistics` (history only). No request that switches the detection is known | Not implemented |
 | Baby monitor detections (C840) | Methods `getBabySleepDetectionConfig` (module `baby_sleep_detection`), `getBabyLeaveDetectionConfig` (`baby_leave_detection`), `getSafeFenceDetectionConfig` (`safefence_detection`), `getCaregiverDetectionConfig` (`caregiver_detection`) and `getFacecoverDetectionConfig` (`facecover_detection`), each with a `detection` section holding `enabled` and a sensitivity in percent (low 20, normal 50, high 80); recording event types 23 to 28 and 30 (baby motion). Writing `smart_track_info.baby_enabled` is refused with -40101. Unconfirmed: the exact shape of the sections and their write methods | Not implemented |
 | Loitering | No component, request or event type is known on the models observed. Unconfirmed: whether any Tapo model offers it | Not implemented |
-| Smart frame (frames drawn around the detected targets) | No component or request is known on the models observed. Unconfirmed: whether it is a device setting or a feature of the Tapo app | Not implemented |
+| Smart frame (frames drawn around the detected targets) | The C220, C225, C325WB, C460, C520WS, C720, D130 and TD21 announce the component `markerBox`, whose name suggests these frames. Unconfirmed: its meaning and its requests; a capture of the Tapo app switching the frames would tell | Not implemented |
 | Sound level (loud noise) | No component or request is known on the models observed | Not implemented |
 | Doorbell ring, missed and answered calls | Recording event types 10, 17 and 18; the ring itself is described in [../doorbells.md](../doorbells.md) | Ring implemented as an `event` entity (see [../doorbells.md](../doorbells.md)) |
-| Anti-theft | Recording event type 19 | Not implemented |
-| Panoramic | Recording event type 31 | Not implemented |
+| Anti-theft | Recording event type 19. The battery devices C460, D230 and TD21 announce the component `antiTheft` (version 3), whose name suggests an anti-theft alarm. Unconfirmed: its meaning and its requests; a capture of the Tapo app switching it would tell | Not implemented |
+| Panoramic | Recording event type 31 (panoramic video). The pan and tilt cameras C210, C220, C225 and C520WS announce the component `panoramicView` (see [ptz.md](ptz.md)). Unconfirmed: its requests | Not implemented |
 
 ## Detection events
 
@@ -711,10 +724,13 @@ the last detection in Unix seconds as text (`""` or `"0"` when there is
 none), and `last_alarm_type` (`motion` is the only value seen on cameras; a
 doorbell reports its rings there too, see [../doorbells.md](../doorbells.md)).
 The device updates it within about a second of a detection and keeps moving
-it forward while the motion lasts; no memory card is needed. Battery
-doorbells (D210) do not update it. The same instant is announced by sleeping
-devices in their discovery answer on UDP port 20004 (`last_alarm_time`, see
-[../../protocols/discovery.md](../../protocols/discovery.md)).
+it forward while the motion lasts; no memory card is needed. The same instant
+is announced by sleeping devices in their discovery answer on UDP port 20004
+(`last_alarm_time`, see
+[../../protocols/discovery.md](../../protocols/discovery.md)). Unconfirmed:
+the battery doorbell D210 updates its last alarm neither in this read nor in
+the discovery answer; a read of both after a detection on a D210 would
+confirm it.
 
 The same method with `{"msg_alarm": {"name": ["chn1_msg_alarm_info"]}}`
 reads the alarm settings of older firmware instead (see
@@ -737,11 +753,26 @@ card:
 {"method": "searchDetectionList", "params": {"playback": {"search_detection_list": {"start_index": 0, "end_index": 999, "channel": 0, "start_time": 1700000000, "end_time": 1700086400}}}}
 ```
 
-`end_index` is at most `start_index + 999`; longer histories are read page
-by page. Each item has `start_time`, `end_time` (Unix seconds), `alarm_type`
-and `events_1`. The index needs a memory card, lags until the clip is written
-and is the only local detection history of battery devices. The event types
-are those of the Tapo app:
+The times are Unix seconds as the clock of the device counts them (see
+[system.md](system.md) for the clock). A page holds at most 1000 items:
+`end_index` is at most `start_index + 999`, and longer histories are read
+page by page.
+
+The answer is `playback.search_detection_list`, a list of items, with
+`to_be_continued` set to 1 while further pages follow. Each item has
+`start_time` and `end_time` (Unix seconds of the device clock), `alarm_type`
+and `events_1`; some firmware sends `events_1` as a text of digits. The start
+time and the alarm type together identify an item.
+
+The index needs a memory card: without one, no detection is kept. It is the
+only local detection history of battery devices, and it lags: an item
+appears only once the clip of the detection is written. A read 6 to 7 s after
+a detection did not find it; the next read, 1 min 47 s later, did.
+
+The event types are those of the Tapo app. The same numbers are the
+`event_type` of the playback requests and the `video_type` (spelled
+`vedio_type` by some firmware) of the recordings (see
+[storage-and-recordings.md](storage-and-recordings.md)):
 
 | Type | Event | Type | Event |
 |---|---|---|---|
@@ -750,26 +781,30 @@ are those of the Tapo app:
 | 3 | Tamper | 21 | Unfamiliar face |
 | 4 | Line crossing | 22 | Unfamiliar person |
 | 5 | Area intrusion | 23 to 28 | Baby monitor events |
-| 6 | Person | 30 | Baby motion |
-| 7 | Baby cry | 31 | Panoramic |
-| 8 | Vehicle | 33 | Animal |
-| 9 | Pet | 36 | CO alarm |
-| 10 | Doorbell ring | | |
-| 11 | Dog bark | | |
-| 12 | Cat meow | | |
-| 13 | Glass break | | |
+| 6 | Person | 29 | No known name |
+| 7 | Baby cry | 30 | Baby motion |
+| 8 | Vehicle | 31 | Panoramic video |
+| 9 | Pet | 32 | No known name |
+| 10 | Doorbell ring | 33 | Animal |
+| 11 | Dog bark | 34 | No known name |
+| 12 | Cat meow | 35 | No known name |
+| 13 | Glass break | 36 | CO alarm |
 | 14 | Smoke alarm | | |
 | 15 | Package delivered | | |
 | 16 | Package picked up | | |
 | 17 | Doorbell call missed | | |
 | 18 | Doorbell call answered | | |
 
-`events_1` is a bit mask: bit *i* set means type *i* + 1 (values seen: 2 for
-motion, 32 for person, 34 for motion and person, 128 for vehicle). When it is
-missing, `alarm_type` gives a single type (2 motion, 6 person, 8 vehicle
-seen); an item with neither counts as motion. See
-[storage-and-recordings.md](storage-and-recordings.md) for the recordings
-themselves.
+`events_1` is a bit mask: bit *n* set means type *n* + 1, so that a single
+item can carry several types. Values seen: 2 (motion), 32 (person), 34
+(motion and person), 128 (vehicle) and 130 (motion and vehicle); by the same
+numbering, a pet is 256, which has not been seen. `alarm_type` gives the main
+type of the item (2 motion, 6 person and 8 with a vehicle seen) and stands
+alone when `events_1` is missing; an item with neither counts as motion.
+
+Unconfirmed: a C560WS sets bit 19 of `events_1` (type 20, face) for its AI
+person detection; an index read after a person walks past a C560WS would
+confirm it.
 
 **Integration.** `searchDetectionList` is not sent: **Not implemented**.
 
@@ -862,6 +897,9 @@ for every component):
 | `alarmDetection` | Alarm sound (Unconfirmed) | C225 (1) |
 | `pir` | PIR sensor | C460, D230, TD21 |
 | `pirDetection` | PIR sensors | C720 (1) |
+| `wakeUp` | Wake-up type of battery doorbells | D230, TD21 |
+| `markerBox` | Frames around the detected targets (Unconfirmed) | C220, C225, C325WB, C460, C520WS, C720, D130, TD21 |
+| `antiTheft` | Anti-theft alarm (Unconfirmed) | C460, D230, TD21 (3) |
 | `detectionRegion` | Regions | Most cameras (2) |
 | `msgPush` | Notifications | Every camera and doorbell |
 | `manualAlarm` | Manual alarm (see [alarm.md](alarm.md)) | C720 (1) |
@@ -937,15 +975,23 @@ sensors to 0.
 - The requests of the area intrusion settings.
 - Whether the package sensitivity is a number or a text on the wire, and its
   exact range.
-- The members of `pir_capability` and the full list of models with
-  `pirDetection`.
+- The members of `pir_capability` (the number of sensors and the highest
+  sensitivity are expected), the number of sensors of the TC55 and the full
+  list of models with `pirDetection`.
+- How the eleven person sensitivity levels the Tapo app offers a C500 map to
+  the number on the wire.
+- Whether a C560WS reports its AI person detection as bit 19 of `events_1`
+  (type 20, face); the names of the event types 29, 32, 34 and 35.
+- Whether the D210 ever updates its last alarm, in `getLastAlarmInfo` or in
+  the discovery answer.
+- The meaning and the requests of `markerBox` and `antiTheft`.
 - The names of the alarm triggers other than `motion` and `people`, and
   which detections set off the alarm on firmware without a trigger list.
 - Where the choice of the detections that notify is kept.
 - Whether the `MyRuleDetector` and `UserAlarm/IVA` ONVIF topics are sent by
   any Tapo firmware.
 - Whether `alarmDetection` is the smoke and CO alarm sound detection; whether
-  any model offers loitering, smart frame or sound level detection; the
-  requests of the face and baby monitor detections.
+  any model offers loitering or sound level detection; the requests of the
+  face and baby monitor detections.
 - Whether the `events` list of `module_spec` names more detections on the
   models that have them.

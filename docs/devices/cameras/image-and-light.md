@@ -124,11 +124,12 @@ empty `result` with `error_code` 0.
 | `setLightFrequencyInfo` | `{"image": {"common": {"light_freq_mode": <value>}}}` | `light_freq_mode` |
 | `setDayNightModeConfig` | `{"image": {"common": {"inf_type": <value>}}}` | `inf_type` |
 
-The method is not interchangeable on every firmware. On the C520WS hardware
-2.0 with firmware 1.2.6, writing `inf_type` through `setLightFrequencyInfo`
-answers `-40209` (invalid arguments), while `setDayNightModeConfig` works.
-The integration therefore writes each member through the method named after
-it.
+Unconfirmed: the method is not interchangeable on every firmware; on the
+C520WS hardware 2.0 with firmware 1.2.6, writing `inf_type` through
+`setLightFrequencyInfo` answers `-40209` (invalid arguments), while
+`setDayNightModeConfig` works; a diagnostics file of that firmware would
+confirm it. The integration writes each member through the method named
+after it.
 
 Unconfirmed: which of these write methods a hub child accepts besides
 `setRotationStatus`, which is the form of the image flip for a hub child. A
@@ -248,8 +249,9 @@ Effects of privacy mode on other functions:
   off. A move request sent right after privacy mode is switched off, timed
   against the motor, would tell.
 - Unconfirmed: sending preset moves and privacy mode writes to many cameras
-  at once has been reported to make some cameras lock up or restart. No cause
-  is known.
+  at once makes some cameras lock up or restart. No cause is known; the same
+  burst sent to one camera at a time would tell whether the load or the mix
+  of requests causes it.
 
 What the integration does:
 
@@ -511,7 +513,8 @@ High dynamic range on the main stream.
 
 - A camera without HDR may still report `video.main.hdr` `"0"`: only `hdrs`
   tells.
-- The C325WB has been reported to run hotter with HDR on.
+- Unconfirmed: the C325WB runs hotter with HDR on; a temperature reading
+  with HDR on and off would confirm it.
 - Unconfirmed: whether switching HDR restarts the stream or changes its frame
   rate.
 
@@ -595,7 +598,7 @@ It reads `LIGHT_FREQUENCY` at `image.common.light_freq_mode` and writes
 ## Video stream settings
 
 A camera has a main stream and, on most models, a minor stream with a lower
-resolution. Their settings are read as below; no write is known.
+resolution. Their settings are read as below; no write is confirmed.
 
 ### Capability
 
@@ -674,6 +677,25 @@ Unconfirmed: the write that changes the resolution, the bitrate, the frame
 rate, the codec or the quality. The Tapo app changes the stream quality; a
 capture of that change would give the method.
 
+Unconfirmed: the quality of the main stream is written with the native
+`set`, one of the values of `qualitys`, and read back with the native `get`:
+
+```json
+{"method": "set", "video": {"main": {"quality": "5"}}}
+```
+
+```json
+{"method": "get", "video": {"name": ["main"]}}
+```
+
+Unconfirmed: on a C320WS hardware 2.0 with firmware 1.6.5, which lists
+`qualitys` `["1", "3", "5"]`, the write is answered with `error_code` 0, the
+read then shows the new value, and the RTSP stream keeps its 2560*1440
+picture; the ONVIF service of the same camera reports a quality range of 1
+to 5, but its `SetVideoEncoderConfiguration` does not keep a change of
+quality or bitrate. A second camera answering the same write and read would
+confirm it.
+
 What the integration does: it reads `VIDEO_QUALITIES` and `VIDEO_CAPABILITY`
 only to offer the [HDR](#hdr) switch. The streams themselves are described in
 [protocols/media.md](../../protocols/media.md). Status: Not implemented.
@@ -696,6 +718,12 @@ label on the image.
   coordinates and, for a label, its text); a `getOsd` answer would give them.
 - `module_spec` lists `osd_capability` on current firmware, and
   `config_recovery` names `OSD` among the modules a reset restores.
+- The C101, C210, C220, C325WB, C460, C720 and TD21 also announce the
+  component `timeFormat`. Unconfirmed: that it chooses a 12 or 24 hour time
+  in the display, as its name suggests, and its requests; a capture of the
+  Tapo app changing the time format would tell.
+- Unconfirmed: that `batCamOsd`, announced by the D230, draws the battery
+  level of a battery camera in the display.
 
 Status: Not implemented (no read, no entity).
 
@@ -741,8 +769,9 @@ requests.
   request inverts it.
 - `image.switch.wtl_manual_start_flag` (`"off"`) is reported by some current
   firmware. Unconfirmed: whether it tells that the lamp was lit on demand.
-- The C320WS hardware 2.0 refuses `reverseWhitelampStatus`; no working
-  request is known for its lamp.
+- Unconfirmed: the C320WS hardware 2.0 refuses `reverseWhitelampStatus`,
+  and no working request is known for its lamp; a capture of the Tapo app
+  switching it would confirm it.
 
 What the integration does: light `spotlight` (Spotlight), on/off only
 (`light.py`, `LIGHTS`, `_reverse_white_lamp`, `_lit_flag`).
@@ -766,11 +795,11 @@ What the integration does: light `spotlight` (Spotlight), on/off only
 | Firmware | absent on legacy firmware (1.3.x) |
 
 - Unconfirmed: whether `setWhitelampConfig` with the same member works too on
-  some models where `setLdc` leaves the lamp unchanged; the C710 has been
-  reported to follow neither.
-- A method `setForceWhitelampState` exists; the C320WS hardware 2.0 accepts
-  it without any visible effect. Unconfirmed: its params and the models where
-  it works.
+  some models where `setLdc` leaves the lamp unchanged, and that the C710
+  follows neither.
+- A method `setForceWhitelampState` exists. Unconfirmed: its params, the
+  models where it works, and that the C320WS hardware 2.0 accepts it without
+  any visible effect; a capture of the Tapo app would confirm them.
 
 What the integration does: light `forced_spotlight` (Forced spotlight), on/off
 only (`light.py`, `LIGHTS`, `_force_white_lamp`). It exists when the camera
@@ -788,9 +817,11 @@ of a multi-lens camera. Status: Implemented.
 | Write | `setWhitelampConfig` with `{"image": {"switch": {"wtl_intensity_level": "3"}}}`; per-lens form on a multi-lens camera |
 | Effect | the next time the lamp lights |
 
-- A value above the scale of the model is refused with `-40101` (parameter
-  refused): the C120 1.9.3 refuses anything above 5, and so does the C320WS
-  although its `smartwtl_digital_level` reads `"100"`.
+- Unconfirmed: a value above the scale of the model is refused with
+  `-40101` (parameter refused); the C120 1.9.3 refuses anything above 5, and
+  so does the C320WS although its `smartwtl_digital_level` reads `"100"`. A
+  diagnostics file with `wtl_intensity_range` and a refused write would
+  confirm it.
 - Legacy firmware (1.3.x) reports the member without any white lamp.
 
 What the integration does: number `spotlight_intensity` (Spotlight
@@ -888,7 +919,7 @@ Floodlight cameras carry a strong white lamp of their own, driven by the
 | Item | Value |
 |---|---|
 | Component | `floodlight` (version 2 on the C720); the C720 also lists `lightsensor` and lists its floodlight as `"white_lamp"` in `supplement_lamp_type`, without the `whiteLamp` component |
-| Models | C720; the C320WS hardware 2.0 and the TC55 are reported as floodlight models |
+| Models | C720. Unconfirmed: the C320WS hardware 2.0 and the TC55; a component list of each would confirm it |
 | Status read | `getFloodlightStatus` with `{"floodlight": {"get_floodlight_status": ""}}` → flat `status` (JSON integer, `1` while lit) and `rest_time` (JSON integer, Unconfirmed: seconds left) |
 | Settings read | `getFloodlightConfig` with `{"floodlight": {"name": "config"}}` → `floodlight.config` |
 | Capability read | `getFloodlightCapability` with `{"floodlight": {"name": "capability"}}` → `floodlight.capability` |
@@ -918,8 +949,9 @@ Members of `floodlight.capability` (texts): `intensity_level_max` (`"5"`),
 
 Quirks:
 
-- The C320WS hardware 2.0 answers `-40106` to `manualFloodlightOp`, and no
-  working request is known for its floodlight.
+- Unconfirmed: the C320WS hardware 2.0 answers `-40106` to
+  `manualFloodlightOp`, and no working request is known for its floodlight;
+  a diagnostics file and a capture of the Tapo app would confirm it.
 - The TC55 has three PIR sensors that trigger it, tuned through the
   `pir_detection` module (see [detection.md](detection.md)).
 
@@ -981,7 +1013,7 @@ described in [ptz.md](ptz.md#dual-lens-cameras-linkage-between-the-lenses).
 |---|---|---|
 | `-64324` | Refused because privacy mode is on | translated error `privacy_mode_on` |
 | `-40101` | Parameter refused, for example a white lamp intensity above the scale of the model | translated error `method_refused`, with the method and the code |
-| `-40209` | Invalid arguments, for example `inf_type` written through `setLightFrequencyInfo` on a C520WS 1.2.6 | `method_refused` |
+| `-40209` | Invalid arguments (Unconfirmed example: `inf_type` written through `setLightFrequencyInfo` on a C520WS 1.2.6) | `method_refused` |
 | `-40106`, `-40105`, `-40210` | Method or section not supported | a read is held back then given up (see [When entities exist](#when-entities-exist)); a write raises `method_refused` |
 
 The full list of codes is in
@@ -1054,9 +1086,11 @@ second lens of a multi-lens camera.
 13. The write method of the exposure, colour and white balance members, and
     the range of the colour members.
 14. The answer of `getDualCamCapability`.
-15. The write that changes the video stream settings, and the meaning of the
-    quality values 1, 3 and 5.
-16. The members of each on-screen display item.
+15. The write that changes the video stream settings (the native `set` of
+    the quality has a single report), and the meaning of the quality values
+    1, 3 and 5.
+16. The members of each on-screen display item, and the meaning and requests
+    of `timeFormat` and `batCamOsd`.
 17. The meaning of `rest_time` and `wtl_manual_start_flag`, and whether
     `setWhitelampConfig` or `setForceWhitelampState` forces the white lamp on
     models where `setLdc` does not.

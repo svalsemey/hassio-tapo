@@ -64,7 +64,7 @@ marked "Unconfirmed:" and gathered in [Unconfirmed points](#unconfirmed-points).
 | RV20 Max Plus | vacuum and mop, self-emptying dock | `SMART.TAPOROBOVAC` | EU, hw 1.0 | 1.0.7 | plain JSON over TLS, port 4433 (`encrypt_type` `AES`) | no | complete answer set | Not supported |
 | RV20 Max Plus | same | same | EU, hw 1.0 | 1.3.0 | TPAP over TLS, port 4433 (`tls` 2) | yes (component `matter` 3) | complete answer set | Not supported |
 | RV30 Max | vacuum and mop | `SMART.TAPOROBOVAC` | US, hw 1.0 | 1.2.0 | KLAP over HTTPS, port 4433 | no | complete answer set | Not supported |
-| RV30 Max Plus | vacuum and mop, self-emptying dock | `SMART.TAPOROBOVAC` | EU firmware 1.3.3 reported | 1.3.3 | TPAP, port 4433 | yes (pairing described for this model) | transport only | Not supported |
+| RV30 Max Plus | vacuum and mop, self-emptying dock | `SMART.TAPOROBOVAC` | EU, hardware not known | 1.3.3 | TPAP, port 4433 | yes (pairing described for this model) | transport only | Not supported |
 | RV30C, RV30C Mop | vacuum; vacuum and mop | `SMART.TAPOROBOVAC` | not known | not known | plain JSON over TLS, port 4433 | not known | transport only | Not supported |
 | RV50 Pro Omni | vacuum and mop, multi-function dock | `SMART.TAPOROBOVAC` | not known | not known | TPAP, port 4433 | not known | transport only | Not supported |
 

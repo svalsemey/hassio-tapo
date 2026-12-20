@@ -31,20 +31,22 @@ status is the one of the integration at version 0.0.1.
 |---|---|---|---|---|
 | D130 | Mains (doorbell wiring) | Directly, on the local network | Yes | Supported |
 | D225 | Mains in the test data of this repository | Directly | Yes, when mains powered | Supported |
-| D235 | Hybrid: battery, or doorbell wiring | Directly | Only when it runs on the wiring and is kept awake | Supported |
-| D260 | Hybrid: battery, or doorbell wiring | Directly | Only when it runs on the wiring and is kept awake | Supported |
+| D235 | Hybrid: battery, or doorbell wiring | Directly | Unconfirmed: only when it runs on the wiring and is kept awake | Supported |
+| D260 | Hybrid: battery, or doorbell wiring | Directly | Unconfirmed: only when it runs on the wiring and is kept awake | Supported |
 | D205 | Unconfirmed | Directly | Unconfirmed | Supported (same family) |
 | D210 | Battery | Directly | No | Supported, as a battery doorbell |
 | TD21 | Battery | Directly (it works without a hub) | No | Supported, as a battery doorbell |
-| TD20 | Unconfirmed (sold as a variant of the D225 range) | Directly | Unconfirmed | Supported (same family) |
+| TD20 | Unconfirmed (a variant of the D225 range, seen on firmware 1.2.6) | Directly | Unconfirmed | Supported (same family) |
 | D230 | Battery | Through an H200 camera hub | No | Supported, as a child of the hub |
-| KD110 (Kasa doorbell) | Mains | Directly, on TCP port 19443 with another API | Not applicable | Not supported |
+| KD110 (Kasa doorbell) | Unconfirmed | Directly. Unconfirmed: on TCP port 19443, with a protocol other than the camera dialect (see [cameras/README.md](cameras/README.md#related-kasa-devices-on-port-19443)) | Not known | Not supported |
 
 "Supported" means that the integration identifies the device as a doorbell
 and creates its entities from what the device answers: a model the table
 does not name is handled the same way when it announces the
-`SMART.TAPODOORBELL` family. The KD110 speaks neither the camera dialect nor
-the smart dialect, and the integration does not drive it.
+`SMART.TAPODOORBELL` family. No family, dialect or control channel is known
+for the KD110, and the integration does not drive it: its identification
+ends as described for the
+[Kasa cameras of the first generation](cameras/README.md#status-of-the-first-generation).
 
 Unconfirmed: the power source of the D205 and the TD20, and whether the D225
 is also sold in a battery version. A `getDeviceInfo` answer of each model
@@ -74,7 +76,18 @@ in the camera dialect. `device_kind()` in
 `DOORBELL`, and `LENSED_KINDS` in the same package groups doorbells with
 cameras: every read and entity that a camera gets is also offered to a
 doorbell, and kept only when the doorbell answers it (see
-[../integration/architecture.md](../integration/architecture.md)).
+[../integration/architecture.md](../integration/architecture.md)). The kind
+comes from the family string alone: the `ring` component, which every
+known doorbell lists, is not consulted, so a doorbell that reported another
+family would be handled as a camera and get no press event.
+
+The integration finds new devices through DHCP only, by host name
+(`dhcp` in `custom_components/tapo_kasa/manifest.json`: `c###…_…`,
+`d###…_…`, `tc##…_…`, `h[2-9]##…_…`, and devices already registered). No
+pattern covers the TD series. Unconfirmed: a TD20 or TD21 announces a host
+name that starts with `td` and two digits, which none of these patterns
+matches, so such a doorbell is only added by hand; a DHCP request of such a
+doorbell would confirm the host name.
 
 ## Components specific to doorbells
 
@@ -95,7 +108,7 @@ the ones observed; a dash means the model did not list the component.
 | `clips` | – | 2 | – | 1 | Clip length, pre-record buffer and retrigger time of a battery doorbell |
 | `packageDetection` | 3 | – | 3 | 3 | Package delivered or picked up |
 | `antiTheft` | – | 3 | – | 3 | Anti-theft alarm of a battery device |
-| `noHubBatteryCam` | – | listed | – | – | A battery device that works without a hub |
+| `noHubBatteryCam` | – | listed | – | – | Unconfirmed, from its name only: a battery device that works without a hub (the C460 lists it too). The integration does not read it |
 | `batCam…` components | – | – | – | listed | Battery camera features of a hub child |
 
 The camera dialect does not strictly gate its methods with these
@@ -127,10 +140,12 @@ network, so that the chimes paired with the doorbell can ring. Its facts:
 | Repetitions | One press can produce several datagrams within a short time |
 
 The condition matters: a doorbell that drives no chime may send nothing on
-port 20005 at all. A D260 on the doorbell wiring sent no datagram until an
-H100 hub was paired with it, and a D205 stopped sending after a firmware
-update and sent again once paired with an H100. The Tapo app still gets
-every press, through the vendor cloud, whatever is paired.
+port 20005 at all. The Tapo app still gets every press, through the vendor
+cloud, whatever is paired. Unconfirmed: a D260 on firmware 1.6.8, on the
+doorbell wiring, sent no datagram until an H100 hub was paired with it, and
+a D205 on firmware 1.2.8 stopped sending after a firmware update and sent
+again once paired with an H100; a packet capture of a press on each, before
+and after a hub is paired, would confirm it.
 
 Unconfirmed: whether a mechanical or digital chime wired to the doorbell
 also makes the doorbell send the datagram, and whether the datagram is a
@@ -150,9 +165,10 @@ A doorbell keeps the type and the time of its last alarm:
 is observed; the integration takes `ring` and `doorbell` (compared in lower
 case) as the values of a press. Unconfirmed: the exact value a doorbell
 reports for a press; the `last_alarm_type` of a doorbell read right after a
-press would confirm it. A D210 was reported not to update its last alarm
-at all, so a battery doorbell of that kind can only be followed through its
-announcements.
+press would confirm it. Unconfirmed: a D210 updates its last alarm neither
+through this read nor in its answer on UDP port 20004, so such a doorbell
+can only be followed through its announcements; a read of a D210 right
+after a press would confirm it.
 
 The integration sends this read (`LAST_ALARM` in
 `custom_components/tapo_kasa/client/catalog.py`) at each refresh to the
@@ -321,10 +337,10 @@ the test data, not the D230 behind its hub) answers the following requests:
 
 | Request | Parameters | Answer or effect |
 |---|---|---|
-| `getChimeCtrlList` | `{"chime_ctrl":{"get_paired_device_list":{}}}` | `chime_ctrl.paired_device_list`: the chimes paired with the doorbell; empty on a D260 and on the D225 of the test data |
+| `getChimeCtrlList` | `{"chime_ctrl":{"get_paired_device_list":{}}}` | `chime_ctrl.paired_device_list`: the chimes paired with the doorbell; empty on the D225 of the test data (and, unconfirmed, on a D260 on firmware 1.6.8) |
 | `getChimeRingPlan` | `{"chime_ring_plan":{"name":"chn1_chime_ring_plan"}}` | `chime_ring_plan.chn1_chime_ring_plan` with an `enabled` flag and one schedule, `ring_plan_1`: the silent hours of the chime |
 | `setChimeRingPlan` | `{"chime_ring_plan":{"chn1_chime_ring_plan":{"enabled":"on"\|"off","ring_plan_1":<plan>}}}` | Sets the silent hours of the chime |
-| `getRingStatus` | `{"ring":{"name":"status"}}` | `ring.status.enabled` `on` or `off`; `on` on a D260 and on the D225 of the test data |
+| `getRingStatus` | `{"ring":{"name":"status"}}` | `ring.status.enabled` `on` or `off`; `on` on the D225 of the test data (and, unconfirmed, on a D260 on firmware 1.6.8) |
 | `setRingStatus` | `{"ring":{"status":{"enabled":"on"\|"off"}}}` | Turns the ring on or off |
 
 Unconfirmed: the effect of `ring.status` (muting the chimes while the
@@ -383,6 +399,11 @@ no ONVIF, and any connection to port 443 wakes it up and costs battery. The
 power members, the sleep and wake-up behaviour and the refresh constraints
 are described in [cameras/power.md](cameras/power.md); this section lists
 what is specific to doorbells.
+
+Unconfirmed: whether a TD21 or a D230 serves RTSP or ONVIF at all while it
+is awake (the D230 lists a `batCamRtsp` component whose role is unknown);
+an RTSP and an ONVIF request sent to an awake doorbell of each model would
+confirm it.
 
 ### Wake-up trigger
 
@@ -452,10 +473,14 @@ child doorbell is reported as described in
 
 The D235 and the D260 run either on their battery or on the doorbell
 wiring. On the wiring they can be kept awake (`power` or `power_mode`
-`wired_always_on`): they then serve RTSP and ONVIF like a mains powered
-doorbell. On battery, or on the wiring without the "always on" mode, they
-behave like battery doorbells. Users of a D235 saw their automations stop
-until the "always on" mode was turned off. Recordings of a D235 carry Opus
+`wired_always_on`): they are then expected to serve RTSP and ONVIF like a
+mains powered doorbell. Unconfirmed: whether they do (a D235 is believed to
+serve no ONVIF in any mode); an RTSP and an ONVIF request to a doorbell kept
+awake would confirm it. On battery, or on the wiring without the "always
+on" mode, they behave like battery doorbells. The power source is reported
+in
+`basic_info.power` or `basic_info.power_mode`: `BATTERY`, `SOLAR` or
+`wired_always_on`. Recordings of a D235 carry Opus
 audio at 48 kHz (MPEG-TS stream type 0x06, see
 [../protocols/media.md](../protocols/media.md)).
 
@@ -465,7 +490,10 @@ or reports `power` `BATTERY` (`_info` in
 `custom_components/tapo_kasa/client/device.py`). A hybrid doorbell that
 reports its battery level while on the wiring is therefore handled as a
 battery doorbell: still images only, no stream, no ONVIF detections, and a
-refresh every 10 minutes. The "always on" mode is not taken into account.
+refresh every 10 minutes. The "always on" mode is not taken into account:
+`power_mode` is not read, and `wired_always_on` does not make a device mains
+powered. A device that reports only `SOLAR`, without `battery_percent` or
+the `battery` component, is handled as mains powered.
 Unconfirmed: the members a D235 or D260 reports in `basic_info` while it
 runs wired and always on; a `getDeviceInfo` answer in that mode would
 confirm whether it still reports `battery_percent`.
@@ -510,13 +538,13 @@ update the firmware" (`update_low_battery`, `_CODE_LOW_ENERGY` in
 
 ## Quirks
 
-- A doorbell that drives no chime may send no ring announcement at all,
-  and the announcement can stop after a firmware update; pairing a Tapo
-  chime or hub brings it back.
+- A doorbell that drives no chime may send no ring announcement at all.
+  Unconfirmed: the announcement can stop after a firmware update, and
+  pairing a Tapo chime or hub brings it back.
 - A doorbell behind a hub is announced from the address of the hub, and the
   announcement does not tell which doorbell rang.
-- Some battery doorbells (D210) do not update their last alarm, so neither
-  the time nor the type of a press can be read back.
+- Unconfirmed: some battery doorbells (D210) do not update their last
+  alarm, so neither the time nor the type of a press can be read back.
 - `last_alarm_time` is reported as a string on some firmware and as a
   number on others, and as an empty string when there is no alarm.
 - The LED of a doorbell can be `auto`, a third value next to `on` and
@@ -524,10 +552,12 @@ update the firmware" (`update_low_battery`, `_CODE_LOW_ENERGY` in
 - The quick response list is wrapped in a `quick_response` section on some
   firmware and given at the top of the answer on others, and its entries are
   wrapped in `quick_resp_audio_N` objects or not.
-- Battery doorbells serve no RTSP stream and no ONVIF, and every request,
-  still or playback wakes them up.
-- A hybrid doorbell kept "always on" on the wiring behaves like a mains
-  powered doorbell, but may still report battery members.
+- Battery doorbells serve no RTSP stream and no ONVIF while asleep, and
+  every request, still or playback wakes them up.
+- A hybrid doorbell kept "always on" on the wiring is expected to behave
+  like a mains powered doorbell, but may still report battery members.
+- The kind of a doorbell comes from its family string; the integration
+  does not use the `ring` component to recognise it.
 
 ## Unconfirmed points
 
@@ -546,4 +576,9 @@ update the firmware" (`update_low_battery`, `_CODE_LOW_ENERGY` in
 - The method names of the PIR sensitivity and clip writes, and the JSON
   type of the clip members.
 - The `basic_info` members of a hybrid doorbell running wired and always
-  on.
+  on, and whether it then serves RTSP and ONVIF.
+- Whether a TD21 or a D230 serves RTSP or ONVIF while awake, and the role
+  of `batCamRtsp` and `noHubBatteryCam`.
+- The ring announcements of a D260 on 1.6.8 and a D205 on 1.2.8 without a
+  paired hub, and the last alarm of a D210.
+- The DHCP host name of the TD series.
