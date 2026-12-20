@@ -1,0 +1,841 @@
+{
+  "entity": {
+    "switch": {
+      "diagnose_mode": {
+        "name": "Mod de diagnosticare"
+      },
+      "hdr": {
+        "name": "HDR"
+      },
+      "led": {
+        "name": "LED"
+      },
+      "privacy_mode": {
+        "name": "Mod confidențialitate"
+      },
+      "doorbell_ring": {
+        "name": "Sună pentru soneria {member}"
+      },
+      "privacy_zones": {
+        "name": "Zone de confidențialitate"
+      },
+      "notifications": {
+        "name": "Notificări"
+      },
+      "rich_notifications": {
+        "name": "Notificări detaliate"
+      },
+      "motion_detection": {
+        "name": "Detectarea mișcării"
+      },
+      "person_detection": {
+        "name": "Detectarea persoanelor"
+      },
+      "vehicle_detection": {
+        "name": "Detectarea vehiculelor"
+      },
+      "pet_detection": {
+        "name": "Detectarea animalelor de companie"
+      },
+      "baby_cry_detection": {
+        "name": "Detectarea plânsului de bebeluș"
+      },
+      "bark_detection": {
+        "name": "Detectarea lătratului"
+      },
+      "meow_detection": {
+        "name": "Detectarea mieunatului"
+      },
+      "tamper_detection": {
+        "name": "Detectarea manipulării"
+      },
+      "line_crossing_detection": {
+        "name": "Detectarea traversării liniei"
+      },
+      "lens_distortion_correction": {
+        "name": "Corectarea distorsiunii obiectivului"
+      },
+      "flip": {
+        "name": "Răsturnarea imaginii"
+      },
+      "recording": {
+        "name": "Înregistrare"
+      },
+      "record_audio": {
+        "name": "Înregistrare audio"
+      },
+      "microphone": {
+        "name": "Microfon"
+      },
+      "noise_cancellation": {
+        "name": "Anularea zgomotului"
+      },
+      "motion_tracking": {
+        "name": "Urmărirea mișcării"
+      },
+      "track_people": {
+        "name": "Urmărirea persoanelor"
+      },
+      "track_vehicles": {
+        "name": "Urmărirea vehiculelor"
+      },
+      "track_pets": {
+        "name": "Urmărirea animalelor de companie"
+      },
+      "linked_tracking_people": {
+        "name": "Urmărirea corelată a persoanelor"
+      },
+      "linked_tracking_vehicles": {
+        "name": "Urmărirea corelată a vehiculelor"
+      },
+      "linked_tracking_pets": {
+        "name": "Urmărirea corelată a animalelor de companie"
+      },
+      "preset_patrol": {
+        "name": "Patrulare între presetări"
+      },
+      "auto_update": {
+        "name": "Actualizări automate"
+      },
+      "auto_reboot": {
+        "name": "Repornire automată"
+      },
+      "alarm_trigger": {
+        "name": "Alarmă la {member}"
+      },
+      "glass_break_detection": {
+        "name": "Detectarea spargerii geamurilor"
+      }
+    },
+    "siren": {
+      "siren": {
+        "name": "Sirenă"
+      }
+    },
+    "sensor": {
+      "signal_level": {
+        "name": "Nivelul semnalului"
+      },
+      "link_type": {
+        "name": "Tip de conexiune",
+        "state": {
+          "wifi": "Wi-Fi",
+          "ethernet": "Ethernet"
+        }
+      },
+      "ssid": {
+        "name": "SSID"
+      },
+      "sd_card_status": {
+        "name": "Starea cardului SD",
+        "state": {
+          "normal": "Normal",
+          "no_card": "Fără card"
+        }
+      },
+      "sd_card_total_space": {
+        "name": "Spațiul total al cardului SD"
+      },
+      "sd_card_free_space": {
+        "name": "Spațiul liber al cardului SD"
+      },
+      "sd_card_usage": {
+        "name": "Utilizarea cardului SD"
+      },
+      "oldest_recording": {
+        "name": "Cea mai veche înregistrare"
+      },
+      "last_automatic_reboot": {
+        "name": "Ultima repornire automată"
+      },
+      "last_alert": {
+        "name": "Ultima alertă"
+      }
+    },
+    "light": {
+      "spotlight": {
+        "name": "Reflector"
+      },
+      "forced_spotlight": {
+        "name": "Reflector forțat"
+      },
+      "floodlight": {
+        "name": "Proiector"
+      },
+      "night_light": {
+        "name": "Lumină de noapte"
+      }
+    },
+    "button": {
+      "format_sd_card": {
+        "name": "Formatează cardul SD"
+      },
+      "pan_left": {
+        "name": "Rotire la stânga"
+      },
+      "pan_right": {
+        "name": "Rotire la dreapta"
+      },
+      "play_chime": {
+        "name": "Fă să sune soneria de interior"
+      },
+      "ptz_calibrate": {
+        "name": "Calibrare PTZ"
+      },
+      "tilt_down": {
+        "name": "Înclinare în jos"
+      },
+      "tilt_up": {
+        "name": "Înclinare în sus"
+      },
+      "sync_clock": {
+        "name": "Sincronizează ceasul"
+      }
+    },
+    "number": {
+      "speaker_volume": {
+        "name": "Volumul difuzorului"
+      },
+      "microphone_volume": {
+        "name": "Volumul microfonului"
+      },
+      "motion_detection_sensitivity": {
+        "name": "Sensibilitatea digitală a detectării mișcării"
+      },
+      "spotlight_intensity": {
+        "name": "Intensitatea reflectorului"
+      },
+      "move_step": {
+        "name": "Pas de mișcare"
+      },
+      "siren_volume": {
+        "name": "Volumul sirenei"
+      },
+      "siren_duration": {
+        "name": "Durata sirenei"
+      },
+      "doorbell_volume": {
+        "name": "Volumul soneriei {member}"
+      },
+      "doorbell_duration": {
+        "name": "Durata soneriei {member}"
+      },
+      "ring_volume": {
+        "name": "Volumul tonului de apel"
+      },
+      "ring_duration": {
+        "name": "Durata tonului de apel"
+      }
+    },
+    "select": {
+      "time_zone": {
+        "name": "Fus orar"
+      },
+      "reboot_time": {
+        "name": "Ora repornirii automate"
+      },
+      "day_night_mode": {
+        "name": "Mod zi/noapte",
+        "state": {
+          "auto": "Automat",
+          "day": "Zi",
+          "night": "Noapte"
+        }
+      },
+      "night_vision_mode": {
+        "name": "Vedere nocturnă",
+        "state": {
+          "infrared": "Infraroșu",
+          "full_color": "Color",
+          "smart": "Inteligentă",
+          "doorbell": "Sonerie",
+          "scheduled": "Programată"
+        }
+      },
+      "light_frequency": {
+        "name": "Frecvența luminii",
+        "state": {
+          "auto": "Automată",
+          "50_hz": "50 Hz",
+          "60_hz": "60 Hz"
+        }
+      },
+      "alarm_mode": {
+        "name": "Mod alarmă",
+        "state": {
+          "off": "Dezactivată",
+          "sound": "Sunet",
+          "light": "Lumină",
+          "sound_and_light": "Sunet și lumină"
+        }
+      },
+      "alarm_sound": {
+        "name": "Sunetul alarmei",
+        "state": {
+          "siren": "Sirenă",
+          "tone": "Ton"
+        }
+      },
+      "siren_sound": {
+        "name": "Sunetul sirenei"
+      },
+      "motion_detection_sensitivity": {
+        "name": "Sensibilitatea detectării mișcării",
+        "state": {
+          "low": "Scăzută",
+          "medium": "Medie",
+          "high": "Ridicată"
+        }
+      },
+      "person_detection_sensitivity": {
+        "name": "Sensibilitatea detectării persoanelor",
+        "state": {
+          "low": "Scăzută",
+          "medium": "Medie",
+          "high": "Ridicată"
+        }
+      },
+      "vehicle_detection_sensitivity": {
+        "name": "Sensibilitatea detectării vehiculelor",
+        "state": {
+          "low": "Scăzută",
+          "medium": "Medie",
+          "high": "Ridicată"
+        }
+      },
+      "pet_detection_sensitivity": {
+        "name": "Sensibilitatea detectării animalelor de companie",
+        "state": {
+          "low": "Scăzută",
+          "medium": "Medie",
+          "high": "Ridicată"
+        }
+      },
+      "baby_cry_detection_sensitivity": {
+        "name": "Sensibilitatea detectării plânsului de bebeluș",
+        "state": {
+          "low": "Scăzută",
+          "medium": "Medie",
+          "high": "Ridicată"
+        }
+      },
+      "bark_detection_sensitivity": {
+        "name": "Sensibilitatea detectării lătratului",
+        "state": {
+          "low": "Scăzută",
+          "medium": "Medie",
+          "high": "Ridicată"
+        }
+      },
+      "meow_detection_sensitivity": {
+        "name": "Sensibilitatea detectării mieunatului",
+        "state": {
+          "low": "Scăzută",
+          "medium": "Medie",
+          "high": "Ridicată"
+        }
+      },
+      "glass_break_detection_sensitivity": {
+        "name": "Sensibilitatea detectării spargerii geamurilor",
+        "state": {
+          "low": "Scăzută",
+          "medium": "Medie",
+          "high": "Ridicată"
+        }
+      },
+      "tamper_detection_sensitivity": {
+        "name": "Sensibilitatea detectării manipulării",
+        "state": {
+          "low": "Scăzută",
+          "medium": "Medie",
+          "high": "Ridicată"
+        }
+      },
+      "preset": {
+        "name": "Presetare"
+      },
+      "patrol": {
+        "name": "Patrulare",
+        "state": {
+          "off": "Dezactivată",
+          "horizontal": "Orizontală",
+          "vertical": "Verticală"
+        }
+      },
+      "quick_response": {
+        "name": "Răspuns rapid"
+      },
+      "lens_linkage": {
+        "name": "Corelarea obiectivelor",
+        "state": {
+          "off": "Dezactivată",
+          "continuous": "Urmărire continuă",
+          "fixed_view": "Urmărire cu vedere fixă"
+        }
+      },
+      "doorbell_ringtone": {
+        "name": "Tonul soneriei {member}"
+      },
+      "ring_tone": {
+        "name": "Ton de apel"
+      },
+      "spotlight_duration": {
+        "name": "Durata reflectorului",
+        "state": {
+          "5_minutes": "5 minute",
+          "10_minutes": "10 minute",
+          "15_minutes": "15 minute",
+          "30_minutes": "30 de minute"
+        }
+      }
+    },
+    "event": {
+      "doorbell": {
+        "name": "Sonerie",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "ring": "Apăsare pe sonerie"
+            }
+          }
+        }
+      }
+    },
+    "binary_sensor": {
+      "motion": {
+        "name": "Mișcare"
+      },
+      "person": {
+        "name": "Persoană"
+      },
+      "vehicle": {
+        "name": "Vehicul"
+      },
+      "pet": {
+        "name": "Animal de companie"
+      },
+      "line_crossing": {
+        "name": "Traversarea liniei"
+      },
+      "intrusion": {
+        "name": "Intruziune"
+      },
+      "tamper": {
+        "name": "Manipulare"
+      },
+      "package_delivery": {
+        "name": "Livrare de colet",
+        "state": {
+          "off": "Nedetectată",
+          "on": "Detectată"
+        }
+      },
+      "package_pickup": {
+        "name": "Ridicare de colet",
+        "state": {
+          "off": "Nedetectată",
+          "on": "Detectată"
+        }
+      }
+    },
+    "media_player": {
+      "speaker": {
+        "name": "Difuzor"
+      },
+      "music_player": {
+        "name": "Player muzical"
+      }
+    },
+    "camera": {
+      "sd_stream": {
+        "name": "Flux SD"
+      },
+      "second_lens": {
+        "name": "Al doilea obiectiv"
+      },
+      "second_lens_sd_stream": {
+        "name": "Flux SD al celui de-al doilea obiectiv"
+      }
+    }
+  },
+  "exceptions": {
+    "cannot_connect": {
+      "message": "Dispozitivul nu este accesibil sau nu a răspuns la timp"
+    },
+    "child_offline": {
+      "message": "Hubul raportează dispozitivul ca deconectat"
+    },
+    "invalid_auth": {
+      "message": "Dispozitivul a refuzat datele de autentificare"
+    },
+    "invalid_response": {
+      "message": "Dispozitivul a returnat un răspuns care nu poate fi folosit"
+    },
+    "login_suspended": {
+      "message": "Dispozitivul a suspendat autentificările după prea multe încercări eșuate, următoarea încercare peste {minutes} min"
+    },
+    "method_refused": {
+      "message": "Dispozitivul a refuzat cererea {method} cu codul de eroare {code}"
+    },
+    "request_failed": {
+      "message": "Cererea către dispozitiv a eșuat"
+    },
+    "request_refused": {
+      "message": "Dispozitivul a refuzat cererea cu codul de eroare {code}"
+    },
+    "unsupported_device": {
+      "message": "Dispozitivul sau metoda sa de autentificare nu este acceptată"
+    },
+    "motor_end_stop": {
+      "message": "Camera nu se mai poate roti în această direcție"
+    },
+    "motor_masked_area": {
+      "message": "Camera nu se poate roti spre o zonă mascată"
+    },
+    "preset_not_found": {
+      "message": "Presetarea nu mai există pe cameră"
+    },
+    "presets_full": {
+      "message": "Camera nu mai poate memora alte presetări"
+    },
+    "privacy_mode_on": {
+      "message": "Dispozitivul refuză această cerere cât timp modul confidențialitate este activat"
+    },
+    "update_install_failed": {
+      "message": "Dispozitivul nu a instalat noul firmware"
+    },
+    "update_install_timeout": {
+      "message": "Actualizarea firmware-ului nu s-a încheiat în {minutes} minute"
+    },
+    "update_low_battery": {
+      "message": "Bateria este prea descărcată pentru a actualiza firmware-ul"
+    },
+    "number_invalid_chime_duration": {
+      "message": "Durata trebuie să fie 0 sau între 5 și 30 de secunde"
+    },
+    "update_install_interrupted": {
+      "message": "Entitatea de firmware a fost eliminată înainte de încheierea actualizării firmware-ului"
+    },
+    "motor_busy": {
+      "message": "Motorul camerei este ocupat, încearcă din nou după ce se oprește"
+    },
+    "sd_card_missing": {
+      "message": "Niciun card SD nu este introdus în dispozitiv"
+    },
+    "sd_card_loading": {
+      "message": "Cardul SD încă se încarcă, încearcă din nou mai târziu"
+    },
+    "media_closed": {
+      "message": "Serviciul media al dispozitivului este închis deoarece integrarea a fost descărcată"
+    },
+    "media_player_enqueue": {
+      "message": "Difuzorul redă un singur conținut media odată și nu poate pune conținut în coadă"
+    },
+    "media_player_unsupported_url": {
+      "message": "Difuzorul redă doar conținut media furnizat de o gazdă prin HTTP sau HTTPS"
+    },
+    "media_player_ffmpeg_failed": {
+      "message": "FFmpeg nu a putut fi pornit pentru a converti conținutul media pentru difuzor"
+    },
+    "media_player_unreadable_media": {
+      "message": "FFmpeg nu a putut converti conținutul media pentru difuzor"
+    },
+    "media_player_no_track": {
+      "message": "Dispozitivul nu conține nicio piesă muzicală"
+    },
+    "media_player_unknown_track": {
+      "message": "Dispozitivul nu conține nicio piesă muzicală numită {source}"
+    },
+    "camera_setting_unsupported": {
+      "message": "Dispozitivul nu raportează această setare"
+    },
+    "service_presets_unsupported": {
+      "message": "Camera nu are presetări de rotire și înclinare"
+    },
+    "service_preset_name_digits": {
+      "message": "Numele de presetare {name} este format doar din cifre, așa cum se scriu identificatorii presetărilor"
+    },
+    "service_preset_unknown": {
+      "message": "Camera nu are presetarea {preset}"
+    },
+    "service_preset_ambiguous": {
+      "message": "Mai multe presetări ale camerei se numesc {preset}, indică identificatorul celei de șters"
+    },
+    "service_record_plan_unsupported": {
+      "message": "Dispozitivul nu raportează un program de înregistrare"
+    },
+    "service_record_range_minutes": {
+      "message": "Intervalul de înregistrare {range} trebuie să înceapă și să se termine la un minut întreg"
+    },
+    "service_record_range_order": {
+      "message": "Intervalul de înregistrare {range} trebuie să se termine după ce începe"
+    },
+    "service_record_range_overlap": {
+      "message": "Intervalul de înregistrare {range} se suprapune cu un alt interval din aceeași zi"
+    },
+    "recordings_invalid_identifier": {
+      "message": "Identificatorul media nu desemnează o înregistrare a unui dispozitiv"
+    },
+    "recordings_unavailable": {
+      "message": "Dispozitivul înregistrărilor nu este disponibil"
+    },
+    "recordings_unsupported": {
+      "message": "Dispozitivul nu permite redarea înregistrărilor sale"
+    },
+    "recordings_none": {
+      "message": "Dispozitivul nu are înregistrări"
+    },
+    "recordings_unknown": {
+      "message": "Dispozitivul nu mai listează această înregistrare"
+    },
+    "recordings_in_progress": {
+      "message": "Înregistrarea este încă în curs de scriere, încearcă din nou după ce se încheie"
+    },
+    "media_player_removed": {
+      "message": "Difuzorul a fost eliminat înainte de începerea redării conținutului media"
+    },
+    "camera_account_refused": {
+      "message": "Dispozitivul a refuzat contul camerei, verifică-l în aplicația Tapo și reconfigurează intrarea"
+    }
+  },
+  "config": {
+    "flow_title": "{name} ({host})",
+    "step": {
+      "user": {
+        "title": "Adaugă un dispozitiv TP-Link",
+        "description": "Introdu adresa unei camere, a unei sonerii, a unui hub pentru camere sau a unei sonerii de interior Tapo. Dispozitivul este apoi identificat, fără nicio dată de autentificare, pentru a afla cum se autentifică.",
+        "data": {
+          "host": "Gazdă (host)",
+          "port": "Port"
+        },
+        "data_description": {
+          "host": "Adresa IP sau numele de gazdă al dispozitivului în rețeaua ta.",
+          "port": "Lasă necompletat pentru ca integrarea să găsească portul. Necesar doar pentru un dispozitiv accesat printr-un port redirecționat."
+        }
+      },
+      "cloud_password": {
+        "title": "Cont TP-Link",
+        "description": "Dispozitivul de la {host} este controlat local ca administrator al său, a cărui parolă este cea a contului TP-Link în care este înregistrat dispozitivul. Compatibilitatea cu terțe părți trebuie activată în aplicația Tapo, la Eu > Tapo Lab > Compatibilitate cu terțe părți. Parola este trimisă doar dispozitivului, niciodată în cloud.",
+        "data": {
+          "password": "Parola"
+        },
+        "data_description": {
+          "password": "Parola contului tău TP-Link, cea cu care te autentifici în aplicația Tapo."
+        }
+      },
+      "account": {
+        "title": "Cont TP-Link",
+        "description": "Dispozitivul de la {host} se autentifică cu contul TP-Link în care este înregistrat. Datele de autentificare sunt trimise doar dispozitivului, niciodată în cloud.",
+        "data": {
+          "username": "E-mail",
+          "password": "Parola"
+        },
+        "data_description": {
+          "username": "Adresa de e-mail a contului tău TP-Link, scrisă exact ca în aplicația Tapo.",
+          "password": "Parola contului tău TP-Link."
+        }
+      },
+      "stream": {
+        "title": "Contul camerei",
+        "description": "Fluxurile video și evenimentele de detectare ale dispozitivului de la {host} folosesc contul camerei, care este separat de contul tău TP-Link. Creează-l în aplicația Tapo, în setările dispozitivului, la Setări avansate > Contul camerei. Lasă ambele câmpuri necompletate pentru a configura dispozitivul fără fluxuri și evenimente; contul poate fi adăugat ulterior prin reconfigurarea dispozitivului.",
+        "data": {
+          "stream_username": "Utilizator",
+          "stream_password": "Parola"
+        },
+        "data_description": {
+          "stream_username": "Numele de utilizator al contului camerei creat în aplicația Tapo.",
+          "stream_password": "Parola contului camerei."
+        }
+      },
+      "discovery_confirm": {
+        "title": "Dispozitiv TP-Link descoperit",
+        "description": "Dorești să configurezi {name} ({host})? Vei introduce apoi datele de autentificare cu care se autentifică dispozitivul."
+      },
+      "reauth_confirm": {
+        "title": "Reautentificare",
+        "description": "{name} de la {host} a refuzat datele de autentificare memorate. Introdu-le pe cele actuale ale contului TP-Link în care este înregistrat dispozitivul. Pentru o cameră, o sonerie sau un hub, verifică și dacă compatibilitatea cu terțe părți este în continuare activată în aplicația Tapo, la Eu > Tapo Lab > Compatibilitate cu terțe părți.",
+        "data": {
+          "username": "E-mail",
+          "password": "Parola"
+        },
+        "data_description": {
+          "username": "Adresa de e-mail a contului tău TP-Link, scrisă exact ca în aplicația Tapo.",
+          "password": "Parola actuală a contului tău TP-Link."
+        }
+      },
+      "reconfigure": {
+        "title": "Reconfigurează dispozitivul",
+        "description": "Alege ce dorești să modifici.",
+        "menu_options": {
+          "reconfigure_host": "Adresa dispozitivului",
+          "reconfigure_stream": "Contul camerei"
+        }
+      },
+      "reconfigure_host": {
+        "title": "Adresa dispozitivului",
+        "description": "Introdu adresa actuală a dispozitivului. Acesta este identificat din nou și autentificat cu datele de autentificare memorate și trebuie să fie dispozitivul acestei intrări.",
+        "data": {
+          "host": "Gazdă (host)",
+          "port": "Port"
+        },
+        "data_description": {
+          "host": "Noua adresă IP sau noul nume de gazdă al dispozitivului.",
+          "port": "Lasă necompletat pentru ca integrarea să găsească portul. Necesar doar pentru un dispozitiv accesat printr-un port redirecționat."
+        }
+      },
+      "reconfigure_stream": {
+        "title": "Contul camerei",
+        "description": "Introdu contul camerei dispozitivului de la {host}, așa cum a fost creat în aplicația Tapo, în setările dispozitivului, la Setări avansate > Contul camerei. Lasă ambele câmpuri necompletate pentru a elimina contul: dispozitivul rămâne atunci fără fluxuri și fără evenimente.",
+        "data": {
+          "stream_username": "Utilizator",
+          "stream_password": "Parola"
+        },
+        "data_description": {
+          "stream_username": "Numele de utilizator al contului camerei creat în aplicația Tapo.",
+          "stream_password": "Parola contului camerei. Nu mai este afișată niciodată și trebuie introdusă de fiecare dată."
+        }
+      }
+    },
+    "progress": {
+      "probe": "Se identifică dispozitivul de la {host}"
+    },
+    "error": {
+      "account_locked": "Dispozitivul a suspendat autentificările după prea multe încercări eșuate, încearcă din nou peste {minutes} min",
+      "cannot_connect": "Dispozitivul nu este accesibil sau nu a răspuns la timp",
+      "cannot_connect_stream": "Fluxul video al dispozitivului nu a putut fi deschis, verifică dacă există contul camerei și dacă portul 554 al dispozitivului este accesibil",
+      "incomplete_stream_account": "Completează atât numele de utilizator, cât și parola, sau lasă-le pe amândouă necompletate",
+      "invalid_auth": "Dispozitivul a refuzat datele de autentificare. Verifică-le și, pentru o cameră, o sonerie sau un hub, verifică dacă este activată compatibilitatea cu terțe părți în aplicația Tapo",
+      "invalid_host": "Introdu o adresă IP sau un nume de gazdă valid",
+      "invalid_stream_auth": "Dispozitivul a refuzat contul camerei, verifică numele de utilizator și parola",
+      "unsupported_device": "Dispozitivul sau metoda sa de autentificare nu este acceptată"
+    },
+    "abort": {
+      "already_configured": "Dispozitivul a fost configurat deja",
+      "cannot_connect": "Dispozitivul nu este accesibil sau nu a răspuns la timp",
+      "unique_id_mismatch": "Dispozitivul de la această adresă nu este cel al acestei intrări",
+      "unsupported_device": "Dispozitivul sau metoda sa de autentificare nu este acceptată"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Opțiunile dispozitivului",
+        "data": {
+          "rtsp_transport": "Transportul fluxului",
+          "time_sync": "Sincronizează ceasul"
+        },
+        "data_description": {
+          "rtsp_transport": "Modul în care fluxurile video sunt transportate de la dispozitiv. TCP funcționează în orice rețea: modifică-l doar dacă fluxurile nu sunt redate.",
+          "time_sync": "Menține ceasul dispozitivului aliniat cu Home Assistant, pentru un dispozitiv ținut fără acces la internet, care nu poate ajunge la un server de timp. Ceasul este setat prin ONVIF, motiv pentru care această opțiune necesită contul camerei."
+        }
+      }
+    }
+  },
+  "selector": {
+    "rtsp_transport": {
+      "options": {
+        "tcp": "TCP",
+        "udp": "UDP",
+        "udp_multicast": "UDP multicast",
+        "http": "HTTP"
+      }
+    },
+    "record_mode": {
+      "options": {
+        "continuous": "Continuă",
+        "motion": "La mișcare"
+      }
+    },
+    "record_range": {
+      "fields": {
+        "start": {
+          "name": "Început"
+        },
+        "end": {
+          "name": "Sfârșit"
+        },
+        "mode": {
+          "name": "Înregistrare"
+        }
+      }
+    }
+  },
+  "issues": {
+    "onvif_auth": {
+      "title": "Detectările de la {name} nu sunt primite",
+      "description": "{name} refuză contul camerei, așa că detectările sale nu sunt primite. Verifică contul camerei în aplicația Tapo, apoi reconfigurează integrarea cu același nume de utilizator și aceeași parolă."
+    },
+    "onvif_unsupported": {
+      "title": "Detectările de la {name} nu sunt primite",
+      "description": "{name} nu oferă detectările sale prin ONVIF. Asigură-te că firmware-ul său este actualizat. Senzorii săi de detectare rămân indisponibili."
+    },
+    "onvif_unreachable": {
+      "title": "Detectările de la {name} nu sunt primite",
+      "description": "{name} nu poate fi accesat pe portul său ONVIF, așa că detectările sale nu sunt primite. Asigură-te că dispozitivul este pornit și conectat la rețea și că nimic nu blochează portul între Home Assistant și dispozitiv."
+    },
+    "onvif_failed": {
+      "title": "Detectările de la {name} nu sunt primite",
+      "description": "{name} refuză în continuare abonarea la detectările sale. Repornește dispozitivul. Home Assistant continuă să încerce, iar această problemă dispare de îndată ce detectările sunt primite din nou."
+    }
+  },
+  "services": {
+    "save_preset": {
+      "name": "Salvează presetarea",
+      "description": "Salvează poziția actuală a motorului de rotire și înclinare ca presetare.",
+      "fields": {
+        "name": {
+          "name": "Nume",
+          "description": "Numele noii presetări. Nu poate fi format doar din cifre."
+        }
+      }
+    },
+    "delete_preset": {
+      "name": "Șterge presetarea",
+      "description": "Șterge o presetare a motorului de rotire și înclinare.",
+      "fields": {
+        "preset": {
+          "name": "Presetare",
+          "description": "Identificatorul sau numele presetării de șters."
+        }
+      }
+    },
+    "set_record_plan": {
+      "name": "Setează programul de înregistrare",
+      "description": "Activează sau dezactivează înregistrarea pe cardul de memorie și setează intervalele orare înregistrate în fiecare zi a săptămânii.",
+      "fields": {
+        "enabled": {
+          "name": "Activată",
+          "description": "Dacă camera înregistrează pe cardul său de memorie."
+        },
+        "monday": {
+          "name": "Luni",
+          "description": "Intervalele orare înregistrate lunea. O listă goală nu înregistrează nimic în ziua respectivă, iar o zi omisă își păstrează intervalele orare. Un sfârșit la 00:00 înseamnă sfârșitul zilei."
+        },
+        "tuesday": {
+          "name": "Marți",
+          "description": "Intervalele orare înregistrate marțea. O listă goală nu înregistrează nimic în ziua respectivă, iar o zi omisă își păstrează intervalele orare. Un sfârșit la 00:00 înseamnă sfârșitul zilei."
+        },
+        "wednesday": {
+          "name": "Miercuri",
+          "description": "Intervalele orare înregistrate miercurea. O listă goală nu înregistrează nimic în ziua respectivă, iar o zi omisă își păstrează intervalele orare. Un sfârșit la 00:00 înseamnă sfârșitul zilei."
+        },
+        "thursday": {
+          "name": "Joi",
+          "description": "Intervalele orare înregistrate joia. O listă goală nu înregistrează nimic în ziua respectivă, iar o zi omisă își păstrează intervalele orare. Un sfârșit la 00:00 înseamnă sfârșitul zilei."
+        },
+        "friday": {
+          "name": "Vineri",
+          "description": "Intervalele orare înregistrate vinerea. O listă goală nu înregistrează nimic în ziua respectivă, iar o zi omisă își păstrează intervalele orare. Un sfârșit la 00:00 înseamnă sfârșitul zilei."
+        },
+        "saturday": {
+          "name": "Sâmbătă",
+          "description": "Intervalele orare înregistrate sâmbăta. O listă goală nu înregistrează nimic în ziua respectivă, iar o zi omisă își păstrează intervalele orare. Un sfârșit la 00:00 înseamnă sfârșitul zilei."
+        },
+        "sunday": {
+          "name": "Duminică",
+          "description": "Intervalele orare înregistrate duminica. O listă goală nu înregistrează nimic în ziua respectivă, iar o zi omisă își păstrează intervalele orare. Un sfârșit la 00:00 înseamnă sfârșitul zilei."
+        }
+      }
+    }
+  }
+}

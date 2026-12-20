@@ -1,0 +1,841 @@
+{
+  "entity": {
+    "switch": {
+      "diagnose_mode": {
+        "name": "진단 모드"
+      },
+      "hdr": {
+        "name": "HDR"
+      },
+      "led": {
+        "name": "LED"
+      },
+      "privacy_mode": {
+        "name": "개인 정보 보호 모드"
+      },
+      "doorbell_ring": {
+        "name": "초인종 {member} 벨 울림"
+      },
+      "privacy_zones": {
+        "name": "개인 정보 보호 영역"
+      },
+      "notifications": {
+        "name": "알림"
+      },
+      "rich_notifications": {
+        "name": "리치 알림"
+      },
+      "motion_detection": {
+        "name": "동작 감지"
+      },
+      "person_detection": {
+        "name": "사람 감지"
+      },
+      "vehicle_detection": {
+        "name": "차량 감지"
+      },
+      "pet_detection": {
+        "name": "반려동물 감지"
+      },
+      "baby_cry_detection": {
+        "name": "아기 울음 감지"
+      },
+      "bark_detection": {
+        "name": "개 짖는 소리 감지"
+      },
+      "meow_detection": {
+        "name": "고양이 울음소리 감지"
+      },
+      "tamper_detection": {
+        "name": "변조 감지"
+      },
+      "line_crossing_detection": {
+        "name": "선 통과 감지"
+      },
+      "lens_distortion_correction": {
+        "name": "렌즈 왜곡 보정"
+      },
+      "flip": {
+        "name": "영상 뒤집기"
+      },
+      "recording": {
+        "name": "녹화"
+      },
+      "record_audio": {
+        "name": "오디오 녹음"
+      },
+      "microphone": {
+        "name": "마이크"
+      },
+      "noise_cancellation": {
+        "name": "노이즈 캔슬링"
+      },
+      "motion_tracking": {
+        "name": "동작 추적"
+      },
+      "track_people": {
+        "name": "사람 추적"
+      },
+      "track_vehicles": {
+        "name": "차량 추적"
+      },
+      "track_pets": {
+        "name": "반려동물 추적"
+      },
+      "linked_tracking_people": {
+        "name": "사람 연동 추적"
+      },
+      "linked_tracking_vehicles": {
+        "name": "차량 연동 추적"
+      },
+      "linked_tracking_pets": {
+        "name": "반려동물 연동 추적"
+      },
+      "preset_patrol": {
+        "name": "프리셋 순찰"
+      },
+      "auto_update": {
+        "name": "자동 업데이트"
+      },
+      "auto_reboot": {
+        "name": "자동 재부팅"
+      },
+      "alarm_trigger": {
+        "name": "{member} 시 경보"
+      },
+      "glass_break_detection": {
+        "name": "유리 파손 감지"
+      }
+    },
+    "siren": {
+      "siren": {
+        "name": "사이렌"
+      }
+    },
+    "sensor": {
+      "signal_level": {
+        "name": "신호 레벨"
+      },
+      "link_type": {
+        "name": "링크 유형",
+        "state": {
+          "wifi": "Wi-Fi",
+          "ethernet": "이더넷"
+        }
+      },
+      "ssid": {
+        "name": "SSID"
+      },
+      "sd_card_status": {
+        "name": "SD 카드 상태",
+        "state": {
+          "normal": "정상",
+          "no_card": "카드 없음"
+        }
+      },
+      "sd_card_total_space": {
+        "name": "SD 카드 전체 용량"
+      },
+      "sd_card_free_space": {
+        "name": "SD 카드 여유 공간"
+      },
+      "sd_card_usage": {
+        "name": "SD 카드 사용률"
+      },
+      "oldest_recording": {
+        "name": "가장 오래된 녹화"
+      },
+      "last_automatic_reboot": {
+        "name": "마지막 자동 재부팅"
+      },
+      "last_alert": {
+        "name": "마지막 경보"
+      }
+    },
+    "light": {
+      "spotlight": {
+        "name": "스포트라이트"
+      },
+      "forced_spotlight": {
+        "name": "스포트라이트 상시 켜짐"
+      },
+      "floodlight": {
+        "name": "투광 조명"
+      },
+      "night_light": {
+        "name": "야간등"
+      }
+    },
+    "button": {
+      "format_sd_card": {
+        "name": "SD 카드 포맷"
+      },
+      "pan_left": {
+        "name": "왼쪽으로 패닝"
+      },
+      "pan_right": {
+        "name": "오른쪽으로 패닝"
+      },
+      "play_chime": {
+        "name": "차임 울리기"
+      },
+      "ptz_calibrate": {
+        "name": "PTZ 보정"
+      },
+      "tilt_down": {
+        "name": "아래로 기울이기"
+      },
+      "tilt_up": {
+        "name": "위로 기울이기"
+      },
+      "sync_clock": {
+        "name": "시계 동기화"
+      }
+    },
+    "number": {
+      "speaker_volume": {
+        "name": "스피커 음량"
+      },
+      "microphone_volume": {
+        "name": "마이크 음량"
+      },
+      "motion_detection_sensitivity": {
+        "name": "동작 감지 디지털 감도"
+      },
+      "spotlight_intensity": {
+        "name": "스포트라이트 밝기"
+      },
+      "move_step": {
+        "name": "이동 간격"
+      },
+      "siren_volume": {
+        "name": "사이렌 음량"
+      },
+      "siren_duration": {
+        "name": "사이렌 지속 시간"
+      },
+      "doorbell_volume": {
+        "name": "초인종 {member} 음량"
+      },
+      "doorbell_duration": {
+        "name": "초인종 {member} 지속 시간"
+      },
+      "ring_volume": {
+        "name": "벨소리 음량"
+      },
+      "ring_duration": {
+        "name": "벨소리 지속 시간"
+      }
+    },
+    "select": {
+      "time_zone": {
+        "name": "시간대"
+      },
+      "reboot_time": {
+        "name": "자동 재부팅 시간"
+      },
+      "day_night_mode": {
+        "name": "주간/야간 모드",
+        "state": {
+          "auto": "자동",
+          "day": "주간",
+          "night": "야간"
+        }
+      },
+      "night_vision_mode": {
+        "name": "나이트 비전",
+        "state": {
+          "infrared": "적외선",
+          "full_color": "풀 컬러",
+          "smart": "스마트",
+          "doorbell": "초인종",
+          "scheduled": "예약"
+        }
+      },
+      "light_frequency": {
+        "name": "조명 주파수",
+        "state": {
+          "auto": "자동",
+          "50_hz": "50 Hz",
+          "60_hz": "60 Hz"
+        }
+      },
+      "alarm_mode": {
+        "name": "경보 모드",
+        "state": {
+          "off": "꺼짐",
+          "sound": "소리",
+          "light": "빛",
+          "sound_and_light": "소리와 빛"
+        }
+      },
+      "alarm_sound": {
+        "name": "경보음",
+        "state": {
+          "siren": "사이렌",
+          "tone": "신호음"
+        }
+      },
+      "siren_sound": {
+        "name": "사이렌 소리"
+      },
+      "motion_detection_sensitivity": {
+        "name": "동작 감지 감도",
+        "state": {
+          "low": "낮음",
+          "medium": "중간",
+          "high": "높음"
+        }
+      },
+      "person_detection_sensitivity": {
+        "name": "사람 감지 감도",
+        "state": {
+          "low": "낮음",
+          "medium": "중간",
+          "high": "높음"
+        }
+      },
+      "vehicle_detection_sensitivity": {
+        "name": "차량 감지 감도",
+        "state": {
+          "low": "낮음",
+          "medium": "중간",
+          "high": "높음"
+        }
+      },
+      "pet_detection_sensitivity": {
+        "name": "반려동물 감지 감도",
+        "state": {
+          "low": "낮음",
+          "medium": "중간",
+          "high": "높음"
+        }
+      },
+      "baby_cry_detection_sensitivity": {
+        "name": "아기 울음 감지 감도",
+        "state": {
+          "low": "낮음",
+          "medium": "중간",
+          "high": "높음"
+        }
+      },
+      "bark_detection_sensitivity": {
+        "name": "개 짖는 소리 감지 감도",
+        "state": {
+          "low": "낮음",
+          "medium": "중간",
+          "high": "높음"
+        }
+      },
+      "meow_detection_sensitivity": {
+        "name": "고양이 울음소리 감지 감도",
+        "state": {
+          "low": "낮음",
+          "medium": "중간",
+          "high": "높음"
+        }
+      },
+      "glass_break_detection_sensitivity": {
+        "name": "유리 파손 감지 감도",
+        "state": {
+          "low": "낮음",
+          "medium": "중간",
+          "high": "높음"
+        }
+      },
+      "tamper_detection_sensitivity": {
+        "name": "변조 감지 감도",
+        "state": {
+          "low": "낮음",
+          "medium": "중간",
+          "high": "높음"
+        }
+      },
+      "preset": {
+        "name": "프리셋"
+      },
+      "patrol": {
+        "name": "순찰",
+        "state": {
+          "off": "꺼짐",
+          "horizontal": "수평",
+          "vertical": "수직"
+        }
+      },
+      "quick_response": {
+        "name": "빠른 응답"
+      },
+      "lens_linkage": {
+        "name": "렌즈 연동",
+        "state": {
+          "off": "꺼짐",
+          "continuous": "연속 추적",
+          "fixed_view": "고정 시야 추적"
+        }
+      },
+      "doorbell_ringtone": {
+        "name": "초인종 {member} 벨소리"
+      },
+      "ring_tone": {
+        "name": "벨소리"
+      },
+      "spotlight_duration": {
+        "name": "스포트라이트 지속 시간",
+        "state": {
+          "5_minutes": "5분",
+          "10_minutes": "10분",
+          "15_minutes": "15분",
+          "30_minutes": "30분"
+        }
+      }
+    },
+    "event": {
+      "doorbell": {
+        "name": "초인종",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "ring": "벨 울림"
+            }
+          }
+        }
+      }
+    },
+    "binary_sensor": {
+      "motion": {
+        "name": "움직임"
+      },
+      "person": {
+        "name": "사람"
+      },
+      "vehicle": {
+        "name": "차량"
+      },
+      "pet": {
+        "name": "반려동물"
+      },
+      "line_crossing": {
+        "name": "선 통과"
+      },
+      "intrusion": {
+        "name": "침입"
+      },
+      "tamper": {
+        "name": "탬퍼"
+      },
+      "package_delivery": {
+        "name": "택배 배달",
+        "state": {
+          "off": "해제",
+          "on": "감지"
+        }
+      },
+      "package_pickup": {
+        "name": "택배 수령",
+        "state": {
+          "off": "해제",
+          "on": "감지"
+        }
+      }
+    },
+    "media_player": {
+      "speaker": {
+        "name": "스피커"
+      },
+      "music_player": {
+        "name": "음악 플레이어"
+      }
+    },
+    "camera": {
+      "sd_stream": {
+        "name": "SD 스트림"
+      },
+      "second_lens": {
+        "name": "두 번째 렌즈"
+      },
+      "second_lens_sd_stream": {
+        "name": "두 번째 렌즈 SD 스트림"
+      }
+    }
+  },
+  "exceptions": {
+    "cannot_connect": {
+      "message": "기기에 연결할 수 없거나 제시간에 응답하지 않았습니다"
+    },
+    "child_offline": {
+      "message": "허브에서 이 기기가 오프라인이라고 보고합니다"
+    },
+    "invalid_auth": {
+      "message": "기기가 자격 증명을 거부했습니다"
+    },
+    "invalid_response": {
+      "message": "기기가 사용할 수 없는 응답을 반환했습니다"
+    },
+    "login_suspended": {
+      "message": "로그인 시도가 너무 많이 실패하여 기기가 로그인을 일시 중지했습니다. {minutes}분 후에 다시 시도할 수 있습니다"
+    },
+    "method_refused": {
+      "message": "기기가 {method} 요청을 오류 코드 {code}(으)로 거부했습니다"
+    },
+    "request_failed": {
+      "message": "기기에 대한 요청이 실패했습니다"
+    },
+    "request_refused": {
+      "message": "기기가 요청을 오류 코드 {code}(으)로 거부했습니다"
+    },
+    "unsupported_device": {
+      "message": "이 기기 또는 해당 로그인 방식은 지원되지 않습니다"
+    },
+    "motor_end_stop": {
+      "message": "카메라가 이 방향으로 더 이상 회전할 수 없습니다"
+    },
+    "motor_masked_area": {
+      "message": "카메라가 마스킹된 영역 쪽으로 회전할 수 없습니다"
+    },
+    "preset_not_found": {
+      "message": "이 프리셋이 카메라에 더 이상 존재하지 않습니다"
+    },
+    "presets_full": {
+      "message": "카메라에 프리셋을 더 이상 저장할 수 없습니다"
+    },
+    "privacy_mode_on": {
+      "message": "개인 정보 보호 모드가 켜져 있는 동안에는 기기가 이 요청을 거부합니다"
+    },
+    "update_install_failed": {
+      "message": "기기가 새 펌웨어를 설치하지 않았습니다"
+    },
+    "update_install_timeout": {
+      "message": "펌웨어 업데이트가 {minutes}분 이내에 완료되지 않았습니다"
+    },
+    "update_low_battery": {
+      "message": "배터리가 부족하여 펌웨어를 업데이트할 수 없습니다"
+    },
+    "number_invalid_chime_duration": {
+      "message": "지속 시간은 0초 또는 5초에서 30초 사이여야 합니다"
+    },
+    "update_install_interrupted": {
+      "message": "펌웨어 업데이트가 끝나기 전에 펌웨어 엔티티가 제거되었습니다"
+    },
+    "motor_busy": {
+      "message": "카메라 모터가 작동 중입니다. 멈춘 후에 다시 시도하세요"
+    },
+    "sd_card_missing": {
+      "message": "기기에 SD 카드가 삽입되어 있지 않습니다"
+    },
+    "sd_card_loading": {
+      "message": "SD 카드를 아직 불러오는 중입니다. 나중에 다시 시도하세요"
+    },
+    "media_closed": {
+      "message": "통합 구성요소가 언로드되어 기기의 미디어 서비스가 종료되었습니다"
+    },
+    "media_player_enqueue": {
+      "message": "스피커는 한 번에 하나의 미디어만 재생하며 미디어를 대기열에 추가할 수 없습니다"
+    },
+    "media_player_unsupported_url": {
+      "message": "스피커는 호스트가 HTTP 또는 HTTPS로 제공하는 미디어만 재생합니다"
+    },
+    "media_player_ffmpeg_failed": {
+      "message": "스피커용으로 미디어를 변환할 FFmpeg를 시작할 수 없습니다"
+    },
+    "media_player_unreadable_media": {
+      "message": "FFmpeg가 스피커용으로 미디어를 변환할 수 없습니다"
+    },
+    "media_player_no_track": {
+      "message": "기기에 음악 트랙이 없습니다"
+    },
+    "media_player_unknown_track": {
+      "message": "기기에 {source}(이)라는 음악 트랙이 없습니다"
+    },
+    "camera_setting_unsupported": {
+      "message": "기기가 이 설정을 보고하지 않습니다"
+    },
+    "service_presets_unsupported": {
+      "message": "카메라에 팬/틸트 프리셋이 없습니다"
+    },
+    "service_preset_name_digits": {
+      "message": "프리셋 이름 {name}이(가) 숫자로만 이루어져 있는데, 이는 프리셋 식별자를 쓰는 방식입니다"
+    },
+    "service_preset_unknown": {
+      "message": "카메라에 {preset} 프리셋이 없습니다"
+    },
+    "service_preset_ambiguous": {
+      "message": "카메라에 이름이 {preset}인 프리셋이 여러 개 있습니다. 삭제할 프리셋의 식별자를 입력하세요"
+    },
+    "service_record_plan_unsupported": {
+      "message": "기기가 녹화 일정을 보고하지 않습니다"
+    },
+    "service_record_range_minutes": {
+      "message": "녹화 시간 범위 {range}의 시작과 끝은 정각 분 단위여야 합니다"
+    },
+    "service_record_range_order": {
+      "message": "녹화 시간 범위 {range}의 끝은 시작보다 뒤여야 합니다"
+    },
+    "service_record_range_overlap": {
+      "message": "녹화 시간 범위 {range}이(가) 같은 날의 다른 범위와 겹칩니다"
+    },
+    "recordings_invalid_identifier": {
+      "message": "미디어 식별자가 기기의 녹화를 가리키지 않습니다"
+    },
+    "recordings_unavailable": {
+      "message": "녹화를 보관한 기기를 사용할 수 없습니다"
+    },
+    "recordings_unsupported": {
+      "message": "기기가 녹화를 재생하지 않습니다"
+    },
+    "recordings_none": {
+      "message": "기기에 녹화가 없습니다"
+    },
+    "recordings_unknown": {
+      "message": "기기에 이 녹화가 더 이상 나열되지 않습니다"
+    },
+    "recordings_in_progress": {
+      "message": "녹화를 아직 기록하는 중입니다. 녹화가 끝난 후에 다시 시도하세요"
+    },
+    "media_player_removed": {
+      "message": "미디어 재생이 시작되기 전에 스피커가 제거되었습니다"
+    },
+    "camera_account_refused": {
+      "message": "기기가 카메라 계정을 거부했습니다. Tapo 앱에서 계정을 확인한 후 항목을 다시 구성하세요"
+    }
+  },
+  "config": {
+    "flow_title": "{name} ({host})",
+    "step": {
+      "user": {
+        "title": "TP-Link 기기 추가",
+        "description": "Tapo 카메라, 초인종, 카메라 허브 또는 차임의 주소를 입력하세요. 그런 다음 자격 증명 없이 기기를 식별하여 로그인 방식을 확인합니다.",
+        "data": {
+          "host": "호스트",
+          "port": "포트"
+        },
+        "data_description": {
+          "host": "네트워크에 있는 기기의 IP 주소 또는 호스트 이름입니다.",
+          "port": "비워 두면 통합 구성요소가 포트를 찾습니다. 포트 포워딩을 통해 연결하는 기기에만 필요합니다."
+        }
+      },
+      "cloud_password": {
+        "title": "TP-Link 계정",
+        "description": "{host}의 기기는 관리자로서 로컬로 제어되며, 관리자 비밀번호는 기기가 등록된 TP-Link 계정의 비밀번호입니다. Tapo 앱의 나 > Tapo Lab > 타사 호환성에서 타사 호환성을 켜야 합니다. 비밀번호는 기기로만 전송되며 클라우드로는 절대 전송되지 않습니다.",
+        "data": {
+          "password": "비밀번호"
+        },
+        "data_description": {
+          "password": "Tapo 앱에 로그인할 때 사용하는 TP-Link 계정의 비밀번호입니다."
+        }
+      },
+      "account": {
+        "title": "TP-Link 계정",
+        "description": "{host}의 기기는 등록된 TP-Link 계정으로 로그인합니다. 자격 증명은 기기로만 전송되며 클라우드로는 절대 전송되지 않습니다.",
+        "data": {
+          "username": "이메일",
+          "password": "비밀번호"
+        },
+        "data_description": {
+          "username": "TP-Link 계정의 이메일 주소로, Tapo 앱에 표시된 그대로 정확히 입력하세요.",
+          "password": "TP-Link 계정의 비밀번호입니다."
+        }
+      },
+      "stream": {
+        "title": "카메라 계정",
+        "description": "{host}에 있는 기기의 비디오 스트림과 감지 이벤트는 TP-Link 계정과 별개인 카메라 계정을 사용합니다. Tapo 앱에서 기기 설정의 고급 설정 > 카메라 계정에서 만드세요. 두 필드를 모두 비워 두면 스트림과 이벤트 없이 기기를 설정하며, 나중에 기기를 다시 구성하여 계정을 추가할 수 있습니다.",
+        "data": {
+          "stream_username": "사용자 이름",
+          "stream_password": "비밀번호"
+        },
+        "data_description": {
+          "stream_username": "Tapo 앱에서 만든 카메라 계정의 사용자 이름입니다.",
+          "stream_password": "카메라 계정의 비밀번호입니다."
+        }
+      },
+      "discovery_confirm": {
+        "title": "TP-Link 기기 발견됨",
+        "description": "{name}({host})을(를) 설정하시겠습니까? 이후 기기가 로그인에 사용하는 자격 증명을 입력합니다."
+      },
+      "reauth_confirm": {
+        "title": "재인증",
+        "description": "{host}의 {name}이(가) 저장된 자격 증명을 거부했습니다. 기기가 등록된 TP-Link 계정의 현재 자격 증명을 입력하세요. 카메라, 초인종 또는 허브의 경우 Tapo 앱의 나 > Tapo Lab > 타사 호환성에서 타사 호환성이 계속 켜져 있는지도 확인하세요.",
+        "data": {
+          "username": "이메일",
+          "password": "비밀번호"
+        },
+        "data_description": {
+          "username": "TP-Link 계정의 이메일 주소로, Tapo 앱에 표시된 그대로 정확히 입력하세요.",
+          "password": "TP-Link 계정의 현재 비밀번호입니다."
+        }
+      },
+      "reconfigure": {
+        "title": "기기 재구성",
+        "description": "변경할 항목을 선택하세요.",
+        "menu_options": {
+          "reconfigure_host": "기기 주소",
+          "reconfigure_stream": "카메라 계정"
+        }
+      },
+      "reconfigure_host": {
+        "title": "기기 주소",
+        "description": "기기의 현재 주소를 입력하세요. 기기를 다시 식별하고 저장된 자격 증명으로 로그인하며, 이 항목의 기기여야 합니다.",
+        "data": {
+          "host": "호스트",
+          "port": "포트"
+        },
+        "data_description": {
+          "host": "기기의 새 IP 주소 또는 호스트 이름입니다.",
+          "port": "비워 두면 통합 구성요소가 포트를 찾습니다. 포트 포워딩을 통해 연결하는 기기에만 필요합니다."
+        }
+      },
+      "reconfigure_stream": {
+        "title": "카메라 계정",
+        "description": "{host}에 있는 기기의 카메라 계정을 Tapo 앱에서 기기 설정의 고급 설정 > 카메라 계정에서 만든 그대로 입력하세요. 두 필드를 모두 비워 두면 계정이 제거되며, 기기의 스트림과 이벤트도 사라집니다.",
+        "data": {
+          "stream_username": "사용자 이름",
+          "stream_password": "비밀번호"
+        },
+        "data_description": {
+          "stream_username": "Tapo 앱에서 만든 카메라 계정의 사용자 이름입니다.",
+          "stream_password": "카메라 계정의 비밀번호입니다. 다시 표시되지 않으므로 매번 입력해야 합니다."
+        }
+      }
+    },
+    "progress": {
+      "probe": "{host}의 기기를 식별하는 중"
+    },
+    "error": {
+      "account_locked": "로그인 시도가 너무 많이 실패하여 기기가 로그인을 일시 중지했습니다. {minutes}분 후에 다시 시도하세요",
+      "cannot_connect": "기기에 연결할 수 없거나 제시간에 응답하지 않았습니다",
+      "cannot_connect_stream": "기기의 비디오 스트림을 열 수 없습니다. 카메라 계정이 있는지, 기기의 554번 포트에 연결할 수 있는지 확인하세요",
+      "incomplete_stream_account": "사용자 이름과 비밀번호를 모두 입력하거나 둘 다 비워 두세요",
+      "invalid_auth": "기기가 자격 증명을 거부했습니다. 자격 증명을 확인하고, 카메라, 초인종 또는 허브의 경우 Tapo 앱에서 타사 호환성이 켜져 있는지 확인하세요",
+      "invalid_host": "올바른 IP 주소 또는 호스트 이름을 입력하세요",
+      "invalid_stream_auth": "기기가 카메라 계정을 거부했습니다. 사용자 이름과 비밀번호를 확인하세요",
+      "unsupported_device": "이 기기 또는 해당 로그인 방식은 지원되지 않습니다"
+    },
+    "abort": {
+      "already_configured": "기기가 이미 구성되었습니다",
+      "cannot_connect": "기기에 연결할 수 없거나 제시간에 응답하지 않았습니다",
+      "unique_id_mismatch": "이 주소의 기기는 이 항목의 기기가 아닙니다",
+      "unsupported_device": "이 기기 또는 해당 로그인 방식은 지원되지 않습니다"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "기기 옵션",
+        "data": {
+          "rtsp_transport": "스트림 전송 방식",
+          "time_sync": "시계 동기화"
+        },
+        "data_description": {
+          "rtsp_transport": "기기에서 비디오 스트림을 전달하는 방식입니다. TCP는 모든 네트워크에서 작동하므로 스트림이 재생되지 않을 때만 변경하세요.",
+          "time_sync": "인터넷에 연결되지 않아 시간 서버에 접근할 수 없는 기기의 시계를 Home Assistant에 맞춰 유지합니다. 시계는 ONVIF를 통해 설정되므로 이 옵션에는 카메라 계정이 필요합니다."
+        }
+      }
+    }
+  },
+  "selector": {
+    "rtsp_transport": {
+      "options": {
+        "tcp": "TCP",
+        "udp": "UDP",
+        "udp_multicast": "UDP 멀티캐스트",
+        "http": "HTTP"
+      }
+    },
+    "record_mode": {
+      "options": {
+        "continuous": "연속",
+        "motion": "움직임 감지 시"
+      }
+    },
+    "record_range": {
+      "fields": {
+        "start": {
+          "name": "시작"
+        },
+        "end": {
+          "name": "종료"
+        },
+        "mode": {
+          "name": "녹화"
+        }
+      }
+    }
+  },
+  "issues": {
+    "onvif_auth": {
+      "title": "{name}의 감지를 수신하지 못함",
+      "description": "{name}이(가) 카메라 계정을 거부하여 감지를 수신하지 못합니다. Tapo 앱에서 카메라 계정을 확인한 다음 같은 사용자 이름과 비밀번호로 통합 구성요소를 다시 구성하세요."
+    },
+    "onvif_unsupported": {
+      "title": "{name}의 감지를 수신하지 못함",
+      "description": "{name}은(는) ONVIF를 통해 감지를 제공하지 않습니다. 펌웨어가 최신 상태인지 확인하세요. 감지 센서는 계속 사용할 수 없는 상태로 남습니다."
+    },
+    "onvif_unreachable": {
+      "title": "{name}의 감지를 수신하지 못함",
+      "description": "{name}의 ONVIF 포트에 연결할 수 없어 감지를 수신하지 못합니다. 기기의 전원이 켜져 있고 네트워크에 연결되어 있는지, Home Assistant와 기기 사이에서 포트를 차단하는 것이 없는지 확인하세요."
+    },
+    "onvif_failed": {
+      "title": "{name}의 감지를 수신하지 못함",
+      "description": "{name}이(가) 감지 구독을 계속 거부합니다. 기기를 다시 시작하세요. Home Assistant는 계속 재시도하며, 감지가 다시 수신되면 이 문제는 사라집니다."
+    }
+  },
+  "services": {
+    "save_preset": {
+      "name": "프리셋 저장",
+      "description": "팬/틸트 모터의 현재 위치를 프리셋으로 저장합니다.",
+      "fields": {
+        "name": {
+          "name": "이름",
+          "description": "새 프리셋의 이름입니다. 숫자로만 이루어질 수 없습니다."
+        }
+      }
+    },
+    "delete_preset": {
+      "name": "프리셋 삭제",
+      "description": "팬/틸트 모터의 프리셋을 삭제합니다.",
+      "fields": {
+        "preset": {
+          "name": "프리셋",
+          "description": "삭제할 프리셋의 식별자 또는 이름입니다."
+        }
+      }
+    },
+    "set_record_plan": {
+      "name": "녹화 일정 설정",
+      "description": "메모리 카드 녹화를 켜거나 끄고, 요일별로 녹화할 시간 범위를 설정합니다.",
+      "fields": {
+        "enabled": {
+          "name": "활성화",
+          "description": "카메라가 메모리 카드에 녹화할지 여부입니다."
+        },
+        "monday": {
+          "name": "월요일",
+          "description": "월요일에 녹화할 시간 범위입니다. 빈 목록이면 그날은 아무것도 녹화하지 않으며, 지정하지 않은 요일은 기존 시간 범위를 유지합니다. 종료 시각 00:00은 하루의 끝을 의미합니다."
+        },
+        "tuesday": {
+          "name": "화요일",
+          "description": "화요일에 녹화할 시간 범위입니다. 빈 목록이면 그날은 아무것도 녹화하지 않으며, 지정하지 않은 요일은 기존 시간 범위를 유지합니다. 종료 시각 00:00은 하루의 끝을 의미합니다."
+        },
+        "wednesday": {
+          "name": "수요일",
+          "description": "수요일에 녹화할 시간 범위입니다. 빈 목록이면 그날은 아무것도 녹화하지 않으며, 지정하지 않은 요일은 기존 시간 범위를 유지합니다. 종료 시각 00:00은 하루의 끝을 의미합니다."
+        },
+        "thursday": {
+          "name": "목요일",
+          "description": "목요일에 녹화할 시간 범위입니다. 빈 목록이면 그날은 아무것도 녹화하지 않으며, 지정하지 않은 요일은 기존 시간 범위를 유지합니다. 종료 시각 00:00은 하루의 끝을 의미합니다."
+        },
+        "friday": {
+          "name": "금요일",
+          "description": "금요일에 녹화할 시간 범위입니다. 빈 목록이면 그날은 아무것도 녹화하지 않으며, 지정하지 않은 요일은 기존 시간 범위를 유지합니다. 종료 시각 00:00은 하루의 끝을 의미합니다."
+        },
+        "saturday": {
+          "name": "토요일",
+          "description": "토요일에 녹화할 시간 범위입니다. 빈 목록이면 그날은 아무것도 녹화하지 않으며, 지정하지 않은 요일은 기존 시간 범위를 유지합니다. 종료 시각 00:00은 하루의 끝을 의미합니다."
+        },
+        "sunday": {
+          "name": "일요일",
+          "description": "일요일에 녹화할 시간 범위입니다. 빈 목록이면 그날은 아무것도 녹화하지 않으며, 지정하지 않은 요일은 기존 시간 범위를 유지합니다. 종료 시각 00:00은 하루의 끝을 의미합니다."
+        }
+      }
+    }
+  }
+}

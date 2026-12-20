@@ -1,0 +1,841 @@
+{
+  "entity": {
+    "switch": {
+      "diagnose_mode": {
+        "name": "Modalità diagnostica"
+      },
+      "hdr": {
+        "name": "HDR"
+      },
+      "led": {
+        "name": "LED"
+      },
+      "privacy_mode": {
+        "name": "Modalità privacy"
+      },
+      "doorbell_ring": {
+        "name": "Suona per il campanello {member}"
+      },
+      "privacy_zones": {
+        "name": "Zone di privacy"
+      },
+      "notifications": {
+        "name": "Notifiche"
+      },
+      "rich_notifications": {
+        "name": "Notifiche avanzate"
+      },
+      "motion_detection": {
+        "name": "Rilevamento del movimento"
+      },
+      "person_detection": {
+        "name": "Rilevamento delle persone"
+      },
+      "vehicle_detection": {
+        "name": "Rilevamento dei veicoli"
+      },
+      "pet_detection": {
+        "name": "Rilevamento degli animali domestici"
+      },
+      "baby_cry_detection": {
+        "name": "Rilevamento del pianto del bambino"
+      },
+      "bark_detection": {
+        "name": "Rilevamento dei latrati"
+      },
+      "meow_detection": {
+        "name": "Rilevamento del miagolio"
+      },
+      "tamper_detection": {
+        "name": "Rilevamento della manomissione"
+      },
+      "line_crossing_detection": {
+        "name": "Rilevamento dell'attraversamento di linea"
+      },
+      "lens_distortion_correction": {
+        "name": "Correzione della distorsione dell'obiettivo"
+      },
+      "flip": {
+        "name": "Capovolgimento dell'immagine"
+      },
+      "recording": {
+        "name": "Registrazione"
+      },
+      "record_audio": {
+        "name": "Registra audio"
+      },
+      "microphone": {
+        "name": "Microfono"
+      },
+      "noise_cancellation": {
+        "name": "Riduzione del rumore"
+      },
+      "motion_tracking": {
+        "name": "Tracciamento del movimento"
+      },
+      "track_people": {
+        "name": "Segui le persone"
+      },
+      "track_vehicles": {
+        "name": "Segui i veicoli"
+      },
+      "track_pets": {
+        "name": "Segui gli animali domestici"
+      },
+      "linked_tracking_people": {
+        "name": "Tracciamento collegato delle persone"
+      },
+      "linked_tracking_vehicles": {
+        "name": "Tracciamento collegato dei veicoli"
+      },
+      "linked_tracking_pets": {
+        "name": "Tracciamento collegato degli animali domestici"
+      },
+      "preset_patrol": {
+        "name": "Pattugliamento delle preimpostazioni"
+      },
+      "auto_update": {
+        "name": "Aggiornamenti automatici"
+      },
+      "auto_reboot": {
+        "name": "Riavvio automatico"
+      },
+      "alarm_trigger": {
+        "name": "Allarme su {member}"
+      },
+      "glass_break_detection": {
+        "name": "Rilevamento della rottura dei vetri"
+      }
+    },
+    "siren": {
+      "siren": {
+        "name": "Sirena"
+      }
+    },
+    "sensor": {
+      "signal_level": {
+        "name": "Livello del segnale"
+      },
+      "link_type": {
+        "name": "Tipo di connessione",
+        "state": {
+          "wifi": "Wi-Fi",
+          "ethernet": "Ethernet"
+        }
+      },
+      "ssid": {
+        "name": "SSID"
+      },
+      "sd_card_status": {
+        "name": "Stato della scheda SD",
+        "state": {
+          "normal": "Normale",
+          "no_card": "Nessuna scheda"
+        }
+      },
+      "sd_card_total_space": {
+        "name": "Spazio totale della scheda SD"
+      },
+      "sd_card_free_space": {
+        "name": "Spazio libero della scheda SD"
+      },
+      "sd_card_usage": {
+        "name": "Utilizzo della scheda SD"
+      },
+      "oldest_recording": {
+        "name": "Registrazione più vecchia"
+      },
+      "last_automatic_reboot": {
+        "name": "Ultimo riavvio automatico"
+      },
+      "last_alert": {
+        "name": "Ultimo avviso"
+      }
+    },
+    "light": {
+      "spotlight": {
+        "name": "Riflettore"
+      },
+      "forced_spotlight": {
+        "name": "Riflettore forzato"
+      },
+      "floodlight": {
+        "name": "Faretto"
+      },
+      "night_light": {
+        "name": "Luce notturna"
+      }
+    },
+    "button": {
+      "format_sd_card": {
+        "name": "Formatta la scheda SD"
+      },
+      "pan_left": {
+        "name": "Ruota a sinistra"
+      },
+      "pan_right": {
+        "name": "Ruota a destra"
+      },
+      "play_chime": {
+        "name": "Fai suonare la suoneria"
+      },
+      "ptz_calibrate": {
+        "name": "Calibra PTZ"
+      },
+      "tilt_down": {
+        "name": "Inclina verso il basso"
+      },
+      "tilt_up": {
+        "name": "Inclina verso l'alto"
+      },
+      "sync_clock": {
+        "name": "Sincronizza l'orologio"
+      }
+    },
+    "number": {
+      "speaker_volume": {
+        "name": "Volume dell'altoparlante"
+      },
+      "microphone_volume": {
+        "name": "Volume del microfono"
+      },
+      "motion_detection_sensitivity": {
+        "name": "Sensibilità digitale del rilevamento del movimento"
+      },
+      "spotlight_intensity": {
+        "name": "Intensità del riflettore"
+      },
+      "move_step": {
+        "name": "Passo di movimento"
+      },
+      "siren_volume": {
+        "name": "Volume della sirena"
+      },
+      "siren_duration": {
+        "name": "Durata della sirena"
+      },
+      "doorbell_volume": {
+        "name": "Volume del campanello {member}"
+      },
+      "doorbell_duration": {
+        "name": "Durata del campanello {member}"
+      },
+      "ring_volume": {
+        "name": "Volume dello squillo"
+      },
+      "ring_duration": {
+        "name": "Durata dello squillo"
+      }
+    },
+    "select": {
+      "time_zone": {
+        "name": "Fuso orario"
+      },
+      "reboot_time": {
+        "name": "Ora del riavvio automatico"
+      },
+      "day_night_mode": {
+        "name": "Modalità giorno/notte",
+        "state": {
+          "auto": "Automatica",
+          "day": "Giorno",
+          "night": "Notte"
+        }
+      },
+      "night_vision_mode": {
+        "name": "Visione notturna",
+        "state": {
+          "infrared": "Infrarossi",
+          "full_color": "A colori",
+          "smart": "Intelligente",
+          "doorbell": "Campanello",
+          "scheduled": "Programmata"
+        }
+      },
+      "light_frequency": {
+        "name": "Frequenza della luce",
+        "state": {
+          "auto": "Automatica",
+          "50_hz": "50 Hz",
+          "60_hz": "60 Hz"
+        }
+      },
+      "alarm_mode": {
+        "name": "Modalità di allarme",
+        "state": {
+          "off": "Disattivato",
+          "sound": "Suono",
+          "light": "Luce",
+          "sound_and_light": "Suono e luce"
+        }
+      },
+      "alarm_sound": {
+        "name": "Suono dell'allarme",
+        "state": {
+          "siren": "Sirena",
+          "tone": "Tono"
+        }
+      },
+      "siren_sound": {
+        "name": "Suono della sirena"
+      },
+      "motion_detection_sensitivity": {
+        "name": "Sensibilità del rilevamento del movimento",
+        "state": {
+          "low": "Bassa",
+          "medium": "Media",
+          "high": "Alta"
+        }
+      },
+      "person_detection_sensitivity": {
+        "name": "Sensibilità del rilevamento delle persone",
+        "state": {
+          "low": "Bassa",
+          "medium": "Media",
+          "high": "Alta"
+        }
+      },
+      "vehicle_detection_sensitivity": {
+        "name": "Sensibilità del rilevamento dei veicoli",
+        "state": {
+          "low": "Bassa",
+          "medium": "Media",
+          "high": "Alta"
+        }
+      },
+      "pet_detection_sensitivity": {
+        "name": "Sensibilità del rilevamento degli animali domestici",
+        "state": {
+          "low": "Bassa",
+          "medium": "Media",
+          "high": "Alta"
+        }
+      },
+      "baby_cry_detection_sensitivity": {
+        "name": "Sensibilità del rilevamento del pianto del bambino",
+        "state": {
+          "low": "Bassa",
+          "medium": "Media",
+          "high": "Alta"
+        }
+      },
+      "bark_detection_sensitivity": {
+        "name": "Sensibilità del rilevamento dei latrati",
+        "state": {
+          "low": "Bassa",
+          "medium": "Media",
+          "high": "Alta"
+        }
+      },
+      "meow_detection_sensitivity": {
+        "name": "Sensibilità del rilevamento del miagolio",
+        "state": {
+          "low": "Bassa",
+          "medium": "Media",
+          "high": "Alta"
+        }
+      },
+      "glass_break_detection_sensitivity": {
+        "name": "Sensibilità del rilevamento della rottura dei vetri",
+        "state": {
+          "low": "Bassa",
+          "medium": "Media",
+          "high": "Alta"
+        }
+      },
+      "tamper_detection_sensitivity": {
+        "name": "Sensibilità del rilevamento della manomissione",
+        "state": {
+          "low": "Bassa",
+          "medium": "Media",
+          "high": "Alta"
+        }
+      },
+      "preset": {
+        "name": "Preimpostazione"
+      },
+      "patrol": {
+        "name": "Pattugliamento",
+        "state": {
+          "off": "Disattivato",
+          "horizontal": "Orizzontale",
+          "vertical": "Verticale"
+        }
+      },
+      "quick_response": {
+        "name": "Risposta rapida"
+      },
+      "lens_linkage": {
+        "name": "Collegamento degli obiettivi",
+        "state": {
+          "off": "Disattivato",
+          "continuous": "Tracciamento continuo",
+          "fixed_view": "Tracciamento a vista fissa"
+        }
+      },
+      "doorbell_ringtone": {
+        "name": "Suoneria del campanello {member}"
+      },
+      "ring_tone": {
+        "name": "Tono dello squillo"
+      },
+      "spotlight_duration": {
+        "name": "Durata del riflettore",
+        "state": {
+          "5_minutes": "5 minuti",
+          "10_minutes": "10 minuti",
+          "15_minutes": "15 minuti",
+          "30_minutes": "30 minuti"
+        }
+      }
+    },
+    "event": {
+      "doorbell": {
+        "name": "Campanello",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "ring": "Squillo"
+            }
+          }
+        }
+      }
+    },
+    "binary_sensor": {
+      "motion": {
+        "name": "Movimento"
+      },
+      "person": {
+        "name": "Persona"
+      },
+      "vehicle": {
+        "name": "Veicolo"
+      },
+      "pet": {
+        "name": "Animale domestico"
+      },
+      "line_crossing": {
+        "name": "Attraversamento di linea"
+      },
+      "intrusion": {
+        "name": "Intrusione"
+      },
+      "tamper": {
+        "name": "Manomissione"
+      },
+      "package_delivery": {
+        "name": "Consegna di un pacco",
+        "state": {
+          "off": "Assente",
+          "on": "Rilevato"
+        }
+      },
+      "package_pickup": {
+        "name": "Ritiro di un pacco",
+        "state": {
+          "off": "Assente",
+          "on": "Rilevato"
+        }
+      }
+    },
+    "media_player": {
+      "speaker": {
+        "name": "Altoparlante"
+      },
+      "music_player": {
+        "name": "Lettore musicale"
+      }
+    },
+    "camera": {
+      "sd_stream": {
+        "name": "Flusso SD"
+      },
+      "second_lens": {
+        "name": "Secondo obiettivo"
+      },
+      "second_lens_sd_stream": {
+        "name": "Flusso SD del secondo obiettivo"
+      }
+    }
+  },
+  "exceptions": {
+    "cannot_connect": {
+      "message": "Il dispositivo non è raggiungibile o non ha risposto in tempo"
+    },
+    "child_offline": {
+      "message": "L'hub segnala il dispositivo come non in linea"
+    },
+    "invalid_auth": {
+      "message": "Il dispositivo ha rifiutato le credenziali"
+    },
+    "invalid_response": {
+      "message": "Il dispositivo ha restituito una risposta inutilizzabile"
+    },
+    "login_suspended": {
+      "message": "Il dispositivo ha sospeso gli accessi dopo troppi tentativi falliti, prossimo tentativo tra {minutes} min"
+    },
+    "method_refused": {
+      "message": "Il dispositivo ha rifiutato la richiesta {method} con il codice di errore {code}"
+    },
+    "request_failed": {
+      "message": "La richiesta al dispositivo non è riuscita"
+    },
+    "request_refused": {
+      "message": "Il dispositivo ha rifiutato la richiesta con il codice di errore {code}"
+    },
+    "unsupported_device": {
+      "message": "Il dispositivo o il suo metodo di accesso non è supportato"
+    },
+    "motor_end_stop": {
+      "message": "La telecamera non può ruotare oltre in questa direzione"
+    },
+    "motor_masked_area": {
+      "message": "La telecamera non può ruotare verso un'area mascherata"
+    },
+    "preset_not_found": {
+      "message": "La preimpostazione non esiste più sulla telecamera"
+    },
+    "presets_full": {
+      "message": "La telecamera non può memorizzare altre preimpostazioni"
+    },
+    "privacy_mode_on": {
+      "message": "Il dispositivo rifiuta questa richiesta mentre la modalità privacy è attiva"
+    },
+    "update_install_failed": {
+      "message": "Il dispositivo non ha installato il nuovo firmware"
+    },
+    "update_install_timeout": {
+      "message": "L'aggiornamento del firmware non è terminato entro {minutes} minuti"
+    },
+    "update_low_battery": {
+      "message": "La batteria è troppo scarica per aggiornare il firmware"
+    },
+    "number_invalid_chime_duration": {
+      "message": "La durata deve essere 0 o compresa tra 5 e 30 secondi"
+    },
+    "update_install_interrupted": {
+      "message": "L'entità del firmware è stata rimossa prima della fine dell'aggiornamento del firmware"
+    },
+    "motor_busy": {
+      "message": "Il motore della telecamera è occupato, riprova quando si ferma"
+    },
+    "sd_card_missing": {
+      "message": "Nel dispositivo non è inserita alcuna scheda SD"
+    },
+    "sd_card_loading": {
+      "message": "La scheda SD è ancora in caricamento, riprova più tardi"
+    },
+    "media_closed": {
+      "message": "Il servizio multimediale del dispositivo è chiuso perché l'integrazione è stata scaricata"
+    },
+    "media_player_enqueue": {
+      "message": "L'altoparlante riproduce un solo contenuto alla volta e non può mettere i contenuti in coda"
+    },
+    "media_player_unsupported_url": {
+      "message": "L'altoparlante riproduce solo contenuti forniti da un host tramite HTTP o HTTPS"
+    },
+    "media_player_ffmpeg_failed": {
+      "message": "Impossibile avviare FFmpeg per convertire il contenuto per l'altoparlante"
+    },
+    "media_player_unreadable_media": {
+      "message": "FFmpeg non è riuscito a convertire il contenuto per l'altoparlante"
+    },
+    "media_player_no_track": {
+      "message": "Il dispositivo non contiene alcun brano musicale"
+    },
+    "media_player_unknown_track": {
+      "message": "Il dispositivo non contiene alcun brano musicale chiamato {source}"
+    },
+    "camera_setting_unsupported": {
+      "message": "Il dispositivo non segnala questa impostazione"
+    },
+    "service_presets_unsupported": {
+      "message": "La telecamera non ha preimpostazioni di rotazione e inclinazione"
+    },
+    "service_preset_name_digits": {
+      "message": "Il nome della preimpostazione {name} è composto solo da cifre, che è il modo in cui si scrivono gli identificatori delle preimpostazioni"
+    },
+    "service_preset_unknown": {
+      "message": "La telecamera non ha la preimpostazione {preset}"
+    },
+    "service_preset_ambiguous": {
+      "message": "Diverse preimpostazioni della telecamera si chiamano {preset}, indica l'identificatore di quella da eliminare"
+    },
+    "service_record_plan_unsupported": {
+      "message": "Il dispositivo non segnala alcuna pianificazione di registrazione"
+    },
+    "service_record_range_minutes": {
+      "message": "La fascia oraria di registrazione {range} deve iniziare e finire su un minuto intero"
+    },
+    "service_record_range_order": {
+      "message": "La fascia oraria di registrazione {range} deve finire dopo il suo inizio"
+    },
+    "service_record_range_overlap": {
+      "message": "La fascia oraria di registrazione {range} si sovrappone a un'altra fascia dello stesso giorno"
+    },
+    "recordings_invalid_identifier": {
+      "message": "L'identificatore multimediale non corrisponde a una registrazione di un dispositivo"
+    },
+    "recordings_unavailable": {
+      "message": "Il dispositivo delle registrazioni non è disponibile"
+    },
+    "recordings_unsupported": {
+      "message": "Il dispositivo non consente la riproduzione delle sue registrazioni"
+    },
+    "recordings_none": {
+      "message": "Il dispositivo non ha registrazioni"
+    },
+    "recordings_unknown": {
+      "message": "Il dispositivo non elenca più questa registrazione"
+    },
+    "recordings_in_progress": {
+      "message": "La registrazione è ancora in fase di scrittura, riprova quando termina"
+    },
+    "media_player_removed": {
+      "message": "L'altoparlante è stato rimosso prima che iniziasse la riproduzione del contenuto"
+    },
+    "camera_account_refused": {
+      "message": "Il dispositivo ha rifiutato l'account della telecamera, verificalo nell'app Tapo e riconfigura la voce"
+    }
+  },
+  "config": {
+    "flow_title": "{name} ({host})",
+    "step": {
+      "user": {
+        "title": "Aggiungi un dispositivo TP-Link",
+        "description": "Inserisci l'indirizzo di una telecamera, di un campanello, di un hub per telecamere o di una suoneria Tapo. Il dispositivo viene quindi identificato, senza alcuna credenziale, per scoprire come effettua l'accesso.",
+        "data": {
+          "host": "Host",
+          "port": "Porta"
+        },
+        "data_description": {
+          "host": "Indirizzo IP o nome host del dispositivo nella tua rete.",
+          "port": "Lascia vuoto per lasciare che l'integrazione trovi la porta. Necessaria solo per un dispositivo raggiunto tramite una porta inoltrata."
+        }
+      },
+      "cloud_password": {
+        "title": "Account TP-Link",
+        "description": "Il dispositivo all'indirizzo {host} viene controllato localmente come suo amministratore, la cui password è quella dell'account TP-Link a cui è registrato il dispositivo. La compatibilità con terze parti deve essere attivata nell'app Tapo, in Io > Tapo Lab > Compatibilità con terze parti. La password viene inviata solo al dispositivo, mai al cloud.",
+        "data": {
+          "password": "Password"
+        },
+        "data_description": {
+          "password": "Password del tuo account TP-Link, quella con cui accedi all'app Tapo."
+        }
+      },
+      "account": {
+        "title": "Account TP-Link",
+        "description": "Il dispositivo all'indirizzo {host} effettua l'accesso con l'account TP-Link a cui è registrato. Le credenziali vengono inviate solo al dispositivo, mai al cloud.",
+        "data": {
+          "username": "E-mail",
+          "password": "Password"
+        },
+        "data_description": {
+          "username": "Indirizzo e-mail del tuo account TP-Link, scritto esattamente come nell'app Tapo.",
+          "password": "Password del tuo account TP-Link."
+        }
+      },
+      "stream": {
+        "title": "Account della telecamera",
+        "description": "I flussi video e gli eventi di rilevamento del dispositivo all'indirizzo {host} usano l'account della telecamera, distinto dal tuo account TP-Link. Crealo nell'app Tapo, nelle impostazioni del dispositivo, in Impostazioni avanzate > Account della telecamera. Lascia vuoti entrambi i campi per configurare il dispositivo senza flussi né eventi; l'account può essere aggiunto in seguito riconfigurando il dispositivo.",
+        "data": {
+          "stream_username": "Nome utente",
+          "stream_password": "Password"
+        },
+        "data_description": {
+          "stream_username": "Nome utente dell'account della telecamera creato nell'app Tapo.",
+          "stream_password": "Password dell'account della telecamera."
+        }
+      },
+      "discovery_confirm": {
+        "title": "Dispositivo TP-Link rilevato",
+        "description": "Vuoi configurare {name} ({host})? Inserirai poi le credenziali con cui il dispositivo effettua l'accesso."
+      },
+      "reauth_confirm": {
+        "title": "Autenticati di nuovo",
+        "description": "{name} all'indirizzo {host} ha rifiutato le credenziali memorizzate. Inserisci quelle attuali dell'account TP-Link a cui è registrato il dispositivo. Per una telecamera, un campanello o un hub, verifica anche che la compatibilità con terze parti sia ancora attivata nell'app Tapo, in Io > Tapo Lab > Compatibilità con terze parti.",
+        "data": {
+          "username": "E-mail",
+          "password": "Password"
+        },
+        "data_description": {
+          "username": "Indirizzo e-mail del tuo account TP-Link, scritto esattamente come nell'app Tapo.",
+          "password": "Password attuale del tuo account TP-Link."
+        }
+      },
+      "reconfigure": {
+        "title": "Riconfigura il dispositivo",
+        "description": "Scegli cosa modificare.",
+        "menu_options": {
+          "reconfigure_host": "Indirizzo del dispositivo",
+          "reconfigure_stream": "Account della telecamera"
+        }
+      },
+      "reconfigure_host": {
+        "title": "Indirizzo del dispositivo",
+        "description": "Inserisci l'indirizzo attuale del dispositivo. Il dispositivo viene identificato di nuovo e vi si accede con le credenziali memorizzate; deve essere il dispositivo di questa voce.",
+        "data": {
+          "host": "Host",
+          "port": "Porta"
+        },
+        "data_description": {
+          "host": "Nuovo indirizzo IP o nome host del dispositivo.",
+          "port": "Lascia vuoto per lasciare che l'integrazione trovi la porta. Necessaria solo per un dispositivo raggiunto tramite una porta inoltrata."
+        }
+      },
+      "reconfigure_stream": {
+        "title": "Account della telecamera",
+        "description": "Inserisci l'account della telecamera del dispositivo all'indirizzo {host}, come creato nell'app Tapo, nelle impostazioni del dispositivo, in Impostazioni avanzate > Account della telecamera. Lascia vuoti entrambi i campi per rimuovere l'account: il dispositivo resta allora senza flussi né eventi.",
+        "data": {
+          "stream_username": "Nome utente",
+          "stream_password": "Password"
+        },
+        "data_description": {
+          "stream_username": "Nome utente dell'account della telecamera creato nell'app Tapo.",
+          "stream_password": "Password dell'account della telecamera. Non viene mai più mostrata e va inserita ogni volta."
+        }
+      }
+    },
+    "progress": {
+      "probe": "Identificazione del dispositivo all'indirizzo {host}"
+    },
+    "error": {
+      "account_locked": "Il dispositivo ha sospeso gli accessi dopo troppi tentativi falliti, riprova tra {minutes} min",
+      "cannot_connect": "Il dispositivo non è raggiungibile o non ha risposto in tempo",
+      "cannot_connect_stream": "Impossibile aprire il flusso video del dispositivo, verifica che l'account della telecamera esista e che la porta 554 del dispositivo sia raggiungibile",
+      "incomplete_stream_account": "Compila sia il nome utente sia la password, oppure lasciali entrambi vuoti",
+      "invalid_auth": "Il dispositivo ha rifiutato le credenziali. Verificale e, per una telecamera, un campanello o un hub, verifica che la compatibilità con terze parti sia attivata nell'app Tapo",
+      "invalid_host": "Inserisci un indirizzo IP o un nome host valido",
+      "invalid_stream_auth": "Il dispositivo ha rifiutato l'account della telecamera, verifica il nome utente e la password",
+      "unsupported_device": "Il dispositivo o il suo metodo di accesso non è supportato"
+    },
+    "abort": {
+      "already_configured": "Il dispositivo è già configurato",
+      "cannot_connect": "Il dispositivo non è raggiungibile o non ha risposto in tempo",
+      "unique_id_mismatch": "Il dispositivo a questo indirizzo non è quello di questa voce",
+      "unsupported_device": "Il dispositivo o il suo metodo di accesso non è supportato"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Opzioni del dispositivo",
+        "data": {
+          "rtsp_transport": "Trasporto del flusso",
+          "time_sync": "Sincronizza l'orologio"
+        },
+        "data_description": {
+          "rtsp_transport": "Come vengono trasportati i flussi video dal dispositivo. TCP funziona su qualsiasi rete: modificalo solo se i flussi non vengono riprodotti.",
+          "time_sync": "Mantiene l'orologio del dispositivo allineato con Home Assistant, per un dispositivo tenuto senza accesso a internet che non può raggiungere un server dell'ora. L'orologio viene impostato tramite ONVIF, per questo l'opzione richiede l'account della telecamera."
+        }
+      }
+    }
+  },
+  "selector": {
+    "rtsp_transport": {
+      "options": {
+        "tcp": "TCP",
+        "udp": "UDP",
+        "udp_multicast": "UDP multicast",
+        "http": "HTTP"
+      }
+    },
+    "record_mode": {
+      "options": {
+        "continuous": "Continua",
+        "motion": "Al movimento"
+      }
+    },
+    "record_range": {
+      "fields": {
+        "start": {
+          "name": "Inizio"
+        },
+        "end": {
+          "name": "Fine"
+        },
+        "mode": {
+          "name": "Registrazione"
+        }
+      }
+    }
+  },
+  "issues": {
+    "onvif_auth": {
+      "title": "I rilevamenti di {name} non vengono ricevuti",
+      "description": "{name} rifiuta l'account della telecamera, quindi i suoi rilevamenti non vengono ricevuti. Verifica l'account della telecamera nell'app Tapo, poi riconfigura l'integrazione con lo stesso nome utente e la stessa password."
+    },
+    "onvif_unsupported": {
+      "title": "I rilevamenti di {name} non vengono ricevuti",
+      "description": "{name} non offre i suoi rilevamenti tramite ONVIF. Assicurati che il suo firmware sia aggiornato. I suoi sensori di rilevamento restano non disponibili."
+    },
+    "onvif_unreachable": {
+      "title": "I rilevamenti di {name} non vengono ricevuti",
+      "description": "{name} non è raggiungibile sulla sua porta ONVIF, quindi i suoi rilevamenti non vengono ricevuti. Assicurati che il dispositivo sia acceso e connesso alla rete e che nulla blocchi la porta tra Home Assistant e il dispositivo."
+    },
+    "onvif_failed": {
+      "title": "I rilevamenti di {name} non vengono ricevuti",
+      "description": "{name} continua a rifiutare l'iscrizione ai suoi rilevamenti. Riavvia il dispositivo. Home Assistant continua a riprovare e questo problema scompare non appena i rilevamenti vengono di nuovo ricevuti."
+    }
+  },
+  "services": {
+    "save_preset": {
+      "name": "Salva preimpostazione",
+      "description": "Salva la posizione attuale del motore di rotazione e inclinazione come preimpostazione.",
+      "fields": {
+        "name": {
+          "name": "Nome",
+          "description": "Nome della nuova preimpostazione. Non può essere composto solo da cifre."
+        }
+      }
+    },
+    "delete_preset": {
+      "name": "Elimina preimpostazione",
+      "description": "Elimina una preimpostazione del motore di rotazione e inclinazione.",
+      "fields": {
+        "preset": {
+          "name": "Preimpostazione",
+          "description": "Identificatore o nome della preimpostazione da eliminare."
+        }
+      }
+    },
+    "set_record_plan": {
+      "name": "Imposta la pianificazione di registrazione",
+      "description": "Attiva o disattiva la registrazione sulla scheda di memoria e imposta le fasce orarie registrate in ogni giorno della settimana.",
+      "fields": {
+        "enabled": {
+          "name": "Attivata",
+          "description": "Se la telecamera registra sulla sua scheda di memoria."
+        },
+        "monday": {
+          "name": "Lunedì",
+          "description": "Fasce orarie registrate il lunedì. Un elenco vuoto non registra nulla in quel giorno e un giorno omesso mantiene le sue fasce orarie. Una fine alle 00:00 indica la fine della giornata."
+        },
+        "tuesday": {
+          "name": "Martedì",
+          "description": "Fasce orarie registrate il martedì. Un elenco vuoto non registra nulla in quel giorno e un giorno omesso mantiene le sue fasce orarie. Una fine alle 00:00 indica la fine della giornata."
+        },
+        "wednesday": {
+          "name": "Mercoledì",
+          "description": "Fasce orarie registrate il mercoledì. Un elenco vuoto non registra nulla in quel giorno e un giorno omesso mantiene le sue fasce orarie. Una fine alle 00:00 indica la fine della giornata."
+        },
+        "thursday": {
+          "name": "Giovedì",
+          "description": "Fasce orarie registrate il giovedì. Un elenco vuoto non registra nulla in quel giorno e un giorno omesso mantiene le sue fasce orarie. Una fine alle 00:00 indica la fine della giornata."
+        },
+        "friday": {
+          "name": "Venerdì",
+          "description": "Fasce orarie registrate il venerdì. Un elenco vuoto non registra nulla in quel giorno e un giorno omesso mantiene le sue fasce orarie. Una fine alle 00:00 indica la fine della giornata."
+        },
+        "saturday": {
+          "name": "Sabato",
+          "description": "Fasce orarie registrate il sabato. Un elenco vuoto non registra nulla in quel giorno e un giorno omesso mantiene le sue fasce orarie. Una fine alle 00:00 indica la fine della giornata."
+        },
+        "sunday": {
+          "name": "Domenica",
+          "description": "Fasce orarie registrate la domenica. Un elenco vuoto non registra nulla in quel giorno e un giorno omesso mantiene le sue fasce orarie. Una fine alle 00:00 indica la fine della giornata."
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,841 @@
+{
+  "entity": {
+    "switch": {
+      "diagnose_mode": {
+        "name": "وضع التشخيص"
+      },
+      "hdr": {
+        "name": "HDR"
+      },
+      "led": {
+        "name": "مصباح LED"
+      },
+      "privacy_mode": {
+        "name": "وضع الخصوصية"
+      },
+      "doorbell_ring": {
+        "name": "رنين جرس الباب {member}"
+      },
+      "privacy_zones": {
+        "name": "مناطق الخصوصية"
+      },
+      "notifications": {
+        "name": "الإشعارات"
+      },
+      "rich_notifications": {
+        "name": "الإشعارات المصوّرة"
+      },
+      "motion_detection": {
+        "name": "اكتشاف الحركة"
+      },
+      "person_detection": {
+        "name": "اكتشاف الأشخاص"
+      },
+      "vehicle_detection": {
+        "name": "اكتشاف المركبات"
+      },
+      "pet_detection": {
+        "name": "اكتشاف الحيوانات الأليفة"
+      },
+      "baby_cry_detection": {
+        "name": "اكتشاف بكاء الرضيع"
+      },
+      "bark_detection": {
+        "name": "اكتشاف نباح الكلاب"
+      },
+      "meow_detection": {
+        "name": "اكتشاف مواء القطط"
+      },
+      "tamper_detection": {
+        "name": "اكتشاف العبث"
+      },
+      "line_crossing_detection": {
+        "name": "اكتشاف عبور الخط"
+      },
+      "lens_distortion_correction": {
+        "name": "تصحيح تشوّه العدسة"
+      },
+      "flip": {
+        "name": "قلب الصورة"
+      },
+      "recording": {
+        "name": "التسجيل"
+      },
+      "record_audio": {
+        "name": "تسجيل الصوت"
+      },
+      "microphone": {
+        "name": "الميكروفون"
+      },
+      "noise_cancellation": {
+        "name": "إلغاء الضوضاء"
+      },
+      "motion_tracking": {
+        "name": "تتبّع الحركة"
+      },
+      "track_people": {
+        "name": "تتبّع الأشخاص"
+      },
+      "track_vehicles": {
+        "name": "تتبّع المركبات"
+      },
+      "track_pets": {
+        "name": "تتبّع الحيوانات الأليفة"
+      },
+      "linked_tracking_people": {
+        "name": "التتبّع المترابط للأشخاص"
+      },
+      "linked_tracking_vehicles": {
+        "name": "التتبّع المترابط للمركبات"
+      },
+      "linked_tracking_pets": {
+        "name": "التتبّع المترابط للحيوانات الأليفة"
+      },
+      "preset_patrol": {
+        "name": "جولة المواضع المحفوظة"
+      },
+      "auto_update": {
+        "name": "التحديثات التلقائية"
+      },
+      "auto_reboot": {
+        "name": "إعادة التشغيل التلقائية"
+      },
+      "alarm_trigger": {
+        "name": "الإنذار عند {member}"
+      },
+      "glass_break_detection": {
+        "name": "اكتشاف كسر الزجاج"
+      }
+    },
+    "siren": {
+      "siren": {
+        "name": "صفارة الإنذار"
+      }
+    },
+    "sensor": {
+      "signal_level": {
+        "name": "مستوى الإشارة"
+      },
+      "link_type": {
+        "name": "نوع الاتصال",
+        "state": {
+          "wifi": "Wi-Fi",
+          "ethernet": "إيثرنت"
+        }
+      },
+      "ssid": {
+        "name": "SSID"
+      },
+      "sd_card_status": {
+        "name": "حالة بطاقة SD",
+        "state": {
+          "normal": "طبيعية",
+          "no_card": "لا توجد بطاقة"
+        }
+      },
+      "sd_card_total_space": {
+        "name": "السعة الإجمالية لبطاقة SD"
+      },
+      "sd_card_free_space": {
+        "name": "المساحة الحرة في بطاقة SD"
+      },
+      "sd_card_usage": {
+        "name": "استخدام بطاقة SD"
+      },
+      "oldest_recording": {
+        "name": "أقدم تسجيل"
+      },
+      "last_automatic_reboot": {
+        "name": "آخر إعادة تشغيل تلقائية"
+      },
+      "last_alert": {
+        "name": "آخر تنبيه"
+      }
+    },
+    "light": {
+      "spotlight": {
+        "name": "الضوء الموجّه"
+      },
+      "forced_spotlight": {
+        "name": "الضوء الموجّه الدائم"
+      },
+      "floodlight": {
+        "name": "الكشّاف"
+      },
+      "night_light": {
+        "name": "الضوء الليلي"
+      }
+    },
+    "button": {
+      "format_sd_card": {
+        "name": "تهيئة بطاقة SD"
+      },
+      "pan_left": {
+        "name": "تدوير إلى اليسار"
+      },
+      "pan_right": {
+        "name": "تدوير إلى اليمين"
+      },
+      "play_chime": {
+        "name": "تشغيل الجرس"
+      },
+      "ptz_calibrate": {
+        "name": "معايرة PTZ"
+      },
+      "tilt_down": {
+        "name": "إمالة إلى الأسفل"
+      },
+      "tilt_up": {
+        "name": "إمالة إلى الأعلى"
+      },
+      "sync_clock": {
+        "name": "مزامنة الساعة"
+      }
+    },
+    "number": {
+      "speaker_volume": {
+        "name": "مستوى صوت السماعة"
+      },
+      "microphone_volume": {
+        "name": "مستوى صوت الميكروفون"
+      },
+      "motion_detection_sensitivity": {
+        "name": "الحساسية الرقمية لاكتشاف الحركة"
+      },
+      "spotlight_intensity": {
+        "name": "شدة الضوء الموجّه"
+      },
+      "move_step": {
+        "name": "خطوة التحريك"
+      },
+      "siren_volume": {
+        "name": "مستوى صوت صفارة الإنذار"
+      },
+      "siren_duration": {
+        "name": "مدة صفارة الإنذار"
+      },
+      "doorbell_volume": {
+        "name": "مستوى صوت جرس الباب {member}"
+      },
+      "doorbell_duration": {
+        "name": "مدة رنين جرس الباب {member}"
+      },
+      "ring_volume": {
+        "name": "مستوى صوت الرنين"
+      },
+      "ring_duration": {
+        "name": "مدة الرنين"
+      }
+    },
+    "select": {
+      "time_zone": {
+        "name": "المنطقة الزمنية"
+      },
+      "reboot_time": {
+        "name": "وقت إعادة التشغيل التلقائية"
+      },
+      "day_night_mode": {
+        "name": "وضع النهار/الليل",
+        "state": {
+          "auto": "تلقائي",
+          "day": "نهار",
+          "night": "ليل"
+        }
+      },
+      "night_vision_mode": {
+        "name": "الرؤية الليلية",
+        "state": {
+          "infrared": "الأشعة تحت الحمراء",
+          "full_color": "ألوان كاملة",
+          "smart": "ذكي",
+          "doorbell": "جرس الباب",
+          "scheduled": "مجدول"
+        }
+      },
+      "light_frequency": {
+        "name": "تردد الإضاءة",
+        "state": {
+          "auto": "تلقائي",
+          "50_hz": "50 هرتز",
+          "60_hz": "60 هرتز"
+        }
+      },
+      "alarm_mode": {
+        "name": "وضع الإنذار",
+        "state": {
+          "off": "إيقاف",
+          "sound": "صوت",
+          "light": "ضوء",
+          "sound_and_light": "صوت وضوء"
+        }
+      },
+      "alarm_sound": {
+        "name": "صوت الإنذار",
+        "state": {
+          "siren": "صفارة الإنذار",
+          "tone": "نغمة"
+        }
+      },
+      "siren_sound": {
+        "name": "صوت صفارة الإنذار"
+      },
+      "motion_detection_sensitivity": {
+        "name": "حساسية اكتشاف الحركة",
+        "state": {
+          "low": "منخفضة",
+          "medium": "متوسطة",
+          "high": "عالية"
+        }
+      },
+      "person_detection_sensitivity": {
+        "name": "حساسية اكتشاف الأشخاص",
+        "state": {
+          "low": "منخفضة",
+          "medium": "متوسطة",
+          "high": "عالية"
+        }
+      },
+      "vehicle_detection_sensitivity": {
+        "name": "حساسية اكتشاف المركبات",
+        "state": {
+          "low": "منخفضة",
+          "medium": "متوسطة",
+          "high": "عالية"
+        }
+      },
+      "pet_detection_sensitivity": {
+        "name": "حساسية اكتشاف الحيوانات الأليفة",
+        "state": {
+          "low": "منخفضة",
+          "medium": "متوسطة",
+          "high": "عالية"
+        }
+      },
+      "baby_cry_detection_sensitivity": {
+        "name": "حساسية اكتشاف بكاء الرضيع",
+        "state": {
+          "low": "منخفضة",
+          "medium": "متوسطة",
+          "high": "عالية"
+        }
+      },
+      "bark_detection_sensitivity": {
+        "name": "حساسية اكتشاف نباح الكلاب",
+        "state": {
+          "low": "منخفضة",
+          "medium": "متوسطة",
+          "high": "عالية"
+        }
+      },
+      "meow_detection_sensitivity": {
+        "name": "حساسية اكتشاف مواء القطط",
+        "state": {
+          "low": "منخفضة",
+          "medium": "متوسطة",
+          "high": "عالية"
+        }
+      },
+      "glass_break_detection_sensitivity": {
+        "name": "حساسية اكتشاف كسر الزجاج",
+        "state": {
+          "low": "منخفضة",
+          "medium": "متوسطة",
+          "high": "عالية"
+        }
+      },
+      "tamper_detection_sensitivity": {
+        "name": "حساسية اكتشاف العبث",
+        "state": {
+          "low": "منخفضة",
+          "medium": "متوسطة",
+          "high": "عالية"
+        }
+      },
+      "preset": {
+        "name": "الموضع المحفوظ"
+      },
+      "patrol": {
+        "name": "الجولة",
+        "state": {
+          "off": "إيقاف",
+          "horizontal": "أفقية",
+          "vertical": "عمودية"
+        }
+      },
+      "quick_response": {
+        "name": "الرد السريع"
+      },
+      "lens_linkage": {
+        "name": "ربط العدستين",
+        "state": {
+          "off": "إيقاف",
+          "continuous": "تتبّع مستمر",
+          "fixed_view": "تتبّع بزاوية ثابتة"
+        }
+      },
+      "doorbell_ringtone": {
+        "name": "نغمة جرس الباب {member}"
+      },
+      "ring_tone": {
+        "name": "نغمة الرنين"
+      },
+      "spotlight_duration": {
+        "name": "مدة الضوء الموجّه",
+        "state": {
+          "5_minutes": "5 دقائق",
+          "10_minutes": "10 دقائق",
+          "15_minutes": "15 دقيقة",
+          "30_minutes": "30 دقيقة"
+        }
+      }
+    },
+    "event": {
+      "doorbell": {
+        "name": "جرس الباب",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "ring": "رنين"
+            }
+          }
+        }
+      }
+    },
+    "binary_sensor": {
+      "motion": {
+        "name": "الحركة"
+      },
+      "person": {
+        "name": "شخص"
+      },
+      "vehicle": {
+        "name": "مركبة"
+      },
+      "pet": {
+        "name": "حيوان أليف"
+      },
+      "line_crossing": {
+        "name": "عبور الخط"
+      },
+      "intrusion": {
+        "name": "تسلّل"
+      },
+      "tamper": {
+        "name": "عبث"
+      },
+      "package_delivery": {
+        "name": "توصيل طرد",
+        "state": {
+          "off": "لم يُكتشف",
+          "on": "تم الاكتشاف"
+        }
+      },
+      "package_pickup": {
+        "name": "استلام طرد",
+        "state": {
+          "off": "لم يُكتشف",
+          "on": "تم الاكتشاف"
+        }
+      }
+    },
+    "media_player": {
+      "speaker": {
+        "name": "السماعة"
+      },
+      "music_player": {
+        "name": "مشغّل الموسيقى"
+      }
+    },
+    "camera": {
+      "sd_stream": {
+        "name": "البث بدقة SD"
+      },
+      "second_lens": {
+        "name": "العدسة الثانية"
+      },
+      "second_lens_sd_stream": {
+        "name": "بث العدسة الثانية بدقة SD"
+      }
+    }
+  },
+  "exceptions": {
+    "cannot_connect": {
+      "message": "تعذّر الوصول إلى الجهاز أو لم يستجب في الوقت المحدد"
+    },
+    "child_offline": {
+      "message": "يُبلغ الموزّع بأن الجهاز غير متصل"
+    },
+    "invalid_auth": {
+      "message": "رفض الجهاز بيانات الاعتماد"
+    },
+    "invalid_response": {
+      "message": "أعاد الجهاز ردًا لا يمكن استخدامه"
+    },
+    "login_suspended": {
+      "message": "علّق الجهاز تسجيل الدخول بعد محاولات فاشلة كثيرة، والمحاولة التالية بعد {minutes} دقيقة"
+    },
+    "method_refused": {
+      "message": "رفض الجهاز الطلب {method} برمز الخطأ {code}"
+    },
+    "request_failed": {
+      "message": "فشل الطلب المُرسل إلى الجهاز"
+    },
+    "request_refused": {
+      "message": "رفض الجهاز الطلب برمز الخطأ {code}"
+    },
+    "unsupported_device": {
+      "message": "الجهاز أو طريقة تسجيل دخوله غير مدعومة"
+    },
+    "motor_end_stop": {
+      "message": "لا يمكن للكاميرا الدوران أكثر في هذا الاتجاه"
+    },
+    "motor_masked_area": {
+      "message": "لا يمكن للكاميرا الدوران نحو منطقة محجوبة"
+    },
+    "preset_not_found": {
+      "message": "لم يعد الموضع المحفوظ موجودًا على الكاميرا"
+    },
+    "presets_full": {
+      "message": "لا يمكن للكاميرا حفظ مزيد من المواضع"
+    },
+    "privacy_mode_on": {
+      "message": "يرفض الجهاز هذا الطلب ما دام وضع الخصوصية مفعّلًا"
+    },
+    "update_install_failed": {
+      "message": "لم يثبّت الجهاز البرنامج الثابت الجديد"
+    },
+    "update_install_timeout": {
+      "message": "لم يكتمل تحديث البرنامج الثابت خلال {minutes} دقيقة"
+    },
+    "update_low_battery": {
+      "message": "البطارية منخفضة جدًا لتحديث البرنامج الثابت"
+    },
+    "number_invalid_chime_duration": {
+      "message": "يجب أن تكون المدة 0 أو بين 5 و30 ثانية"
+    },
+    "update_install_interrupted": {
+      "message": "أُزيل كيان البرنامج الثابت قبل انتهاء تحديث البرنامج الثابت"
+    },
+    "motor_busy": {
+      "message": "محرّك الكاميرا مشغول، أعد المحاولة بعد توقّفه"
+    },
+    "sd_card_missing": {
+      "message": "لا توجد بطاقة SD في الجهاز"
+    },
+    "sd_card_loading": {
+      "message": "لا تزال بطاقة SD قيد التحميل، أعد المحاولة لاحقًا"
+    },
+    "media_closed": {
+      "message": "خدمة الوسائط في الجهاز مغلقة لأن التكامل أُلغي تحميله"
+    },
+    "media_player_enqueue": {
+      "message": "تشغّل السماعة وسائط واحدة في كل مرة ولا يمكنها إضافة وسائط إلى قائمة الانتظار"
+    },
+    "media_player_unsupported_url": {
+      "message": "لا تشغّل السماعة إلا الوسائط التي يقدّمها مضيف عبر HTTP أو HTTPS"
+    },
+    "media_player_ffmpeg_failed": {
+      "message": "تعذّر تشغيل FFmpeg لتحويل الوسائط من أجل السماعة"
+    },
+    "media_player_unreadable_media": {
+      "message": "تعذّر على FFmpeg تحويل الوسائط من أجل السماعة"
+    },
+    "media_player_no_track": {
+      "message": "لا يحتوي الجهاز على أي مقطع موسيقي"
+    },
+    "media_player_unknown_track": {
+      "message": "لا يحتوي الجهاز على مقطع موسيقي باسم {source}"
+    },
+    "camera_setting_unsupported": {
+      "message": "لا يُبلغ الجهاز عن هذا الإعداد"
+    },
+    "service_presets_unsupported": {
+      "message": "لا تحتوي الكاميرا على مواضع محفوظة للتدوير والإمالة"
+    },
+    "service_preset_name_digits": {
+      "message": "اسم الموضع المحفوظ {name} مكوّن من أرقام فقط، وهي الصيغة التي تُكتب بها معرّفات المواضع المحفوظة"
+    },
+    "service_preset_unknown": {
+      "message": "لا تحتوي الكاميرا على الموضع المحفوظ {preset}"
+    },
+    "service_preset_ambiguous": {
+      "message": "تحتوي الكاميرا على عدة مواضع محفوظة باسم {preset}، أدخل معرّف الموضع المراد حذفه"
+    },
+    "service_record_plan_unsupported": {
+      "message": "لا يُبلغ الجهاز عن جدول تسجيل"
+    },
+    "service_record_range_minutes": {
+      "message": "يجب أن تبدأ الفترة الزمنية للتسجيل {range} وتنتهي عند دقيقة كاملة"
+    },
+    "service_record_range_order": {
+      "message": "يجب أن تنتهي الفترة الزمنية للتسجيل {range} بعد بدايتها"
+    },
+    "service_record_range_overlap": {
+      "message": "تتداخل الفترة الزمنية للتسجيل {range} مع فترة أخرى في اليوم نفسه"
+    },
+    "recordings_invalid_identifier": {
+      "message": "معرّف الوسائط لا يشير إلى تسجيل لأي جهاز"
+    },
+    "recordings_unavailable": {
+      "message": "الجهاز الذي يحتوي على التسجيلات غير متاح"
+    },
+    "recordings_unsupported": {
+      "message": "لا يتيح الجهاز تشغيل تسجيلاته"
+    },
+    "recordings_none": {
+      "message": "لا توجد تسجيلات على الجهاز"
+    },
+    "recordings_unknown": {
+      "message": "لم يعد الجهاز يُدرج هذا التسجيل"
+    },
+    "recordings_in_progress": {
+      "message": "لا تزال كتابة التسجيل جارية، أعد المحاولة بعد انتهائه"
+    },
+    "media_player_removed": {
+      "message": "أُزيلت السماعة قبل بدء تشغيل الوسائط"
+    },
+    "camera_account_refused": {
+      "message": "رفض الجهاز حساب الكاميرا، تحقّق منه في تطبيق Tapo ثم أعد تكوين الإدخال"
+    }
+  },
+  "config": {
+    "flow_title": "{name} ({host})",
+    "step": {
+      "user": {
+        "title": "إضافة جهاز TP-Link",
+        "description": "أدخل عنوان كاميرا Tapo أو جرس باب أو موزّع كاميرات أو جرس داخلي. يُتعرَّف بعد ذلك على الجهاز دون أي بيانات اعتماد لمعرفة طريقة تسجيل دخوله.",
+        "data": {
+          "host": "المضيف",
+          "port": "المنفذ"
+        },
+        "data_description": {
+          "host": "عنوان IP أو اسم المضيف للجهاز على شبكتك.",
+          "port": "اتركه فارغًا ليعثر التكامل على المنفذ بنفسه. لا يلزم إلا لجهاز يُوصَل إليه عبر منفذ مُعاد توجيهه."
+        }
+      },
+      "cloud_password": {
+        "title": "حساب TP-Link",
+        "description": "يُتحكَّم في الجهاز الموجود على {host} محليًا بصفة المسؤول، وكلمة مرور المسؤول هي كلمة مرور حساب TP-Link المسجَّل عليه الجهاز. يجب تفعيل التوافق مع الجهات الخارجية في تطبيق Tapo، من أنا > Tapo Lab > التوافق مع الجهات الخارجية. لا تُرسَل كلمة المرور إلا إلى الجهاز، ولا تُرسَل أبدًا إلى السحابة.",
+        "data": {
+          "password": "كلمة المرور"
+        },
+        "data_description": {
+          "password": "كلمة مرور حساب TP-Link الذي تسجّل به الدخول إلى تطبيق Tapo."
+        }
+      },
+      "account": {
+        "title": "حساب TP-Link",
+        "description": "يسجّل الجهاز الموجود على {host} الدخول بحساب TP-Link المسجَّل عليه. لا تُرسَل بيانات الاعتماد إلا إلى الجهاز، ولا تُرسَل أبدًا إلى السحابة.",
+        "data": {
+          "username": "البريد الإلكتروني",
+          "password": "كلمة المرور"
+        },
+        "data_description": {
+          "username": "عنوان البريد الإلكتروني لحساب TP-Link، مكتوبًا تمامًا كما يظهر في تطبيق Tapo.",
+          "password": "كلمة مرور حساب TP-Link."
+        }
+      },
+      "stream": {
+        "title": "حساب الكاميرا",
+        "description": "تستخدم بثوث الفيديو وأحداث الاكتشاف للجهاز الموجود على {host} حساب الكاميرا، وهو منفصل عن حساب TP-Link. أنشئه في تطبيق Tapo ضمن إعدادات الجهاز، من الإعدادات المتقدمة > حساب الكاميرا. اترك الحقلين فارغين لإعداد الجهاز دون بث وأحداث؛ ويمكن إضافة الحساب لاحقًا بإعادة تكوين الجهاز.",
+        "data": {
+          "stream_username": "اسم المستخدم",
+          "stream_password": "كلمة المرور"
+        },
+        "data_description": {
+          "stream_username": "اسم المستخدم لحساب الكاميرا الذي أُنشئ في تطبيق Tapo.",
+          "stream_password": "كلمة مرور حساب الكاميرا."
+        }
+      },
+      "discovery_confirm": {
+        "title": "اكتُشف جهاز TP-Link",
+        "description": "هل تريد إعداد {name} ({host})؟ ستُدخل بعد ذلك بيانات الاعتماد التي يسجّل بها الجهاز الدخول."
+      },
+      "reauth_confirm": {
+        "title": "إعادة المصادقة",
+        "description": "رفض {name} الموجود على {host} بيانات الاعتماد المحفوظة. أدخل بيانات الاعتماد الحالية لحساب TP-Link المسجَّل عليه الجهاز. بالنسبة إلى الكاميرا أو جرس الباب أو الموزّع، تحقّق أيضًا من أن التوافق مع الجهات الخارجية لا يزال مفعّلًا في تطبيق Tapo، من أنا > Tapo Lab > التوافق مع الجهات الخارجية.",
+        "data": {
+          "username": "البريد الإلكتروني",
+          "password": "كلمة المرور"
+        },
+        "data_description": {
+          "username": "عنوان البريد الإلكتروني لحساب TP-Link، مكتوبًا تمامًا كما يظهر في تطبيق Tapo.",
+          "password": "كلمة المرور الحالية لحساب TP-Link."
+        }
+      },
+      "reconfigure": {
+        "title": "إعادة تكوين الجهاز",
+        "description": "اختر ما تريد تغييره.",
+        "menu_options": {
+          "reconfigure_host": "عنوان الجهاز",
+          "reconfigure_stream": "حساب الكاميرا"
+        }
+      },
+      "reconfigure_host": {
+        "title": "عنوان الجهاز",
+        "description": "أدخل العنوان الحالي للجهاز. يُتعرَّف على الجهاز مجددًا ويُسجَّل الدخول إليه ببيانات الاعتماد المحفوظة، ويجب أن يكون هو جهاز هذا الإدخال.",
+        "data": {
+          "host": "المضيف",
+          "port": "المنفذ"
+        },
+        "data_description": {
+          "host": "عنوان IP الجديد أو اسم المضيف الجديد للجهاز.",
+          "port": "اتركه فارغًا ليعثر التكامل على المنفذ بنفسه. لا يلزم إلا لجهاز يُوصَل إليه عبر منفذ مُعاد توجيهه."
+        }
+      },
+      "reconfigure_stream": {
+        "title": "حساب الكاميرا",
+        "description": "أدخل حساب الكاميرا للجهاز الموجود على {host} كما أُنشئ في تطبيق Tapo ضمن إعدادات الجهاز، من الإعدادات المتقدمة > حساب الكاميرا. اترك الحقلين فارغين لإزالة الحساب: لن يكون للجهاز حينها أي بث أو أحداث.",
+        "data": {
+          "stream_username": "اسم المستخدم",
+          "stream_password": "كلمة المرور"
+        },
+        "data_description": {
+          "stream_username": "اسم المستخدم لحساب الكاميرا الذي أُنشئ في تطبيق Tapo.",
+          "stream_password": "كلمة مرور حساب الكاميرا. لا تُعرض مرة أخرى أبدًا ويجب إدخالها في كل مرة."
+        }
+      }
+    },
+    "progress": {
+      "probe": "جارٍ التعرّف على الجهاز الموجود على {host}"
+    },
+    "error": {
+      "account_locked": "علّق الجهاز تسجيل الدخول بعد محاولات فاشلة كثيرة، أعد المحاولة بعد {minutes} دقيقة",
+      "cannot_connect": "تعذّر الوصول إلى الجهاز أو لم يستجب في الوقت المحدد",
+      "cannot_connect_stream": "تعذّر فتح بث الفيديو للجهاز، تحقّق من وجود حساب الكاميرا ومن إمكانية الوصول إلى المنفذ 554 للجهاز",
+      "incomplete_stream_account": "املأ اسم المستخدم وكلمة المرور معًا، أو اترك كليهما فارغًا",
+      "invalid_auth": "رفض الجهاز بيانات الاعتماد. تحقّق منها، وبالنسبة إلى الكاميرا أو جرس الباب أو الموزّع تحقّق من تفعيل التوافق مع الجهات الخارجية في تطبيق Tapo",
+      "invalid_host": "أدخل عنوان IP أو اسم مضيف صالحًا",
+      "invalid_stream_auth": "رفض الجهاز حساب الكاميرا، تحقّق من اسم المستخدم وكلمة المرور",
+      "unsupported_device": "الجهاز أو طريقة تسجيل دخوله غير مدعومة"
+    },
+    "abort": {
+      "already_configured": "تم تكوين الجهاز بالفعل",
+      "cannot_connect": "تعذّر الوصول إلى الجهاز أو لم يستجب في الوقت المحدد",
+      "unique_id_mismatch": "الجهاز الموجود على هذا العنوان ليس جهاز هذا الإدخال",
+      "unsupported_device": "الجهاز أو طريقة تسجيل دخوله غير مدعومة"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "خيارات الجهاز",
+        "data": {
+          "rtsp_transport": "طريقة نقل البث",
+          "time_sync": "مزامنة الساعة"
+        },
+        "data_description": {
+          "rtsp_transport": "طريقة نقل بثوث الفيديو من الجهاز. يعمل TCP على أي شبكة: لا تغيّره إلا إذا لم يُشغَّل البث.",
+          "time_sync": "يُبقي ساعة الجهاز متوافقة مع Home Assistant، لجهاز معزول عن الإنترنت ولا يمكنه الوصول إلى خادم وقت. تُضبط الساعة عبر ONVIF، ولذلك يتطلب هذا الخيار حساب الكاميرا."
+        }
+      }
+    }
+  },
+  "selector": {
+    "rtsp_transport": {
+      "options": {
+        "tcp": "TCP",
+        "udp": "UDP",
+        "udp_multicast": "UDP متعدد البث",
+        "http": "HTTP"
+      }
+    },
+    "record_mode": {
+      "options": {
+        "continuous": "مستمر",
+        "motion": "عند الحركة"
+      }
+    },
+    "record_range": {
+      "fields": {
+        "start": {
+          "name": "البداية"
+        },
+        "end": {
+          "name": "النهاية"
+        },
+        "mode": {
+          "name": "التسجيل"
+        }
+      }
+    }
+  },
+  "issues": {
+    "onvif_auth": {
+      "title": "لا تُستقبل اكتشافات {name}",
+      "description": "يرفض {name} حساب الكاميرا، لذلك لا تُستقبل اكتشافاته. تحقّق من حساب الكاميرا في تطبيق Tapo، ثم أعد تكوين التكامل باسم المستخدم وكلمة المرور نفسيهما."
+    },
+    "onvif_unsupported": {
+      "title": "لا تُستقبل اكتشافات {name}",
+      "description": "لا يوفّر {name} اكتشافاته عبر ONVIF. تأكّد من أن برنامجه الثابت محدَّث. تبقى مستشعرات الاكتشاف الخاصة به غير متاحة."
+    },
+    "onvif_unreachable": {
+      "title": "لا تُستقبل اكتشافات {name}",
+      "description": "تعذّر الوصول إلى {name} على منفذ ONVIF الخاص به، لذلك لا تُستقبل اكتشافاته. تأكّد من أن الجهاز قيد التشغيل ومتصل بالشبكة، ومن عدم وجود ما يحجب المنفذ بين Home Assistant والجهاز."
+    },
+    "onvif_failed": {
+      "title": "لا تُستقبل اكتشافات {name}",
+      "description": "يواصل {name} رفض الاشتراك في اكتشافاته. أعد تشغيل الجهاز. يواصل Home Assistant المحاولة، وتختفي هذه المشكلة بمجرد استقبال الاكتشافات من جديد."
+    }
+  },
+  "services": {
+    "save_preset": {
+      "name": "حفظ موضع",
+      "description": "يحفظ الموضع الحالي لمحرّك التدوير والإمالة كموضع محفوظ.",
+      "fields": {
+        "name": {
+          "name": "الاسم",
+          "description": "اسم الموضع المحفوظ الجديد. لا يمكن أن يتكوّن من أرقام فقط."
+        }
+      }
+    },
+    "delete_preset": {
+      "name": "حذف موضع محفوظ",
+      "description": "يحذف موضعًا محفوظًا لمحرّك التدوير والإمالة.",
+      "fields": {
+        "preset": {
+          "name": "الموضع المحفوظ",
+          "description": "معرّف الموضع المحفوظ المراد حذفه أو اسمه."
+        }
+      }
+    },
+    "set_record_plan": {
+      "name": "ضبط جدول التسجيل",
+      "description": "يشغّل التسجيل على بطاقة الذاكرة أو يوقفه، ويضبط الفترات الزمنية المسجَّلة في كل يوم من أيام الأسبوع.",
+      "fields": {
+        "enabled": {
+          "name": "مفعّل",
+          "description": "ما إذا كانت الكاميرا تسجّل على بطاقة الذاكرة الخاصة بها."
+        },
+        "monday": {
+          "name": "الاثنين",
+          "description": "الفترات الزمنية المسجَّلة يوم الاثنين. القائمة الفارغة تعني عدم تسجيل أي شيء في ذلك اليوم، واليوم غير المذكور يحتفظ بفتراته الزمنية. النهاية عند 00:00 تعني نهاية اليوم."
+        },
+        "tuesday": {
+          "name": "الثلاثاء",
+          "description": "الفترات الزمنية المسجَّلة يوم الثلاثاء. القائمة الفارغة تعني عدم تسجيل أي شيء في ذلك اليوم، واليوم غير المذكور يحتفظ بفتراته الزمنية. النهاية عند 00:00 تعني نهاية اليوم."
+        },
+        "wednesday": {
+          "name": "الأربعاء",
+          "description": "الفترات الزمنية المسجَّلة يوم الأربعاء. القائمة الفارغة تعني عدم تسجيل أي شيء في ذلك اليوم، واليوم غير المذكور يحتفظ بفتراته الزمنية. النهاية عند 00:00 تعني نهاية اليوم."
+        },
+        "thursday": {
+          "name": "الخميس",
+          "description": "الفترات الزمنية المسجَّلة يوم الخميس. القائمة الفارغة تعني عدم تسجيل أي شيء في ذلك اليوم، واليوم غير المذكور يحتفظ بفتراته الزمنية. النهاية عند 00:00 تعني نهاية اليوم."
+        },
+        "friday": {
+          "name": "الجمعة",
+          "description": "الفترات الزمنية المسجَّلة يوم الجمعة. القائمة الفارغة تعني عدم تسجيل أي شيء في ذلك اليوم، واليوم غير المذكور يحتفظ بفتراته الزمنية. النهاية عند 00:00 تعني نهاية اليوم."
+        },
+        "saturday": {
+          "name": "السبت",
+          "description": "الفترات الزمنية المسجَّلة يوم السبت. القائمة الفارغة تعني عدم تسجيل أي شيء في ذلك اليوم، واليوم غير المذكور يحتفظ بفتراته الزمنية. النهاية عند 00:00 تعني نهاية اليوم."
+        },
+        "sunday": {
+          "name": "الأحد",
+          "description": "الفترات الزمنية المسجَّلة يوم الأحد. القائمة الفارغة تعني عدم تسجيل أي شيء في ذلك اليوم، واليوم غير المذكور يحتفظ بفتراته الزمنية. النهاية عند 00:00 تعني نهاية اليوم."
+        }
+      }
+    }
+  }
+}

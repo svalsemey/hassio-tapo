@@ -1,0 +1,841 @@
+{
+  "entity": {
+    "switch": {
+      "diagnose_mode": {
+        "name": "诊断模式"
+      },
+      "hdr": {
+        "name": "HDR"
+      },
+      "led": {
+        "name": "LED"
+      },
+      "privacy_mode": {
+        "name": "隐私模式"
+      },
+      "doorbell_ring": {
+        "name": "门铃 {member} 响铃"
+      },
+      "privacy_zones": {
+        "name": "隐私区域"
+      },
+      "notifications": {
+        "name": "通知"
+      },
+      "rich_notifications": {
+        "name": "富通知"
+      },
+      "motion_detection": {
+        "name": "运动检测"
+      },
+      "person_detection": {
+        "name": "人体检测"
+      },
+      "vehicle_detection": {
+        "name": "车辆检测"
+      },
+      "pet_detection": {
+        "name": "宠物检测"
+      },
+      "baby_cry_detection": {
+        "name": "婴儿哭声检测"
+      },
+      "bark_detection": {
+        "name": "狗叫声检测"
+      },
+      "meow_detection": {
+        "name": "猫叫声检测"
+      },
+      "tamper_detection": {
+        "name": "篡改检测"
+      },
+      "line_crossing_detection": {
+        "name": "越线检测"
+      },
+      "lens_distortion_correction": {
+        "name": "镜头畸变校正"
+      },
+      "flip": {
+        "name": "画面翻转"
+      },
+      "recording": {
+        "name": "录像"
+      },
+      "record_audio": {
+        "name": "录制音频"
+      },
+      "microphone": {
+        "name": "麦克风"
+      },
+      "noise_cancellation": {
+        "name": "降噪"
+      },
+      "motion_tracking": {
+        "name": "移动追踪"
+      },
+      "track_people": {
+        "name": "追踪人体"
+      },
+      "track_vehicles": {
+        "name": "追踪车辆"
+      },
+      "track_pets": {
+        "name": "追踪宠物"
+      },
+      "linked_tracking_people": {
+        "name": "联动追踪人体"
+      },
+      "linked_tracking_vehicles": {
+        "name": "联动追踪车辆"
+      },
+      "linked_tracking_pets": {
+        "name": "联动追踪宠物"
+      },
+      "preset_patrol": {
+        "name": "预设点巡航"
+      },
+      "auto_update": {
+        "name": "自动更新"
+      },
+      "auto_reboot": {
+        "name": "自动重启"
+      },
+      "alarm_trigger": {
+        "name": "{member} 时报警"
+      },
+      "glass_break_detection": {
+        "name": "玻璃破碎检测"
+      }
+    },
+    "siren": {
+      "siren": {
+        "name": "警报器"
+      }
+    },
+    "sensor": {
+      "signal_level": {
+        "name": "信号级别"
+      },
+      "link_type": {
+        "name": "连接类型",
+        "state": {
+          "wifi": "Wi-Fi",
+          "ethernet": "以太网"
+        }
+      },
+      "ssid": {
+        "name": "SSID"
+      },
+      "sd_card_status": {
+        "name": "SD 卡状态",
+        "state": {
+          "normal": "正常",
+          "no_card": "无卡"
+        }
+      },
+      "sd_card_total_space": {
+        "name": "SD 卡总容量"
+      },
+      "sd_card_free_space": {
+        "name": "SD 卡可用空间"
+      },
+      "sd_card_usage": {
+        "name": "SD 卡使用率"
+      },
+      "oldest_recording": {
+        "name": "最早的录像"
+      },
+      "last_automatic_reboot": {
+        "name": "上次自动重启"
+      },
+      "last_alert": {
+        "name": "上次报警"
+      }
+    },
+    "light": {
+      "spotlight": {
+        "name": "照明灯"
+      },
+      "forced_spotlight": {
+        "name": "照明灯常亮"
+      },
+      "floodlight": {
+        "name": "泛光灯"
+      },
+      "night_light": {
+        "name": "夜灯"
+      }
+    },
+    "button": {
+      "format_sd_card": {
+        "name": "格式化 SD 卡"
+      },
+      "pan_left": {
+        "name": "向左平移"
+      },
+      "pan_right": {
+        "name": "向右平移"
+      },
+      "play_chime": {
+        "name": "播放铃声"
+      },
+      "ptz_calibrate": {
+        "name": "云台校准"
+      },
+      "tilt_down": {
+        "name": "向下倾斜"
+      },
+      "tilt_up": {
+        "name": "向上倾斜"
+      },
+      "sync_clock": {
+        "name": "同步时钟"
+      }
+    },
+    "number": {
+      "speaker_volume": {
+        "name": "扬声器音量"
+      },
+      "microphone_volume": {
+        "name": "麦克风音量"
+      },
+      "motion_detection_sensitivity": {
+        "name": "运动检测数字灵敏度"
+      },
+      "spotlight_intensity": {
+        "name": "照明灯亮度"
+      },
+      "move_step": {
+        "name": "移动步长"
+      },
+      "siren_volume": {
+        "name": "警报器音量"
+      },
+      "siren_duration": {
+        "name": "警报器持续时间"
+      },
+      "doorbell_volume": {
+        "name": "门铃 {member} 音量"
+      },
+      "doorbell_duration": {
+        "name": "门铃 {member} 持续时间"
+      },
+      "ring_volume": {
+        "name": "响铃音量"
+      },
+      "ring_duration": {
+        "name": "响铃持续时间"
+      }
+    },
+    "select": {
+      "time_zone": {
+        "name": "时区"
+      },
+      "reboot_time": {
+        "name": "自动重启时间"
+      },
+      "day_night_mode": {
+        "name": "昼夜模式",
+        "state": {
+          "auto": "自动",
+          "day": "日间",
+          "night": "夜间"
+        }
+      },
+      "night_vision_mode": {
+        "name": "夜视",
+        "state": {
+          "infrared": "红外",
+          "full_color": "全彩",
+          "smart": "智能",
+          "doorbell": "门铃",
+          "scheduled": "定时"
+        }
+      },
+      "light_frequency": {
+        "name": "灯光频率",
+        "state": {
+          "auto": "自动",
+          "50_hz": "50 Hz",
+          "60_hz": "60 Hz"
+        }
+      },
+      "alarm_mode": {
+        "name": "报警模式",
+        "state": {
+          "off": "关闭",
+          "sound": "声音",
+          "light": "灯光",
+          "sound_and_light": "声光"
+        }
+      },
+      "alarm_sound": {
+        "name": "报警声",
+        "state": {
+          "siren": "警笛",
+          "tone": "提示音"
+        }
+      },
+      "siren_sound": {
+        "name": "警报器声音"
+      },
+      "motion_detection_sensitivity": {
+        "name": "运动检测灵敏度",
+        "state": {
+          "low": "低",
+          "medium": "中",
+          "high": "高"
+        }
+      },
+      "person_detection_sensitivity": {
+        "name": "人体检测灵敏度",
+        "state": {
+          "low": "低",
+          "medium": "中",
+          "high": "高"
+        }
+      },
+      "vehicle_detection_sensitivity": {
+        "name": "车辆检测灵敏度",
+        "state": {
+          "low": "低",
+          "medium": "中",
+          "high": "高"
+        }
+      },
+      "pet_detection_sensitivity": {
+        "name": "宠物检测灵敏度",
+        "state": {
+          "low": "低",
+          "medium": "中",
+          "high": "高"
+        }
+      },
+      "baby_cry_detection_sensitivity": {
+        "name": "婴儿哭声检测灵敏度",
+        "state": {
+          "low": "低",
+          "medium": "中",
+          "high": "高"
+        }
+      },
+      "bark_detection_sensitivity": {
+        "name": "狗叫声检测灵敏度",
+        "state": {
+          "low": "低",
+          "medium": "中",
+          "high": "高"
+        }
+      },
+      "meow_detection_sensitivity": {
+        "name": "猫叫声检测灵敏度",
+        "state": {
+          "low": "低",
+          "medium": "中",
+          "high": "高"
+        }
+      },
+      "glass_break_detection_sensitivity": {
+        "name": "玻璃破碎检测灵敏度",
+        "state": {
+          "low": "低",
+          "medium": "中",
+          "high": "高"
+        }
+      },
+      "tamper_detection_sensitivity": {
+        "name": "篡改检测灵敏度",
+        "state": {
+          "low": "低",
+          "medium": "中",
+          "high": "高"
+        }
+      },
+      "preset": {
+        "name": "预设点"
+      },
+      "patrol": {
+        "name": "巡航",
+        "state": {
+          "off": "关闭",
+          "horizontal": "水平",
+          "vertical": "垂直"
+        }
+      },
+      "quick_response": {
+        "name": "快捷回复"
+      },
+      "lens_linkage": {
+        "name": "镜头联动",
+        "state": {
+          "off": "关闭",
+          "continuous": "连续追踪",
+          "fixed_view": "固定视角追踪"
+        }
+      },
+      "doorbell_ringtone": {
+        "name": "门铃 {member} 铃声"
+      },
+      "ring_tone": {
+        "name": "响铃铃声"
+      },
+      "spotlight_duration": {
+        "name": "照明灯持续时间",
+        "state": {
+          "5_minutes": "5 分钟",
+          "10_minutes": "10 分钟",
+          "15_minutes": "15 分钟",
+          "30_minutes": "30 分钟"
+        }
+      }
+    },
+    "event": {
+      "doorbell": {
+        "name": "门铃",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "ring": "响铃"
+            }
+          }
+        }
+      }
+    },
+    "binary_sensor": {
+      "motion": {
+        "name": "运动"
+      },
+      "person": {
+        "name": "人体"
+      },
+      "vehicle": {
+        "name": "车辆"
+      },
+      "pet": {
+        "name": "宠物"
+      },
+      "line_crossing": {
+        "name": "越线"
+      },
+      "intrusion": {
+        "name": "入侵"
+      },
+      "tamper": {
+        "name": "篡改"
+      },
+      "package_delivery": {
+        "name": "包裹送达",
+        "state": {
+          "off": "未触发",
+          "on": "已触发"
+        }
+      },
+      "package_pickup": {
+        "name": "包裹取走",
+        "state": {
+          "off": "未触发",
+          "on": "已触发"
+        }
+      }
+    },
+    "media_player": {
+      "speaker": {
+        "name": "扬声器"
+      },
+      "music_player": {
+        "name": "音乐播放器"
+      }
+    },
+    "camera": {
+      "sd_stream": {
+        "name": "标清视频流"
+      },
+      "second_lens": {
+        "name": "第二镜头"
+      },
+      "second_lens_sd_stream": {
+        "name": "第二镜头标清视频流"
+      }
+    }
+  },
+  "exceptions": {
+    "cannot_connect": {
+      "message": "无法访问设备，或设备未及时响应"
+    },
+    "child_offline": {
+      "message": "集线器报告该设备已离线"
+    },
+    "invalid_auth": {
+      "message": "设备拒绝了凭据"
+    },
+    "invalid_response": {
+      "message": "设备返回了无法使用的响应"
+    },
+    "login_suspended": {
+      "message": "由于登录失败次数过多，设备已暂停登录，{minutes} 分钟后可再次尝试"
+    },
+    "method_refused": {
+      "message": "设备拒绝了请求 {method}，错误代码为 {code}"
+    },
+    "request_failed": {
+      "message": "向设备发送请求失败"
+    },
+    "request_refused": {
+      "message": "设备拒绝了请求，错误代码为 {code}"
+    },
+    "unsupported_device": {
+      "message": "不支持该设备或其登录方式"
+    },
+    "motor_end_stop": {
+      "message": "摄像头无法再朝此方向转动"
+    },
+    "motor_masked_area": {
+      "message": "摄像头无法转向被遮蔽的区域"
+    },
+    "preset_not_found": {
+      "message": "该预设点已不存在于摄像头中"
+    },
+    "presets_full": {
+      "message": "摄像头无法再保存更多预设点"
+    },
+    "privacy_mode_on": {
+      "message": "隐私模式开启时，设备会拒绝此请求"
+    },
+    "update_install_failed": {
+      "message": "设备未安装新固件"
+    },
+    "update_install_timeout": {
+      "message": "固件更新未在 {minutes} 分钟内完成"
+    },
+    "update_low_battery": {
+      "message": "电池电量过低，无法更新固件"
+    },
+    "number_invalid_chime_duration": {
+      "message": "持续时间必须为 0，或介于 5 到 30 秒之间"
+    },
+    "update_install_interrupted": {
+      "message": "固件更新完成前，固件实体已被移除"
+    },
+    "motor_busy": {
+      "message": "摄像头电机正忙，请在其停止后重试"
+    },
+    "sd_card_missing": {
+      "message": "设备中未插入 SD 卡"
+    },
+    "sd_card_loading": {
+      "message": "SD 卡仍在加载，请稍后重试"
+    },
+    "media_closed": {
+      "message": "由于集成已卸载，设备的媒体服务已关闭"
+    },
+    "media_player_enqueue": {
+      "message": "扬声器一次只能播放一个媒体，无法将媒体加入队列"
+    },
+    "media_player_unsupported_url": {
+      "message": "扬声器只能播放由主机通过 HTTP 或 HTTPS 提供的媒体"
+    },
+    "media_player_ffmpeg_failed": {
+      "message": "无法启动 FFmpeg 为扬声器转换媒体"
+    },
+    "media_player_unreadable_media": {
+      "message": "FFmpeg 无法为扬声器转换该媒体"
+    },
+    "media_player_no_track": {
+      "message": "设备中没有音乐曲目"
+    },
+    "media_player_unknown_track": {
+      "message": "设备中没有名为 {source} 的音乐曲目"
+    },
+    "camera_setting_unsupported": {
+      "message": "设备未报告此设置"
+    },
+    "service_presets_unsupported": {
+      "message": "该摄像头没有云台预设点"
+    },
+    "service_preset_name_digits": {
+      "message": "预设点名称 {name} 仅由数字组成，而这是预设点标识符的写法"
+    },
+    "service_preset_unknown": {
+      "message": "摄像头没有预设点 {preset}"
+    },
+    "service_preset_ambiguous": {
+      "message": "摄像头有多个名为 {preset} 的预设点，请提供要删除的预设点的标识符"
+    },
+    "service_record_plan_unsupported": {
+      "message": "设备未报告录像计划"
+    },
+    "service_record_range_minutes": {
+      "message": "录像时间段 {range} 的开始和结束时间必须为整分钟"
+    },
+    "service_record_range_order": {
+      "message": "录像时间段 {range} 的结束时间必须晚于开始时间"
+    },
+    "service_record_range_overlap": {
+      "message": "录像时间段 {range} 与同一天的另一时间段重叠"
+    },
+    "recordings_invalid_identifier": {
+      "message": "该媒体标识符并非指向某个设备的录像"
+    },
+    "recordings_unavailable": {
+      "message": "录像所在的设备不可用"
+    },
+    "recordings_unsupported": {
+      "message": "设备不支持回放其录像"
+    },
+    "recordings_none": {
+      "message": "设备没有录像"
+    },
+    "recordings_unknown": {
+      "message": "设备已不再列出此录像"
+    },
+    "recordings_in_progress": {
+      "message": "录像仍在写入中，请在其结束后重试"
+    },
+    "media_player_removed": {
+      "message": "媒体开始播放前，扬声器已被移除"
+    },
+    "camera_account_refused": {
+      "message": "设备拒绝了摄像头账户，请在 Tapo 应用中检查该账户，然后重新配置此条目"
+    }
+  },
+  "config": {
+    "flow_title": "{name} ({host})",
+    "step": {
+      "user": {
+        "title": "添加 TP-Link 设备",
+        "description": "输入 Tapo 摄像头、门铃、摄像头集线器或室内铃的地址。随后将在不使用任何凭据的情况下识别设备，以确定其登录方式。",
+        "data": {
+          "host": "主机",
+          "port": "端口"
+        },
+        "data_description": {
+          "host": "设备在网络中的 IP 地址或主机名。",
+          "port": "留空则由集成自动查找端口。仅当通过端口转发访问设备时才需要填写。"
+        }
+      },
+      "cloud_password": {
+        "title": "TP-Link 账户",
+        "description": "{host} 上的设备将以管理员身份在本地控制，管理员密码即设备所注册的 TP-Link 账户的密码。必须在 Tapo 应用的“我 > Tapo Lab > 第三方兼容性”中启用第三方兼容性。密码只会发送到设备，绝不会发送到云端。",
+        "data": {
+          "password": "密码"
+        },
+        "data_description": {
+          "password": "TP-Link 账户的密码，即您登录 Tapo 应用时使用的密码。"
+        }
+      },
+      "account": {
+        "title": "TP-Link 账户",
+        "description": "{host} 上的设备使用其所注册的 TP-Link 账户登录。凭据只会发送到设备，绝不会发送到云端。",
+        "data": {
+          "username": "电子邮箱",
+          "password": "密码"
+        },
+        "data_description": {
+          "username": "TP-Link 账户的电子邮箱地址，须与 Tapo 应用中显示的完全一致。",
+          "password": "TP-Link 账户的密码。"
+        }
+      },
+      "stream": {
+        "title": "摄像头账户",
+        "description": "{host} 上设备的视频流和检测事件使用摄像头账户，它独立于您的 TP-Link 账户。请在 Tapo 应用中设备设置的“高级设置 > 摄像头账户”中创建。两个字段都留空则在没有视频流和事件的情况下设置设备；之后可通过重新配置设备来添加该账户。",
+        "data": {
+          "stream_username": "用户名",
+          "stream_password": "密码"
+        },
+        "data_description": {
+          "stream_username": "在 Tapo 应用中创建的摄像头账户的用户名。",
+          "stream_password": "摄像头账户的密码。"
+        }
+      },
+      "discovery_confirm": {
+        "title": "发现 TP-Link 设备",
+        "description": "是否要设置 {name}（{host}）？接下来需要输入设备登录所用的凭据。"
+      },
+      "reauth_confirm": {
+        "title": "重新认证",
+        "description": "{host} 上的 {name} 拒绝了已存储的凭据。请输入设备所注册的 TP-Link 账户的当前凭据。对于摄像头、门铃或集线器，还请检查 Tapo 应用的“我 > Tapo Lab > 第三方兼容性”中是否仍启用了第三方兼容性。",
+        "data": {
+          "username": "电子邮箱",
+          "password": "密码"
+        },
+        "data_description": {
+          "username": "TP-Link 账户的电子邮箱地址，须与 Tapo 应用中显示的完全一致。",
+          "password": "TP-Link 账户的当前密码。"
+        }
+      },
+      "reconfigure": {
+        "title": "重新配置设备",
+        "description": "选择要更改的内容。",
+        "menu_options": {
+          "reconfigure_host": "设备地址",
+          "reconfigure_stream": "摄像头账户"
+        }
+      },
+      "reconfigure_host": {
+        "title": "设备地址",
+        "description": "输入设备的当前地址。系统将再次识别设备，并使用已存储的凭据登录；该设备必须是此条目对应的设备。",
+        "data": {
+          "host": "主机",
+          "port": "端口"
+        },
+        "data_description": {
+          "host": "设备的新 IP 地址或主机名。",
+          "port": "留空则由集成自动查找端口。仅当通过端口转发访问设备时才需要填写。"
+        }
+      },
+      "reconfigure_stream": {
+        "title": "摄像头账户",
+        "description": "输入 {host} 上设备的摄像头账户，须与在 Tapo 应用中设备设置的“高级设置 > 摄像头账户”中创建的一致。两个字段都留空则删除该账户：设备将不再有视频流和事件。",
+        "data": {
+          "stream_username": "用户名",
+          "stream_password": "密码"
+        },
+        "data_description": {
+          "stream_username": "在 Tapo 应用中创建的摄像头账户的用户名。",
+          "stream_password": "摄像头账户的密码。它不会再次显示，每次都必须重新输入。"
+        }
+      }
+    },
+    "progress": {
+      "probe": "正在识别 {host} 上的设备"
+    },
+    "error": {
+      "account_locked": "由于登录失败次数过多，设备已暂停登录，请在 {minutes} 分钟后重试",
+      "cannot_connect": "无法访问设备，或设备未及时响应",
+      "cannot_connect_stream": "无法打开设备的视频流，请检查摄像头账户是否存在，以及设备的 554 端口是否可以访问",
+      "incomplete_stream_account": "请同时填写用户名和密码，或将两者都留空",
+      "invalid_auth": "设备拒绝了凭据。请检查凭据；对于摄像头、门铃或集线器，还请检查是否已在 Tapo 应用中启用第三方兼容性",
+      "invalid_host": "请输入有效的 IP 地址或主机名",
+      "invalid_stream_auth": "设备拒绝了摄像头账户，请检查其用户名和密码",
+      "unsupported_device": "不支持该设备或其登录方式"
+    },
+    "abort": {
+      "already_configured": "设备已配置",
+      "cannot_connect": "无法访问设备，或设备未及时响应",
+      "unique_id_mismatch": "此地址上的设备不是此条目对应的设备",
+      "unsupported_device": "不支持该设备或其登录方式"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "设备选项",
+        "data": {
+          "rtsp_transport": "视频流传输方式",
+          "time_sync": "同步时钟"
+        },
+        "data_description": {
+          "rtsp_transport": "从设备传输视频流的方式。TCP 适用于所有网络：仅当视频流无法播放时才更改。",
+          "time_sync": "使设备时钟与 Home Assistant 保持一致，适用于与互联网隔离、无法访问时间服务器的设备。时钟通过 ONVIF 设置，因此此选项需要摄像头账户。"
+        }
+      }
+    }
+  },
+  "selector": {
+    "rtsp_transport": {
+      "options": {
+        "tcp": "TCP",
+        "udp": "UDP",
+        "udp_multicast": "UDP 组播",
+        "http": "HTTP"
+      }
+    },
+    "record_mode": {
+      "options": {
+        "continuous": "连续",
+        "motion": "检测到运动时"
+      }
+    },
+    "record_range": {
+      "fields": {
+        "start": {
+          "name": "开始"
+        },
+        "end": {
+          "name": "结束"
+        },
+        "mode": {
+          "name": "录像"
+        }
+      }
+    }
+  },
+  "issues": {
+    "onvif_auth": {
+      "title": "未收到 {name} 的检测",
+      "description": "{name} 拒绝了摄像头账户，因此未收到其检测。请在 Tapo 应用中检查摄像头账户，然后使用相同的用户名和密码重新配置此集成。"
+    },
+    "onvif_unsupported": {
+      "title": "未收到 {name} 的检测",
+      "description": "{name} 不通过 ONVIF 提供其检测。请确保其固件为最新版本。其检测传感器将保持不可用。"
+    },
+    "onvif_unreachable": {
+      "title": "未收到 {name} 的检测",
+      "description": "无法访问 {name} 的 ONVIF 端口，因此未收到其检测。请确保设备已通电并已连接到网络，且 Home Assistant 与设备之间没有任何东西阻止该端口。"
+    },
+    "onvif_failed": {
+      "title": "未收到 {name} 的检测",
+      "description": "{name} 一直拒绝订阅其检测。请重启设备。Home Assistant 会持续重试，一旦再次收到检测，此问题就会消失。"
+    }
+  },
+  "services": {
+    "save_preset": {
+      "name": "保存预设点",
+      "description": "将云台电机的当前位置保存为预设点。",
+      "fields": {
+        "name": {
+          "name": "名称",
+          "description": "新预设点的名称。不能仅由数字组成。"
+        }
+      }
+    },
+    "delete_preset": {
+      "name": "删除预设点",
+      "description": "删除云台电机的一个预设点。",
+      "fields": {
+        "preset": {
+          "name": "预设点",
+          "description": "要删除的预设点的标识符或名称。"
+        }
+      }
+    },
+    "set_record_plan": {
+      "name": "设置录像计划",
+      "description": "开启或关闭录像到存储卡，并设置一周中每天录制的时间段。",
+      "fields": {
+        "enabled": {
+          "name": "启用",
+          "description": "摄像头是否录像到其存储卡。"
+        },
+        "monday": {
+          "name": "星期一",
+          "description": "星期一录制的时间段。空列表表示当天不录制任何内容，未指定的日期保留其原有时间段。结束时间为 00:00 表示一天结束。"
+        },
+        "tuesday": {
+          "name": "星期二",
+          "description": "星期二录制的时间段。空列表表示当天不录制任何内容，未指定的日期保留其原有时间段。结束时间为 00:00 表示一天结束。"
+        },
+        "wednesday": {
+          "name": "星期三",
+          "description": "星期三录制的时间段。空列表表示当天不录制任何内容，未指定的日期保留其原有时间段。结束时间为 00:00 表示一天结束。"
+        },
+        "thursday": {
+          "name": "星期四",
+          "description": "星期四录制的时间段。空列表表示当天不录制任何内容，未指定的日期保留其原有时间段。结束时间为 00:00 表示一天结束。"
+        },
+        "friday": {
+          "name": "星期五",
+          "description": "星期五录制的时间段。空列表表示当天不录制任何内容，未指定的日期保留其原有时间段。结束时间为 00:00 表示一天结束。"
+        },
+        "saturday": {
+          "name": "星期六",
+          "description": "星期六录制的时间段。空列表表示当天不录制任何内容，未指定的日期保留其原有时间段。结束时间为 00:00 表示一天结束。"
+        },
+        "sunday": {
+          "name": "星期日",
+          "description": "星期日录制的时间段。空列表表示当天不录制任何内容，未指定的日期保留其原有时间段。结束时间为 00:00 表示一天结束。"
+        }
+      }
+    }
+  }
+}

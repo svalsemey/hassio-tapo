@@ -1,0 +1,28 @@
+name: Feature request or new device
+description: Suggest an improvement, or the support of a device the integration does not handle.
+title: "[Feature] "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What would you like to achieve?
+      description: Describe the use case rather than the implementation.
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device model, hardware version and firmware
+      placeholder: "Tapo C425, hardware 1.0, firmware 1.2.3"
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostics file
+      description: |
+        For a device that is already set up, attach the diagnostics file (Settings → Devices & services → Tapo / Kasa → ⋮ → **Download diagnostics**): it shows what the device reports, which is what is needed to add support. For a device that cannot be added at all, paste the debug logs of the attempt instead.
+  - type: textarea
+    id: context
+    attributes:
+      label: Additional context
+      description: Where the setting or the feature is found in the Tapo or Kasa app, anything else useful.

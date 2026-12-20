@@ -1,0 +1,3972 @@
+# serializer version: 1
+# name: test_entry_diagnostics[camera_c100]
+  dict({
+    'devices': list([
+      dict({
+        'coordinator': dict({
+          'last_exception': None,
+          'last_update_success': True,
+          'update_interval': 30.0,
+        }),
+        'info': dict({
+          'battery_powered': False,
+          'child': False,
+          'components': dict({
+            'account': 2,
+            'alert': 1,
+            'audio': 2,
+            'babyCryDetection': 1,
+            'blockZone': 1,
+            'dayNightMode': 1,
+            'detection': 3,
+            'detectionRegion': 2,
+            'deviceShare': 1,
+            'diagnose': 1,
+            'firmware': 2,
+            'iotCloud': 1,
+            'led': 1,
+            'lensMask': 2,
+            'lightFrequency': 1,
+            'msgPush': 3,
+            'needSubscriptionServiceList': 1,
+            'osd': 2,
+            'personDetection': 2,
+            'playback': 4,
+            'quickSetup': 1,
+            'record': 1,
+            'recordDownload': 1,
+            'sdCard': 1,
+            'staticIp': 1,
+            'system': 3,
+            'tapoCare': 1,
+            'timezone': 1,
+            'video': 2,
+            'videoRotation': 1,
+          }),
+          'device_type': 'SMART.IPCAMERA',
+          'hw_version': '4.0',
+          'kind': 'camera',
+          'lenses': list([
+          ]),
+          'model': 'C100',
+          'online': True,
+          'sw_version': '1.3.14 Build 240513 Rel.43631n',
+        }),
+        'snapshot': dict({
+          'alarm_info': dict({
+            'msg_alarm': dict({
+              'chn1_msg_alarm_info': dict({
+                'alarm_mode': list([
+                  'sound',
+                  'light',
+                ]),
+                'alarm_type': '0',
+                'enabled': 'off',
+                'light_type': '1',
+              }),
+            }),
+          }),
+          'audio': dict({
+            'audio_config': dict({
+              'microphone': dict({
+                'channels': '1',
+                'encode_type': 'G711',
+                'mute': 'off',
+                'noise_cancelling': 'on',
+                'sampling_rate': '8',
+                'volume': '100',
+              }),
+              'speaker': dict({
+                'volume': '100',
+              }),
+            }),
+          }),
+          'auto_upgrade': dict({
+            'auto_upgrade': dict({
+              'common': dict({
+                'enabled': 'off',
+                'random_range': '120',
+                'time': '03:00',
+              }),
+            }),
+          }),
+          'baby_cry_detection': dict({
+            'sound_detection': dict({
+              'bcd': dict({
+                'digital_sensitivity': '50',
+                'enabled': 'off',
+                'sensitivity': 'medium',
+              }),
+            }),
+          }),
+          'clock': dict({
+            'system': dict({
+              'clock_status': dict({
+                'local_time': '**REDACTED**',
+                'seconds_from_1970': 1766239255,
+              }),
+            }),
+          }),
+          'connection': dict({
+            'link_type': 'wifi',
+            'rssi': '4',
+            'rssiValue': -41,
+            'ssid': '**REDACTED**',
+          }),
+          'device_info': dict({
+            'device_info': dict({
+              'basic_info': dict({
+                'avatar': 'camera c100',
+                'barcode': '',
+                'dev_id': '**REDACTED**',
+                'device_alias': '**REDACTED**',
+                'device_info': 'C100 4.0 IPC',
+                'device_model': 'C100',
+                'device_name': '**REDACTED**',
+                'device_type': 'SMART.IPCAMERA',
+                'features': '3',
+                'ffs': False,
+                'has_set_location_info': 0,
+                'hw_desc': '**REDACTED**',
+                'hw_version': '4.0',
+                'is_cal': True,
+                'latitude': '**REDACTED**',
+                'longitude': '**REDACTED**',
+                'mac': '**REDACTED**',
+                'oem_id': '**REDACTED**',
+                'sw_version': '1.3.14 Build 240513 Rel.43631n',
+              }),
+            }),
+          }),
+          'diagnose_mode': dict({
+            'system': dict({
+              'sys': dict({
+                'diagnose_mode': 'off',
+              }),
+            }),
+          }),
+          'dst': dict({
+            'system': dict({
+              'dst': dict({
+                'dst_offset': '60',
+                'enabled': '1',
+                'end': '**REDACTED**',
+                'has_rule': '1',
+                'start': '**REDACTED**',
+                'synced': '1',
+              }),
+            }),
+          }),
+          'firmware_latest': dict({
+            'cloud_config': dict({
+              'upgrade_info': dict({
+                'release_date': '',
+                'release_log': '',
+                'type': 0,
+                'version': '',
+              }),
+            }),
+          }),
+          'firmware_status': dict({
+            'cloud_config': dict({
+              'upgrade_status': dict({
+                'lastUpgradingSuccess': True,
+                'state': 'normal',
+              }),
+            }),
+          }),
+          'image': dict({
+            'image': dict({
+              'common': dict({
+                'area_compensation': 'default',
+                'chroma': '50',
+                'contrast': '50',
+                'dehaze': 'off',
+                'exp_gain': '0',
+                'exp_type': 'auto',
+                'focus_limited': '10',
+                'focus_type': 'manual',
+                'high_light_compensation': 'off',
+                'inf_delay': '5',
+                'inf_end_time': '21600',
+                'inf_sensitivity': '4',
+                'inf_start_time': '64800',
+                'inf_type': 'auto',
+                'light_freq_mode': 'auto',
+                'lock_blue_colton': '0',
+                'lock_blue_gain': '0',
+                'lock_gb_gain': '0',
+                'lock_gr_gain': '0',
+                'lock_green_colton': '0',
+                'lock_red_colton': '0',
+                'lock_red_gain': '0',
+                'lock_source': 'local',
+                'luma': '50',
+                'saturation': '50',
+                'sharpness': '50',
+                'shutter': '1/25',
+                'smartir': 'auto_ir',
+                'smartir_level': '0',
+                'wb_B_gain': '50',
+                'wb_G_gain': '50',
+                'wb_R_gain': '50',
+                'wb_type': 'auto',
+                'wd_gain': '50',
+                'wide_dynamic': 'off',
+              }),
+              'switch': dict({
+                'flip_type': 'off',
+                'ldc': 'off',
+                'night_vision_mode': 'inf_night_vision',
+                'rotate_type': 'off',
+                'schedule_end_time': '64800',
+                'schedule_start_time': '21600',
+                'switch_mode': 'common',
+                'wtl_intensity_level': '5',
+              }),
+            }),
+          }),
+          'ip_address': dict({
+            'network': dict({
+              'wan': dict({
+                'gateway': '**REDACTED**',
+                'ipaddr': '**REDACTED**',
+                'netmask': '**REDACTED**',
+                'proto': 'dhcp',
+              }),
+            }),
+          }),
+          'last_alarm': dict({
+            'system': dict({
+              'last_alarm_info': dict({
+                'last_alarm_time': '',
+                'last_alarm_type': '',
+              }),
+            }),
+          }),
+          'led': dict({
+            'led': dict({
+              'config': dict({
+                'enabled': 'on',
+              }),
+            }),
+          }),
+          'lens_mask': dict({
+            'lens_mask': dict({
+              'lens_mask_info': dict({
+                'enabled': 'off',
+              }),
+            }),
+          }),
+          'light_frequency': dict({
+            'image': dict({
+              'common': dict({
+                'area_compensation': 'default',
+                'chroma': '50',
+                'contrast': '50',
+                'dehaze': 'off',
+                'exp_gain': '0',
+                'exp_type': 'auto',
+                'focus_limited': '10',
+                'focus_type': 'manual',
+                'high_light_compensation': 'off',
+                'inf_delay': '5',
+                'inf_end_time': '21600',
+                'inf_sensitivity': '4',
+                'inf_start_time': '64800',
+                'inf_type': 'auto',
+                'light_freq_mode': 'auto',
+                'lock_blue_colton': '0',
+                'lock_blue_gain': '0',
+                'lock_gb_gain': '0',
+                'lock_gr_gain': '0',
+                'lock_green_colton': '0',
+                'lock_red_colton': '0',
+                'lock_red_gain': '0',
+                'lock_source': 'local',
+                'luma': '50',
+                'saturation': '50',
+                'sharpness': '50',
+                'shutter': '1/25',
+                'smartir': 'auto_ir',
+                'smartir_level': '0',
+                'wb_B_gain': '50',
+                'wb_G_gain': '50',
+                'wb_R_gain': '50',
+                'wb_type': 'auto',
+                'wd_gain': '50',
+                'wide_dynamic': 'off',
+              }),
+            }),
+          }),
+          'motion_detection': dict({
+            'motion_detection': dict({
+              'motion_det': dict({
+                'digital_sensitivity': '50',
+                'enabled': 'on',
+                'sensitivity': 'medium',
+              }),
+            }),
+          }),
+          'night_vision': dict({
+            'image': dict({
+              'switch': dict({
+                'flip_type': 'off',
+                'ldc': 'off',
+                'night_vision_mode': 'inf_night_vision',
+                'rotate_type': 'off',
+                'schedule_end_time': '64800',
+                'schedule_start_time': '21600',
+                'switch_mode': 'common',
+                'wtl_intensity_level': '5',
+              }),
+            }),
+          }),
+          'notifications': dict({
+            'msg_push': dict({
+              'chn1_msg_push_info': dict({
+                'notification_enabled': 'off',
+                'rich_notification_enabled': 'off',
+              }),
+            }),
+          }),
+          'person_detection': dict({
+            'people_detection': dict({
+              'detection': dict({
+                'enabled': 'off',
+                'sensitivity': '50',
+              }),
+            }),
+          }),
+          'privacy_zones': dict({
+            'cover': dict({
+              'cover': dict({
+                'enabled': 'off',
+              }),
+            }),
+          }),
+          'record_plan': dict({
+            'record_plan': dict({
+              'chn1_channel': dict({
+                'enabled': 'on',
+                'friday': '["0000-2400:2"]',
+                'monday': '["0000-2400:2"]',
+                'saturday': '["0000-2400:2"]',
+                'sunday': '["0000-2400:2"]',
+                'thursday': '["0000-2400:2"]',
+                'tuesday': '["0000-2400:2"]',
+                'wednesday': '["0000-2400:2"]',
+              }),
+            }),
+          }),
+          'rotation': dict({
+            'image': dict({
+              'switch': dict({
+                'flip_type': 'off',
+                'ldc': 'off',
+                'night_vision_mode': 'inf_night_vision',
+                'rotate_type': 'off',
+                'schedule_end_time': '64800',
+                'schedule_start_time': '21600',
+                'switch_mode': 'common',
+                'wtl_intensity_level': '5',
+              }),
+            }),
+          }),
+          'storage': dict({
+            'harddisk_manage': dict({
+              'hd_info': list([
+                dict({
+                  'hd_info_1': dict({
+                    'detect_status': 'offline',
+                    'disk_name': '1',
+                    'free_space': '0B',
+                    'loop_record_status': '0',
+                    'msg_push_free_space': '0B',
+                    'msg_push_total_space': '0B',
+                    'percent': '0',
+                    'picture_free_space': '0B',
+                    'picture_total_space': '0B',
+                    'record_duration': '0',
+                    'record_free_duration': '0',
+                    'record_start_time': '0',
+                    'rw_attr': 'r',
+                    'status': 'offline',
+                    'total_space': '0B',
+                    'type': 'local',
+                    'video_free_space': '0B',
+                    'video_total_space': '0B',
+                    'write_protect': '0',
+                  }),
+                }),
+              ]),
+            }),
+          }),
+          'tamper_detection': dict({
+            'tamper_detection': dict({
+              'tamper_det': dict({
+                'digital_sensitivity': '50',
+                'enabled': 'off',
+                'sensitivity': 'medium',
+              }),
+            }),
+          }),
+          'timezone': dict({
+            'system': dict({
+              'basic': dict({
+                'timezone': '**REDACTED**',
+                'timing_mode': 'ntp',
+                'zone_id': '**REDACTED**',
+              }),
+            }),
+          }),
+          'video_capability': dict({
+            'video_capability': dict({
+              'main': dict({
+                'bitrate_types': list([
+                  'cbr',
+                  'vbr',
+                ]),
+                'bitrates': list([
+                  '256',
+                  '512',
+                  '1024',
+                  '2048',
+                ]),
+                'encode_types': list([
+                  'H264',
+                ]),
+                'frame_rates': list([
+                  '65537',
+                  '65546',
+                  '65551',
+                ]),
+                'qualitys': list([
+                  '1',
+                  '3',
+                  '5',
+                ]),
+                'resolutions': list([
+                  '1920*1080',
+                  '1280*720',
+                  '640*360',
+                ]),
+              }),
+            }),
+          }),
+          'video_qualities': dict({
+            'video': dict({
+              'main': dict({
+                'bitrate': '1024',
+                'bitrate_type': 'vbr',
+                'encode_type': 'H264',
+                'frame_rate': '65551',
+                'gop_factor': '2',
+                'name': '**REDACTED**',
+                'quality': '3',
+                'resolution': '1920*1080',
+                'stream_type': 'general',
+              }),
+            }),
+          }),
+          'white_lamp_config': dict({
+            'image': dict({
+              'switch': dict({
+                'flip_type': 'off',
+                'ldc': 'off',
+                'night_vision_mode': 'inf_night_vision',
+                'rotate_type': 'off',
+                'schedule_end_time': '64800',
+                'schedule_start_time': '21600',
+                'switch_mode': 'common',
+                'wtl_intensity_level': '5',
+              }),
+            }),
+          }),
+          'white_lamp_status': dict({
+            'rest_time': 0,
+            'status': 0,
+          }),
+        }),
+      }),
+    ]),
+    'entry': dict({
+      'data': dict({
+        'connection': dict({
+          'dialect': 'camera',
+          'encryption': 'passthrough',
+          'https': True,
+          'login_version': None,
+          'port': 443,
+        }),
+        'host': '**REDACTED**',
+        'password': '**REDACTED**',
+        'username': '**REDACTED**',
+      }),
+      'disabled_by': None,
+      'discovery_keys': '**REDACTED**',
+      'domain': 'tapo_kasa',
+      'entry_id': '01KTAPOKASATESTENTRY000001',
+      'minor_version': 1,
+      'options': dict({
+      }),
+      'pref_disable_new_entities': False,
+      'pref_disable_polling': False,
+      'source': 'user',
+      'subentries': list([
+      ]),
+      'title': '**REDACTED**',
+      'unique_id': '**REDACTED**',
+      'version': 1,
+    }),
+  })
+# ---
+# name: test_entry_diagnostics[camera_c225]
+  dict({
+    'devices': list([
+      dict({
+        'coordinator': dict({
+          'last_exception': None,
+          'last_update_success': True,
+          'update_interval': 30.0,
+        }),
+        'info': dict({
+          'battery_powered': False,
+          'child': False,
+          'components': dict({
+            'account': 2,
+            'alarmDetection': 1,
+            'alert': 2,
+            'audio': 3,
+            'babyCryDetection': 1,
+            'barkDetection': 1,
+            'bleOnboarding': 2,
+            'blockZone': 1,
+            'dayNightMode': 1,
+            'detection': 3,
+            'detectionRegion': 2,
+            'deviceShare': 1,
+            'diagnose': 1,
+            'encryption': 3,
+            'firmware': 2,
+            'floodlight': 2,
+            'glassDetection': 1,
+            'hdr': 1,
+            'homekit': 1,
+            'infLamp': 1,
+            'iotCloud': 1,
+            'led': 1,
+            'lensMask': 2,
+            'lightFrequency': 1,
+            'linecrossingDetection': 2,
+            'markerBox': 1,
+            'meowDetection': 1,
+            'msgPush': 3,
+            'needSubscriptionServiceList': 1,
+            'nvmp': 1,
+            'osd': 2,
+            'panoramicView': 1,
+            'patrol': 1,
+            'personDetection': 2,
+            'petDetection': 1,
+            'playback': 6,
+            'ptz': 1,
+            'quickSetup': 1,
+            'record': 1,
+            'recordDownload': 1,
+            'sdCard': 1,
+            'smartTrack': 1,
+            'staticIp': 2,
+            'system': 3,
+            'tamperDetection': 1,
+            'tapoCare': 1,
+            'targetTrack': 1,
+            'timezone': 1,
+            'upnpc': 2,
+            'vehicleDetection': 1,
+            'video': 3,
+            'videoRotation': 1,
+            'whiteLamp': 1,
+          }),
+          'device_type': 'SMART.IPCAMERA',
+          'hw_version': '2.0',
+          'kind': 'camera',
+          'lenses': list([
+          ]),
+          'model': 'C225',
+          'online': True,
+          'sw_version': '1.0.11 Build 231019 Rel.42741n',
+        }),
+        'snapshot': dict({
+          'alarm_info': dict({
+            'msg_alarm': dict({
+              'chn1_msg_alarm_info': dict({
+                'alarm_duration': '0',
+                'alarm_mode': list([
+                  'sound',
+                  'light',
+                ]),
+                'alarm_type': '0',
+                'alarm_volume': 'high',
+                'enabled': 'off',
+                'light_alarm_enabled': 'on',
+                'light_type': '1',
+                'sound_alarm_enabled': 'on',
+              }),
+            }),
+          }),
+          'alert_config': dict({
+            'msg_alarm': dict({
+              'capability': dict({
+                'alarm_duration_support': '1',
+                'alarm_volume_support': '1',
+                'alert_event_type_support': '1',
+                'usr_def_audio_alarm_max_num': '2',
+                'usr_def_audio_alarm_support': '1',
+                'usr_def_audio_max_duration': '15',
+                'usr_def_audio_type': '0',
+                'usr_def_start_file_id': '8195',
+              }),
+              'chn1_msg_alarm_info': dict({
+                'alarm_duration': '0',
+                'alarm_mode': list([
+                  'sound',
+                  'light',
+                ]),
+                'alarm_type': '0',
+                'alarm_volume': 'high',
+                'enabled': 'off',
+                'light_alarm_enabled': 'on',
+                'light_type': '1',
+                'sound_alarm_enabled': 'on',
+              }),
+              'usr_def_audio': list([
+                dict({
+                  'usr_def_audio_1': dict({
+                    'id': 8195,
+                    'name': '**REDACTED**',
+                  }),
+                }),
+              ]),
+            }),
+          }),
+          'alert_config_basic': dict({
+            'msg_alarm': dict({
+              'chn1_msg_alarm_info': dict({
+                'alarm_duration': '0',
+                'alarm_mode': list([
+                  'sound',
+                  'light',
+                ]),
+                'alarm_type': '0',
+                'alarm_volume': 'high',
+                'enabled': 'off',
+                'light_alarm_enabled': 'on',
+                'light_type': '1',
+                'sound_alarm_enabled': 'on',
+              }),
+              'usr_def_audio': list([
+                dict({
+                  'usr_def_audio_1': dict({
+                    'id': 8195,
+                    'name': '**REDACTED**',
+                  }),
+                }),
+              ]),
+            }),
+          }),
+          'alert_event_types': dict({
+            'msg_alarm': dict({
+              'msg_alarm_type': list([
+                dict({
+                  'enabled': 'on',
+                  'name': '**REDACTED**',
+                }),
+                dict({
+                  'enabled': 'off',
+                  'name': '**REDACTED**',
+                }),
+              ]),
+            }),
+          }),
+          'alert_types': dict({
+            'msg_alarm': dict({
+              'alert_type': dict({
+                'alert_type_list': list([
+                  'Siren',
+                  'Emergency',
+                  'Red Alert',
+                ]),
+              }),
+            }),
+          }),
+          'audio': dict({
+            'audio_config': dict({
+              'microphone': dict({
+                'bitrate': '64',
+                'channels': '1',
+                'echo_cancelling': 'off',
+                'encode_type': 'G711alaw',
+                'input_device_type': 'MicIn',
+                'mute': 'off',
+                'noise_cancelling': 'on',
+                'sampling_rate': '8',
+                'volume': '85',
+              }),
+              'record_audio': dict({
+                'enabled': 'on',
+              }),
+              'speaker': dict({
+                'mute': 'off',
+                'output_device_type': 'SpeakerOut',
+                'volume': '70',
+              }),
+            }),
+          }),
+          'auto_upgrade': dict({
+            'auto_upgrade': dict({
+              'common': dict({
+                'enabled': 'on',
+                'random_range': '120',
+                'time': '03:00',
+              }),
+            }),
+          }),
+          'baby_cry_detection': dict({
+            'sound_detection': dict({
+              'bcd': dict({
+                'digital_sensitivity': '50',
+                'enabled': 'off',
+                'sensitivity': 'medium',
+              }),
+            }),
+          }),
+          'bark_detection': dict({
+            'bark_detection': dict({
+              'detection': dict({
+                'enabled': 'off',
+                'sensitivity': '50',
+              }),
+            }),
+          }),
+          'clock': dict({
+            'system': dict({
+              'clock_status': dict({
+                'local_time': '**REDACTED**',
+                'seconds_from_1970': 1766239255,
+              }),
+            }),
+          }),
+          'connection': dict({
+            'link_type': 'wifi',
+            'rssi': '3',
+            'rssiValue': -57,
+            'ssid': '**REDACTED**',
+          }),
+          'device_info': dict({
+            'device_info': dict({
+              'basic_info': dict({
+                'avatar': 'camera c225',
+                'barcode': '',
+                'dev_id': '**REDACTED**',
+                'device_alias': '**REDACTED**',
+                'device_info': 'C225 2.0 IPC',
+                'device_model': 'C225',
+                'device_name': '**REDACTED**',
+                'device_type': 'SMART.IPCAMERA',
+                'features': 3,
+                'ffs': False,
+                'has_set_location_info': 0,
+                'hw_desc': '**REDACTED**',
+                'hw_id': '**REDACTED**',
+                'hw_version': '2.0',
+                'is_cal': True,
+                'latitude': '**REDACTED**',
+                'longitude': '**REDACTED**',
+                'mac': '**REDACTED**',
+                'manufacturer_name': 'TP-LINK',
+                'mobile_access': '0',
+                'no_rtsp_constrain': 1,
+                'oem_id': '**REDACTED**',
+                'region': '**REDACTED**',
+                'sw_version': '1.0.11 Build 231019 Rel.42741n',
+              }),
+            }),
+          }),
+          'diagnose_mode': dict({
+            'system': dict({
+              'sys': dict({
+                'diagnose_mode': 'off',
+              }),
+            }),
+          }),
+          'dst': dict({
+            'system': dict({
+              'dst': dict({
+                'dst_offset': '60',
+                'enabled': '1',
+                'end': '**REDACTED**',
+                'has_rule': '1',
+                'start': '**REDACTED**',
+                'synced': '1',
+              }),
+            }),
+          }),
+          'firmware_latest': dict({
+            'cloud_config': dict({
+              'upgrade_info': dict({
+                'release_date': '',
+                'release_log': '',
+                'type': 0,
+                'version': '',
+              }),
+            }),
+          }),
+          'firmware_status': dict({
+            'cloud_config': dict({
+              'upgrade_status': dict({
+                'lastUpgradingSuccess': True,
+                'state': 'normal',
+              }),
+            }),
+          }),
+          'floodlight_capability': dict({
+            'floodlight': dict({
+              'capability': dict({
+                'intensity_level_max': '5',
+                'manual_duration_range': list([
+                  '10',
+                  '1800',
+                ]),
+                'min_intensity': '1',
+              }),
+            }),
+          }),
+          'floodlight_config': dict({
+            'floodlight': dict({
+              'config': dict({
+                'enabled': 'on',
+                'intensity_level': '3',
+                'manual_duration': '300',
+                'min_intensity': '1',
+                'motion_trigger_duration': '60',
+                'motion_trigger_enabled': 'on',
+              }),
+            }),
+          }),
+          'floodlight_status': dict({
+            'rest_time': 0,
+            'status': 0,
+          }),
+          'glass_detection': dict({
+            'glass_detection': dict({
+              'detection': dict({
+                'enabled': 'off',
+                'sensitivity': '50',
+              }),
+            }),
+          }),
+          'image': dict({
+            'image': dict({
+              'common': dict({
+                'area_compensation': 'default',
+                'auto_exp_antiflicker': 'off',
+                'auto_exp_gain_max': '0',
+                'backlight': 'off',
+                'chroma': '50',
+                'contrast': '50',
+                'dehaze': 'off',
+                'eis': 'off',
+                'exp_gain': '0',
+                'exp_level': '0',
+                'exp_type': 'auto',
+                'focus_limited': '10',
+                'focus_type': 'manual',
+                'high_light_compensation': 'off',
+                'inf_delay': '5',
+                'inf_end_time': '21600',
+                'inf_sensitivity': '4',
+                'inf_sensitivity_day2night': '1400',
+                'inf_sensitivity_night2day': '9100',
+                'inf_start_time': '64800',
+                'inf_type': 'auto',
+                'iris_level': '160',
+                'light_freq_mode': 'auto',
+                'lock_blue_colton': '0',
+                'lock_blue_gain': '0',
+                'lock_gb_gain': '0',
+                'lock_gr_gain': '0',
+                'lock_green_colton': '0',
+                'lock_red_colton': '0',
+                'lock_red_gain': '0',
+                'lock_source': 'local',
+                'luma': '50',
+                'saturation': '50',
+                'sharpness': '50',
+                'shutter': '1/25',
+                'smartir': 'auto_ir',
+                'smartir_level': '0',
+                'smartwtl': 'auto_wtl',
+                'smartwtl_digital_level': '100',
+                'smartwtl_level': '5',
+                'style': 'standard',
+                'wb_B_gain': '50',
+                'wb_G_gain': '50',
+                'wb_R_gain': '50',
+                'wb_type': 'auto',
+                'wd_gain': '50',
+                'wide_dynamic': 'off',
+                'wtl_delay': '5',
+                'wtl_end_time': '21600',
+                'wtl_sensitivity': '4',
+                'wtl_sensitivity_day2night': '1400',
+                'wtl_sensitivity_night2day': '9100',
+                'wtl_start_time': '64800',
+                'wtl_type': 'auto',
+              }),
+              'switch': dict({
+                'best_view_distance': '0',
+                'clear_licence_plate_mode': 'off',
+                'flip_type': 'off',
+                'force_wtl_state': 'off',
+                'full_color_min_keep_time': '5',
+                'full_color_people_enhance': 'off',
+                'image_scene_mode': 'normal',
+                'image_scene_mode_autoday': 'normal',
+                'image_scene_mode_autonight': 'normal',
+                'image_scene_mode_common': 'normal',
+                'image_scene_mode_shedday': 'normal',
+                'image_scene_mode_shednight': 'normal',
+                'ldc': 'off',
+                'night_vision_mode': 'inf_night_vision',
+                'overexposure_people_suppression': 'off',
+                'rotate_type': 'off',
+                'schedule_end_time': '64800',
+                'schedule_start_time': '21600',
+                'switch_mode': 'common',
+                'wtl_force_time': '300',
+                'wtl_intensity_level': '5',
+                'wtl_manual_start_flag': 'off',
+              }),
+            }),
+          }),
+          'ip_address': dict({
+            'network': dict({
+              'wan': dict({
+                'gateway': '**REDACTED**',
+                'ipaddr': '**REDACTED**',
+                'netmask': '**REDACTED**',
+                'proto': 'dhcp',
+              }),
+            }),
+          }),
+          'last_alarm': dict({
+            'system': dict({
+              'last_alarm_info': dict({
+                'last_alarm_time': '1766150000',
+                'last_alarm_type': 'motion',
+              }),
+            }),
+          }),
+          'led': dict({
+            'led': dict({
+              'config': dict({
+                'enabled': 'on',
+              }),
+            }),
+          }),
+          'lens_mask': dict({
+            'lens_mask': dict({
+              'lens_mask_info': dict({
+                'enabled': 'off',
+              }),
+            }),
+          }),
+          'light_frequency': dict({
+            'image': dict({
+              'common': dict({
+                'area_compensation': 'default',
+                'auto_exp_antiflicker': 'off',
+                'auto_exp_gain_max': '0',
+                'backlight': 'off',
+                'chroma': '50',
+                'contrast': '50',
+                'dehaze': 'off',
+                'eis': 'off',
+                'exp_gain': '0',
+                'exp_level': '0',
+                'exp_type': 'auto',
+                'focus_limited': '10',
+                'focus_type': 'manual',
+                'high_light_compensation': 'off',
+                'inf_delay': '5',
+                'inf_end_time': '21600',
+                'inf_sensitivity': '4',
+                'inf_sensitivity_day2night': '1400',
+                'inf_sensitivity_night2day': '9100',
+                'inf_start_time': '64800',
+                'inf_type': 'auto',
+                'iris_level': '160',
+                'light_freq_mode': 'auto',
+                'lock_blue_colton': '0',
+                'lock_blue_gain': '0',
+                'lock_gb_gain': '0',
+                'lock_gr_gain': '0',
+                'lock_green_colton': '0',
+                'lock_red_colton': '0',
+                'lock_red_gain': '0',
+                'lock_source': 'local',
+                'luma': '50',
+                'saturation': '50',
+                'sharpness': '50',
+                'shutter': '1/25',
+                'smartir': 'auto_ir',
+                'smartir_level': '0',
+                'smartwtl': 'auto_wtl',
+                'smartwtl_digital_level': '100',
+                'smartwtl_level': '5',
+                'style': 'standard',
+                'wb_B_gain': '50',
+                'wb_G_gain': '50',
+                'wb_R_gain': '50',
+                'wb_type': 'auto',
+                'wd_gain': '50',
+                'wide_dynamic': 'off',
+                'wtl_delay': '5',
+                'wtl_end_time': '21600',
+                'wtl_sensitivity': '4',
+                'wtl_sensitivity_day2night': '1400',
+                'wtl_sensitivity_night2day': '9100',
+                'wtl_start_time': '64800',
+                'wtl_type': 'auto',
+              }),
+            }),
+          }),
+          'line_crossing_detection': dict({
+            'linecrossing_detection': dict({
+              'arming_schedule': dict({
+                'friday': '["0000-2400"]',
+                'monday': '["0000-2400"]',
+                'saturday': '["0000-2400"]',
+                'sunday': '["0000-2400"]',
+                'thursday': '["0000-2400"]',
+                'tuesday': '["0000-2400"]',
+                'wednesday': '["0000-2400"]',
+              }),
+              'detection': dict({
+                'enabled': 'on',
+              }),
+            }),
+          }),
+          'meow_detection': dict({
+            'meow_detection': dict({
+              'detection': dict({
+                'enabled': 'off',
+                'sensitivity': '50',
+              }),
+            }),
+          }),
+          'motion_detection': dict({
+            'motion_detection': dict({
+              'motion_det': dict({
+                'digital_sensitivity': '60',
+                'enabled': 'on',
+                'non_vehicle_enabled': 'off',
+                'people_enabled': 'off',
+                'sensitivity': 'medium',
+                'vehicle_enabled': 'off',
+              }),
+            }),
+          }),
+          'music_config': dict({
+            'play_state': 'Pause',
+            'songindex': 1,
+            'volume': 40,
+          }),
+          'music_list': dict({
+            'music_list': list([
+              dict({
+                'index': 2,
+                'music_name': 'Ocean waves',
+              }),
+              dict({
+                'index': 1,
+                'music_name': 'Lullaby',
+              }),
+            ]),
+          }),
+          'night_light': dict({
+            'intensity': 50,
+            'state': 'off',
+          }),
+          'night_vision': dict({
+            'image': dict({
+              'switch': dict({
+                'best_view_distance': '0',
+                'clear_licence_plate_mode': 'off',
+                'flip_type': 'off',
+                'force_wtl_state': 'off',
+                'full_color_min_keep_time': '5',
+                'full_color_people_enhance': 'off',
+                'image_scene_mode': 'normal',
+                'image_scene_mode_autoday': 'normal',
+                'image_scene_mode_autonight': 'normal',
+                'image_scene_mode_common': 'normal',
+                'image_scene_mode_shedday': 'normal',
+                'image_scene_mode_shednight': 'normal',
+                'ldc': 'off',
+                'night_vision_mode': 'inf_night_vision',
+                'overexposure_people_suppression': 'off',
+                'rotate_type': 'off',
+                'schedule_end_time': '64800',
+                'schedule_start_time': '21600',
+                'switch_mode': 'common',
+                'wtl_force_time': '300',
+                'wtl_intensity_level': '5',
+                'wtl_manual_start_flag': 'off',
+              }),
+            }),
+          }),
+          'night_vision_capability': dict({
+            'image_capability': dict({
+              'supplement_lamp': dict({
+                'night_vision_mode_range': list([
+                  'inf_night_vision',
+                  'wtl_night_vision',
+                  'md_night_vision',
+                ]),
+                'supplement_lamp_type': list([
+                  'infrared_lamp',
+                  'white_lamp',
+                ]),
+              }),
+            }),
+          }),
+          'notifications': dict({
+            'msg_push': dict({
+              'chn1_msg_push_info': dict({
+                'notification_enabled': 'on',
+                'rich_notification_enabled': 'off',
+              }),
+            }),
+          }),
+          'patrol': dict({
+            'patrol': dict({
+              'patrol': dict({
+                'action': 'idle',
+              }),
+            }),
+          }),
+          'person_detection': dict({
+            'people_detection': dict({
+              'detection': dict({
+                'enabled': 'on',
+                'sensitivity': '60',
+              }),
+            }),
+          }),
+          'pet_detection': dict({
+            'pet_detection': dict({
+              'detection': dict({
+                'enabled': 'off',
+                'sensitivity': '60',
+              }),
+            }),
+          }),
+          'presets': dict({
+            'preset': dict({
+              'preset': dict({
+                'id': list([
+                  '1',
+                  '2',
+                ]),
+                'name': '**REDACTED**',
+                'position_pan': list([
+                  '-0.412500',
+                  '0.250000',
+                ]),
+                'position_tilt': list([
+                  '0.118750',
+                  '-1.000000',
+                ]),
+                'position_zoom': list([
+                ]),
+                'read_only': list([
+                  '0',
+                  '0',
+                ]),
+              }),
+            }),
+          }),
+          'privacy_zones': dict({
+            'cover': dict({
+              'cover': dict({
+                'enabled': 'off',
+              }),
+            }),
+          }),
+          'reboot_schedule': dict({
+            'timing_reboot': dict({
+              'reboot': dict({
+                'day': '7',
+                'enabled': 'off',
+                'last_reboot_time': '0',
+                'random_range': '30',
+                'time': '03:00:00',
+              }),
+            }),
+          }),
+          'record_plan': dict({
+            'record_plan': dict({
+              'chn1_channel': dict({
+                'enabled': 'on',
+                'friday': '["0000-2400:2"]',
+                'monday': '["0000-2400:2"]',
+                'saturday': '["0000-2400:2"]',
+                'sunday': '["0000-2400:2"]',
+                'thursday': '["0000-2400:2"]',
+                'tuesday': '["0000-2400:2"]',
+                'wednesday': '["0000-2400:2"]',
+              }),
+            }),
+          }),
+          'rotation': dict({
+            'image': dict({
+              'switch': dict({
+                'best_view_distance': '0',
+                'clear_licence_plate_mode': 'off',
+                'flip_type': 'off',
+                'force_wtl_state': 'off',
+                'full_color_min_keep_time': '5',
+                'full_color_people_enhance': 'off',
+                'image_scene_mode': 'normal',
+                'image_scene_mode_autoday': 'normal',
+                'image_scene_mode_autonight': 'normal',
+                'image_scene_mode_common': 'normal',
+                'image_scene_mode_shedday': 'normal',
+                'image_scene_mode_shednight': 'normal',
+                'ldc': 'off',
+                'night_vision_mode': 'inf_night_vision',
+                'overexposure_people_suppression': 'off',
+                'rotate_type': 'off',
+                'schedule_end_time': '64800',
+                'schedule_start_time': '21600',
+                'switch_mode': 'common',
+                'wtl_force_time': '300',
+                'wtl_intensity_level': '5',
+                'wtl_manual_start_flag': 'off',
+              }),
+            }),
+          }),
+          'smart_track': dict({
+            'smart_track': dict({
+              'smart_track_info': dict({
+                'people_enabled': 'off',
+                'pet_enabled': 'off',
+                'vehicle_enabled': 'off',
+              }),
+            }),
+          }),
+          'storage': dict({
+            'harddisk_manage': dict({
+              'hd_info': list([
+                dict({
+                  'hd_info_1': dict({
+                    'detect_status': 'normal',
+                    'disk_name': '1',
+                    'free_space': '21.7GB',
+                    'free_space_accurate': '23300407296B',
+                    'loop_record_status': '0',
+                    'msg_push_free_space': '0B',
+                    'msg_push_total_space': '0B',
+                    'percent': '100',
+                    'picture_free_space': '0B',
+                    'picture_total_space': '0B',
+                    'record_duration': '0',
+                    'record_free_duration': '0',
+                    'record_start_time': '1764201600',
+                    'rw_attr': 'rw',
+                    'status': 'normal',
+                    'total_space': '59.4GB',
+                    'total_space_accurate': '63803752448B',
+                    'type': 'local',
+                    'video_free_space': '21.7GB',
+                    'video_free_space_accurate': '23300407296B',
+                    'video_total_space': '57.0GB',
+                    'video_total_space_accurate': '61203283968B',
+                    'write_protect': '0',
+                  }),
+                }),
+              ]),
+            }),
+          }),
+          'tamper_detection': dict({
+            'tamper_detection': dict({
+              'tamper_det': dict({
+                'digital_sensitivity': '50',
+                'enabled': 'off',
+                'sensitivity': 'medium',
+              }),
+            }),
+          }),
+          'target_track': dict({
+            'target_track': dict({
+              'target_track_info': dict({
+                'back_time': '30',
+                'enabled': 'off',
+                'track_mode': 'pantilt',
+                'track_time': '0',
+              }),
+            }),
+          }),
+          'timezone': dict({
+            'system': dict({
+              'basic': dict({
+                'timezone': '**REDACTED**',
+                'timing_mode': 'ntp',
+                'zone_id': '**REDACTED**',
+              }),
+            }),
+          }),
+          'vehicle_detection': dict({
+            'vehicle_detection': dict({
+              'detection': dict({
+                'enabled': 'off',
+                'sensitivity': '60',
+              }),
+            }),
+          }),
+          'video_capability': dict({
+            'video_capability': dict({
+              'main': dict({
+                'bitrate_types': list([
+                  'cbr',
+                  'vbr',
+                ]),
+                'bitrates': list([
+                  '256',
+                  '512',
+                  '1024',
+                  '1536',
+                  '2048',
+                ]),
+                'change_fps_support': '1',
+                'encode_types': list([
+                  'H264',
+                  'H265',
+                ]),
+                'frame_rates': list([
+                  '65551',
+                  '65556',
+                  '65561',
+                  '65566',
+                ]),
+                'hdrs': list([
+                  '0',
+                  '1',
+                ]),
+                'minor_stream_support': '1',
+                'qualitys': list([
+                  '1',
+                  '3',
+                  '5',
+                ]),
+                'resolutions': list([
+                  '2688*1520',
+                  '1920*1080',
+                ]),
+              }),
+            }),
+          }),
+          'video_qualities': dict({
+            'video': dict({
+              'main': dict({
+                'bitrate': '2048',
+                'bitrate_type': 'vbr',
+                'default_bitrate': '2048',
+                'encode_type': 'H264',
+                'frame_rate': '65551',
+                'hdr': '0',
+                'name': '**REDACTED**',
+                'quality': '3',
+                'resolution': '2688*1520',
+                'smart_codec': 'off',
+              }),
+            }),
+          }),
+          'white_lamp_capability': dict({
+            'image_capability': dict({
+              'white_lamp': dict({
+                'wtl_intensity_range': '5',
+              }),
+            }),
+          }),
+          'white_lamp_config': dict({
+            'image': dict({
+              'switch': dict({
+                'best_view_distance': '0',
+                'clear_licence_plate_mode': 'off',
+                'flip_type': 'off',
+                'force_wtl_state': 'off',
+                'full_color_min_keep_time': '5',
+                'full_color_people_enhance': 'off',
+                'image_scene_mode': 'normal',
+                'image_scene_mode_autoday': 'normal',
+                'image_scene_mode_autonight': 'normal',
+                'image_scene_mode_common': 'normal',
+                'image_scene_mode_shedday': 'normal',
+                'image_scene_mode_shednight': 'normal',
+                'ldc': 'off',
+                'night_vision_mode': 'inf_night_vision',
+                'overexposure_people_suppression': 'off',
+                'rotate_type': 'off',
+                'schedule_end_time': '64800',
+                'schedule_start_time': '21600',
+                'switch_mode': 'common',
+                'wtl_force_time': '300',
+                'wtl_intensity_level': '5',
+                'wtl_manual_start_flag': 'off',
+              }),
+            }),
+          }),
+          'white_lamp_status': dict({
+            'rest_time': 0,
+            'status': 0,
+          }),
+        }),
+      }),
+    ]),
+    'entry': dict({
+      'data': dict({
+        'connection': dict({
+          'dialect': 'camera',
+          'encryption': 'passthrough',
+          'https': True,
+          'login_version': None,
+          'port': 443,
+        }),
+        'host': '**REDACTED**',
+        'password': '**REDACTED**',
+        'username': '**REDACTED**',
+      }),
+      'disabled_by': None,
+      'discovery_keys': '**REDACTED**',
+      'domain': 'tapo_kasa',
+      'entry_id': '01KTAPOKASATESTENTRY000001',
+      'minor_version': 1,
+      'options': dict({
+      }),
+      'pref_disable_new_entities': False,
+      'pref_disable_polling': False,
+      'source': 'user',
+      'subentries': list([
+      ]),
+      'title': '**REDACTED**',
+      'unique_id': '**REDACTED**',
+      'version': 1,
+    }),
+  })
+# ---
+# name: test_entry_diagnostics[camera_c246d]
+  dict({
+    'devices': list([
+      dict({
+        'coordinator': dict({
+          'last_exception': None,
+          'last_update_success': True,
+          'update_interval': 30.0,
+        }),
+        'info': dict({
+          'battery_powered': False,
+          'child': False,
+          'components': dict({
+            'account': 2,
+            'alert': 2,
+            'audio': 3,
+            'blockZone': 1,
+            'dayNightMode': 1,
+            'detection': 3,
+            'detectionRegion': 2,
+            'deviceShare': 1,
+            'diagnose': 1,
+            'firmware': 2,
+            'iotCloud': 1,
+            'led': 1,
+            'lensMask': 2,
+            'lightFrequency': 1,
+            'linecrossingDetection': 2,
+            'markerBox': 1,
+            'msgPush': 3,
+            'needSubscriptionServiceList': 1,
+            'nightVisionMode': 3,
+            'nvmp': 1,
+            'osd': 2,
+            'patrol': 1,
+            'personDetection': 2,
+            'petDetection': 1,
+            'playback': 6,
+            'ptz': 1,
+            'quickSetup': 1,
+            'record': 1,
+            'recordDownload': 1,
+            'sdCard': 1,
+            'smartTrack': 1,
+            'staticIp': 2,
+            'system': 4,
+            'tamperDetection': 1,
+            'tapoCare': 1,
+            'targetTrack': 1,
+            'timezone': 1,
+            'upnpc': 2,
+            'vehicleDetection': 1,
+            'video': 3,
+            'videoRotation': 1,
+            'whiteLamp': 1,
+          }),
+          'device_type': 'SMART.IPCAMERA',
+          'hw_version': '1.0',
+          'kind': 'camera',
+          'lenses': list([
+            1,
+            2,
+          ]),
+          'model': 'C246D',
+          'online': True,
+          'sw_version': '1.1.2 Build 250311 Rel.38541n',
+        }),
+        'snapshot': dict({
+          'alarm_info': dict({
+            'msg_alarm': dict({
+              'chn1_msg_alarm_info': dict({
+                'alarm_duration': '0',
+                'alarm_mode': list([
+                  'sound',
+                  'light',
+                ]),
+                'alarm_type': '0',
+                'alarm_volume': 'high',
+                'enabled': 'off',
+                'light_alarm_enabled': 'on',
+                'light_type': '1',
+                'sound_alarm_enabled': 'on',
+              }),
+            }),
+          }),
+          'alert_config': dict({
+            'msg_alarm': dict({
+              'capability': dict({
+                'alarm_duration_support': '1',
+                'alarm_volume_support': '1',
+                'alert_event_type_support': '1',
+                'usr_def_audio_alarm_max_num': '2',
+                'usr_def_audio_alarm_support': '1',
+                'usr_def_audio_max_duration': '15',
+                'usr_def_audio_type': '0',
+                'usr_def_start_file_id': '8195',
+              }),
+              'chn1_msg_alarm_info': dict({
+                'alarm_duration': '0',
+                'alarm_mode': list([
+                  'sound',
+                  'light',
+                ]),
+                'alarm_type': '0',
+                'alarm_volume': 'high',
+                'enabled': 'off',
+                'light_alarm_enabled': 'on',
+                'light_type': '1',
+                'sound_alarm_enabled': 'on',
+              }),
+              'usr_def_audio': list([
+              ]),
+            }),
+          }),
+          'alert_config_basic': dict({
+            'msg_alarm': dict({
+              'chn1_msg_alarm_info': dict({
+                'alarm_duration': '0',
+                'alarm_mode': list([
+                  'sound',
+                  'light',
+                ]),
+                'alarm_type': '0',
+                'alarm_volume': 'high',
+                'enabled': 'off',
+                'light_alarm_enabled': 'on',
+                'light_type': '1',
+                'sound_alarm_enabled': 'on',
+              }),
+              'usr_def_audio': list([
+              ]),
+            }),
+          }),
+          'alert_event_types': dict({
+            'msg_alarm': dict({
+              'msg_alarm_type': list([
+                dict({
+                  'enabled': 'on',
+                  'name': '**REDACTED**',
+                }),
+                dict({
+                  'enabled': 'off',
+                  'name': '**REDACTED**',
+                }),
+              ]),
+            }),
+          }),
+          'alert_types': dict({
+            'msg_alarm': dict({
+              'alert_type': dict({
+                'alert_type_list': list([
+                  'Siren',
+                  'Emergency',
+                  'Red Alert',
+                ]),
+              }),
+            }),
+          }),
+          'audio': dict({
+            'audio_config': dict({
+              'microphone': dict({
+                'bitrate': '64',
+                'channels': '1',
+                'echo_cancelling': 'off',
+                'encode_type': 'G711alaw',
+                'input_device_type': 'MicIn',
+                'mute': 'off',
+                'noise_cancelling': 'on',
+                'sampling_rate': '8',
+                'volume': '85',
+              }),
+              'record_audio': dict({
+                'enabled': 'on',
+              }),
+              'speaker': dict({
+                'mute': 'off',
+                'output_device_type': 'SpeakerOut',
+                'volume': '70',
+              }),
+            }),
+          }),
+          'auto_upgrade': dict({
+            'auto_upgrade': dict({
+              'common': dict({
+                'enabled': 'on',
+                'random_range': '120',
+                'time': '03:00',
+              }),
+            }),
+          }),
+          'clock': dict({
+            'system': dict({
+              'clock_status': dict({
+                'local_time': '**REDACTED**',
+                'seconds_from_1970': 1766239255,
+              }),
+            }),
+          }),
+          'connection': dict({
+            'link_type': 'wifi',
+            'rssi': '3',
+            'rssiValue': -57,
+            'ssid': '**REDACTED**',
+          }),
+          'device_info': dict({
+            'device_info': dict({
+              'basic_info': dict({
+                'avatar': 'camera c246d',
+                'barcode': '',
+                'dev_id': '**REDACTED**',
+                'device_alias': '**REDACTED**',
+                'device_info': 'C246D 1.0 IPC',
+                'device_model': 'C246D',
+                'device_name': '**REDACTED**',
+                'device_type': 'SMART.IPCAMERA',
+                'features': 3,
+                'ffs': False,
+                'has_set_location_info': 0,
+                'hw_desc': '**REDACTED**',
+                'hw_id': '**REDACTED**',
+                'hw_version': '1.0',
+                'is_cal': True,
+                'latitude': '**REDACTED**',
+                'longitude': '**REDACTED**',
+                'mac': '**REDACTED**',
+                'manufacturer_name': 'TP-LINK',
+                'mobile_access': '0',
+                'oem_id': '**REDACTED**',
+                'region': '**REDACTED**',
+                'sw_version': '1.1.2 Build 250311 Rel.38541n',
+              }),
+            }),
+          }),
+          'diagnose_mode': dict({
+            'system': dict({
+              'sys': dict({
+                'diagnose_mode': 'off',
+              }),
+            }),
+          }),
+          'dst': dict({
+            'system': dict({
+              'dst': dict({
+                'dst_offset': '60',
+                'enabled': '1',
+                'end': '**REDACTED**',
+                'has_rule': '1',
+                'start': '**REDACTED**',
+                'synced': '1',
+              }),
+            }),
+          }),
+          'firmware_latest': dict({
+            'cloud_config': dict({
+              'upgrade_info': dict({
+                'release_date': '',
+                'release_log': '',
+                'type': 0,
+                'version': '',
+              }),
+            }),
+          }),
+          'firmware_status': dict({
+            'cloud_config': dict({
+              'upgrade_status': dict({
+                'lastUpgradingSuccess': True,
+                'state': 'normal',
+              }),
+            }),
+          }),
+          'image': dict({
+            'image': dict({
+              'common': dict({
+                'area_compensation': 'default',
+                'auto_exp_antiflicker': 'off',
+                'auto_exp_gain_max': '0',
+                'backlight': 'off',
+                'chroma': '50',
+                'contrast': '50',
+                'dehaze': 'off',
+                'eis': 'off',
+                'exp_gain': '0',
+                'exp_level': '0',
+                'exp_type': 'auto',
+                'focus_limited': '10',
+                'focus_type': 'manual',
+                'high_light_compensation': 'off',
+                'inf_delay': '5',
+                'inf_end_time': '21600',
+                'inf_sensitivity': '4',
+                'inf_sensitivity_day2night': '1400',
+                'inf_sensitivity_night2day': '9100',
+                'inf_start_time': '64800',
+                'inf_type': 'auto',
+                'iris_level': '160',
+                'light_freq_mode': 'auto',
+                'lock_blue_colton': '0',
+                'lock_blue_gain': '0',
+                'lock_gb_gain': '0',
+                'lock_gr_gain': '0',
+                'lock_green_colton': '0',
+                'lock_red_colton': '0',
+                'lock_red_gain': '0',
+                'lock_source': 'local',
+                'luma': '50',
+                'saturation': '50',
+                'sharpness': '50',
+                'shutter': '1/25',
+                'smartir': 'auto_ir',
+                'smartir_level': '0',
+                'smartwtl': 'auto_wtl',
+                'smartwtl_digital_level': '100',
+                'smartwtl_level': '5',
+                'style': 'standard',
+                'wb_B_gain': '50',
+                'wb_G_gain': '50',
+                'wb_R_gain': '50',
+                'wb_type': 'auto',
+                'wd_gain': '50',
+                'wide_dynamic': 'off',
+                'wtl_delay': '5',
+                'wtl_end_time': '21600',
+                'wtl_sensitivity': '4',
+                'wtl_sensitivity_day2night': '1400',
+                'wtl_sensitivity_night2day': '9100',
+                'wtl_start_time': '64800',
+                'wtl_type': 'auto',
+              }),
+              'switch': dict({
+                'best_view_distance': '0',
+                'clear_licence_plate_mode': 'off',
+                'flip_type': 'off',
+                'force_wtl_state': 'off',
+                'full_color_min_keep_time': '5',
+                'full_color_people_enhance': 'off',
+                'image_scene_mode': 'normal',
+                'image_scene_mode_autoday': 'normal',
+                'image_scene_mode_autonight': 'normal',
+                'image_scene_mode_common': 'normal',
+                'image_scene_mode_shedday': 'normal',
+                'image_scene_mode_shednight': 'normal',
+                'ldc': 'off',
+                'night_vision_mode': 'inf_night_vision',
+                'overexposure_people_suppression': 'off',
+                'rotate_type': 'off',
+                'schedule_end_time': '64800',
+                'schedule_start_time': '21600',
+                'switch_mode': 'common',
+                'wtl_force_time': '300',
+                'wtl_intensity_level': '5',
+                'wtl_manual_start_flag': 'off',
+              }),
+            }),
+          }),
+          'ip_address': dict({
+            'network': dict({
+              'wan': dict({
+                'gateway': '**REDACTED**',
+                'ipaddr': '**REDACTED**',
+                'netmask': '**REDACTED**',
+                'proto': 'dhcp',
+              }),
+            }),
+          }),
+          'last_alarm': dict({
+            'system': dict({
+              'last_alarm_info': dict({
+                'last_alarm_time': '1766150000',
+                'last_alarm_type': 'motion',
+              }),
+            }),
+          }),
+          'led': dict({
+            'led': dict({
+              'config': dict({
+                'enabled': 'on',
+              }),
+            }),
+          }),
+          'lens_linkage': dict({
+            'dual_cam_linkage': dict({
+              'linkage_state': dict({
+                'enabled': 'on',
+                'linkage_type': '0',
+              }),
+            }),
+          }),
+          'lens_mask': dict({
+            'lens_mask': dict({
+              'lens_mask_info': dict({
+                'enabled': 'off',
+              }),
+            }),
+          }),
+          'lenses': dict({
+            'system': dict({
+              'chn_info': list([
+                dict({
+                  'chn_alias': '**REDACTED**',
+                  'chn_id': 1,
+                  'chn_name': '**REDACTED**',
+                }),
+                dict({
+                  'chn_alias': '**REDACTED**',
+                  'chn_id': 2,
+                  'chn_name': '**REDACTED**',
+                }),
+              ]),
+            }),
+          }),
+          'light_frequency': dict({
+            'image': dict({
+              'common': dict({
+                'area_compensation': 'default',
+                'auto_exp_antiflicker': 'off',
+                'auto_exp_gain_max': '0',
+                'backlight': 'off',
+                'chroma': '50',
+                'contrast': '50',
+                'dehaze': 'off',
+                'eis': 'off',
+                'exp_gain': '0',
+                'exp_level': '0',
+                'exp_type': 'auto',
+                'focus_limited': '10',
+                'focus_type': 'manual',
+                'high_light_compensation': 'off',
+                'inf_delay': '5',
+                'inf_end_time': '21600',
+                'inf_sensitivity': '4',
+                'inf_sensitivity_day2night': '1400',
+                'inf_sensitivity_night2day': '9100',
+                'inf_start_time': '64800',
+                'inf_type': 'auto',
+                'iris_level': '160',
+                'light_freq_mode': 'auto',
+                'lock_blue_colton': '0',
+                'lock_blue_gain': '0',
+                'lock_gb_gain': '0',
+                'lock_gr_gain': '0',
+                'lock_green_colton': '0',
+                'lock_red_colton': '0',
+                'lock_red_gain': '0',
+                'lock_source': 'local',
+                'luma': '50',
+                'saturation': '50',
+                'sharpness': '50',
+                'shutter': '1/25',
+                'smartir': 'auto_ir',
+                'smartir_level': '0',
+                'smartwtl': 'auto_wtl',
+                'smartwtl_digital_level': '100',
+                'smartwtl_level': '5',
+                'style': 'standard',
+                'wb_B_gain': '50',
+                'wb_G_gain': '50',
+                'wb_R_gain': '50',
+                'wb_type': 'auto',
+                'wd_gain': '50',
+                'wide_dynamic': 'off',
+                'wtl_delay': '5',
+                'wtl_end_time': '21600',
+                'wtl_sensitivity': '4',
+                'wtl_sensitivity_day2night': '1400',
+                'wtl_sensitivity_night2day': '9100',
+                'wtl_start_time': '64800',
+                'wtl_type': 'auto',
+              }),
+            }),
+          }),
+          'line_crossing_detection': dict({
+            'linecrossing_detection': dict({
+              'arming_schedule': dict({
+                'friday': '["0000-2400"]',
+                'monday': '["0000-2400"]',
+                'saturday': '["0000-2400"]',
+                'sunday': '["0000-2400"]',
+                'thursday': '["0000-2400"]',
+                'tuesday': '["0000-2400"]',
+                'wednesday': '["0000-2400"]',
+              }),
+              'detection': dict({
+                'enabled': 'on',
+              }),
+            }),
+          }),
+          'linkage_capability': dict({
+            'dual_cam_linkage': dict({
+              'linkage_target_capability': dict({
+                'people': '1',
+                'pet': '1',
+                'vehicle': '1',
+              }),
+            }),
+          }),
+          'linkage_targets': dict({
+            'dual_cam_linkage': dict({
+              'people_enabled': 'on',
+              'pet_enabled': 'off',
+              'vehicle_enabled': 'off',
+            }),
+          }),
+          'motion_detection': dict({
+            'motion_detection': dict({
+              'motion_det': dict({
+                'digital_sensitivity': '60',
+                'enabled': 'on',
+                'sensitivity': 'medium',
+              }),
+            }),
+          }),
+          'night_vision': dict({
+            'image': dict({
+              'switch': dict({
+                'best_view_distance': '0',
+                'clear_licence_plate_mode': 'off',
+                'flip_type': 'off',
+                'force_wtl_state': 'off',
+                'full_color_min_keep_time': '5',
+                'full_color_people_enhance': 'off',
+                'image_scene_mode': 'normal',
+                'image_scene_mode_autoday': 'normal',
+                'image_scene_mode_autonight': 'normal',
+                'image_scene_mode_common': 'normal',
+                'image_scene_mode_shedday': 'normal',
+                'image_scene_mode_shednight': 'normal',
+                'ldc': 'off',
+                'night_vision_mode': 'inf_night_vision',
+                'overexposure_people_suppression': 'off',
+                'rotate_type': 'off',
+                'schedule_end_time': '64800',
+                'schedule_start_time': '21600',
+                'switch_mode': 'common',
+                'wtl_force_time': '300',
+                'wtl_intensity_level': '5',
+                'wtl_manual_start_flag': 'off',
+              }),
+            }),
+          }),
+          'night_vision_capability': dict({
+            'image_capability': dict({
+              'supplement_lamp': dict({
+                'night_vision_mode_range': list([
+                  'inf_night_vision',
+                  'wtl_night_vision',
+                  'md_night_vision',
+                ]),
+                'supplement_lamp_type': list([
+                  'infrared_lamp',
+                  'white_lamp',
+                ]),
+              }),
+            }),
+          }),
+          'notifications': dict({
+            'msg_push': dict({
+              'chn1_msg_push_info': dict({
+                'notification_enabled': 'on',
+                'rich_notification_enabled': 'off',
+              }),
+            }),
+          }),
+          'patrol': dict({
+            'patrol': dict({
+              'patrol': dict({
+                'action': 'idle',
+              }),
+            }),
+          }),
+          'person_detection': dict({
+            'people_detection': dict({
+              'detection': dict({
+                'enabled': 'on',
+                'sensitivity': '60',
+              }),
+            }),
+          }),
+          'pet_detection': dict({
+            'pet_detection': dict({
+              'detection': dict({
+                'enabled': 'off',
+                'sensitivity': '60',
+              }),
+            }),
+          }),
+          'presets': dict({
+            'preset': dict({
+              'preset': dict({
+                'id': list([
+                  '1',
+                ]),
+                'name': '**REDACTED**',
+                'position_pan': list([
+                  '0.125000',
+                ]),
+                'position_tilt': list([
+                  '-0.250000',
+                ]),
+                'position_zoom': list([
+                ]),
+                'read_only': list([
+                  '0',
+                ]),
+              }),
+            }),
+          }),
+          'privacy_zones': dict({
+            'cover': dict({
+              'cover': dict({
+                'enabled': 'off',
+              }),
+            }),
+          }),
+          'reboot_schedule': dict({
+            'timing_reboot': dict({
+              'reboot': dict({
+                'day': '7',
+                'enabled': 'off',
+                'last_reboot_time': '0',
+                'random_range': '30',
+                'time': '03:00:00',
+              }),
+            }),
+          }),
+          'record_plan': dict({
+            'record_plan': dict({
+              'chn1_channel': dict({
+                'enabled': 'on',
+                'friday': '["0000-2400:2"]',
+                'monday': '["0000-2400:2"]',
+                'saturday': '["0000-2400:2"]',
+                'sunday': '["0000-2400:2"]',
+                'thursday': '["0000-2400:2"]',
+                'tuesday': '["0000-2400:2"]',
+                'wednesday': '["0000-2400:2"]',
+              }),
+            }),
+          }),
+          'rotation': dict({
+            'image': dict({
+              'switch': dict({
+                'best_view_distance': '0',
+                'clear_licence_plate_mode': 'off',
+                'flip_type': 'off',
+                'force_wtl_state': 'off',
+                'full_color_min_keep_time': '5',
+                'full_color_people_enhance': 'off',
+                'image_scene_mode': 'normal',
+                'image_scene_mode_autoday': 'normal',
+                'image_scene_mode_autonight': 'normal',
+                'image_scene_mode_common': 'normal',
+                'image_scene_mode_shedday': 'normal',
+                'image_scene_mode_shednight': 'normal',
+                'ldc': 'off',
+                'night_vision_mode': 'inf_night_vision',
+                'overexposure_people_suppression': 'off',
+                'rotate_type': 'off',
+                'schedule_end_time': '64800',
+                'schedule_start_time': '21600',
+                'switch_mode': 'common',
+                'wtl_force_time': '300',
+                'wtl_intensity_level': '5',
+                'wtl_manual_start_flag': 'off',
+              }),
+            }),
+          }),
+          'smart_track': dict({
+            'smart_track': dict({
+              'smart_track_info': dict({
+                'people_enabled': 'on',
+                'pet_enabled': 'off',
+                'vehicle_enabled': 'off',
+              }),
+            }),
+          }),
+          'storage': dict({
+            'harddisk_manage': dict({
+              'hd_info': list([
+                dict({
+                  'hd_info_1': dict({
+                    'detect_status': 'normal',
+                    'disk_name': '1',
+                    'free_space': '21.7GB',
+                    'free_space_accurate': '23300407296B',
+                    'loop_record_status': '0',
+                    'msg_push_free_space': '0B',
+                    'msg_push_total_space': '0B',
+                    'percent': '100',
+                    'picture_free_space': '0B',
+                    'picture_total_space': '0B',
+                    'record_duration': '0',
+                    'record_free_duration': '0',
+                    'record_start_time': '1764201600',
+                    'rw_attr': 'rw',
+                    'status': 'normal',
+                    'total_space': '59.4GB',
+                    'total_space_accurate': '63803752448B',
+                    'type': 'local',
+                    'video_free_space': '21.7GB',
+                    'video_free_space_accurate': '23300407296B',
+                    'video_total_space': '57.0GB',
+                    'video_total_space_accurate': '61203283968B',
+                    'write_protect': '0',
+                  }),
+                }),
+              ]),
+            }),
+          }),
+          'tamper_detection': dict({
+            'tamper_detection': dict({
+              'tamper_det': dict({
+                'digital_sensitivity': '50',
+                'enabled': 'off',
+                'sensitivity': 'medium',
+              }),
+            }),
+          }),
+          'target_track': dict({
+            'target_track': dict({
+              'target_track_info': dict({
+                'back_time': '30',
+                'enabled': 'on',
+                'track_mode': 'pantilt',
+                'track_time': '0',
+              }),
+            }),
+          }),
+          'timezone': dict({
+            'system': dict({
+              'basic': dict({
+                'timezone': '**REDACTED**',
+                'timing_mode': 'ntp',
+                'zone_id': '**REDACTED**',
+              }),
+            }),
+          }),
+          'vehicle_detection': dict({
+            'vehicle_detection': dict({
+              'detection': dict({
+                'enabled': 'off',
+                'sensitivity': '60',
+              }),
+            }),
+          }),
+          'video_capability': dict({
+            'video_capability': dict({
+              'main': dict({
+                'bitrate_types': list([
+                  'cbr',
+                  'vbr',
+                ]),
+                'bitrates': list([
+                  '256',
+                  '512',
+                  '1024',
+                  '1536',
+                  '2048',
+                ]),
+                'change_fps_support': '1',
+                'encode_types': list([
+                  'H264',
+                  'H265',
+                ]),
+                'frame_rates': list([
+                  '65551',
+                  '65556',
+                  '65561',
+                  '65566',
+                ]),
+                'hdrs': list([
+                  '0',
+                  '1',
+                ]),
+                'minor_stream_support': '1',
+                'qualitys': list([
+                  '1',
+                  '3',
+                  '5',
+                ]),
+                'resolutions': list([
+                  '2688*1520',
+                  '1920*1080',
+                ]),
+              }),
+            }),
+          }),
+          'video_qualities': dict({
+            'video': dict({
+              'main': dict({
+                'bitrate': '2048',
+                'bitrate_type': 'vbr',
+                'default_bitrate': '2048',
+                'encode_type': 'H264',
+                'frame_rate': '65551',
+                'hdr': '0',
+                'name': '**REDACTED**',
+                'quality': '3',
+                'resolution': '2688*1520',
+                'smart_codec': 'off',
+              }),
+            }),
+          }),
+          'white_lamp_capability': dict({
+            'image_capability': dict({
+              'white_lamp': dict({
+                'wtl_intensity_range': '5',
+              }),
+            }),
+          }),
+          'white_lamp_config': dict({
+            'image': dict({
+              'switch': dict({
+                'best_view_distance': '0',
+                'clear_licence_plate_mode': 'off',
+                'flip_type': 'off',
+                'force_wtl_state': 'off',
+                'full_color_min_keep_time': '5',
+                'full_color_people_enhance': 'off',
+                'image_scene_mode': 'normal',
+                'image_scene_mode_autoday': 'normal',
+                'image_scene_mode_autonight': 'normal',
+                'image_scene_mode_common': 'normal',
+                'image_scene_mode_shedday': 'normal',
+                'image_scene_mode_shednight': 'normal',
+                'ldc': 'off',
+                'night_vision_mode': 'inf_night_vision',
+                'overexposure_people_suppression': 'off',
+                'rotate_type': 'off',
+                'schedule_end_time': '64800',
+                'schedule_start_time': '21600',
+                'switch_mode': 'common',
+                'wtl_force_time': '300',
+                'wtl_intensity_level': '5',
+                'wtl_manual_start_flag': 'off',
+              }),
+            }),
+          }),
+          'white_lamp_status': dict({
+            'rest_time': 0,
+            'status': 0,
+          }),
+        }),
+      }),
+    ]),
+    'entry': dict({
+      'data': dict({
+        'connection': dict({
+          'dialect': 'camera',
+          'encryption': 'passthrough',
+          'https': True,
+          'login_version': None,
+          'port': 443,
+        }),
+        'host': '**REDACTED**',
+        'password': '**REDACTED**',
+        'username': '**REDACTED**',
+      }),
+      'disabled_by': None,
+      'discovery_keys': '**REDACTED**',
+      'domain': 'tapo_kasa',
+      'entry_id': '01KTAPOKASATESTENTRY000001',
+      'minor_version': 1,
+      'options': dict({
+      }),
+      'pref_disable_new_entities': False,
+      'pref_disable_polling': False,
+      'source': 'user',
+      'subentries': list([
+      ]),
+      'title': '**REDACTED**',
+      'unique_id': '**REDACTED**',
+      'version': 1,
+    }),
+  })
+# ---
+# name: test_entry_diagnostics[chime_d100c]
+  dict({
+    'devices': list([
+      dict({
+        'coordinator': dict({
+          'last_exception': None,
+          'last_update_success': True,
+          'update_interval': 30.0,
+        }),
+        'info': dict({
+          'battery_powered': False,
+          'child': False,
+          'components': dict({
+          }),
+          'device_type': 'SMART.TAPOCHIME',
+          'hw_version': '1.0',
+          'kind': 'chime',
+          'lenses': list([
+          ]),
+          'model': 'D100C',
+          'online': True,
+          'sw_version': '1.1.3 Build 240520 Rel.123456',
+        }),
+        'snapshot': dict({
+          'chime_alarm_types': dict({
+            'alarm_type_list': list([
+              'Doorbell Ring 1',
+              'Doorbell Ring 2',
+              'Doorbell Ring 3',
+              'Phone Ring',
+              'Alarm 1',
+              'Dripping Tap',
+            ]),
+          }),
+          'chime_alarms': dict({
+            '**REDACTED**_1': dict({
+              'duration': 10,
+              'on_off': 1,
+              'type': 'Doorbell Ring 1',
+              'volume': '5',
+            }),
+            '**REDACTED**_2': dict({
+              'duration': 15,
+              'on_off': 1,
+              'type': 'Doorbell Ring 2',
+              'volume': '8',
+            }),
+          }),
+          'chime_fw_download': dict({
+            'download_progress': 0,
+            'reboot_time': 5,
+            'status': 0,
+            'upgrade_time': 5,
+          }),
+          'chime_info': dict({
+            'avatar': 'chime',
+            'device_id': '**REDACTED**',
+            'fw_id': '**REDACTED**',
+            'fw_ver': '1.1.3 Build 240520 Rel.123456',
+            'has_set_location_info': False,
+            'hw_id': '**REDACTED**',
+            'hw_ver': '1.0',
+            'ip': '**REDACTED**',
+            'lang': '',
+            'led_off': 0,
+            'mac': '**REDACTED**',
+            'model': 'D100C',
+            'nickname': '**REDACTED**',
+            'oem_id': '**REDACTED**',
+            'region': '**REDACTED**',
+            'rssi': -48,
+            'signal_level': 3,
+            'specs': 'EU',
+            'ssid': '**REDACTED**',
+            'time_diff': '**REDACTED**',
+            'type': 'SMART.TAPOCHIME',
+          }),
+          'chime_latest_fw': dict({
+            'fw_ver': '1.1.3 Build 240520 Rel.123456',
+            'need_to_upgrade': False,
+            'release_date': '',
+            'release_note': '',
+          }),
+          'chime_pairs': dict({
+            'mac_list': '**REDACTED**',
+          }),
+          'chime_time': dict({
+            'region': '**REDACTED**',
+            'time_diff': '**REDACTED**',
+            'timestamp': 1766239255,
+          }),
+        }),
+      }),
+    ]),
+    'entry': dict({
+      'data': dict({
+        'connection': dict({
+          'dialect': 'smart',
+          'encryption': 'klap',
+          'https': False,
+          'login_version': 2,
+          'port': 80,
+        }),
+        'host': '**REDACTED**',
+        'password': '**REDACTED**',
+        'username': '**REDACTED**',
+      }),
+      'disabled_by': None,
+      'discovery_keys': '**REDACTED**',
+      'domain': 'tapo_kasa',
+      'entry_id': '01KTAPOKASATESTENTRY000001',
+      'minor_version': 1,
+      'options': dict({
+      }),
+      'pref_disable_new_entities': False,
+      'pref_disable_polling': False,
+      'source': 'user',
+      'subentries': list([
+      ]),
+      'title': '**REDACTED**',
+      'unique_id': '**REDACTED**',
+      'version': 1,
+    }),
+  })
+# ---
+# name: test_entry_diagnostics[doorbell_d225]
+  dict({
+    'devices': list([
+      dict({
+        'coordinator': dict({
+          'last_exception': None,
+          'last_update_success': True,
+          'update_interval': 30.0,
+        }),
+        'info': dict({
+          'battery_powered': False,
+          'child': False,
+          'components': dict({
+            'account': 1,
+            'audio': 3,
+            'blockZone': 1,
+            'chimeCtrl': 1,
+            'dayNightMode': 1,
+            'detection': 3,
+            'detectionRegion': 2,
+            'deviceShare': 1,
+            'diagnose': 1,
+            'firmware': 2,
+            'iotCloud': 1,
+            'ldc': 1,
+            'led': 2,
+            'lensMask': 2,
+            'lightFrequency': 1,
+            'linecrossingDetection': 2,
+            'markerBox': 1,
+            'msgPush': 3,
+            'needSubscriptionServiceList': 1,
+            'nightVisionMode': 3,
+            'nvmp': 1,
+            'osd': 3,
+            'packageDetection': 3,
+            'personDetection': 2,
+            'petDetection': 1,
+            'playback': 6,
+            'quickResponse': 1,
+            'quickSetup': 1,
+            'record': 1,
+            'recordDownload': 1,
+            'ring': 3,
+            'sdCard': 1,
+            'staticIp': 2,
+            'system': 3,
+            'tamperDetection': 1,
+            'tapoCare': 1,
+            'timezone': 1,
+            'upnpc': 2,
+            'vehicleDetection': 1,
+            'video': 3,
+            'videoRotation': 1,
+            'whiteLamp': 1,
+          }),
+          'device_type': 'SMART.TAPODOORBELL',
+          'hw_version': '1.0',
+          'kind': 'doorbell',
+          'lenses': list([
+          ]),
+          'model': 'D225',
+          'online': True,
+          'sw_version': '1.1.9 Build 240411 Rel.56912n',
+        }),
+        'snapshot': dict({
+          'alarm_info': dict({
+            'msg_alarm': dict({
+              'chn1_msg_alarm_info': dict({
+                'alarm_duration': '0',
+                'alarm_mode': list([
+                  'sound',
+                  'light',
+                ]),
+                'alarm_type': '0',
+                'alarm_volume': 'high',
+                'enabled': 'off',
+                'light_alarm_enabled': 'on',
+                'light_type': '1',
+                'sound_alarm_enabled': 'on',
+              }),
+            }),
+          }),
+          'alert_config': dict({
+            'msg_alarm': dict({
+              'capability': dict({
+                'alarm_duration_support': '1',
+                'alarm_volume_support': '1',
+                'alert_event_type_support': '1',
+                'usr_def_audio_alarm_max_num': '2',
+                'usr_def_audio_alarm_support': '1',
+                'usr_def_audio_max_duration': '15',
+                'usr_def_audio_type': '0',
+                'usr_def_start_file_id': '8195',
+              }),
+              'chn1_msg_alarm_info': dict({
+                'alarm_duration': '0',
+                'alarm_mode': list([
+                  'sound',
+                  'light',
+                ]),
+                'alarm_type': '0',
+                'alarm_volume': 'high',
+                'enabled': 'off',
+                'light_alarm_enabled': 'on',
+                'light_type': '1',
+                'sound_alarm_enabled': 'on',
+              }),
+              'usr_def_audio': list([
+              ]),
+            }),
+          }),
+          'alert_config_basic': dict({
+            'msg_alarm': dict({
+              'chn1_msg_alarm_info': dict({
+                'alarm_duration': '0',
+                'alarm_mode': list([
+                  'sound',
+                  'light',
+                ]),
+                'alarm_type': '0',
+                'alarm_volume': 'high',
+                'enabled': 'off',
+                'light_alarm_enabled': 'on',
+                'light_type': '1',
+                'sound_alarm_enabled': 'on',
+              }),
+              'usr_def_audio': list([
+              ]),
+            }),
+          }),
+          'alert_event_types': dict({
+            'msg_alarm': dict({
+              'msg_alarm_type': list([
+                dict({
+                  'enabled': 'on',
+                  'name': '**REDACTED**',
+                }),
+                dict({
+                  'enabled': 'off',
+                  'name': '**REDACTED**',
+                }),
+              ]),
+            }),
+          }),
+          'alert_types': dict({
+            'msg_alarm': dict({
+              'alert_type': dict({
+                'alert_type_list': list([
+                  'Siren',
+                  'Tone',
+                ]),
+              }),
+            }),
+          }),
+          'audio': dict({
+            'audio_config': dict({
+              'microphone': dict({
+                'bitrate': '64',
+                'channels': '1',
+                'echo_cancelling': 'off',
+                'encode_type': 'G711alaw',
+                'input_device_type': 'MicIn',
+                'mute': 'off',
+                'noise_cancelling': 'on',
+                'sampling_rate': '8',
+                'volume': '85',
+              }),
+              'record_audio': dict({
+                'enabled': 'on',
+              }),
+              'speaker': dict({
+                'mute': 'off',
+                'output_device_type': 'SpeakerOut',
+                'volume': '70',
+              }),
+            }),
+          }),
+          'auto_upgrade': dict({
+            'auto_upgrade': dict({
+              'common': dict({
+                'enabled': 'on',
+                'random_range': '120',
+                'time': '03:00',
+              }),
+            }),
+          }),
+          'clock': dict({
+            'system': dict({
+              'clock_status': dict({
+                'local_time': '**REDACTED**',
+                'seconds_from_1970': 1766239255,
+              }),
+            }),
+          }),
+          'connection': dict({
+            'link_type': 'wifi',
+            'rssi': '3',
+            'rssiValue': -57,
+            'ssid': '**REDACTED**',
+          }),
+          'device_info': dict({
+            'device_info': dict({
+              'basic_info': dict({
+                'avatar': 'camera d225',
+                'barcode': '',
+                'dev_id': '**REDACTED**',
+                'device_alias': '**REDACTED**',
+                'device_info': 'D225 1.0 IPC',
+                'device_model': 'D225',
+                'device_name': '**REDACTED**',
+                'device_type': 'SMART.TAPODOORBELL',
+                'features': 3,
+                'ffs': False,
+                'has_set_location_info': 0,
+                'hw_desc': '**REDACTED**',
+                'hw_id': '**REDACTED**',
+                'hw_version': '1.0',
+                'is_cal': True,
+                'latitude': '**REDACTED**',
+                'longitude': '**REDACTED**',
+                'mac': '**REDACTED**',
+                'manufacturer_name': 'TP-LINK',
+                'mobile_access': '0',
+                'oem_id': '**REDACTED**',
+                'region': '**REDACTED**',
+                'sw_version': '1.1.9 Build 240411 Rel.56912n',
+              }),
+            }),
+          }),
+          'diagnose_mode': dict({
+            'system': dict({
+              'sys': dict({
+                'diagnose_mode': 'off',
+              }),
+            }),
+          }),
+          'dst': dict({
+            'system': dict({
+              'dst': dict({
+                'dst_offset': '60',
+                'enabled': '1',
+                'end': '**REDACTED**',
+                'has_rule': '1',
+                'start': '**REDACTED**',
+                'synced': '1',
+              }),
+            }),
+          }),
+          'firmware_latest': dict({
+            'cloud_config': dict({
+              'upgrade_info': dict({
+                'release_date': '',
+                'release_log': '',
+                'type': 0,
+                'version': '',
+              }),
+            }),
+          }),
+          'firmware_status': dict({
+            'cloud_config': dict({
+              'upgrade_status': dict({
+                'lastUpgradingSuccess': True,
+                'state': 'normal',
+              }),
+            }),
+          }),
+          'image': dict({
+            'image': dict({
+              'common': dict({
+                'area_compensation': 'default',
+                'auto_exp_antiflicker': 'off',
+                'auto_exp_gain_max': '0',
+                'backlight': 'off',
+                'chroma': '50',
+                'contrast': '50',
+                'dehaze': 'off',
+                'eis': 'off',
+                'exp_gain': '0',
+                'exp_level': '0',
+                'exp_type': 'auto',
+                'focus_limited': '10',
+                'focus_type': 'manual',
+                'high_light_compensation': 'off',
+                'inf_delay': '5',
+                'inf_end_time': '21600',
+                'inf_sensitivity': '4',
+                'inf_sensitivity_day2night': '1400',
+                'inf_sensitivity_night2day': '9100',
+                'inf_start_time': '64800',
+                'inf_type': 'auto',
+                'iris_level': '160',
+                'light_freq_mode': 'auto',
+                'lock_blue_colton': '0',
+                'lock_blue_gain': '0',
+                'lock_gb_gain': '0',
+                'lock_gr_gain': '0',
+                'lock_green_colton': '0',
+                'lock_red_colton': '0',
+                'lock_red_gain': '0',
+                'lock_source': 'local',
+                'luma': '50',
+                'saturation': '50',
+                'sharpness': '50',
+                'shutter': '1/25',
+                'smartir': 'auto_ir',
+                'smartir_level': '0',
+                'smartwtl': 'auto_wtl',
+                'smartwtl_digital_level': '100',
+                'smartwtl_level': '5',
+                'style': 'standard',
+                'wb_B_gain': '50',
+                'wb_G_gain': '50',
+                'wb_R_gain': '50',
+                'wb_type': 'auto',
+                'wd_gain': '50',
+                'wide_dynamic': 'off',
+                'wtl_delay': '5',
+                'wtl_end_time': '21600',
+                'wtl_sensitivity': '4',
+                'wtl_sensitivity_day2night': '1400',
+                'wtl_sensitivity_night2day': '9100',
+                'wtl_start_time': '64800',
+                'wtl_type': 'auto',
+              }),
+              'switch': dict({
+                'best_view_distance': '0',
+                'clear_licence_plate_mode': 'off',
+                'flip_type': 'off',
+                'force_wtl_state': 'off',
+                'full_color_min_keep_time': '5',
+                'full_color_people_enhance': 'off',
+                'image_scene_mode': 'normal',
+                'image_scene_mode_autoday': 'normal',
+                'image_scene_mode_autonight': 'normal',
+                'image_scene_mode_common': 'normal',
+                'image_scene_mode_shedday': 'normal',
+                'image_scene_mode_shednight': 'normal',
+                'ldc': 'off',
+                'night_vision_mode': 'dbl_night_vision',
+                'overexposure_people_suppression': 'off',
+                'rotate_type': 'off',
+                'schedule_end_time': '64800',
+                'schedule_start_time': '21600',
+                'switch_mode': 'common',
+                'wtl_force_time': '300',
+                'wtl_intensity_level': '5',
+                'wtl_manual_start_flag': 'off',
+              }),
+            }),
+          }),
+          'ip_address': dict({
+            'network': dict({
+              'wan': dict({
+                'gateway': '**REDACTED**',
+                'ipaddr': '**REDACTED**',
+                'netmask': '**REDACTED**',
+                'proto': 'dhcp',
+              }),
+            }),
+          }),
+          'last_alarm': dict({
+            'system': dict({
+              'last_alarm_info': dict({
+                'last_alarm_time': '1766150000',
+                'last_alarm_type': 'motion',
+              }),
+            }),
+          }),
+          'led': dict({
+            'led': dict({
+              'config': dict({
+                'enabled': 'auto',
+              }),
+            }),
+          }),
+          'lens_mask': dict({
+            'lens_mask': dict({
+              'lens_mask_info': dict({
+                'enabled': 'off',
+              }),
+            }),
+          }),
+          'light_frequency': dict({
+            'image': dict({
+              'common': dict({
+                'area_compensation': 'default',
+                'auto_exp_antiflicker': 'off',
+                'auto_exp_gain_max': '0',
+                'backlight': 'off',
+                'chroma': '50',
+                'contrast': '50',
+                'dehaze': 'off',
+                'eis': 'off',
+                'exp_gain': '0',
+                'exp_level': '0',
+                'exp_type': 'auto',
+                'focus_limited': '10',
+                'focus_type': 'manual',
+                'high_light_compensation': 'off',
+                'inf_delay': '5',
+                'inf_end_time': '21600',
+                'inf_sensitivity': '4',
+                'inf_sensitivity_day2night': '1400',
+                'inf_sensitivity_night2day': '9100',
+                'inf_start_time': '64800',
+                'inf_type': 'auto',
+                'iris_level': '160',
+                'light_freq_mode': 'auto',
+                'lock_blue_colton': '0',
+                'lock_blue_gain': '0',
+                'lock_gb_gain': '0',
+                'lock_gr_gain': '0',
+                'lock_green_colton': '0',
+                'lock_red_colton': '0',
+                'lock_red_gain': '0',
+                'lock_source': 'local',
+                'luma': '50',
+                'saturation': '50',
+                'sharpness': '50',
+                'shutter': '1/25',
+                'smartir': 'auto_ir',
+                'smartir_level': '0',
+                'smartwtl': 'auto_wtl',
+                'smartwtl_digital_level': '100',
+                'smartwtl_level': '5',
+                'style': 'standard',
+                'wb_B_gain': '50',
+                'wb_G_gain': '50',
+                'wb_R_gain': '50',
+                'wb_type': 'auto',
+                'wd_gain': '50',
+                'wide_dynamic': 'off',
+                'wtl_delay': '5',
+                'wtl_end_time': '21600',
+                'wtl_sensitivity': '4',
+                'wtl_sensitivity_day2night': '1400',
+                'wtl_sensitivity_night2day': '9100',
+                'wtl_start_time': '64800',
+                'wtl_type': 'auto',
+              }),
+            }),
+          }),
+          'line_crossing_detection': dict({
+            'linecrossing_detection': dict({
+              'arming_schedule': dict({
+                'friday': '["0000-2400"]',
+                'monday': '["0000-2400"]',
+                'saturday': '["0000-2400"]',
+                'sunday': '["0000-2400"]',
+                'thursday': '["0000-2400"]',
+                'tuesday': '["0000-2400"]',
+                'wednesday': '["0000-2400"]',
+              }),
+              'detection': dict({
+                'enabled': 'off',
+              }),
+            }),
+          }),
+          'motion_detection': dict({
+            'motion_detection': dict({
+              'motion_det': dict({
+                'digital_sensitivity': '60',
+                'enabled': 'on',
+                'non_vehicle_enabled': 'off',
+                'people_enabled': 'off',
+                'sensitivity': 'medium',
+                'vehicle_enabled': 'off',
+              }),
+            }),
+          }),
+          'night_vision': dict({
+            'image': dict({
+              'switch': dict({
+                'best_view_distance': '0',
+                'clear_licence_plate_mode': 'off',
+                'flip_type': 'off',
+                'force_wtl_state': 'off',
+                'full_color_min_keep_time': '5',
+                'full_color_people_enhance': 'off',
+                'image_scene_mode': 'normal',
+                'image_scene_mode_autoday': 'normal',
+                'image_scene_mode_autonight': 'normal',
+                'image_scene_mode_common': 'normal',
+                'image_scene_mode_shedday': 'normal',
+                'image_scene_mode_shednight': 'normal',
+                'ldc': 'off',
+                'night_vision_mode': 'dbl_night_vision',
+                'overexposure_people_suppression': 'off',
+                'rotate_type': 'off',
+                'schedule_end_time': '64800',
+                'schedule_start_time': '21600',
+                'switch_mode': 'common',
+                'wtl_force_time': '300',
+                'wtl_intensity_level': '5',
+                'wtl_manual_start_flag': 'off',
+              }),
+            }),
+          }),
+          'night_vision_capability': dict({
+            'image_capability': dict({
+              'supplement_lamp': dict({
+                'night_vision_mode_range': list([
+                  'inf_night_vision',
+                  'md_night_vision',
+                  'dbl_night_vision',
+                ]),
+                'supplement_lamp_type': list([
+                  'infrared_lamp',
+                  'white_lamp',
+                ]),
+              }),
+            }),
+          }),
+          'notifications': dict({
+            'msg_push': dict({
+              'chn1_msg_push_info': dict({
+                'notification_enabled': 'on',
+                'rich_notification_enabled': 'off',
+              }),
+            }),
+          }),
+          'person_detection': dict({
+            'people_detection': dict({
+              'detection': dict({
+                'enabled': 'on',
+                'sensitivity': '60',
+              }),
+            }),
+          }),
+          'pet_detection': dict({
+            'pet_detection': dict({
+              'detection': dict({
+                'enabled': 'off',
+                'sensitivity': '60',
+              }),
+            }),
+          }),
+          'privacy_zones': dict({
+            'cover': dict({
+              'cover': dict({
+                'enabled': 'off',
+              }),
+            }),
+          }),
+          'quick_responses': dict({
+            'quick_response': dict({
+              'quick_resp_audio': list([
+                dict({
+                  'quick_resp_audio_1': dict({
+                    'id': 1,
+                    'name': '**REDACTED**',
+                  }),
+                }),
+                dict({
+                  'quick_resp_audio_2': dict({
+                    'id': 2,
+                    'name': '**REDACTED**',
+                  }),
+                }),
+                dict({
+                  'quick_resp_audio_3': dict({
+                    'id': 3,
+                    'name': '**REDACTED**',
+                  }),
+                }),
+              ]),
+            }),
+          }),
+          'reboot_schedule': dict({
+            'timing_reboot': dict({
+              'reboot': dict({
+                'day': '7',
+                'enabled': 'off',
+                'last_reboot_time': '0',
+                'random_range': '30',
+                'time': '03:00:00',
+              }),
+            }),
+          }),
+          'record_plan': dict({
+            'record_plan': dict({
+              'chn1_channel': dict({
+                'enabled': 'on',
+                'friday': '["0000-2400:2"]',
+                'monday': '["0000-2400:2"]',
+                'saturday': '["0000-2400:2"]',
+                'sunday': '["0000-2400:2"]',
+                'thursday': '["0000-2400:2"]',
+                'tuesday': '["0000-2400:2"]',
+                'wednesday': '["0000-2400:2"]',
+              }),
+            }),
+          }),
+          'rotation': dict({
+            'image': dict({
+              'switch': dict({
+                'best_view_distance': '0',
+                'clear_licence_plate_mode': 'off',
+                'flip_type': 'off',
+                'force_wtl_state': 'off',
+                'full_color_min_keep_time': '5',
+                'full_color_people_enhance': 'off',
+                'image_scene_mode': 'normal',
+                'image_scene_mode_autoday': 'normal',
+                'image_scene_mode_autonight': 'normal',
+                'image_scene_mode_common': 'normal',
+                'image_scene_mode_shedday': 'normal',
+                'image_scene_mode_shednight': 'normal',
+                'ldc': 'off',
+                'night_vision_mode': 'dbl_night_vision',
+                'overexposure_people_suppression': 'off',
+                'rotate_type': 'off',
+                'schedule_end_time': '64800',
+                'schedule_start_time': '21600',
+                'switch_mode': 'common',
+                'wtl_force_time': '300',
+                'wtl_intensity_level': '5',
+                'wtl_manual_start_flag': 'off',
+              }),
+            }),
+          }),
+          'storage': dict({
+            'harddisk_manage': dict({
+              'hd_info': list([
+                dict({
+                  'hd_info_1': dict({
+                    'detect_status': 'normal',
+                    'disk_name': '1',
+                    'free_space': '21.7GB',
+                    'free_space_accurate': '23300407296B',
+                    'loop_record_status': '0',
+                    'msg_push_free_space': '0B',
+                    'msg_push_total_space': '0B',
+                    'percent': '100',
+                    'picture_free_space': '0B',
+                    'picture_total_space': '0B',
+                    'record_duration': '0',
+                    'record_free_duration': '0',
+                    'record_start_time': '1764201600',
+                    'rw_attr': 'rw',
+                    'status': 'normal',
+                    'total_space': '59.4GB',
+                    'total_space_accurate': '63803752448B',
+                    'type': 'local',
+                    'video_free_space': '21.7GB',
+                    'video_free_space_accurate': '23300407296B',
+                    'video_total_space': '57.0GB',
+                    'video_total_space_accurate': '61203283968B',
+                    'write_protect': '0',
+                  }),
+                }),
+              ]),
+            }),
+          }),
+          'tamper_detection': dict({
+            'tamper_detection': dict({
+              'tamper_det': dict({
+                'digital_sensitivity': '50',
+                'enabled': 'off',
+                'sensitivity': 'medium',
+              }),
+            }),
+          }),
+          'timezone': dict({
+            'system': dict({
+              'basic': dict({
+                'timezone': '**REDACTED**',
+                'timing_mode': 'ntp',
+                'zone_id': '**REDACTED**',
+              }),
+            }),
+          }),
+          'vehicle_detection': dict({
+            'vehicle_detection': dict({
+              'detection': dict({
+                'enabled': 'off',
+                'sensitivity': '60',
+              }),
+            }),
+          }),
+          'video_capability': dict({
+            'video_capability': dict({
+              'main': dict({
+                'bitrate_types': list([
+                  'cbr',
+                  'vbr',
+                ]),
+                'bitrates': list([
+                  '256',
+                  '512',
+                  '1024',
+                  '1536',
+                  '2048',
+                  '2560',
+                  '3072',
+                ]),
+                'change_fps_support': '1',
+                'encode_types': list([
+                  'H264',
+                  'H265',
+                ]),
+                'frame_rates': list([
+                  '65551',
+                  '65556',
+                  '65561',
+                  '65566',
+                ]),
+                'minor_stream_support': '1',
+                'qualitys': list([
+                  '1',
+                  '3',
+                  '5',
+                ]),
+                'resolutions': list([
+                  '2560*1920',
+                ]),
+              }),
+            }),
+          }),
+          'video_qualities': dict({
+            'video': dict({
+              'main': dict({
+                'bitrate': '2048',
+                'bitrate_type': 'vbr',
+                'default_bitrate': '2048',
+                'encode_type': 'H264',
+                'frame_rate': '65551',
+                'name': '**REDACTED**',
+                'quality': '3',
+                'resolution': '2560*1920',
+                'smart_codec': 'off',
+              }),
+            }),
+          }),
+          'white_lamp_capability': dict({
+            'image_capability': dict({
+              'white_lamp': dict({
+                'wtl_intensity_range': '5',
+              }),
+            }),
+          }),
+          'white_lamp_config': dict({
+            'image': dict({
+              'switch': dict({
+                'best_view_distance': '0',
+                'clear_licence_plate_mode': 'off',
+                'flip_type': 'off',
+                'force_wtl_state': 'off',
+                'full_color_min_keep_time': '5',
+                'full_color_people_enhance': 'off',
+                'image_scene_mode': 'normal',
+                'image_scene_mode_autoday': 'normal',
+                'image_scene_mode_autonight': 'normal',
+                'image_scene_mode_common': 'normal',
+                'image_scene_mode_shedday': 'normal',
+                'image_scene_mode_shednight': 'normal',
+                'ldc': 'off',
+                'night_vision_mode': 'dbl_night_vision',
+                'overexposure_people_suppression': 'off',
+                'rotate_type': 'off',
+                'schedule_end_time': '64800',
+                'schedule_start_time': '21600',
+                'switch_mode': 'common',
+                'wtl_force_time': '300',
+                'wtl_intensity_level': '5',
+                'wtl_manual_start_flag': 'off',
+              }),
+            }),
+          }),
+          'white_lamp_status': dict({
+            'rest_time': 0,
+            'status': 0,
+          }),
+        }),
+      }),
+    ]),
+    'entry': dict({
+      'data': dict({
+        'connection': dict({
+          'dialect': 'camera',
+          'encryption': 'passthrough',
+          'https': True,
+          'login_version': None,
+          'port': 443,
+        }),
+        'host': '**REDACTED**',
+        'password': '**REDACTED**',
+        'username': '**REDACTED**',
+      }),
+      'disabled_by': None,
+      'discovery_keys': '**REDACTED**',
+      'domain': 'tapo_kasa',
+      'entry_id': '01KTAPOKASATESTENTRY000001',
+      'minor_version': 1,
+      'options': dict({
+      }),
+      'pref_disable_new_entities': False,
+      'pref_disable_polling': False,
+      'source': 'user',
+      'subentries': list([
+      ]),
+      'title': '**REDACTED**',
+      'unique_id': '**REDACTED**',
+      'version': 1,
+    }),
+  })
+# ---
+# name: test_entry_diagnostics[hub_h200]
+  dict({
+    'devices': list([
+      dict({
+        'coordinator': dict({
+          'last_exception': None,
+          'last_update_success': True,
+          'update_interval': 30.0,
+        }),
+        'info': dict({
+          'battery_powered': False,
+          'child': False,
+          'components': dict({
+            'account': 1,
+            'childControl': 1,
+            'childInherit': 1,
+            'childQuickSetup': 1,
+            'dataDownload': 1,
+            'dateTime': 1,
+            'deviceLoad': 1,
+            'deviceShare': 1,
+            'diagnose': 1,
+            'firmware': 2,
+            'generalCameraManage': 1,
+            'hubPlayback': 1,
+            'hubRecord': 1,
+            'iotCloud': 1,
+            'led': 1,
+            'localSmart': 1,
+            'matter': 1,
+            'playback': 6,
+            'preWakeUp': 1,
+            'quickSetup': 1,
+            'ringLog': 1,
+            'sdCard': 2,
+            'siren': 2,
+            'subg': 2,
+            'supportRE': 1,
+            'system': 4,
+            'testChildSignal': 1,
+            'testSignal': 1,
+          }),
+          'device_type': 'SMART.TAPOHUB',
+          'hw_version': '1.0',
+          'kind': 'hub',
+          'lenses': list([
+          ]),
+          'model': 'H200',
+          'online': True,
+          'sw_version': '1.3.6 Build 240829 Rel.71119n',
+        }),
+        'snapshot': dict({
+          'auto_upgrade': dict({
+            'auto_upgrade': dict({
+              'common': dict({
+                'enabled': 'on',
+                'random_range': 120,
+                'time': '03:00',
+              }),
+            }),
+          }),
+          'child_devices': dict({
+            'child_device_list': list([
+              dict({
+                'alias': '**REDACTED**',
+                'anti_theft_status': 0,
+                'avatar': 'camera c420',
+                'battery_charging': 'NO',
+                'battery_installed': 1,
+                'battery_percent': 64,
+                'battery_temperature': 12,
+                'battery_voltage': 3985,
+                'cam_uptime': 4310,
+                'category': 'camera',
+                'dev_name': 'Tapo Smart Wire-Free Camera',
+                'device_id': '**REDACTED**',
+                'device_model': 'C420',
+                'device_name': '**REDACTED**',
+                'device_type': 'SMART.IPCAMERA',
+                'ext_addr': '**REDACTED**',
+                'firmware_status': 'OK',
+                'hw_id': '**REDACTED**',
+                'hw_ver': '1.0',
+                'ipaddr': '**REDACTED**',
+                'led_status': 'on',
+                'low_battery': False,
+                'mac': '**REDACTED**',
+                'oem_id': '**REDACTED**',
+                'onboarding_timestamp': 1751200000,
+                'online': True,
+                'parent_device_id': '**REDACTED**',
+                'power': 'BATTERY',
+                'power_save_mode': 'off',
+                'power_save_status': 'off',
+                'region': '**REDACTED**',
+                'rssi': -52,
+                'short_addr': '**REDACTED**',
+                'status': 'configured',
+                'subg_cam_rssi': 0,
+                'subg_hub_rssi': 0,
+                'sw_ver': '1.2.9 Build 20250310 rel.48211',
+                'system_time': 1766239255,
+                'updating': False,
+                'uptime': 912345,
+              }),
+            ]),
+          }),
+          'clock': dict({
+            'system': dict({
+              'clock_status': dict({
+                'local_time': '**REDACTED**',
+                'seconds_from_1970': 1766239255,
+              }),
+            }),
+          }),
+          'connection': dict({
+            'link_type': 'ethernet',
+          }),
+          'device_info': dict({
+            'device_info': dict({
+              'basic_info': dict({
+                'avatar': 'hub_h200',
+                'bind_status': True,
+                'child_num': 1,
+                'dev_id': '**REDACTED**',
+                'device_alias': '**REDACTED**',
+                'device_info': 'H200 1.0',
+                'device_model': 'H200',
+                'device_name': '**REDACTED**',
+                'device_type': 'SMART.TAPOHUB',
+                'has_set_location_info': 0,
+                'hw_id': '**REDACTED**',
+                'hw_version': '1.0',
+                'latitude': '**REDACTED**',
+                'local_ip': '**REDACTED**',
+                'longitude': '**REDACTED**',
+                'mac': '**REDACTED**',
+                'need_sync_sha1_password': 0,
+                'oem_id': '**REDACTED**',
+                'product_name': 'Tapo Smart Hub',
+                'region': '**REDACTED**',
+                'status': 'configured',
+                'sw_version': '1.3.6 Build 240829 Rel.71119n',
+              }),
+              'info': dict({
+                'avatar': 'hub_h200',
+                'bind_status': True,
+                'child_num': 1,
+                'dev_id': '**REDACTED**',
+                'device_alias': '**REDACTED**',
+                'device_info': 'H200 1.0',
+                'device_model': 'H200',
+                'device_name': '**REDACTED**',
+                'device_type': 'SMART.TAPOHUB',
+                'has_set_location_info': 0,
+                'hw_id': '**REDACTED**',
+                'hw_version': '1.0',
+                'latitude': '**REDACTED**',
+                'local_ip': '**REDACTED**',
+                'longitude': '**REDACTED**',
+                'mac': '**REDACTED**',
+                'need_sync_sha1_password': 0,
+                'oem_id': '**REDACTED**',
+                'product_name': 'Tapo Smart Hub',
+                'region': '**REDACTED**',
+                'status': 'configured',
+                'sw_version': '1.3.6 Build 240829 Rel.71119n',
+              }),
+            }),
+          }),
+          'diagnose_mode': dict({
+            'system': dict({
+              'sys': dict({
+                'diagnose_mode': 'off',
+              }),
+            }),
+          }),
+          'dst': dict({
+            'system': dict({
+              'dst': dict({
+                'dst_offset': '60',
+                'enabled': '1',
+                'end': '**REDACTED**',
+                'has_rule': '1',
+                'start': '**REDACTED**',
+                'synced': '1',
+              }),
+            }),
+          }),
+          'firmware_latest': dict({
+            'cloud_config': dict({
+              'upgrade_info': dict({
+                'release_date': '',
+                'release_log': '',
+                'type': 0,
+                'version': '',
+              }),
+            }),
+          }),
+          'firmware_status': dict({
+            'cloud_config': dict({
+              'upgrade_status': dict({
+                'lastUpgradingSuccess': True,
+                'state': 'normal',
+              }),
+            }),
+          }),
+          'hub_siren_config': dict({
+            'duration': 120,
+            'siren_type': 'Alarm 2',
+            'volume': '4',
+          }),
+          'hub_siren_status': dict({
+            'status': 'off',
+            'time_left': 0,
+          }),
+          'hub_siren_types': dict({
+            'siren_type_list': list([
+              'Doorbell Ring 1',
+              'Doorbell Ring 2',
+              'Doorbell Ring 3',
+              'Doorbell Ring 4',
+              'Doorbell Ring 5',
+              'Doorbell Ring 6',
+              'Doorbell Ring 7',
+              'Doorbell Ring 8',
+              'Doorbell Ring 9',
+              'Doorbell Ring 10',
+              'Phone Ring',
+              'Alarm 1',
+              'Alarm 2',
+              'Alarm 3',
+              'Alarm 4',
+              'Dripping Tap',
+              'Alarm 5',
+              'Connection 1',
+              'Connection 2',
+            ]),
+          }),
+          'ip_address': dict({
+            'network': dict({
+              'wan': dict({
+                'gateway': '**REDACTED**',
+                'ipaddr': '**REDACTED**',
+                'netmask': '**REDACTED**',
+                'proto': 'dhcp',
+              }),
+            }),
+          }),
+          'led': dict({
+            'led': dict({
+              'config': dict({
+                'enabled': 'on',
+              }),
+            }),
+          }),
+          'reboot_schedule': dict({
+            'timing_reboot': dict({
+              'reboot': dict({
+                'day': '7',
+                'enabled': 'off',
+                'last_reboot_time': '0',
+                'random_range': '30',
+                'time': '03:00:00',
+              }),
+            }),
+          }),
+          'storage': dict({
+            'harddisk_manage': dict({
+              'hd_info': list([
+                dict({
+                  'hd_info_1': dict({
+                    'detect_status': 'offline',
+                    'disk_name': '1',
+                    'loop_record_status': '1',
+                    'status': 'offline',
+                  }),
+                }),
+              ]),
+            }),
+          }),
+          'timezone': dict({
+            'system': dict({
+              'basic': dict({
+                'timezone': '**REDACTED**',
+                'zone_id': '**REDACTED**',
+              }),
+            }),
+          }),
+        }),
+      }),
+      dict({
+        'coordinator': dict({
+          'last_exception': None,
+          'last_update_success': True,
+          'update_interval': 600.0,
+        }),
+        'info': dict({
+          'battery_powered': True,
+          'child': True,
+          'components': dict({
+            'antiTheft': 3,
+            'audio': 3,
+            'batCamNodeRelay': 1,
+            'batCamOsd': 1,
+            'batCamP2p': 1,
+            'batCamPreRelay': 1,
+            'batCamRelay': 1,
+            'batCamRtsp': 2,
+            'batCamStatistics': 1,
+            'batCamSystem': 1,
+            'battery': 3,
+            'blockZone': 1,
+            'clips': 1,
+            'dataDownload': 1,
+            'dayNightMode': 2,
+            'detection': 3,
+            'detectionRegion': 2,
+            'deviceShare': 1,
+            'firmware': 1,
+            'infLamp': 1,
+            'iotCloud': 1,
+            'led': 1,
+            'lensMask': 2,
+            'lightFrequency': 2,
+            'msgPush': 3,
+            'needSubscriptionServiceList': 1,
+            'nightVisionMode': 3,
+            'personDetection': 2,
+            'petDetection': 1,
+            'pir': 1,
+            'playback': 3,
+            'record': 1,
+            'recordDownload': 1,
+            'sdCard': 2,
+            'streamGrab': 1,
+            'tapoCare': 1,
+            'timezone': 1,
+            'vehicleDetection': 1,
+            'video': 3,
+            'wakeUp': 1,
+            'whiteLamp': 1,
+          }),
+          'device_type': 'SMART.IPCAMERA',
+          'hw_version': '1.0',
+          'kind': 'camera',
+          'lenses': list([
+          ]),
+          'model': 'C420',
+          'online': True,
+          'sw_version': '1.2.9 Build 20250310 rel.48211',
+        }),
+        'snapshot': dict({
+          'alarm_config': dict({
+            'alarm_mode': list([
+              'siren',
+              'light',
+            ]),
+            'enabled': 'off',
+            'light_type': '0',
+            'siren_duration': 30,
+            'siren_type': 'Alarm 1',
+            'siren_volume': '5',
+          }),
+          'audio': dict({
+            'audio_config': dict({
+              'microphone': dict({
+                'channels': '1',
+                'encode_type': 'G711alaw',
+                'sampling_rate': '8',
+                'volume': '85',
+              }),
+              'microphone_algo': dict({
+                'aec': 'on',
+                'hs': 'off',
+                'ns': 'off',
+                'sys_aec': 'on',
+              }),
+              'record_audio': dict({
+                'enabled': 'on',
+              }),
+              'speaker': dict({
+                'volume': '70',
+              }),
+              'speaker_algo': dict({
+                'hs': 'off',
+                'ns': 'off',
+              }),
+            }),
+          }),
+          'clock': dict({
+            'system': dict({
+              'clock_status': dict({
+                'local_time': '**REDACTED**',
+                'seconds_from_1970': 1766239255,
+              }),
+            }),
+          }),
+          'device_info': dict({
+            'device_info': dict({
+              'basic_info': dict({
+                'anti_theft_status': 0,
+                'avatar': 'camera c420',
+                'battery_charging': 'NO',
+                'battery_overheated': False,
+                'battery_percent': 64,
+                'camera_switch': 'on',
+                'dev_id': '**REDACTED**',
+                'device_alias': '**REDACTED**',
+                'device_model': 'C420',
+                'device_name': '**REDACTED**',
+                'device_type': 'SMART.IPCAMERA',
+                'firmware_status': 'OK',
+                'hw_version': '1.0',
+                'last_activity_timestamp': 1766239201,
+                'led_status': 'on',
+                'low_battery': False,
+                'mac': '**REDACTED**',
+                'oem_id': '**REDACTED**',
+                'online': True,
+                'parent_device_id': '**REDACTED**',
+                'parent_link_type': 'ethernet',
+                'power': 'BATTERY',
+                'power_save_mode': 'off',
+                'resolution': '2560*1440',
+                'rssi': -52,
+                'status': 'configured',
+                'sw_version': '1.2.9 Build 20250310 rel.48211',
+                'system_time': 1766239255,
+                'updating': False,
+              }),
+            }),
+          }),
+          'firmware_latest': dict({
+            'cloud_config': dict({
+              'upgrade_info': dict({
+                'release_date': '',
+                'release_log': '',
+                'type': 0,
+                'version': '',
+              }),
+            }),
+          }),
+          'firmware_status': dict({
+            'cloud_config': dict({
+              'upgrade_status': dict({
+                'lastUpgradingSuccess': True,
+                'state': 'normal',
+              }),
+            }),
+          }),
+          'image': dict({
+            'image': dict({
+              'switch': dict({
+                'ldc': 'off',
+              }),
+            }),
+          }),
+          'last_alarm': dict({
+            'system': dict({
+              'last_alarm_info': dict({
+                'last_alarm_time': '1766239201',
+                'last_alarm_type': 'motion',
+              }),
+            }),
+          }),
+          'led': dict({
+            'led': dict({
+              'config': dict({
+                'enabled': 'on',
+              }),
+            }),
+          }),
+          'lens_mask': dict({
+            'lens_mask': dict({
+              'lens_mask_info': dict({
+                'enabled': 'off',
+              }),
+            }),
+          }),
+          'light_frequency': dict({
+            'image': dict({
+              'common': dict({
+                'light_freq_mode': '50',
+              }),
+            }),
+          }),
+          'motion_detection': dict({
+            'motion_detection': dict({
+              'motion_det': dict({
+                'digital_sensitivity': '50',
+                'enabled': 'on',
+                'sensitivity': 'medium',
+              }),
+              'region_info': list([
+              ]),
+            }),
+          }),
+          'night_vision': dict({
+            'image': dict({
+              'switch': dict({
+                'night_vision_mode': 'wtl_night_vision',
+              }),
+            }),
+          }),
+          'night_vision_capability': dict({
+            'image_capability': dict({
+              'supplement_lamp': dict({
+                'night_vision_mode_range': list([
+                  'inf_night_vision',
+                  'wtl_night_vision',
+                ]),
+                'supplement_lamp_type': list([
+                  'infrared_lamp',
+                  'white_lamp',
+                ]),
+              }),
+            }),
+          }),
+          'notifications': dict({
+            'msg_push': dict({
+              'chn1_msg_push_info': dict({
+                'notification_enabled': 'on',
+                'rich_notification_enabled': 'off',
+              }),
+            }),
+          }),
+          'person_detection': dict({
+            'people_detection': dict({
+              'detection': dict({
+                'enabled': 'on',
+                'sensitivity': '60',
+              }),
+            }),
+          }),
+          'pet_detection': dict({
+            'pet_detection': dict({
+              'detection': dict({
+                'enabled': 'off',
+                'sensitivity': '60',
+              }),
+            }),
+          }),
+          'record_plan': dict({
+            'record_plan': dict({
+              'chn1_channel': dict({
+                'enabled': 'on',
+                'friday': '["0000-2400:2"]',
+                'monday': '["0000-2400:2"]',
+                'saturday': '["0000-2400:2"]',
+                'sunday': '["0000-2400:2"]',
+                'thursday': '["0000-2400:2"]',
+                'tuesday': '["0000-2400:2"]',
+                'wednesday': '["0000-2400:2"]',
+              }),
+            }),
+          }),
+          'rotation': dict({
+            'image': dict({
+              'switch': dict({
+                'flip_type': 'off',
+              }),
+            }),
+          }),
+          'siren_status': dict({
+            'status': 'off',
+            'time_left': 0,
+          }),
+          'siren_types': dict({
+            'siren_type_list': list([
+              'Alarm 1',
+              'Alarm 2',
+              'Alarm 3',
+            ]),
+          }),
+          'storage': dict({
+            'harddisk_manage': dict({
+              'hd_info': list([
+                dict({
+                  'hd_info_1': dict({
+                    'detect_status': 'offline',
+                    'disk_name': '1',
+                    'loop_record_status': '1',
+                    'status': 'offline',
+                  }),
+                }),
+              ]),
+            }),
+          }),
+          'timezone': dict({
+            'system': dict({
+              'basic': dict({
+                'timezone': '**REDACTED**',
+                'timing_mode': 'ntp',
+                'zone_id': '**REDACTED**',
+              }),
+            }),
+          }),
+          'vehicle_detection': dict({
+            'vehicle_detection': dict({
+              'detection': dict({
+                'enabled': 'off',
+                'sensitivity': '60',
+              }),
+            }),
+          }),
+          'video_capability': dict({
+            'video_capability': dict({
+              'main': dict({
+                'bitrate_types': list([
+                  'vbr',
+                ]),
+                'bitrates': list([
+                  '1457',
+                ]),
+                'encode_types': list([
+                  'H264',
+                ]),
+                'frame_rates': list([
+                  65551,
+                ]),
+                'qualities': list([
+                  '5',
+                ]),
+                'resolutions': list([
+                  '2560*1440',
+                ]),
+              }),
+            }),
+          }),
+          'video_qualities': dict({
+            'video': dict({
+              'main': dict({
+                'bitrate': '1943',
+                'bitrate_type': 'vbr',
+                'encode_type': 'H264',
+                'frame_rate': '65551',
+                'quality': '5',
+                'resolution': '2560*1440',
+              }),
+            }),
+          }),
+          'white_lamp_capability': dict({
+            'image_capability': dict({
+              'white_lamp': dict({
+                'wtl_intensity_range': '5',
+              }),
+            }),
+          }),
+          'white_lamp_config': dict({
+            'image': dict({
+              'switch': dict({
+                'wtl_force_time': '300',
+                'wtl_intensity_level': '5',
+              }),
+            }),
+          }),
+          'white_lamp_status': dict({
+            'rest_time': 0,
+            'status': 0,
+          }),
+        }),
+      }),
+    ]),
+    'entry': dict({
+      'data': dict({
+        'connection': dict({
+          'dialect': 'camera',
+          'encryption': 'passthrough',
+          'https': True,
+          'login_version': None,
+          'port': 443,
+        }),
+        'host': '**REDACTED**',
+        'password': '**REDACTED**',
+        'username': '**REDACTED**',
+      }),
+      'disabled_by': None,
+      'discovery_keys': '**REDACTED**',
+      'domain': 'tapo_kasa',
+      'entry_id': '01KTAPOKASATESTENTRY000001',
+      'minor_version': 1,
+      'options': dict({
+      }),
+      'pref_disable_new_entities': False,
+      'pref_disable_polling': False,
+      'source': 'user',
+      'subentries': list([
+      ]),
+      'title': '**REDACTED**',
+      'unique_id': '**REDACTED**',
+      'version': 1,
+    }),
+  })
+# ---

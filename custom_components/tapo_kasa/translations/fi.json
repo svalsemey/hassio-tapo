@@ -1,0 +1,841 @@
+{
+  "entity": {
+    "switch": {
+      "diagnose_mode": {
+        "name": "Diagnostiikkatila"
+      },
+      "hdr": {
+        "name": "HDR"
+      },
+      "led": {
+        "name": "Merkkivalo"
+      },
+      "privacy_mode": {
+        "name": "Yksityisyystila"
+      },
+      "doorbell_ring": {
+        "name": "Soitto ovikellosta {member}"
+      },
+      "privacy_zones": {
+        "name": "Yksityisyysalueet"
+      },
+      "notifications": {
+        "name": "Ilmoitukset"
+      },
+      "rich_notifications": {
+        "name": "Laajennetut ilmoitukset"
+      },
+      "motion_detection": {
+        "name": "Liiketunnistus"
+      },
+      "person_detection": {
+        "name": "Henkilötunnistus"
+      },
+      "vehicle_detection": {
+        "name": "Ajoneuvotunnistus"
+      },
+      "pet_detection": {
+        "name": "Lemmikkitunnistus"
+      },
+      "baby_cry_detection": {
+        "name": "Vauvan itkun tunnistus"
+      },
+      "bark_detection": {
+        "name": "Koiran haukunnan tunnistus"
+      },
+      "meow_detection": {
+        "name": "Kissan naukumisen tunnistus"
+      },
+      "tamper_detection": {
+        "name": "Peukaloinnin tunnistus"
+      },
+      "line_crossing_detection": {
+        "name": "Linjan ylityksen tunnistus"
+      },
+      "lens_distortion_correction": {
+        "name": "Linssin vääristymän korjaus"
+      },
+      "flip": {
+        "name": "Kuvan kääntö"
+      },
+      "recording": {
+        "name": "Tallennus"
+      },
+      "record_audio": {
+        "name": "Äänen tallennus"
+      },
+      "microphone": {
+        "name": "Mikrofoni"
+      },
+      "noise_cancellation": {
+        "name": "Melunvaimennus"
+      },
+      "motion_tracking": {
+        "name": "Liikkeen seuranta"
+      },
+      "track_people": {
+        "name": "Henkilöiden seuranta"
+      },
+      "track_vehicles": {
+        "name": "Ajoneuvojen seuranta"
+      },
+      "track_pets": {
+        "name": "Lemmikkien seuranta"
+      },
+      "linked_tracking_people": {
+        "name": "Henkilöiden yhdistetty seuranta"
+      },
+      "linked_tracking_vehicles": {
+        "name": "Ajoneuvojen yhdistetty seuranta"
+      },
+      "linked_tracking_pets": {
+        "name": "Lemmikkien yhdistetty seuranta"
+      },
+      "preset_patrol": {
+        "name": "Esiasetusten partiointi"
+      },
+      "auto_update": {
+        "name": "Automaattiset päivitykset"
+      },
+      "auto_reboot": {
+        "name": "Automaattinen uudelleenkäynnistys"
+      },
+      "alarm_trigger": {
+        "name": "Hälytys tapahtumasta {member}"
+      },
+      "glass_break_detection": {
+        "name": "Lasin rikkoutumisen tunnistus"
+      }
+    },
+    "siren": {
+      "siren": {
+        "name": "Sireeni"
+      }
+    },
+    "sensor": {
+      "signal_level": {
+        "name": "Signaalin taso"
+      },
+      "link_type": {
+        "name": "Yhteystyyppi",
+        "state": {
+          "wifi": "Wi-Fi",
+          "ethernet": "Ethernet"
+        }
+      },
+      "ssid": {
+        "name": "SSID"
+      },
+      "sd_card_status": {
+        "name": "SD-kortin tila",
+        "state": {
+          "normal": "Normaali",
+          "no_card": "Ei korttia"
+        }
+      },
+      "sd_card_total_space": {
+        "name": "SD-kortin kokonaistila"
+      },
+      "sd_card_free_space": {
+        "name": "SD-kortin vapaa tila"
+      },
+      "sd_card_usage": {
+        "name": "SD-kortin käyttöaste"
+      },
+      "oldest_recording": {
+        "name": "Vanhin tallenne"
+      },
+      "last_automatic_reboot": {
+        "name": "Viimeisin automaattinen uudelleenkäynnistys"
+      },
+      "last_alert": {
+        "name": "Viimeisin hälytys"
+      }
+    },
+    "light": {
+      "spotlight": {
+        "name": "Kohdevalo"
+      },
+      "forced_spotlight": {
+        "name": "Pakotettu kohdevalo"
+      },
+      "floodlight": {
+        "name": "Valonheitin"
+      },
+      "night_light": {
+        "name": "Yövalo"
+      }
+    },
+    "button": {
+      "format_sd_card": {
+        "name": "Alusta SD-kortti"
+      },
+      "pan_left": {
+        "name": "Käännä vasemmalle"
+      },
+      "pan_right": {
+        "name": "Käännä oikealle"
+      },
+      "play_chime": {
+        "name": "Toista soittoääni"
+      },
+      "ptz_calibrate": {
+        "name": "Kalibroi PTZ"
+      },
+      "tilt_down": {
+        "name": "Kallista alas"
+      },
+      "tilt_up": {
+        "name": "Kallista ylös"
+      },
+      "sync_clock": {
+        "name": "Synkronoi kello"
+      }
+    },
+    "number": {
+      "speaker_volume": {
+        "name": "Kaiuttimen äänenvoimakkuus"
+      },
+      "microphone_volume": {
+        "name": "Mikrofonin äänenvoimakkuus"
+      },
+      "motion_detection_sensitivity": {
+        "name": "Liiketunnistuksen digitaalinen herkkyys"
+      },
+      "spotlight_intensity": {
+        "name": "Kohdevalon voimakkuus"
+      },
+      "move_step": {
+        "name": "Siirtoaskel"
+      },
+      "siren_volume": {
+        "name": "Sireenin äänenvoimakkuus"
+      },
+      "siren_duration": {
+        "name": "Sireenin kesto"
+      },
+      "doorbell_volume": {
+        "name": "Ovikellon {member} äänenvoimakkuus"
+      },
+      "doorbell_duration": {
+        "name": "Ovikellon {member} soiton kesto"
+      },
+      "ring_volume": {
+        "name": "Soiton äänenvoimakkuus"
+      },
+      "ring_duration": {
+        "name": "Soiton kesto"
+      }
+    },
+    "select": {
+      "time_zone": {
+        "name": "Aikavyöhyke"
+      },
+      "reboot_time": {
+        "name": "Automaattisen uudelleenkäynnistyksen aika"
+      },
+      "day_night_mode": {
+        "name": "Päivä/yö-tila",
+        "state": {
+          "auto": "Automaattinen",
+          "day": "Päivä",
+          "night": "Yö"
+        }
+      },
+      "night_vision_mode": {
+        "name": "Yönäkö",
+        "state": {
+          "infrared": "Infrapuna",
+          "full_color": "Täysväri",
+          "smart": "Älykäs",
+          "doorbell": "Ovikello",
+          "scheduled": "Ajastettu"
+        }
+      },
+      "light_frequency": {
+        "name": "Valon taajuus",
+        "state": {
+          "auto": "Automaattinen",
+          "50_hz": "50 Hz",
+          "60_hz": "60 Hz"
+        }
+      },
+      "alarm_mode": {
+        "name": "Hälytystila",
+        "state": {
+          "off": "Pois",
+          "sound": "Ääni",
+          "light": "Valo",
+          "sound_and_light": "Ääni ja valo"
+        }
+      },
+      "alarm_sound": {
+        "name": "Hälytysääni",
+        "state": {
+          "siren": "Sireeni",
+          "tone": "Merkkiääni"
+        }
+      },
+      "siren_sound": {
+        "name": "Sireenin ääni"
+      },
+      "motion_detection_sensitivity": {
+        "name": "Liiketunnistuksen herkkyys",
+        "state": {
+          "low": "Matala",
+          "medium": "Keskitaso",
+          "high": "Korkea"
+        }
+      },
+      "person_detection_sensitivity": {
+        "name": "Henkilötunnistuksen herkkyys",
+        "state": {
+          "low": "Matala",
+          "medium": "Keskitaso",
+          "high": "Korkea"
+        }
+      },
+      "vehicle_detection_sensitivity": {
+        "name": "Ajoneuvotunnistuksen herkkyys",
+        "state": {
+          "low": "Matala",
+          "medium": "Keskitaso",
+          "high": "Korkea"
+        }
+      },
+      "pet_detection_sensitivity": {
+        "name": "Lemmikkitunnistuksen herkkyys",
+        "state": {
+          "low": "Matala",
+          "medium": "Keskitaso",
+          "high": "Korkea"
+        }
+      },
+      "baby_cry_detection_sensitivity": {
+        "name": "Vauvan itkun tunnistuksen herkkyys",
+        "state": {
+          "low": "Matala",
+          "medium": "Keskitaso",
+          "high": "Korkea"
+        }
+      },
+      "bark_detection_sensitivity": {
+        "name": "Koiran haukunnan tunnistuksen herkkyys",
+        "state": {
+          "low": "Matala",
+          "medium": "Keskitaso",
+          "high": "Korkea"
+        }
+      },
+      "meow_detection_sensitivity": {
+        "name": "Kissan naukumisen tunnistuksen herkkyys",
+        "state": {
+          "low": "Matala",
+          "medium": "Keskitaso",
+          "high": "Korkea"
+        }
+      },
+      "glass_break_detection_sensitivity": {
+        "name": "Lasin rikkoutumisen tunnistuksen herkkyys",
+        "state": {
+          "low": "Matala",
+          "medium": "Keskitaso",
+          "high": "Korkea"
+        }
+      },
+      "tamper_detection_sensitivity": {
+        "name": "Peukaloinnin tunnistuksen herkkyys",
+        "state": {
+          "low": "Matala",
+          "medium": "Keskitaso",
+          "high": "Korkea"
+        }
+      },
+      "preset": {
+        "name": "Esiasetus"
+      },
+      "patrol": {
+        "name": "Partiointi",
+        "state": {
+          "off": "Pois",
+          "horizontal": "Vaakasuunta",
+          "vertical": "Pystysuunta"
+        }
+      },
+      "quick_response": {
+        "name": "Pikavastaus"
+      },
+      "lens_linkage": {
+        "name": "Linssien yhteistoiminta",
+        "state": {
+          "off": "Pois",
+          "continuous": "Jatkuva seuranta",
+          "fixed_view": "Seuranta kiinteällä näkymällä"
+        }
+      },
+      "doorbell_ringtone": {
+        "name": "Ovikellon {member} soittoääni"
+      },
+      "ring_tone": {
+        "name": "Soittoääni"
+      },
+      "spotlight_duration": {
+        "name": "Kohdevalon kesto",
+        "state": {
+          "5_minutes": "5 minuuttia",
+          "10_minutes": "10 minuuttia",
+          "15_minutes": "15 minuuttia",
+          "30_minutes": "30 minuuttia"
+        }
+      }
+    },
+    "event": {
+      "doorbell": {
+        "name": "Ovikello",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "ring": "Soitto"
+            }
+          }
+        }
+      }
+    },
+    "binary_sensor": {
+      "motion": {
+        "name": "Liike"
+      },
+      "person": {
+        "name": "Henkilö"
+      },
+      "vehicle": {
+        "name": "Ajoneuvo"
+      },
+      "pet": {
+        "name": "Lemmikki"
+      },
+      "line_crossing": {
+        "name": "Linjan ylitys"
+      },
+      "intrusion": {
+        "name": "Tunkeutuminen"
+      },
+      "tamper": {
+        "name": "Peukalointi"
+      },
+      "package_delivery": {
+        "name": "Paketin toimitus",
+        "state": {
+          "off": "Ei havaintoja",
+          "on": "Havaittu"
+        }
+      },
+      "package_pickup": {
+        "name": "Paketin nouto",
+        "state": {
+          "off": "Ei havaintoja",
+          "on": "Havaittu"
+        }
+      }
+    },
+    "media_player": {
+      "speaker": {
+        "name": "Kaiutin"
+      },
+      "music_player": {
+        "name": "Musiikkisoitin"
+      }
+    },
+    "camera": {
+      "sd_stream": {
+        "name": "SD-striimi"
+      },
+      "second_lens": {
+        "name": "Toinen linssi"
+      },
+      "second_lens_sd_stream": {
+        "name": "Toisen linssin SD-striimi"
+      }
+    }
+  },
+  "exceptions": {
+    "cannot_connect": {
+      "message": "Laitteeseen ei saada yhteyttä tai se ei vastannut ajoissa"
+    },
+    "child_offline": {
+      "message": "Keskitin ilmoittaa laitteen olevan offline-tilassa"
+    },
+    "invalid_auth": {
+      "message": "Laite hylkäsi tunnistetiedot"
+    },
+    "invalid_response": {
+      "message": "Laite palautti vastauksen, jota ei voi käyttää"
+    },
+    "login_suspended": {
+      "message": "Laite keskeytti kirjautumiset liian monen epäonnistuneen yrityksen jälkeen, seuraava yritys {minutes} min kuluttua"
+    },
+    "method_refused": {
+      "message": "Laite hylkäsi pyynnön {method} virhekoodilla {code}"
+    },
+    "request_failed": {
+      "message": "Pyyntö laitteelle epäonnistui"
+    },
+    "request_refused": {
+      "message": "Laite hylkäsi pyynnön virhekoodilla {code}"
+    },
+    "unsupported_device": {
+      "message": "Laitetta tai sen kirjautumistapaa ei tueta"
+    },
+    "motor_end_stop": {
+      "message": "Kamera ei voi kääntyä tähän suuntaan pidemmälle"
+    },
+    "motor_masked_area": {
+      "message": "Kamera ei voi kääntyä peitettyä aluetta kohti"
+    },
+    "preset_not_found": {
+      "message": "Esiasetusta ei enää ole kamerassa"
+    },
+    "presets_full": {
+      "message": "Kameraan ei voi tallentaa enempää esiasetuksia"
+    },
+    "privacy_mode_on": {
+      "message": "Laite hylkää tämän pyynnön, kun yksityisyystila on käytössä"
+    },
+    "update_install_failed": {
+      "message": "Laite ei asentanut uutta laiteohjelmistoa"
+    },
+    "update_install_timeout": {
+      "message": "Laiteohjelmiston päivitys ei valmistunut {minutes} minuutissa"
+    },
+    "update_low_battery": {
+      "message": "Akun varaus on liian alhainen laiteohjelmiston päivittämiseen"
+    },
+    "number_invalid_chime_duration": {
+      "message": "Keston on oltava 0 tai 5–30 sekuntia"
+    },
+    "update_install_interrupted": {
+      "message": "Laiteohjelmistokohde poistettiin ennen laiteohjelmiston päivityksen päättymistä"
+    },
+    "motor_busy": {
+      "message": "Kameran moottori on varattu, yritä uudelleen, kun se on pysähtynyt"
+    },
+    "sd_card_missing": {
+      "message": "Laitteessa ei ole SD-korttia"
+    },
+    "sd_card_loading": {
+      "message": "SD-korttia ladataan vielä, yritä myöhemmin uudelleen"
+    },
+    "media_closed": {
+      "message": "Laitteen mediapalvelu on suljettu, koska integraatio poistettiin käytöstä"
+    },
+    "media_player_enqueue": {
+      "message": "Kaiutin toistaa vain yhtä mediaa kerrallaan eikä voi asettaa mediaa jonoon"
+    },
+    "media_player_unsupported_url": {
+      "message": "Kaiutin toistaa vain mediaa, jota palvelin tarjoaa HTTP- tai HTTPS-yhteydellä"
+    },
+    "media_player_ffmpeg_failed": {
+      "message": "FFmpegiä ei voitu käynnistää median muuntamiseksi kaiuttimelle"
+    },
+    "media_player_unreadable_media": {
+      "message": "FFmpeg ei pystynyt muuntamaan mediaa kaiuttimelle"
+    },
+    "media_player_no_track": {
+      "message": "Laitteessa ei ole musiikkikappaleita"
+    },
+    "media_player_unknown_track": {
+      "message": "Laitteessa ei ole musiikkikappaletta nimeltä {source}"
+    },
+    "camera_setting_unsupported": {
+      "message": "Laite ei ilmoita tätä asetusta"
+    },
+    "service_presets_unsupported": {
+      "message": "Kamerassa ei ole kääntö- ja kallistusesiasetuksia"
+    },
+    "service_preset_name_digits": {
+      "message": "Esiasetuksen nimi {name} koostuu pelkistä numeroista, ja niin kirjoitetaan esiasetusten tunnisteet"
+    },
+    "service_preset_unknown": {
+      "message": "Kamerassa ei ole esiasetusta {preset}"
+    },
+    "service_preset_ambiguous": {
+      "message": "Kamerassa on useita esiasetuksia nimeltä {preset}, anna poistettavan esiasetuksen tunniste"
+    },
+    "service_record_plan_unsupported": {
+      "message": "Laite ei ilmoita tallennusaikataulua"
+    },
+    "service_record_range_minutes": {
+      "message": "Tallennusjakson {range} on alettava ja päätyttävä tasaminuuttiin"
+    },
+    "service_record_range_order": {
+      "message": "Tallennusjakson {range} on päätyttävä alkamisensa jälkeen"
+    },
+    "service_record_range_overlap": {
+      "message": "Tallennusjakso {range} menee päällekkäin saman päivän toisen jakson kanssa"
+    },
+    "recordings_invalid_identifier": {
+      "message": "Median tunniste ei viittaa minkään laitteen tallenteeseen"
+    },
+    "recordings_unavailable": {
+      "message": "Tallenteiden laite ei ole käytettävissä"
+    },
+    "recordings_unsupported": {
+      "message": "Laite ei toista tallenteitaan"
+    },
+    "recordings_none": {
+      "message": "Laitteessa ei ole tallenteita"
+    },
+    "recordings_unknown": {
+      "message": "Laite ei enää luettele tätä tallennetta"
+    },
+    "recordings_in_progress": {
+      "message": "Tallennetta kirjoitetaan vielä, yritä uudelleen, kun se on päättynyt"
+    },
+    "media_player_removed": {
+      "message": "Kaiutin poistettiin ennen median toiston alkamista"
+    },
+    "camera_account_refused": {
+      "message": "Laite hylkäsi kameratilin, tarkista se Tapo-sovelluksessa ja määritä merkintä uudelleen"
+    }
+  },
+  "config": {
+    "flow_title": "{name} ({host})",
+    "step": {
+      "user": {
+        "title": "Lisää TP-Link-laite",
+        "description": "Anna Tapo-kameran, -ovikellon, -kamerakeskittimen tai -soittokellon osoite. Laite tunnistetaan sen jälkeen ilman tunnistetietoja, jotta selviää, miten se kirjautuu.",
+        "data": {
+          "host": "Palvelin",
+          "port": "Portti"
+        },
+        "data_description": {
+          "host": "Laitteen IP-osoite tai isäntänimi verkossasi.",
+          "port": "Jätä tyhjäksi, jotta integraatio etsii portin itse. Tarvitaan vain laitteelle, johon otetaan yhteys edelleenohjatun portin kautta."
+        }
+      },
+      "cloud_password": {
+        "title": "TP-Link-tili",
+        "description": "Osoitteessa {host} olevaa laitetta ohjataan paikallisesti sen pääkäyttäjänä, jonka salasana on sen TP-Link-tilin salasana, johon laite on rekisteröity. Kolmannen osapuolen yhteensopivuuden on oltava käytössä Tapo-sovelluksessa kohdassa Minä > Tapo Lab > Kolmannen osapuolen yhteensopivuus. Salasana lähetetään vain laitteelle, ei koskaan pilveen.",
+        "data": {
+          "password": "Salasana"
+        },
+        "data_description": {
+          "password": "TP-Link-tilisi salasana, jolla kirjaudut Tapo-sovellukseen."
+        }
+      },
+      "account": {
+        "title": "TP-Link-tili",
+        "description": "Osoitteessa {host} oleva laite kirjautuu sillä TP-Link-tilillä, johon se on rekisteröity. Tunnistetiedot lähetetään vain laitteelle, ei koskaan pilveen.",
+        "data": {
+          "username": "Sähköposti",
+          "password": "Salasana"
+        },
+        "data_description": {
+          "username": "TP-Link-tilisi sähköpostiosoite kirjoitettuna täsmälleen kuten Tapo-sovelluksessa.",
+          "password": "TP-Link-tilisi salasana."
+        }
+      },
+      "stream": {
+        "title": "Kameratili",
+        "description": "Osoitteessa {host} olevan laitteen videostriimit ja tunnistustapahtumat käyttävät kameratiliä, joka on erillinen TP-Link-tilistäsi. Luo se Tapo-sovelluksessa laitteen asetuksissa kohdassa Lisäasetukset > Kameratili. Jätä molemmat kentät tyhjiksi, jos haluat määrittää laitteen ilman striimejä ja tapahtumia; tilin voi lisätä myöhemmin määrittämällä laitteen uudelleen.",
+        "data": {
+          "stream_username": "Käyttäjätunnus",
+          "stream_password": "Salasana"
+        },
+        "data_description": {
+          "stream_username": "Tapo-sovelluksessa luodun kameratilin käyttäjätunnus.",
+          "stream_password": "Kameratilin salasana."
+        }
+      },
+      "discovery_confirm": {
+        "title": "TP-Link-laite löydetty",
+        "description": "Haluatko määrittää laitteen {name} ({host})? Annat sen jälkeen tunnistetiedot, joilla laite kirjautuu."
+      },
+      "reauth_confirm": {
+        "title": "Todenna uudelleen",
+        "description": "{name} osoitteessa {host} hylkäsi tallennetut tunnistetiedot. Anna sen TP-Link-tilin nykyiset tunnistetiedot, johon laite on rekisteröity. Tarkista kameran, ovikellon tai keskittimen kohdalla myös, että kolmannen osapuolen yhteensopivuus on edelleen käytössä Tapo-sovelluksessa kohdassa Minä > Tapo Lab > Kolmannen osapuolen yhteensopivuus.",
+        "data": {
+          "username": "Sähköposti",
+          "password": "Salasana"
+        },
+        "data_description": {
+          "username": "TP-Link-tilisi sähköpostiosoite kirjoitettuna täsmälleen kuten Tapo-sovelluksessa.",
+          "password": "TP-Link-tilisi nykyinen salasana."
+        }
+      },
+      "reconfigure": {
+        "title": "Määritä laite uudelleen",
+        "description": "Valitse, mitä haluat muuttaa.",
+        "menu_options": {
+          "reconfigure_host": "Laitteen osoite",
+          "reconfigure_stream": "Kameratili"
+        }
+      },
+      "reconfigure_host": {
+        "title": "Laitteen osoite",
+        "description": "Anna laitteen nykyinen osoite. Laite tunnistetaan uudelleen ja siihen kirjaudutaan tallennetuilla tunnistetiedoilla, ja sen on oltava tämän merkinnän laite.",
+        "data": {
+          "host": "Palvelin",
+          "port": "Portti"
+        },
+        "data_description": {
+          "host": "Laitteen uusi IP-osoite tai isäntänimi.",
+          "port": "Jätä tyhjäksi, jotta integraatio etsii portin itse. Tarvitaan vain laitteelle, johon otetaan yhteys edelleenohjatun portin kautta."
+        }
+      },
+      "reconfigure_stream": {
+        "title": "Kameratili",
+        "description": "Anna osoitteessa {host} olevan laitteen kameratili sellaisena kuin se on luotu Tapo-sovelluksessa laitteen asetuksissa kohdassa Lisäasetukset > Kameratili. Jätä molemmat kentät tyhjiksi, jos haluat poistaa tilin: laitteella ei silloin ole striimejä eikä tapahtumia.",
+        "data": {
+          "stream_username": "Käyttäjätunnus",
+          "stream_password": "Salasana"
+        },
+        "data_description": {
+          "stream_username": "Tapo-sovelluksessa luodun kameratilin käyttäjätunnus.",
+          "stream_password": "Kameratilin salasana. Sitä ei näytetä enää koskaan, ja se on annettava joka kerta."
+        }
+      }
+    },
+    "progress": {
+      "probe": "Tunnistetaan laitetta osoitteessa {host}"
+    },
+    "error": {
+      "account_locked": "Laite keskeytti kirjautumiset liian monen epäonnistuneen yrityksen jälkeen, yritä uudelleen {minutes} min kuluttua",
+      "cannot_connect": "Laitteeseen ei saada yhteyttä tai se ei vastannut ajoissa",
+      "cannot_connect_stream": "Laitteen videostriimiä ei voitu avata, tarkista, että kameratili on olemassa ja että laitteen portti 554 on tavoitettavissa",
+      "incomplete_stream_account": "Täytä sekä käyttäjätunnus että salasana tai jätä molemmat tyhjiksi",
+      "invalid_auth": "Laite hylkäsi tunnistetiedot. Tarkista ne ja kameran, ovikellon tai keskittimen kohdalla myös, että kolmannen osapuolen yhteensopivuus on käytössä Tapo-sovelluksessa",
+      "invalid_host": "Anna kelvollinen IP-osoite tai isäntänimi",
+      "invalid_stream_auth": "Laite hylkäsi kameratilin, tarkista sen käyttäjätunnus ja salasana",
+      "unsupported_device": "Laitetta tai sen kirjautumistapaa ei tueta"
+    },
+    "abort": {
+      "already_configured": "Laite on jo määritetty",
+      "cannot_connect": "Laitteeseen ei saada yhteyttä tai se ei vastannut ajoissa",
+      "unique_id_mismatch": "Tässä osoitteessa oleva laite ei ole tämän merkinnän laite",
+      "unsupported_device": "Laitetta tai sen kirjautumistapaa ei tueta"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Laitteen asetukset",
+        "data": {
+          "rtsp_transport": "Striimin siirtotapa",
+          "time_sync": "Synkronoi kello"
+        },
+        "data_description": {
+          "rtsp_transport": "Tapa, jolla videostriimit siirretään laitteelta. TCP toimii kaikissa verkoissa: vaihda sitä vain, jos striimit eivät toistu.",
+          "time_sync": "Pidä laitteen kello samassa ajassa Home Assistantin kanssa, kun laite on eristetty internetistä eikä tavoita aikapalvelinta. Kello asetetaan ONVIFin kautta, minkä vuoksi tämä asetus vaatii kameratilin."
+        }
+      }
+    }
+  },
+  "selector": {
+    "rtsp_transport": {
+      "options": {
+        "tcp": "TCP",
+        "udp": "UDP",
+        "udp_multicast": "UDP-monilähetys",
+        "http": "HTTP"
+      }
+    },
+    "record_mode": {
+      "options": {
+        "continuous": "Jatkuva",
+        "motion": "Liikkeestä"
+      }
+    },
+    "record_range": {
+      "fields": {
+        "start": {
+          "name": "Alku"
+        },
+        "end": {
+          "name": "Loppu"
+        },
+        "mode": {
+          "name": "Tallennus"
+        }
+      }
+    }
+  },
+  "issues": {
+    "onvif_auth": {
+      "title": "Laitteen {name} havaintoja ei vastaanoteta",
+      "description": "{name} hylkää kameratilin, joten sen havaintoja ei vastaanoteta. Tarkista kameratili Tapo-sovelluksessa ja määritä sitten integraatio uudelleen samalla käyttäjätunnuksella ja salasanalla."
+    },
+    "onvif_unsupported": {
+      "title": "Laitteen {name} havaintoja ei vastaanoteta",
+      "description": "{name} ei tarjoa havaintojaan ONVIFin kautta. Varmista, että sen laiteohjelmisto on ajan tasalla. Sen tunnistusanturit pysyvät poissa käytöstä."
+    },
+    "onvif_unreachable": {
+      "title": "Laitteen {name} havaintoja ei vastaanoteta",
+      "description": "Laitteeseen {name} ei saada yhteyttä sen ONVIF-portin kautta, joten sen havaintoja ei vastaanoteta. Varmista, että laitteeseen on kytketty virta ja se on yhdistetty verkkoon ja ettei mikään estä porttia Home Assistantin ja laitteen välillä."
+    },
+    "onvif_failed": {
+      "title": "Laitteen {name} havaintoja ei vastaanoteta",
+      "description": "{name} hylkää jatkuvasti havaintojensa tilauksen. Käynnistä laite uudelleen. Home Assistant yrittää edelleen, ja tämä ongelma häviää, kun havaintoja vastaanotetaan taas."
+    }
+  },
+  "services": {
+    "save_preset": {
+      "name": "Tallenna esiasetus",
+      "description": "Tallentaa kääntö- ja kallistusmoottorin nykyisen asennon esiasetukseksi.",
+      "fields": {
+        "name": {
+          "name": "Nimi",
+          "description": "Uuden esiasetuksen nimi. Se ei voi koostua pelkistä numeroista."
+        }
+      }
+    },
+    "delete_preset": {
+      "name": "Poista esiasetus",
+      "description": "Poistaa kääntö- ja kallistusmoottorin esiasetuksen.",
+      "fields": {
+        "preset": {
+          "name": "Esiasetus",
+          "description": "Poistettavan esiasetuksen tunniste tai nimi."
+        }
+      }
+    },
+    "set_record_plan": {
+      "name": "Aseta tallennusaikataulu",
+      "description": "Kytkee muistikortille tallennuksen päälle tai pois ja asettaa kunkin viikonpäivän tallennettavat aikajaksot.",
+      "fields": {
+        "enabled": {
+          "name": "Käytössä",
+          "description": "Tallentaako kamera muistikortilleen."
+        },
+        "monday": {
+          "name": "Maanantai",
+          "description": "Maanantaina tallennettavat aikajaksot. Tyhjä luettelo ei tallenna sinä päivänä mitään, ja pois jätetty päivä säilyttää aikajaksonsa. Päättymisaika 00:00 tarkoittaa päivän loppua."
+        },
+        "tuesday": {
+          "name": "Tiistai",
+          "description": "Tiistaina tallennettavat aikajaksot. Tyhjä luettelo ei tallenna sinä päivänä mitään, ja pois jätetty päivä säilyttää aikajaksonsa. Päättymisaika 00:00 tarkoittaa päivän loppua."
+        },
+        "wednesday": {
+          "name": "Keskiviikko",
+          "description": "Keskiviikkona tallennettavat aikajaksot. Tyhjä luettelo ei tallenna sinä päivänä mitään, ja pois jätetty päivä säilyttää aikajaksonsa. Päättymisaika 00:00 tarkoittaa päivän loppua."
+        },
+        "thursday": {
+          "name": "Torstai",
+          "description": "Torstaina tallennettavat aikajaksot. Tyhjä luettelo ei tallenna sinä päivänä mitään, ja pois jätetty päivä säilyttää aikajaksonsa. Päättymisaika 00:00 tarkoittaa päivän loppua."
+        },
+        "friday": {
+          "name": "Perjantai",
+          "description": "Perjantaina tallennettavat aikajaksot. Tyhjä luettelo ei tallenna sinä päivänä mitään, ja pois jätetty päivä säilyttää aikajaksonsa. Päättymisaika 00:00 tarkoittaa päivän loppua."
+        },
+        "saturday": {
+          "name": "Lauantai",
+          "description": "Lauantaina tallennettavat aikajaksot. Tyhjä luettelo ei tallenna sinä päivänä mitään, ja pois jätetty päivä säilyttää aikajaksonsa. Päättymisaika 00:00 tarkoittaa päivän loppua."
+        },
+        "sunday": {
+          "name": "Sunnuntai",
+          "description": "Sunnuntaina tallennettavat aikajaksot. Tyhjä luettelo ei tallenna sinä päivänä mitään, ja pois jätetty päivä säilyttää aikajaksonsa. Päättymisaika 00:00 tarkoittaa päivän loppua."
+        }
+      }
+    }
+  }
+}

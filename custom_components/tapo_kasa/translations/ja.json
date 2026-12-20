@@ -1,0 +1,841 @@
+{
+  "entity": {
+    "switch": {
+      "diagnose_mode": {
+        "name": "診断モード"
+      },
+      "hdr": {
+        "name": "HDR"
+      },
+      "led": {
+        "name": "LED"
+      },
+      "privacy_mode": {
+        "name": "プライバシーモード"
+      },
+      "doorbell_ring": {
+        "name": "ドアベル {member} で鳴動"
+      },
+      "privacy_zones": {
+        "name": "プライバシーゾーン"
+      },
+      "notifications": {
+        "name": "通知"
+      },
+      "rich_notifications": {
+        "name": "リッチ通知"
+      },
+      "motion_detection": {
+        "name": "モーション検知"
+      },
+      "person_detection": {
+        "name": "人物検知"
+      },
+      "vehicle_detection": {
+        "name": "車両検知"
+      },
+      "pet_detection": {
+        "name": "ペット検知"
+      },
+      "baby_cry_detection": {
+        "name": "赤ちゃんの泣き声検知"
+      },
+      "bark_detection": {
+        "name": "犬の鳴き声検知"
+      },
+      "meow_detection": {
+        "name": "猫の鳴き声検知"
+      },
+      "tamper_detection": {
+        "name": "タンパー検知"
+      },
+      "line_crossing_detection": {
+        "name": "ライン交差検知"
+      },
+      "lens_distortion_correction": {
+        "name": "レンズ歪み補正"
+      },
+      "flip": {
+        "name": "映像の反転"
+      },
+      "recording": {
+        "name": "録画"
+      },
+      "record_audio": {
+        "name": "音声の録音"
+      },
+      "microphone": {
+        "name": "マイク"
+      },
+      "noise_cancellation": {
+        "name": "ノイズキャンセリング"
+      },
+      "motion_tracking": {
+        "name": "モーション追跡"
+      },
+      "track_people": {
+        "name": "人物を追跡"
+      },
+      "track_vehicles": {
+        "name": "車両を追跡"
+      },
+      "track_pets": {
+        "name": "ペットを追跡"
+      },
+      "linked_tracking_people": {
+        "name": "人物の連動追跡"
+      },
+      "linked_tracking_vehicles": {
+        "name": "車両の連動追跡"
+      },
+      "linked_tracking_pets": {
+        "name": "ペットの連動追跡"
+      },
+      "preset_patrol": {
+        "name": "プリセット巡回"
+      },
+      "auto_update": {
+        "name": "自動アップデート"
+      },
+      "auto_reboot": {
+        "name": "自動再起動"
+      },
+      "alarm_trigger": {
+        "name": "{member} でアラーム"
+      },
+      "glass_break_detection": {
+        "name": "ガラス破損検知"
+      }
+    },
+    "siren": {
+      "siren": {
+        "name": "サイレン"
+      }
+    },
+    "sensor": {
+      "signal_level": {
+        "name": "信号レベル"
+      },
+      "link_type": {
+        "name": "リンクタイプ",
+        "state": {
+          "wifi": "Wi-Fi",
+          "ethernet": "イーサネット"
+        }
+      },
+      "ssid": {
+        "name": "SSID"
+      },
+      "sd_card_status": {
+        "name": "SDカードの状態",
+        "state": {
+          "normal": "正常",
+          "no_card": "カードなし"
+        }
+      },
+      "sd_card_total_space": {
+        "name": "SDカードの総容量"
+      },
+      "sd_card_free_space": {
+        "name": "SDカードの空き容量"
+      },
+      "sd_card_usage": {
+        "name": "SDカードの使用率"
+      },
+      "oldest_recording": {
+        "name": "最も古い録画"
+      },
+      "last_automatic_reboot": {
+        "name": "最後の自動再起動"
+      },
+      "last_alert": {
+        "name": "最後のアラート"
+      }
+    },
+    "light": {
+      "spotlight": {
+        "name": "スポットライト"
+      },
+      "forced_spotlight": {
+        "name": "スポットライト常時点灯"
+      },
+      "floodlight": {
+        "name": "投光器"
+      },
+      "night_light": {
+        "name": "常夜灯"
+      }
+    },
+    "button": {
+      "format_sd_card": {
+        "name": "SDカードをフォーマット"
+      },
+      "pan_left": {
+        "name": "左にパン"
+      },
+      "pan_right": {
+        "name": "右にパン"
+      },
+      "play_chime": {
+        "name": "チャイムを鳴らす"
+      },
+      "ptz_calibrate": {
+        "name": "PTZ キャリブレーション"
+      },
+      "tilt_down": {
+        "name": "下に傾ける"
+      },
+      "tilt_up": {
+        "name": "上に傾ける"
+      },
+      "sync_clock": {
+        "name": "時計を同期"
+      }
+    },
+    "number": {
+      "speaker_volume": {
+        "name": "スピーカーの音量"
+      },
+      "microphone_volume": {
+        "name": "マイクの音量"
+      },
+      "motion_detection_sensitivity": {
+        "name": "モーション検知のデジタル感度"
+      },
+      "spotlight_intensity": {
+        "name": "スポットライトの明るさ"
+      },
+      "move_step": {
+        "name": "移動ステップ"
+      },
+      "siren_volume": {
+        "name": "サイレンの音量"
+      },
+      "siren_duration": {
+        "name": "サイレンの鳴動時間"
+      },
+      "doorbell_volume": {
+        "name": "ドアベル {member} の音量"
+      },
+      "doorbell_duration": {
+        "name": "ドアベル {member} の鳴動時間"
+      },
+      "ring_volume": {
+        "name": "呼び出し音の音量"
+      },
+      "ring_duration": {
+        "name": "呼び出し音の鳴動時間"
+      }
+    },
+    "select": {
+      "time_zone": {
+        "name": "タイムゾーン"
+      },
+      "reboot_time": {
+        "name": "自動再起動の時刻"
+      },
+      "day_night_mode": {
+        "name": "デイナイトモード",
+        "state": {
+          "auto": "自動",
+          "day": "昼",
+          "night": "夜"
+        }
+      },
+      "night_vision_mode": {
+        "name": "ナイトビジョン",
+        "state": {
+          "infrared": "赤外線",
+          "full_color": "フルカラー",
+          "smart": "スマート",
+          "doorbell": "ドアベル",
+          "scheduled": "スケジュール"
+        }
+      },
+      "light_frequency": {
+        "name": "照明の周波数",
+        "state": {
+          "auto": "自動",
+          "50_hz": "50 Hz",
+          "60_hz": "60 Hz"
+        }
+      },
+      "alarm_mode": {
+        "name": "アラームモード",
+        "state": {
+          "off": "オフ",
+          "sound": "音",
+          "light": "光",
+          "sound_and_light": "音と光"
+        }
+      },
+      "alarm_sound": {
+        "name": "アラーム音",
+        "state": {
+          "siren": "サイレン",
+          "tone": "トーン"
+        }
+      },
+      "siren_sound": {
+        "name": "サイレン音"
+      },
+      "motion_detection_sensitivity": {
+        "name": "モーション検知の感度",
+        "state": {
+          "low": "低",
+          "medium": "中",
+          "high": "高"
+        }
+      },
+      "person_detection_sensitivity": {
+        "name": "人物検知の感度",
+        "state": {
+          "low": "低",
+          "medium": "中",
+          "high": "高"
+        }
+      },
+      "vehicle_detection_sensitivity": {
+        "name": "車両検知の感度",
+        "state": {
+          "low": "低",
+          "medium": "中",
+          "high": "高"
+        }
+      },
+      "pet_detection_sensitivity": {
+        "name": "ペット検知の感度",
+        "state": {
+          "low": "低",
+          "medium": "中",
+          "high": "高"
+        }
+      },
+      "baby_cry_detection_sensitivity": {
+        "name": "赤ちゃんの泣き声検知の感度",
+        "state": {
+          "low": "低",
+          "medium": "中",
+          "high": "高"
+        }
+      },
+      "bark_detection_sensitivity": {
+        "name": "犬の鳴き声検知の感度",
+        "state": {
+          "low": "低",
+          "medium": "中",
+          "high": "高"
+        }
+      },
+      "meow_detection_sensitivity": {
+        "name": "猫の鳴き声検知の感度",
+        "state": {
+          "low": "低",
+          "medium": "中",
+          "high": "高"
+        }
+      },
+      "glass_break_detection_sensitivity": {
+        "name": "ガラス破損検知の感度",
+        "state": {
+          "low": "低",
+          "medium": "中",
+          "high": "高"
+        }
+      },
+      "tamper_detection_sensitivity": {
+        "name": "タンパー検知の感度",
+        "state": {
+          "low": "低",
+          "medium": "中",
+          "high": "高"
+        }
+      },
+      "preset": {
+        "name": "プリセット"
+      },
+      "patrol": {
+        "name": "巡回",
+        "state": {
+          "off": "オフ",
+          "horizontal": "水平",
+          "vertical": "垂直"
+        }
+      },
+      "quick_response": {
+        "name": "クイック応答"
+      },
+      "lens_linkage": {
+        "name": "レンズ連動",
+        "state": {
+          "off": "オフ",
+          "continuous": "連続追跡",
+          "fixed_view": "固定視野での追跡"
+        }
+      },
+      "doorbell_ringtone": {
+        "name": "ドアベル {member} の着信音"
+      },
+      "ring_tone": {
+        "name": "呼び出し音"
+      },
+      "spotlight_duration": {
+        "name": "スポットライトの点灯時間",
+        "state": {
+          "5_minutes": "5分",
+          "10_minutes": "10分",
+          "15_minutes": "15分",
+          "30_minutes": "30分"
+        }
+      }
+    },
+    "event": {
+      "doorbell": {
+        "name": "ドアベル",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "ring": "チャイム鳴動"
+            }
+          }
+        }
+      }
+    },
+    "binary_sensor": {
+      "motion": {
+        "name": "モーション"
+      },
+      "person": {
+        "name": "人物"
+      },
+      "vehicle": {
+        "name": "車両"
+      },
+      "pet": {
+        "name": "ペット"
+      },
+      "line_crossing": {
+        "name": "ライン交差"
+      },
+      "intrusion": {
+        "name": "侵入"
+      },
+      "tamper": {
+        "name": "タンパー"
+      },
+      "package_delivery": {
+        "name": "荷物の配達",
+        "state": {
+          "off": "クリア",
+          "on": "検出されました"
+        }
+      },
+      "package_pickup": {
+        "name": "荷物の受け取り",
+        "state": {
+          "off": "クリア",
+          "on": "検出されました"
+        }
+      }
+    },
+    "media_player": {
+      "speaker": {
+        "name": "スピーカー"
+      },
+      "music_player": {
+        "name": "ミュージックプレーヤー"
+      }
+    },
+    "camera": {
+      "sd_stream": {
+        "name": "SD ストリーム"
+      },
+      "second_lens": {
+        "name": "第2レンズ"
+      },
+      "second_lens_sd_stream": {
+        "name": "第2レンズの SD ストリーム"
+      }
+    }
+  },
+  "exceptions": {
+    "cannot_connect": {
+      "message": "デバイスに到達できないか、時間内に応答がありませんでした"
+    },
+    "child_offline": {
+      "message": "ハブがこのデバイスをオフラインと報告しています"
+    },
+    "invalid_auth": {
+      "message": "デバイスが認証情報を拒否しました"
+    },
+    "invalid_response": {
+      "message": "デバイスが利用できない応答を返しました"
+    },
+    "login_suspended": {
+      "message": "ログインの失敗が多すぎるため、デバイスがログインを一時停止しました。次の試行は {minutes} 分後です"
+    },
+    "method_refused": {
+      "message": "デバイスがリクエスト {method} をエラーコード {code} で拒否しました"
+    },
+    "request_failed": {
+      "message": "デバイスへのリクエストに失敗しました"
+    },
+    "request_refused": {
+      "message": "デバイスがリクエストをエラーコード {code} で拒否しました"
+    },
+    "unsupported_device": {
+      "message": "このデバイスまたはそのログイン方式はサポートされていません"
+    },
+    "motor_end_stop": {
+      "message": "カメラはこの方向にこれ以上回転できません"
+    },
+    "motor_masked_area": {
+      "message": "カメラはマスクされた領域の方向へ回転できません"
+    },
+    "preset_not_found": {
+      "message": "このプリセットはカメラにもう存在しません"
+    },
+    "presets_full": {
+      "message": "カメラにこれ以上プリセットを保存できません"
+    },
+    "privacy_mode_on": {
+      "message": "プライバシーモードがオンの間、デバイスはこのリクエストを拒否します"
+    },
+    "update_install_failed": {
+      "message": "デバイスが新しいファームウェアをインストールしませんでした"
+    },
+    "update_install_timeout": {
+      "message": "ファームウェアのアップデートが {minutes} 分以内に完了しませんでした"
+    },
+    "update_low_battery": {
+      "message": "バッテリー残量が少ないため、ファームウェアをアップデートできません"
+    },
+    "number_invalid_chime_duration": {
+      "message": "鳴動時間は 0 秒、または 5 秒から 30 秒の間で指定してください"
+    },
+    "update_install_interrupted": {
+      "message": "ファームウェアのアップデートが完了する前にファームウェアエンティティが削除されました"
+    },
+    "motor_busy": {
+      "message": "カメラのモーターが動作中です。停止してから再度お試しください"
+    },
+    "sd_card_missing": {
+      "message": "デバイスに SD カードが挿入されていません"
+    },
+    "sd_card_loading": {
+      "message": "SD カードを読み込み中です。しばらくしてから再度お試しください"
+    },
+    "media_closed": {
+      "message": "インテグレーションがアンロードされたため、デバイスのメディアサービスは終了しています"
+    },
+    "media_player_enqueue": {
+      "message": "スピーカーは一度に 1 つのメディアしか再生できず、メディアをキューに追加できません"
+    },
+    "media_player_unsupported_url": {
+      "message": "スピーカーは、ホストから HTTP または HTTPS で配信されるメディアのみ再生できます"
+    },
+    "media_player_ffmpeg_failed": {
+      "message": "スピーカー用にメディアを変換する FFmpeg を起動できませんでした"
+    },
+    "media_player_unreadable_media": {
+      "message": "FFmpeg がスピーカー用にメディアを変換できませんでした"
+    },
+    "media_player_no_track": {
+      "message": "デバイスに音楽トラックがありません"
+    },
+    "media_player_unknown_track": {
+      "message": "デバイスに {source} という名前の音楽トラックがありません"
+    },
+    "camera_setting_unsupported": {
+      "message": "デバイスはこの設定を報告していません"
+    },
+    "service_presets_unsupported": {
+      "message": "このカメラにはパン・チルトのプリセットがありません"
+    },
+    "service_preset_name_digits": {
+      "message": "プリセット名 {name} は数字のみで構成されていますが、これはプリセット ID の表記と同じです"
+    },
+    "service_preset_unknown": {
+      "message": "カメラにプリセット {preset} はありません"
+    },
+    "service_preset_ambiguous": {
+      "message": "カメラに {preset} という名前のプリセットが複数あります。削除するプリセットの ID を指定してください"
+    },
+    "service_record_plan_unsupported": {
+      "message": "デバイスは録画スケジュールを報告していません"
+    },
+    "service_record_range_minutes": {
+      "message": "録画の時間帯 {range} は、開始と終了をちょうどの分で指定する必要があります"
+    },
+    "service_record_range_order": {
+      "message": "録画の時間帯 {range} は、終了が開始より後である必要があります"
+    },
+    "service_record_range_overlap": {
+      "message": "録画の時間帯 {range} が同じ日の別の時間帯と重なっています"
+    },
+    "recordings_invalid_identifier": {
+      "message": "このメディア ID はデバイスの録画を指していません"
+    },
+    "recordings_unavailable": {
+      "message": "録画のデバイスが利用できません"
+    },
+    "recordings_unsupported": {
+      "message": "このデバイスは録画を再生できません"
+    },
+    "recordings_none": {
+      "message": "デバイスに録画がありません"
+    },
+    "recordings_unknown": {
+      "message": "デバイスにこの録画はもう表示されていません"
+    },
+    "recordings_in_progress": {
+      "message": "録画はまだ書き込み中です。終了してから再度お試しください"
+    },
+    "media_player_removed": {
+      "message": "メディアの再生が始まる前にスピーカーが削除されました"
+    },
+    "camera_account_refused": {
+      "message": "デバイスがカメラアカウントを拒否しました。Tapo アプリでアカウントを確認し、エントリを再構成してください"
+    }
+  },
+  "config": {
+    "flow_title": "{name} ({host})",
+    "step": {
+      "user": {
+        "title": "TP-Link デバイスを追加",
+        "description": "Tapo のカメラ、ドアベル、カメラハブ、またはチャイムのアドレスを入力してください。その後、認証情報を使わずにデバイスを識別し、ログイン方式を確認します。",
+        "data": {
+          "host": "ホスト",
+          "port": "ポート"
+        },
+        "data_description": {
+          "host": "ネットワーク上のデバイスの IP アドレスまたはホスト名。",
+          "port": "空欄のままにすると、インテグレーションがポートを自動で検出します。ポート転送を介して接続するデバイスの場合にのみ必要です。"
+        }
+      },
+      "cloud_password": {
+        "title": "TP-Link アカウント",
+        "description": "{host} のデバイスは管理者としてローカルで制御されます。管理者のパスワードは、デバイスが登録されている TP-Link アカウントのパスワードです。Tapo アプリの「自分」>「Tapo Lab」>「サードパーティ互換性」で、サードパーティ互換性を有効にする必要があります。パスワードはデバイスにのみ送信され、クラウドには一切送信されません。",
+        "data": {
+          "password": "パスワード"
+        },
+        "data_description": {
+          "password": "Tapo アプリへのサインインに使用している TP-Link アカウントのパスワード。"
+        }
+      },
+      "account": {
+        "title": "TP-Link アカウント",
+        "description": "{host} のデバイスは、登録されている TP-Link アカウントでログインします。認証情報はデバイスにのみ送信され、クラウドには一切送信されません。",
+        "data": {
+          "username": "Eメール",
+          "password": "パスワード"
+        },
+        "data_description": {
+          "username": "TP-Link アカウントのメールアドレス。Tapo アプリでの表記と完全に同じように入力してください。",
+          "password": "TP-Link アカウントのパスワード。"
+        }
+      },
+      "stream": {
+        "title": "カメラアカウント",
+        "description": "{host} のデバイスのビデオストリームと検知イベントには、TP-Link アカウントとは別のカメラアカウントを使用します。Tapo アプリのデバイス設定の「高度な設定」>「カメラアカウント」で作成してください。両方の欄を空欄のままにすると、ストリームとイベントなしでデバイスをセットアップします。アカウントは後でデバイスを再構成して追加できます。",
+        "data": {
+          "stream_username": "ユーザー名",
+          "stream_password": "パスワード"
+        },
+        "data_description": {
+          "stream_username": "Tapo アプリで作成したカメラアカウントのユーザー名。",
+          "stream_password": "カメラアカウントのパスワード。"
+        }
+      },
+      "discovery_confirm": {
+        "title": "TP-Link デバイスが見つかりました",
+        "description": "{name} ({host}) をセットアップしますか？この後、デバイスのログインに使用する認証情報を入力します。"
+      },
+      "reauth_confirm": {
+        "title": "再認証",
+        "description": "{host} の {name} が保存されている認証情報を拒否しました。デバイスが登録されている TP-Link アカウントの現在の認証情報を入力してください。カメラ、ドアベル、ハブの場合は、Tapo アプリの「自分」>「Tapo Lab」>「サードパーティ互換性」で、サードパーティ互換性が引き続き有効になっていることも確認してください。",
+        "data": {
+          "username": "Eメール",
+          "password": "パスワード"
+        },
+        "data_description": {
+          "username": "TP-Link アカウントのメールアドレス。Tapo アプリでの表記と完全に同じように入力してください。",
+          "password": "TP-Link アカウントの現在のパスワード。"
+        }
+      },
+      "reconfigure": {
+        "title": "デバイスを再構成",
+        "description": "変更する項目を選択してください。",
+        "menu_options": {
+          "reconfigure_host": "デバイスのアドレス",
+          "reconfigure_stream": "カメラアカウント"
+        }
+      },
+      "reconfigure_host": {
+        "title": "デバイスのアドレス",
+        "description": "デバイスの現在のアドレスを入力してください。デバイスを再度識別して保存済みの認証情報でログインします。このエントリのデバイスである必要があります。",
+        "data": {
+          "host": "ホスト",
+          "port": "ポート"
+        },
+        "data_description": {
+          "host": "デバイスの新しい IP アドレスまたはホスト名。",
+          "port": "空欄のままにすると、インテグレーションがポートを自動で検出します。ポート転送を介して接続するデバイスの場合にのみ必要です。"
+        }
+      },
+      "reconfigure_stream": {
+        "title": "カメラアカウント",
+        "description": "{host} のデバイスのカメラアカウントを、Tapo アプリのデバイス設定の「高度な設定」>「カメラアカウント」で作成したとおりに入力してください。両方の欄を空欄のままにするとアカウントが削除され、デバイスのストリームとイベントはなくなります。",
+        "data": {
+          "stream_username": "ユーザー名",
+          "stream_password": "パスワード"
+        },
+        "data_description": {
+          "stream_username": "Tapo アプリで作成したカメラアカウントのユーザー名。",
+          "stream_password": "カメラアカウントのパスワード。再表示されることはないため、毎回入力する必要があります。"
+        }
+      }
+    },
+    "progress": {
+      "probe": "{host} のデバイスを識別しています"
+    },
+    "error": {
+      "account_locked": "ログインの失敗が多すぎるため、デバイスがログインを一時停止しました。{minutes} 分後に再度お試しください",
+      "cannot_connect": "デバイスに到達できないか、時間内に応答がありませんでした",
+      "cannot_connect_stream": "デバイスのビデオストリームを開けませんでした。カメラアカウントが存在すること、およびデバイスのポート 554 に到達できることを確認してください",
+      "incomplete_stream_account": "ユーザー名とパスワードの両方を入力するか、両方とも空欄のままにしてください",
+      "invalid_auth": "デバイスが認証情報を拒否しました。認証情報を確認し、カメラ、ドアベル、ハブの場合は Tapo アプリでサードパーティ互換性が有効になっていることを確認してください",
+      "invalid_host": "有効な IP アドレスまたはホスト名を入力してください",
+      "invalid_stream_auth": "デバイスがカメラアカウントを拒否しました。ユーザー名とパスワードを確認してください",
+      "unsupported_device": "このデバイスまたはそのログイン方式はサポートされていません"
+    },
+    "abort": {
+      "already_configured": "デバイスはすでに設定されています",
+      "cannot_connect": "デバイスに到達できないか、時間内に応答がありませんでした",
+      "unique_id_mismatch": "このアドレスのデバイスは、このエントリのデバイスではありません",
+      "unsupported_device": "このデバイスまたはそのログイン方式はサポートされていません"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "デバイスのオプション",
+        "data": {
+          "rtsp_transport": "ストリームの転送方式",
+          "time_sync": "時計を同期する"
+        },
+        "data_description": {
+          "rtsp_transport": "デバイスからビデオストリームを伝送する方式。TCP はどのネットワークでも動作します。ストリームが再生されない場合にのみ変更してください。",
+          "time_sync": "インターネットから切り離されていてタイムサーバーに接続できないデバイスの時計を、Home Assistant に合わせて維持します。時計は ONVIF で設定されるため、このオプションにはカメラアカウントが必要です。"
+        }
+      }
+    }
+  },
+  "selector": {
+    "rtsp_transport": {
+      "options": {
+        "tcp": "TCP",
+        "udp": "UDP",
+        "udp_multicast": "UDP マルチキャスト",
+        "http": "HTTP"
+      }
+    },
+    "record_mode": {
+      "options": {
+        "continuous": "連続",
+        "motion": "モーション検知時"
+      }
+    },
+    "record_range": {
+      "fields": {
+        "start": {
+          "name": "開始"
+        },
+        "end": {
+          "name": "終了"
+        },
+        "mode": {
+          "name": "録画"
+        }
+      }
+    }
+  },
+  "issues": {
+    "onvif_auth": {
+      "title": "{name} の検知を受信できません",
+      "description": "{name} がカメラアカウントを拒否しているため、検知を受信できません。Tapo アプリでカメラアカウントを確認してから、同じユーザー名とパスワードでインテグレーションを再構成してください。"
+    },
+    "onvif_unsupported": {
+      "title": "{name} の検知を受信できません",
+      "description": "{name} は ONVIF で検知を提供していません。ファームウェアが最新であることを確認してください。検知センサーは利用できないままになります。"
+    },
+    "onvif_unreachable": {
+      "title": "{name} の検知を受信できません",
+      "description": "{name} の ONVIF ポートに到達できないため、検知を受信できません。デバイスの電源が入っていてネットワークに接続されていること、および Home Assistant とデバイスの間でポートがブロックされていないことを確認してください。"
+    },
+    "onvif_failed": {
+      "title": "{name} の検知を受信できません",
+      "description": "{name} が検知の購読を拒否し続けています。デバイスを再起動してください。Home Assistant は再試行を続け、検知を再び受信できるようになるとこの問題は解消されます。"
+    }
+  },
+  "services": {
+    "save_preset": {
+      "name": "プリセットを保存",
+      "description": "パン・チルトモーターの現在の位置をプリセットとして保存します。",
+      "fields": {
+        "name": {
+          "name": "名前",
+          "description": "新しいプリセットの名前。数字のみで構成することはできません。"
+        }
+      }
+    },
+    "delete_preset": {
+      "name": "プリセットを削除",
+      "description": "パン・チルトモーターのプリセットを削除します。",
+      "fields": {
+        "preset": {
+          "name": "プリセット",
+          "description": "削除するプリセットの ID または名前。"
+        }
+      }
+    },
+    "set_record_plan": {
+      "name": "録画スケジュールを設定",
+      "description": "メモリーカードへの録画をオンまたはオフにし、曜日ごとに録画する時間帯を設定します。",
+      "fields": {
+        "enabled": {
+          "name": "有効",
+          "description": "カメラがメモリーカードに録画するかどうか。"
+        },
+        "monday": {
+          "name": "月曜日",
+          "description": "月曜日に録画する時間帯。空のリストを指定するとその日は何も録画せず、指定しなかった曜日は現在の時間帯が維持されます。終了時刻 00:00 は一日の終わりを表します。"
+        },
+        "tuesday": {
+          "name": "火曜日",
+          "description": "火曜日に録画する時間帯。空のリストを指定するとその日は何も録画せず、指定しなかった曜日は現在の時間帯が維持されます。終了時刻 00:00 は一日の終わりを表します。"
+        },
+        "wednesday": {
+          "name": "水曜日",
+          "description": "水曜日に録画する時間帯。空のリストを指定するとその日は何も録画せず、指定しなかった曜日は現在の時間帯が維持されます。終了時刻 00:00 は一日の終わりを表します。"
+        },
+        "thursday": {
+          "name": "木曜日",
+          "description": "木曜日に録画する時間帯。空のリストを指定するとその日は何も録画せず、指定しなかった曜日は現在の時間帯が維持されます。終了時刻 00:00 は一日の終わりを表します。"
+        },
+        "friday": {
+          "name": "金曜日",
+          "description": "金曜日に録画する時間帯。空のリストを指定するとその日は何も録画せず、指定しなかった曜日は現在の時間帯が維持されます。終了時刻 00:00 は一日の終わりを表します。"
+        },
+        "saturday": {
+          "name": "土曜日",
+          "description": "土曜日に録画する時間帯。空のリストを指定するとその日は何も録画せず、指定しなかった曜日は現在の時間帯が維持されます。終了時刻 00:00 は一日の終わりを表します。"
+        },
+        "sunday": {
+          "name": "日曜日",
+          "description": "日曜日に録画する時間帯。空のリストを指定するとその日は何も録画せず、指定しなかった曜日は現在の時間帯が維持されます。終了時刻 00:00 は一日の終わりを表します。"
+        }
+      }
+    }
+  }
+}

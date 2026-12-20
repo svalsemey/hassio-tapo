@@ -1,0 +1,841 @@
+{
+  "entity": {
+    "switch": {
+      "diagnose_mode": {
+        "name": "Diagnostični način"
+      },
+      "hdr": {
+        "name": "HDR"
+      },
+      "led": {
+        "name": "LED"
+      },
+      "privacy_mode": {
+        "name": "Način zasebnosti"
+      },
+      "doorbell_ring": {
+        "name": "Zvonjenje za zvonec {member}"
+      },
+      "privacy_zones": {
+        "name": "Območja zasebnosti"
+      },
+      "notifications": {
+        "name": "Obvestila"
+      },
+      "rich_notifications": {
+        "name": "Razširjena obvestila"
+      },
+      "motion_detection": {
+        "name": "Zaznavanje gibanja"
+      },
+      "person_detection": {
+        "name": "Zaznavanje oseb"
+      },
+      "vehicle_detection": {
+        "name": "Zaznavanje vozil"
+      },
+      "pet_detection": {
+        "name": "Zaznavanje hišnih ljubljenčkov"
+      },
+      "baby_cry_detection": {
+        "name": "Zaznavanje otroškega joka"
+      },
+      "bark_detection": {
+        "name": "Zaznavanje pasjega lajanja"
+      },
+      "meow_detection": {
+        "name": "Zaznavanje mačjega mijavkanja"
+      },
+      "tamper_detection": {
+        "name": "Zaznavanje nepooblaščenega posega"
+      },
+      "line_crossing_detection": {
+        "name": "Zaznavanje prečkanja črte"
+      },
+      "lens_distortion_correction": {
+        "name": "Popravek popačenja objektiva"
+      },
+      "flip": {
+        "name": "Obrat slike"
+      },
+      "recording": {
+        "name": "Snemanje"
+      },
+      "record_audio": {
+        "name": "Snemanje zvoka"
+      },
+      "microphone": {
+        "name": "Mikrofon"
+      },
+      "noise_cancellation": {
+        "name": "Odpravljanje šuma"
+      },
+      "motion_tracking": {
+        "name": "Sledenje gibanju"
+      },
+      "track_people": {
+        "name": "Sledenje osebam"
+      },
+      "track_vehicles": {
+        "name": "Sledenje vozilom"
+      },
+      "track_pets": {
+        "name": "Sledenje hišnim ljubljenčkom"
+      },
+      "linked_tracking_people": {
+        "name": "Povezano sledenje osebam"
+      },
+      "linked_tracking_vehicles": {
+        "name": "Povezano sledenje vozilom"
+      },
+      "linked_tracking_pets": {
+        "name": "Povezano sledenje hišnim ljubljenčkom"
+      },
+      "preset_patrol": {
+        "name": "Patrulja po prednastavitvah"
+      },
+      "auto_update": {
+        "name": "Samodejne posodobitve"
+      },
+      "auto_reboot": {
+        "name": "Samodejni ponovni zagon"
+      },
+      "alarm_trigger": {
+        "name": "Alarm za {member}"
+      },
+      "glass_break_detection": {
+        "name": "Zaznavanje razbitja stekla"
+      }
+    },
+    "siren": {
+      "siren": {
+        "name": "Sirena"
+      }
+    },
+    "sensor": {
+      "signal_level": {
+        "name": "Raven signala"
+      },
+      "link_type": {
+        "name": "Vrsta povezave",
+        "state": {
+          "wifi": "Wi-Fi",
+          "ethernet": "Ethernet"
+        }
+      },
+      "ssid": {
+        "name": "SSID"
+      },
+      "sd_card_status": {
+        "name": "Stanje kartice SD",
+        "state": {
+          "normal": "Normalno",
+          "no_card": "Ni kartice"
+        }
+      },
+      "sd_card_total_space": {
+        "name": "Skupna zmogljivost kartice SD"
+      },
+      "sd_card_free_space": {
+        "name": "Prosti prostor na kartici SD"
+      },
+      "sd_card_usage": {
+        "name": "Zasedenost kartice SD"
+      },
+      "oldest_recording": {
+        "name": "Najstarejši posnetek"
+      },
+      "last_automatic_reboot": {
+        "name": "Zadnji samodejni ponovni zagon"
+      },
+      "last_alert": {
+        "name": "Zadnje opozorilo"
+      }
+    },
+    "light": {
+      "spotlight": {
+        "name": "Točkovna luč"
+      },
+      "forced_spotlight": {
+        "name": "Vsiljena točkovna luč"
+      },
+      "floodlight": {
+        "name": "Reflektor"
+      },
+      "night_light": {
+        "name": "Nočna lučka"
+      }
+    },
+    "button": {
+      "format_sd_card": {
+        "name": "Formatiraj kartico SD"
+      },
+      "pan_left": {
+        "name": "Zasukaj levo"
+      },
+      "pan_right": {
+        "name": "Zasukaj desno"
+      },
+      "play_chime": {
+        "name": "Predvajaj gong"
+      },
+      "ptz_calibrate": {
+        "name": "Kalibracija PTZ"
+      },
+      "tilt_down": {
+        "name": "Nagni navzdol"
+      },
+      "tilt_up": {
+        "name": "Nagni navzgor"
+      },
+      "sync_clock": {
+        "name": "Sinhroniziraj uro"
+      }
+    },
+    "number": {
+      "speaker_volume": {
+        "name": "Glasnost zvočnika"
+      },
+      "microphone_volume": {
+        "name": "Glasnost mikrofona"
+      },
+      "motion_detection_sensitivity": {
+        "name": "Digitalna občutljivost zaznavanja gibanja"
+      },
+      "spotlight_intensity": {
+        "name": "Jakost točkovne luči"
+      },
+      "move_step": {
+        "name": "Korak premika"
+      },
+      "siren_volume": {
+        "name": "Glasnost sirene"
+      },
+      "siren_duration": {
+        "name": "Trajanje sirene"
+      },
+      "doorbell_volume": {
+        "name": "Glasnost zvonca {member}"
+      },
+      "doorbell_duration": {
+        "name": "Trajanje zvonjenja zvonca {member}"
+      },
+      "ring_volume": {
+        "name": "Glasnost zvonjenja"
+      },
+      "ring_duration": {
+        "name": "Trajanje zvonjenja"
+      }
+    },
+    "select": {
+      "time_zone": {
+        "name": "Časovni pas"
+      },
+      "reboot_time": {
+        "name": "Čas samodejnega ponovnega zagona"
+      },
+      "day_night_mode": {
+        "name": "Dnevni/nočni način",
+        "state": {
+          "auto": "Samodejno",
+          "day": "Dan",
+          "night": "Noč"
+        }
+      },
+      "night_vision_mode": {
+        "name": "Nočni vid",
+        "state": {
+          "infrared": "Infrardeče",
+          "full_color": "Polne barve",
+          "smart": "Pametno",
+          "doorbell": "Zvonec",
+          "scheduled": "Po urniku"
+        }
+      },
+      "light_frequency": {
+        "name": "Frekvenca osvetlitve",
+        "state": {
+          "auto": "Samodejno",
+          "50_hz": "50 Hz",
+          "60_hz": "60 Hz"
+        }
+      },
+      "alarm_mode": {
+        "name": "Način alarma",
+        "state": {
+          "off": "Izklopljeno",
+          "sound": "Zvok",
+          "light": "Svetloba",
+          "sound_and_light": "Zvok in svetloba"
+        }
+      },
+      "alarm_sound": {
+        "name": "Zvok alarma",
+        "state": {
+          "siren": "Sirena",
+          "tone": "Ton"
+        }
+      },
+      "siren_sound": {
+        "name": "Zvok sirene"
+      },
+      "motion_detection_sensitivity": {
+        "name": "Občutljivost zaznavanja gibanja",
+        "state": {
+          "low": "Nizka",
+          "medium": "Srednja",
+          "high": "Visoka"
+        }
+      },
+      "person_detection_sensitivity": {
+        "name": "Občutljivost zaznavanja oseb",
+        "state": {
+          "low": "Nizka",
+          "medium": "Srednja",
+          "high": "Visoka"
+        }
+      },
+      "vehicle_detection_sensitivity": {
+        "name": "Občutljivost zaznavanja vozil",
+        "state": {
+          "low": "Nizka",
+          "medium": "Srednja",
+          "high": "Visoka"
+        }
+      },
+      "pet_detection_sensitivity": {
+        "name": "Občutljivost zaznavanja hišnih ljubljenčkov",
+        "state": {
+          "low": "Nizka",
+          "medium": "Srednja",
+          "high": "Visoka"
+        }
+      },
+      "baby_cry_detection_sensitivity": {
+        "name": "Občutljivost zaznavanja otroškega joka",
+        "state": {
+          "low": "Nizka",
+          "medium": "Srednja",
+          "high": "Visoka"
+        }
+      },
+      "bark_detection_sensitivity": {
+        "name": "Občutljivost zaznavanja pasjega lajanja",
+        "state": {
+          "low": "Nizka",
+          "medium": "Srednja",
+          "high": "Visoka"
+        }
+      },
+      "meow_detection_sensitivity": {
+        "name": "Občutljivost zaznavanja mačjega mijavkanja",
+        "state": {
+          "low": "Nizka",
+          "medium": "Srednja",
+          "high": "Visoka"
+        }
+      },
+      "glass_break_detection_sensitivity": {
+        "name": "Občutljivost zaznavanja razbitja stekla",
+        "state": {
+          "low": "Nizka",
+          "medium": "Srednja",
+          "high": "Visoka"
+        }
+      },
+      "tamper_detection_sensitivity": {
+        "name": "Občutljivost zaznavanja nepooblaščenega posega",
+        "state": {
+          "low": "Nizka",
+          "medium": "Srednja",
+          "high": "Visoka"
+        }
+      },
+      "preset": {
+        "name": "Prednastavitev"
+      },
+      "patrol": {
+        "name": "Patrulja",
+        "state": {
+          "off": "Izklopljeno",
+          "horizontal": "Vodoravno",
+          "vertical": "Navpično"
+        }
+      },
+      "quick_response": {
+        "name": "Hitri odgovor"
+      },
+      "lens_linkage": {
+        "name": "Povezava objektivov",
+        "state": {
+          "off": "Izklopljeno",
+          "continuous": "Neprekinjeno sledenje",
+          "fixed_view": "Sledenje s fiksnim pogledom"
+        }
+      },
+      "doorbell_ringtone": {
+        "name": "Melodija zvonca {member}"
+      },
+      "ring_tone": {
+        "name": "Melodija zvonjenja"
+      },
+      "spotlight_duration": {
+        "name": "Trajanje točkovne luči",
+        "state": {
+          "5_minutes": "5 minut",
+          "10_minutes": "10 minut",
+          "15_minutes": "15 minut",
+          "30_minutes": "30 minut"
+        }
+      }
+    },
+    "event": {
+      "doorbell": {
+        "name": "Zvonec",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "ring": "Zvonjenje"
+            }
+          }
+        }
+      }
+    },
+    "binary_sensor": {
+      "motion": {
+        "name": "Gibanje"
+      },
+      "person": {
+        "name": "Oseba"
+      },
+      "vehicle": {
+        "name": "Vozilo"
+      },
+      "pet": {
+        "name": "Hišni ljubljenček"
+      },
+      "line_crossing": {
+        "name": "Prečkanje črte"
+      },
+      "intrusion": {
+        "name": "Vdor"
+      },
+      "tamper": {
+        "name": "Nepooblaščen poseg"
+      },
+      "package_delivery": {
+        "name": "Dostava paketa",
+        "state": {
+          "off": "Čisto",
+          "on": "Zaznano"
+        }
+      },
+      "package_pickup": {
+        "name": "Prevzem paketa",
+        "state": {
+          "off": "Čisto",
+          "on": "Zaznano"
+        }
+      }
+    },
+    "media_player": {
+      "speaker": {
+        "name": "Zvočnik"
+      },
+      "music_player": {
+        "name": "Glasbeni predvajalnik"
+      }
+    },
+    "camera": {
+      "sd_stream": {
+        "name": "Tok SD"
+      },
+      "second_lens": {
+        "name": "Drugi objektiv"
+      },
+      "second_lens_sd_stream": {
+        "name": "Tok SD drugega objektiva"
+      }
+    }
+  },
+  "exceptions": {
+    "cannot_connect": {
+      "message": "Naprava ni dosegljiva ali ni pravočasno odgovorila"
+    },
+    "child_offline": {
+      "message": "Zvezdišče poroča, da naprava ni povezana"
+    },
+    "invalid_auth": {
+      "message": "Naprava je zavrnila poverilnice"
+    },
+    "invalid_response": {
+      "message": "Naprava je vrnila odgovor, ki ga ni mogoče uporabiti"
+    },
+    "login_suspended": {
+      "message": "Naprava je po preveč neuspelih poskusih začasno onemogočila prijave, naslednji poskus čez {minutes} min"
+    },
+    "method_refused": {
+      "message": "Naprava je zavrnila zahtevo {method} s kodo napake {code}"
+    },
+    "request_failed": {
+      "message": "Zahteva za napravo ni uspela"
+    },
+    "request_refused": {
+      "message": "Naprava je zavrnila zahtevo s kodo napake {code}"
+    },
+    "unsupported_device": {
+      "message": "Naprava ali njen način prijave ni podprt"
+    },
+    "motor_end_stop": {
+      "message": "Kamera se v tej smeri ne more več obrniti"
+    },
+    "motor_masked_area": {
+      "message": "Kamera se ne more obrniti proti zakritemu območju"
+    },
+    "preset_not_found": {
+      "message": "Prednastavitev v kameri ne obstaja več"
+    },
+    "presets_full": {
+      "message": "Kamera ne more shraniti več prednastavitev"
+    },
+    "privacy_mode_on": {
+      "message": "Naprava zavrača to zahtevo, dokler je vklopljen način zasebnosti"
+    },
+    "update_install_failed": {
+      "message": "Naprava ni namestila nove vdelane programske opreme"
+    },
+    "update_install_timeout": {
+      "message": "Posodobitev vdelane programske opreme se ni končala v {minutes} min"
+    },
+    "update_low_battery": {
+      "message": "Baterija je preveč izpraznjena za posodobitev vdelane programske opreme"
+    },
+    "number_invalid_chime_duration": {
+      "message": "Trajanje mora biti 0 ali med 5 in 30 sekundami"
+    },
+    "update_install_interrupted": {
+      "message": "Entiteta vdelane programske opreme je bila odstranjena pred koncem posodobitve vdelane programske opreme"
+    },
+    "motor_busy": {
+      "message": "Motor kamere je zaseden, poskusite znova, ko se ustavi"
+    },
+    "sd_card_missing": {
+      "message": "V napravo ni vstavljena nobena kartica SD"
+    },
+    "sd_card_loading": {
+      "message": "Kartica SD se še nalaga, poskusite znova pozneje"
+    },
+    "media_closed": {
+      "message": "Medijska storitev naprave je zaprta, ker je bila integracija ustavljena"
+    },
+    "media_player_enqueue": {
+      "message": "Zvočnik predvaja le en medij naenkrat in ne more uvrščati medijev v čakalno vrsto"
+    },
+    "media_player_unsupported_url": {
+      "message": "Zvočnik predvaja le medije, ki jih gostitelj streže prek HTTP ali HTTPS"
+    },
+    "media_player_ffmpeg_failed": {
+      "message": "FFmpeg-a ni bilo mogoče zagnati za pretvorbo medija za zvočnik"
+    },
+    "media_player_unreadable_media": {
+      "message": "FFmpeg ni mogel pretvoriti medija za zvočnik"
+    },
+    "media_player_no_track": {
+      "message": "Naprava nima nobene glasbene skladbe"
+    },
+    "media_player_unknown_track": {
+      "message": "Naprava nima glasbene skladbe z imenom {source}"
+    },
+    "camera_setting_unsupported": {
+      "message": "Naprava ne sporoča te nastavitve"
+    },
+    "service_presets_unsupported": {
+      "message": "Kamera nima prednastavitev zasuka in nagiba"
+    },
+    "service_preset_name_digits": {
+      "message": "Ime prednastavitve {name} je sestavljeno samo iz števk, tako pa se zapisujejo identifikatorji prednastavitev"
+    },
+    "service_preset_unknown": {
+      "message": "Kamera nima prednastavitve {preset}"
+    },
+    "service_preset_ambiguous": {
+      "message": "Več prednastavitev kamere ima ime {preset}, navedite identifikator tiste, ki jo želite izbrisati"
+    },
+    "service_record_plan_unsupported": {
+      "message": "Naprava ne sporoča urnika snemanja"
+    },
+    "service_record_range_minutes": {
+      "message": "Časovni razpon snemanja {range} se mora začeti in končati na celo minuto"
+    },
+    "service_record_range_order": {
+      "message": "Časovni razpon snemanja {range} se mora končati po svojem začetku"
+    },
+    "service_record_range_overlap": {
+      "message": "Časovni razpon snemanja {range} se prekriva z drugim razponom istega dne"
+    },
+    "recordings_invalid_identifier": {
+      "message": "Identifikator medija ne označuje posnetka nobene naprave"
+    },
+    "recordings_unavailable": {
+      "message": "Naprava, ki ji pripadajo posnetki, ni na voljo"
+    },
+    "recordings_unsupported": {
+      "message": "Naprava ne predvaja svojih posnetkov"
+    },
+    "recordings_none": {
+      "message": "Naprava nima posnetkov"
+    },
+    "recordings_unknown": {
+      "message": "Naprava tega posnetka ne navaja več"
+    },
+    "recordings_in_progress": {
+      "message": "Posnetek se še zapisuje, poskusite znova, ko se konča"
+    },
+    "media_player_removed": {
+      "message": "Zvočnik je bil odstranjen, preden se je začelo predvajanje medija"
+    },
+    "camera_account_refused": {
+      "message": "Naprava je zavrnila račun kamere, preverite ga v aplikaciji Tapo in znova konfigurirajte vnos"
+    }
+  },
+  "config": {
+    "flow_title": "{name} ({host})",
+    "step": {
+      "user": {
+        "title": "Dodaj napravo TP-Link",
+        "description": "Vnesite naslov kamere, zvonca, zvezdišča za kamere ali gonga Tapo. Naprava se nato brez kakršnih koli poverilnic prepozna, da se ugotovi, kako se prijavlja.",
+        "data": {
+          "host": "Gostitelj",
+          "port": "Vrata"
+        },
+        "data_description": {
+          "host": "IP-naslov ali ime gostitelja naprave v vašem omrežju.",
+          "port": "Pustite prazno, da integracija sama poišče vrata. Potrebno le za napravo, dosegljivo prek posredovanih vrat."
+        }
+      },
+      "cloud_password": {
+        "title": "Račun TP-Link",
+        "description": "Naprava na naslovu {host} se upravlja lokalno kot njen skrbnik, katerega geslo je geslo računa TP-Link, v katerem je naprava registrirana. V aplikaciji Tapo mora biti omogočena združljivost z drugimi ponudniki, v meniju Jaz > Tapo Lab > Združljivost z drugimi ponudniki. Geslo se pošlje le napravi, nikoli v oblak.",
+        "data": {
+          "password": "Geslo"
+        },
+        "data_description": {
+          "password": "Geslo vašega računa TP-Link, s katerim se prijavljate v aplikacijo Tapo."
+        }
+      },
+      "account": {
+        "title": "Račun TP-Link",
+        "description": "Naprava na naslovu {host} se prijavlja z računom TP-Link, v katerem je registrirana. Poverilnice se pošljejo le napravi, nikoli v oblak.",
+        "data": {
+          "username": "E-pošta",
+          "password": "Geslo"
+        },
+        "data_description": {
+          "username": "E-poštni naslov vašega računa TP-Link, zapisan natanko tako kot v aplikaciji Tapo.",
+          "password": "Geslo vašega računa TP-Link."
+        }
+      },
+      "stream": {
+        "title": "Račun kamere",
+        "description": "Video tokovi in dogodki zaznavanja naprave na naslovu {host} uporabljajo račun kamere, ki je ločen od vašega računa TP-Link. Ustvarite ga v aplikaciji Tapo, v nastavitvah naprave, v razdelku Napredne nastavitve > Račun kamere. Če želite napravo nastaviti brez tokov in dogodkov, pustite obe polji prazni; račun lahko dodate pozneje s ponovno konfiguracijo naprave.",
+        "data": {
+          "stream_username": "Uporabniško ime",
+          "stream_password": "Geslo"
+        },
+        "data_description": {
+          "stream_username": "Uporabniško ime računa kamere, ustvarjenega v aplikaciji Tapo.",
+          "stream_password": "Geslo računa kamere."
+        }
+      },
+      "discovery_confirm": {
+        "title": "Odkrita naprava TP-Link",
+        "description": "Ali želite nastaviti {name} ({host})? Nato boste vnesli poverilnice, s katerimi se naprava prijavlja."
+      },
+      "reauth_confirm": {
+        "title": "Ponovno preverjanje pristnosti",
+        "description": "Naprava {name} na naslovu {host} je zavrnila shranjene poverilnice. Vnesite trenutne podatke računa TP-Link, v katerem je naprava registrirana. Pri kameri, zvoncu ali zvezdišču preverite tudi, ali je v aplikaciji Tapo še vedno omogočena združljivost z drugimi ponudniki, v meniju Jaz > Tapo Lab > Združljivost z drugimi ponudniki.",
+        "data": {
+          "username": "E-pošta",
+          "password": "Geslo"
+        },
+        "data_description": {
+          "username": "E-poštni naslov vašega računa TP-Link, zapisan natanko tako kot v aplikaciji Tapo.",
+          "password": "Trenutno geslo vašega računa TP-Link."
+        }
+      },
+      "reconfigure": {
+        "title": "Ponovno konfiguriraj napravo",
+        "description": "Izberite, kaj želite spremeniti.",
+        "menu_options": {
+          "reconfigure_host": "Naslov naprave",
+          "reconfigure_stream": "Račun kamere"
+        }
+      },
+      "reconfigure_host": {
+        "title": "Naslov naprave",
+        "description": "Vnesite trenutni naslov naprave. Naprava se znova prepozna in prijavi s shranjenimi poverilnicami, biti pa mora naprava tega vnosa.",
+        "data": {
+          "host": "Gostitelj",
+          "port": "Vrata"
+        },
+        "data_description": {
+          "host": "Nov IP-naslov ali ime gostitelja naprave.",
+          "port": "Pustite prazno, da integracija sama poišče vrata. Potrebno le za napravo, dosegljivo prek posredovanih vrat."
+        }
+      },
+      "reconfigure_stream": {
+        "title": "Račun kamere",
+        "description": "Vnesite račun kamere naprave na naslovu {host}, kot je bil ustvarjen v aplikaciji Tapo, v nastavitvah naprave, v razdelku Napredne nastavitve > Račun kamere. Če želite račun odstraniti, pustite obe polji prazni: naprava potem nima ne tokov ne dogodkov.",
+        "data": {
+          "stream_username": "Uporabniško ime",
+          "stream_password": "Geslo"
+        },
+        "data_description": {
+          "stream_username": "Uporabniško ime računa kamere, ustvarjenega v aplikaciji Tapo.",
+          "stream_password": "Geslo računa kamere. Nikoli več ni prikazano in ga je treba vsakič vnesti znova."
+        }
+      }
+    },
+    "progress": {
+      "probe": "Prepoznavanje naprave na naslovu {host}"
+    },
+    "error": {
+      "account_locked": "Naprava je po preveč neuspelih poskusih začasno onemogočila prijave, poskusite znova čez {minutes} min",
+      "cannot_connect": "Naprava ni dosegljiva ali ni pravočasno odgovorila",
+      "cannot_connect_stream": "Video toka naprave ni bilo mogoče odpreti, preverite, ali račun kamere obstaja in ali so vrata 554 naprave dosegljiva",
+      "incomplete_stream_account": "Izpolnite uporabniško ime in geslo ali pustite obe polji prazni",
+      "invalid_auth": "Naprava je zavrnila poverilnice. Preverite jih, pri kameri, zvoncu ali zvezdišču pa tudi, ali je v aplikaciji Tapo omogočena združljivost z drugimi ponudniki",
+      "invalid_host": "Vnesite veljaven IP-naslov ali ime gostitelja",
+      "invalid_stream_auth": "Naprava je zavrnila račun kamere, preverite njegovo uporabniško ime in geslo",
+      "unsupported_device": "Naprava ali njen način prijave ni podprt"
+    },
+    "abort": {
+      "already_configured": "Naprava je že konfigurirana",
+      "cannot_connect": "Naprava ni dosegljiva ali ni pravočasno odgovorila",
+      "unique_id_mismatch": "Naprava na tem naslovu ni naprava tega vnosa",
+      "unsupported_device": "Naprava ali njen način prijave ni podprt"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Možnosti naprave",
+        "data": {
+          "rtsp_transport": "Prenos toka",
+          "time_sync": "Sinhroniziraj uro"
+        },
+        "data_description": {
+          "rtsp_transport": "Način prenosa video tokov iz naprave. TCP deluje v vsakem omrežju: spremenite ga le, če se tokovi ne predvajajo.",
+          "time_sync": "Ohranja uro naprave usklajeno s Home Assistantom pri napravi brez dostopa do interneta, ki ne more doseči časovnega strežnika. Ura se nastavlja prek ONVIF, zato ta možnost potrebuje račun kamere."
+        }
+      }
+    }
+  },
+  "selector": {
+    "rtsp_transport": {
+      "options": {
+        "tcp": "TCP",
+        "udp": "UDP",
+        "udp_multicast": "UDP multicast",
+        "http": "HTTP"
+      }
+    },
+    "record_mode": {
+      "options": {
+        "continuous": "Neprekinjeno",
+        "motion": "Ob gibanju"
+      }
+    },
+    "record_range": {
+      "fields": {
+        "start": {
+          "name": "Začetek"
+        },
+        "end": {
+          "name": "Konec"
+        },
+        "mode": {
+          "name": "Snemanje"
+        }
+      }
+    }
+  },
+  "issues": {
+    "onvif_auth": {
+      "title": "Zaznave naprave {name} ne prihajajo",
+      "description": "Naprava {name} zavrača račun kamere, zato njene zaznave ne prihajajo. Preverite račun kamere v aplikaciji Tapo, nato znova konfigurirajte integracijo z enakim uporabniškim imenom in geslom."
+    },
+    "onvif_unsupported": {
+      "title": "Zaznave naprave {name} ne prihajajo",
+      "description": "Naprava {name} svojih zaznav ne ponuja prek ONVIF. Prepričajte se, da je njena vdelana programska oprema posodobljena. Njeni senzorji zaznavanja ostajajo nedosegljivi."
+    },
+    "onvif_unreachable": {
+      "title": "Zaznave naprave {name} ne prihajajo",
+      "description": "Naprava {name} ni dosegljiva na svojih vratih ONVIF, zato njene zaznave ne prihajajo. Prepričajte se, da je naprava vklopljena in povezana v omrežje ter da nič ne blokira teh vrat med Home Assistantom in napravo."
+    },
+    "onvif_failed": {
+      "title": "Zaznave naprave {name} ne prihajajo",
+      "description": "Naprava {name} še naprej zavrača naročnino na svoje zaznave. Znova zaženite napravo. Home Assistant poskuša znova in ta težava izgine, ko zaznave spet začnejo prihajati."
+    }
+  },
+  "services": {
+    "save_preset": {
+      "name": "Shrani prednastavitev",
+      "description": "Shrani trenutni položaj motorja za zasuk in nagib kot prednastavitev.",
+      "fields": {
+        "name": {
+          "name": "Ime",
+          "description": "Ime nove prednastavitve. Ne sme biti sestavljeno samo iz števk."
+        }
+      }
+    },
+    "delete_preset": {
+      "name": "Izbriši prednastavitev",
+      "description": "Izbriše prednastavitev motorja za zasuk in nagib.",
+      "fields": {
+        "preset": {
+          "name": "Prednastavitev",
+          "description": "Identifikator ali ime prednastavitve, ki jo želite izbrisati."
+        }
+      }
+    },
+    "set_record_plan": {
+      "name": "Nastavi urnik snemanja",
+      "description": "Vklopi ali izklopi snemanje na pomnilniško kartico in nastavi časovne razpone snemanja za vsak dan v tednu.",
+      "fields": {
+        "enabled": {
+          "name": "Omogočeno",
+          "description": "Ali kamera snema na svojo pomnilniško kartico."
+        },
+        "monday": {
+          "name": "Ponedeljek",
+          "description": "Časovni razponi snemanja v ponedeljek. Prazen seznam pomeni, da se ta dan ne snema nič, izpuščen dan pa ohrani svoje časovne razpone. Konec ob 00:00 pomeni konec dneva."
+        },
+        "tuesday": {
+          "name": "Torek",
+          "description": "Časovni razponi snemanja v torek. Prazen seznam pomeni, da se ta dan ne snema nič, izpuščen dan pa ohrani svoje časovne razpone. Konec ob 00:00 pomeni konec dneva."
+        },
+        "wednesday": {
+          "name": "Sreda",
+          "description": "Časovni razponi snemanja v sredo. Prazen seznam pomeni, da se ta dan ne snema nič, izpuščen dan pa ohrani svoje časovne razpone. Konec ob 00:00 pomeni konec dneva."
+        },
+        "thursday": {
+          "name": "Četrtek",
+          "description": "Časovni razponi snemanja v četrtek. Prazen seznam pomeni, da se ta dan ne snema nič, izpuščen dan pa ohrani svoje časovne razpone. Konec ob 00:00 pomeni konec dneva."
+        },
+        "friday": {
+          "name": "Petek",
+          "description": "Časovni razponi snemanja v petek. Prazen seznam pomeni, da se ta dan ne snema nič, izpuščen dan pa ohrani svoje časovne razpone. Konec ob 00:00 pomeni konec dneva."
+        },
+        "saturday": {
+          "name": "Sobota",
+          "description": "Časovni razponi snemanja v soboto. Prazen seznam pomeni, da se ta dan ne snema nič, izpuščen dan pa ohrani svoje časovne razpone. Konec ob 00:00 pomeni konec dneva."
+        },
+        "sunday": {
+          "name": "Nedelja",
+          "description": "Časovni razponi snemanja v nedeljo. Prazen seznam pomeni, da se ta dan ne snema nič, izpuščen dan pa ohrani svoje časovne razpone. Konec ob 00:00 pomeni konec dneva."
+        }
+      }
+    }
+  }
+}

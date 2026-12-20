@@ -1,0 +1,841 @@
+{
+  "entity": {
+    "switch": {
+      "diagnose_mode": {
+        "name": "Diagnosetilstand"
+      },
+      "hdr": {
+        "name": "HDR"
+      },
+      "led": {
+        "name": "LED"
+      },
+      "privacy_mode": {
+        "name": "Privatlivstilstand"
+      },
+      "doorbell_ring": {
+        "name": "Ringning for dørklokke {member}"
+      },
+      "privacy_zones": {
+        "name": "Privatlivszoner"
+      },
+      "notifications": {
+        "name": "Notifikationer"
+      },
+      "rich_notifications": {
+        "name": "Udvidede notifikationer"
+      },
+      "motion_detection": {
+        "name": "Bevægelsesdetektering"
+      },
+      "person_detection": {
+        "name": "Persondetektering"
+      },
+      "vehicle_detection": {
+        "name": "Køretøjsdetektering"
+      },
+      "pet_detection": {
+        "name": "Kæledyrsdetektering"
+      },
+      "baby_cry_detection": {
+        "name": "Detektering af babygråd"
+      },
+      "bark_detection": {
+        "name": "Detektering af hundegøen"
+      },
+      "meow_detection": {
+        "name": "Detektering af kattemjav"
+      },
+      "tamper_detection": {
+        "name": "Manipulationsdetektering"
+      },
+      "line_crossing_detection": {
+        "name": "Detektering af linjekrydsning"
+      },
+      "lens_distortion_correction": {
+        "name": "Korrektion af linseforvrængning"
+      },
+      "flip": {
+        "name": "Vend billede"
+      },
+      "recording": {
+        "name": "Optagelse"
+      },
+      "record_audio": {
+        "name": "Optag lyd"
+      },
+      "microphone": {
+        "name": "Mikrofon"
+      },
+      "noise_cancellation": {
+        "name": "Støjreduktion"
+      },
+      "motion_tracking": {
+        "name": "Bevægelsessporing"
+      },
+      "track_people": {
+        "name": "Spor personer"
+      },
+      "track_vehicles": {
+        "name": "Spor køretøjer"
+      },
+      "track_pets": {
+        "name": "Spor kæledyr"
+      },
+      "linked_tracking_people": {
+        "name": "Koblet sporing af personer"
+      },
+      "linked_tracking_vehicles": {
+        "name": "Koblet sporing af køretøjer"
+      },
+      "linked_tracking_pets": {
+        "name": "Koblet sporing af kæledyr"
+      },
+      "preset_patrol": {
+        "name": "Patrulje mellem forudindstillinger"
+      },
+      "auto_update": {
+        "name": "Automatiske opdateringer"
+      },
+      "auto_reboot": {
+        "name": "Automatisk genstart"
+      },
+      "alarm_trigger": {
+        "name": "Alarm ved {member}"
+      },
+      "glass_break_detection": {
+        "name": "Glasbrudsdetektering"
+      }
+    },
+    "siren": {
+      "siren": {
+        "name": "Sirene"
+      }
+    },
+    "sensor": {
+      "signal_level": {
+        "name": "Signalniveau"
+      },
+      "link_type": {
+        "name": "Forbindelsestype",
+        "state": {
+          "wifi": "Wi-Fi",
+          "ethernet": "Ethernet"
+        }
+      },
+      "ssid": {
+        "name": "SSID"
+      },
+      "sd_card_status": {
+        "name": "SD-kortets status",
+        "state": {
+          "normal": "Normal",
+          "no_card": "Intet kort"
+        }
+      },
+      "sd_card_total_space": {
+        "name": "SD-kortets samlede plads"
+      },
+      "sd_card_free_space": {
+        "name": "Ledig plads på SD-kort"
+      },
+      "sd_card_usage": {
+        "name": "SD-kortets forbrug"
+      },
+      "oldest_recording": {
+        "name": "Ældste optagelse"
+      },
+      "last_automatic_reboot": {
+        "name": "Seneste automatiske genstart"
+      },
+      "last_alert": {
+        "name": "Seneste advarsel"
+      }
+    },
+    "light": {
+      "spotlight": {
+        "name": "Spotlys"
+      },
+      "forced_spotlight": {
+        "name": "Spotlys altid tændt"
+      },
+      "floodlight": {
+        "name": "Projektørlys"
+      },
+      "night_light": {
+        "name": "Natlys"
+      }
+    },
+    "button": {
+      "format_sd_card": {
+        "name": "Formatér SD-kort"
+      },
+      "pan_left": {
+        "name": "Panorér til venstre"
+      },
+      "pan_right": {
+        "name": "Panorér til højre"
+      },
+      "play_chime": {
+        "name": "Afspil ringelyd"
+      },
+      "ptz_calibrate": {
+        "name": "Kalibrér PTZ"
+      },
+      "tilt_down": {
+        "name": "Vip ned"
+      },
+      "tilt_up": {
+        "name": "Vip op"
+      },
+      "sync_clock": {
+        "name": "Synkronisér ur"
+      }
+    },
+    "number": {
+      "speaker_volume": {
+        "name": "Højttalerlydstyrke"
+      },
+      "microphone_volume": {
+        "name": "Mikrofonlydstyrke"
+      },
+      "motion_detection_sensitivity": {
+        "name": "Digital følsomhed for bevægelsesdetektering"
+      },
+      "spotlight_intensity": {
+        "name": "Spotlysets lysstyrke"
+      },
+      "move_step": {
+        "name": "Trinstørrelse"
+      },
+      "siren_volume": {
+        "name": "Sirenens lydstyrke"
+      },
+      "siren_duration": {
+        "name": "Sirenens varighed"
+      },
+      "doorbell_volume": {
+        "name": "Lydstyrke for dørklokke {member}"
+      },
+      "doorbell_duration": {
+        "name": "Varighed for dørklokke {member}"
+      },
+      "ring_volume": {
+        "name": "Ringelydstyrke"
+      },
+      "ring_duration": {
+        "name": "Ringevarighed"
+      }
+    },
+    "select": {
+      "time_zone": {
+        "name": "Tidszone"
+      },
+      "reboot_time": {
+        "name": "Tidspunkt for automatisk genstart"
+      },
+      "day_night_mode": {
+        "name": "Dag-/nattilstand",
+        "state": {
+          "auto": "Automatisk",
+          "day": "Dag",
+          "night": "Nat"
+        }
+      },
+      "night_vision_mode": {
+        "name": "Nattesyn",
+        "state": {
+          "infrared": "Infrarød",
+          "full_color": "Fuld farve",
+          "smart": "Smart",
+          "doorbell": "Dørklokke",
+          "scheduled": "Planlagt"
+        }
+      },
+      "light_frequency": {
+        "name": "Netfrekvens",
+        "state": {
+          "auto": "Automatisk",
+          "50_hz": "50 Hz",
+          "60_hz": "60 Hz"
+        }
+      },
+      "alarm_mode": {
+        "name": "Alarmtilstand",
+        "state": {
+          "off": "Fra",
+          "sound": "Lyd",
+          "light": "Lys",
+          "sound_and_light": "Lyd og lys"
+        }
+      },
+      "alarm_sound": {
+        "name": "Alarmlyd",
+        "state": {
+          "siren": "Sirene",
+          "tone": "Tone"
+        }
+      },
+      "siren_sound": {
+        "name": "Sirenelyd"
+      },
+      "motion_detection_sensitivity": {
+        "name": "Følsomhed for bevægelsesdetektering",
+        "state": {
+          "low": "Lav",
+          "medium": "Middel",
+          "high": "Høj"
+        }
+      },
+      "person_detection_sensitivity": {
+        "name": "Følsomhed for persondetektering",
+        "state": {
+          "low": "Lav",
+          "medium": "Middel",
+          "high": "Høj"
+        }
+      },
+      "vehicle_detection_sensitivity": {
+        "name": "Følsomhed for køretøjsdetektering",
+        "state": {
+          "low": "Lav",
+          "medium": "Middel",
+          "high": "Høj"
+        }
+      },
+      "pet_detection_sensitivity": {
+        "name": "Følsomhed for kæledyrsdetektering",
+        "state": {
+          "low": "Lav",
+          "medium": "Middel",
+          "high": "Høj"
+        }
+      },
+      "baby_cry_detection_sensitivity": {
+        "name": "Følsomhed for detektering af babygråd",
+        "state": {
+          "low": "Lav",
+          "medium": "Middel",
+          "high": "Høj"
+        }
+      },
+      "bark_detection_sensitivity": {
+        "name": "Følsomhed for detektering af hundegøen",
+        "state": {
+          "low": "Lav",
+          "medium": "Middel",
+          "high": "Høj"
+        }
+      },
+      "meow_detection_sensitivity": {
+        "name": "Følsomhed for detektering af kattemjav",
+        "state": {
+          "low": "Lav",
+          "medium": "Middel",
+          "high": "Høj"
+        }
+      },
+      "glass_break_detection_sensitivity": {
+        "name": "Følsomhed for glasbrudsdetektering",
+        "state": {
+          "low": "Lav",
+          "medium": "Middel",
+          "high": "Høj"
+        }
+      },
+      "tamper_detection_sensitivity": {
+        "name": "Følsomhed for manipulationsdetektering",
+        "state": {
+          "low": "Lav",
+          "medium": "Middel",
+          "high": "Høj"
+        }
+      },
+      "preset": {
+        "name": "Forudindstilling"
+      },
+      "patrol": {
+        "name": "Patrulje",
+        "state": {
+          "off": "Fra",
+          "horizontal": "Vandret",
+          "vertical": "Lodret"
+        }
+      },
+      "quick_response": {
+        "name": "Hurtigt svar"
+      },
+      "lens_linkage": {
+        "name": "Linsekobling",
+        "state": {
+          "off": "Fra",
+          "continuous": "Kontinuerlig sporing",
+          "fixed_view": "Sporing med fast visning"
+        }
+      },
+      "doorbell_ringtone": {
+        "name": "Ringetone for dørklokke {member}"
+      },
+      "ring_tone": {
+        "name": "Ringetone"
+      },
+      "spotlight_duration": {
+        "name": "Spotlysets varighed",
+        "state": {
+          "5_minutes": "5 minutter",
+          "10_minutes": "10 minutter",
+          "15_minutes": "15 minutter",
+          "30_minutes": "30 minutter"
+        }
+      }
+    },
+    "event": {
+      "doorbell": {
+        "name": "Dørklokke",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "ring": "Ringning"
+            }
+          }
+        }
+      }
+    },
+    "binary_sensor": {
+      "motion": {
+        "name": "Bevægelse"
+      },
+      "person": {
+        "name": "Person"
+      },
+      "vehicle": {
+        "name": "Køretøj"
+      },
+      "pet": {
+        "name": "Kæledyr"
+      },
+      "line_crossing": {
+        "name": "Linjekrydsning"
+      },
+      "intrusion": {
+        "name": "Indtrængen"
+      },
+      "tamper": {
+        "name": "Manipulation"
+      },
+      "package_delivery": {
+        "name": "Pakkelevering",
+        "state": {
+          "off": "Ikke registreret",
+          "on": "Registreret"
+        }
+      },
+      "package_pickup": {
+        "name": "Pakkeafhentning",
+        "state": {
+          "off": "Ikke registreret",
+          "on": "Registreret"
+        }
+      }
+    },
+    "media_player": {
+      "speaker": {
+        "name": "Højttaler"
+      },
+      "music_player": {
+        "name": "Musikafspiller"
+      }
+    },
+    "camera": {
+      "sd_stream": {
+        "name": "SD-stream"
+      },
+      "second_lens": {
+        "name": "Anden linse"
+      },
+      "second_lens_sd_stream": {
+        "name": "SD-stream fra anden linse"
+      }
+    }
+  },
+  "exceptions": {
+    "cannot_connect": {
+      "message": "Enheden kan ikke nås eller svarede ikke i tide"
+    },
+    "child_offline": {
+      "message": "Hubben melder enheden offline"
+    },
+    "invalid_auth": {
+      "message": "Enheden afviste loginoplysningerne"
+    },
+    "invalid_response": {
+      "message": "Enheden returnerede et svar, der ikke kan bruges"
+    },
+    "login_suspended": {
+      "message": "Enheden har spærret for login efter for mange mislykkede forsøg, næste forsøg om {minutes} min"
+    },
+    "method_refused": {
+      "message": "Enheden afviste anmodningen {method} med fejlkoden {code}"
+    },
+    "request_failed": {
+      "message": "Anmodningen til enheden mislykkedes"
+    },
+    "request_refused": {
+      "message": "Enheden afviste anmodningen med fejlkoden {code}"
+    },
+    "unsupported_device": {
+      "message": "Enheden eller dens loginmetode understøttes ikke"
+    },
+    "motor_end_stop": {
+      "message": "Kameraet kan ikke dreje længere i denne retning"
+    },
+    "motor_masked_area": {
+      "message": "Kameraet kan ikke dreje mod et maskeret område"
+    },
+    "preset_not_found": {
+      "message": "Forudindstillingen findes ikke længere på kameraet"
+    },
+    "presets_full": {
+      "message": "Kameraet kan ikke gemme flere forudindstillinger"
+    },
+    "privacy_mode_on": {
+      "message": "Enheden afviser denne anmodning, så længe privatlivstilstand er slået til"
+    },
+    "update_install_failed": {
+      "message": "Enheden installerede ikke den nye firmware"
+    },
+    "update_install_timeout": {
+      "message": "Firmwareopdateringen blev ikke afsluttet inden for {minutes} minutter"
+    },
+    "update_low_battery": {
+      "message": "Batteriniveauet er for lavt til at opdatere firmwaren"
+    },
+    "number_invalid_chime_duration": {
+      "message": "Varigheden skal være 0 eller mellem 5 og 30 sekunder"
+    },
+    "update_install_interrupted": {
+      "message": "Firmwareentiteten blev fjernet, før firmwareopdateringen var færdig"
+    },
+    "motor_busy": {
+      "message": "Kameraets motor er optaget, prøv igen, når den står stille"
+    },
+    "sd_card_missing": {
+      "message": "Der er ikke indsat noget SD-kort i enheden"
+    },
+    "sd_card_loading": {
+      "message": "SD-kortet indlæses stadig, prøv igen senere"
+    },
+    "media_closed": {
+      "message": "Enhedens medietjeneste er lukket, fordi integrationen blev fjernet fra hukommelsen"
+    },
+    "media_player_enqueue": {
+      "message": "Højttaleren afspiller ét medie ad gangen og kan ikke sætte medier i kø"
+    },
+    "media_player_unsupported_url": {
+      "message": "Højttaleren afspiller kun medier, som en vært leverer via HTTP eller HTTPS"
+    },
+    "media_player_ffmpeg_failed": {
+      "message": "FFmpeg kunne ikke startes for at konvertere mediet til højttaleren"
+    },
+    "media_player_unreadable_media": {
+      "message": "FFmpeg kunne ikke konvertere mediet til højttaleren"
+    },
+    "media_player_no_track": {
+      "message": "Enheden indeholder ingen musiknummre"
+    },
+    "media_player_unknown_track": {
+      "message": "Enheden indeholder intet musiknummer med navnet {source}"
+    },
+    "camera_setting_unsupported": {
+      "message": "Enheden rapporterer ikke denne indstilling"
+    },
+    "service_presets_unsupported": {
+      "message": "Kameraet har ingen forudindstillinger for panorering og vipning"
+    },
+    "service_preset_name_digits": {
+      "message": "Navnet på forudindstillingen {name} består kun af cifre, hvilket er sådan, forudindstillingers id'er skrives"
+    },
+    "service_preset_unknown": {
+      "message": "Kameraet har ingen forudindstilling {preset}"
+    },
+    "service_preset_ambiguous": {
+      "message": "Flere af kameraets forudindstillinger hedder {preset}, angiv id'et på den, der skal slettes"
+    },
+    "service_record_plan_unsupported": {
+      "message": "Enheden rapporterer ingen optagelsesplan"
+    },
+    "service_record_range_minutes": {
+      "message": "Optagelsesperioden {range} skal starte og slutte på et helt minut"
+    },
+    "service_record_range_order": {
+      "message": "Optagelsesperioden {range} skal slutte, efter den starter"
+    },
+    "service_record_range_overlap": {
+      "message": "Optagelsesperioden {range} overlapper en anden periode samme dag"
+    },
+    "recordings_invalid_identifier": {
+      "message": "Medie-id'et angiver ikke en optagelse fra en enhed"
+    },
+    "recordings_unavailable": {
+      "message": "Enheden, som optagelserne tilhører, er ikke tilgængelig"
+    },
+    "recordings_unsupported": {
+      "message": "Enheden kan ikke afspille sine optagelser"
+    },
+    "recordings_none": {
+      "message": "Enheden har ingen optagelser"
+    },
+    "recordings_unknown": {
+      "message": "Enheden viser ikke længere denne optagelse"
+    },
+    "recordings_in_progress": {
+      "message": "Optagelsen skrives stadig, prøv igen, når den er færdig"
+    },
+    "media_player_removed": {
+      "message": "Højttaleren blev fjernet, før mediet begyndte at spille"
+    },
+    "camera_account_refused": {
+      "message": "Enheden afviste kamerakontoen, kontrollér den i Tapo-appen, og genkonfigurer posten"
+    }
+  },
+  "config": {
+    "flow_title": "{name} ({host})",
+    "step": {
+      "user": {
+        "title": "Tilføj en TP-Link-enhed",
+        "description": "Angiv adressen på et Tapo-kamera, en dørklokke, en kamerahub eller en ringeklokke. Enheden identificeres derefter uden loginoplysninger for at finde ud af, hvordan den logger ind.",
+        "data": {
+          "host": "Vært",
+          "port": "Port"
+        },
+        "data_description": {
+          "host": "Enhedens IP-adresse eller værtsnavn på dit netværk.",
+          "port": "Lad feltet være tomt, så integrationen selv finder porten. Kun nødvendigt for en enhed, der nås via en videresendt port."
+        }
+      },
+      "cloud_password": {
+        "title": "TP-Link-konto",
+        "description": "Enheden på {host} styres lokalt som dens administrator, hvis adgangskode er adgangskoden til den TP-Link-konto, enheden er registreret på. Kompatibilitet med tredjeparter skal være slået til i Tapo-appen under Mig > Tapo Lab > Kompatibilitet med tredjeparter. Adgangskoden sendes kun til enheden, aldrig til skyen.",
+        "data": {
+          "password": "Adgangskode"
+        },
+        "data_description": {
+          "password": "Adgangskoden til din TP-Link-konto, den du logger ind i Tapo-appen med."
+        }
+      },
+      "account": {
+        "title": "TP-Link-konto",
+        "description": "Enheden på {host} logger ind med den TP-Link-konto, den er registreret på. Loginoplysningerne sendes kun til enheden, aldrig til skyen.",
+        "data": {
+          "username": "E-mail",
+          "password": "Adgangskode"
+        },
+        "data_description": {
+          "username": "E-mailadressen på din TP-Link-konto, skrevet præcis som i Tapo-appen.",
+          "password": "Adgangskoden til din TP-Link-konto."
+        }
+      },
+      "stream": {
+        "title": "Kamerakonto",
+        "description": "Videostreams og detekteringshændelser fra enheden på {host} bruger kamerakontoen, som er adskilt fra din TP-Link-konto. Opret den i Tapo-appen i enhedens indstillinger under Avancerede indstillinger > Kamerakonto. Lad begge felter være tomme for at konfigurere enheden uden streams og hændelser; kontoen kan tilføjes senere ved at genkonfigurere enheden.",
+        "data": {
+          "stream_username": "Brugernavn",
+          "stream_password": "Adgangskode"
+        },
+        "data_description": {
+          "stream_username": "Brugernavnet på den kamerakonto, der er oprettet i Tapo-appen.",
+          "stream_password": "Adgangskoden til kamerakontoen."
+        }
+      },
+      "discovery_confirm": {
+        "title": "TP-Link-enhed fundet",
+        "description": "Vil du konfigurere {name} ({host})? Derefter angiver du de loginoplysninger, enheden logger ind med."
+      },
+      "reauth_confirm": {
+        "title": "Godkend igen",
+        "description": "{name} på {host} afviste de gemte loginoplysninger. Angiv de aktuelle oplysninger for den TP-Link-konto, enheden er registreret på. For et kamera, en dørklokke eller en hub skal du også kontrollere, at kompatibilitet med tredjeparter stadig er slået til i Tapo-appen under Mig > Tapo Lab > Kompatibilitet med tredjeparter.",
+        "data": {
+          "username": "E-mail",
+          "password": "Adgangskode"
+        },
+        "data_description": {
+          "username": "E-mailadressen på din TP-Link-konto, skrevet præcis som i Tapo-appen.",
+          "password": "Den aktuelle adgangskode til din TP-Link-konto."
+        }
+      },
+      "reconfigure": {
+        "title": "Genkonfigurer enheden",
+        "description": "Vælg, hvad der skal ændres.",
+        "menu_options": {
+          "reconfigure_host": "Enhedens adresse",
+          "reconfigure_stream": "Kamerakonto"
+        }
+      },
+      "reconfigure_host": {
+        "title": "Enhedens adresse",
+        "description": "Angiv enhedens aktuelle adresse. Den identificeres igen og logges ind med de gemte loginoplysninger, og den skal være enheden for denne post.",
+        "data": {
+          "host": "Vært",
+          "port": "Port"
+        },
+        "data_description": {
+          "host": "Enhedens nye IP-adresse eller værtsnavn.",
+          "port": "Lad feltet være tomt, så integrationen selv finder porten. Kun nødvendigt for en enhed, der nås via en videresendt port."
+        }
+      },
+      "reconfigure_stream": {
+        "title": "Kamerakonto",
+        "description": "Angiv kamerakontoen for enheden på {host}, som den er oprettet i Tapo-appen i enhedens indstillinger under Avancerede indstillinger > Kamerakonto. Lad begge felter være tomme for at fjerne kontoen: Enheden har så hverken streams eller hændelser.",
+        "data": {
+          "stream_username": "Brugernavn",
+          "stream_password": "Adgangskode"
+        },
+        "data_description": {
+          "stream_username": "Brugernavnet på den kamerakonto, der er oprettet i Tapo-appen.",
+          "stream_password": "Adgangskoden til kamerakontoen. Den vises aldrig igen og skal angives hver gang."
+        }
+      }
+    },
+    "progress": {
+      "probe": "Identificerer enheden på {host}"
+    },
+    "error": {
+      "account_locked": "Enheden har spærret for login efter for mange mislykkede forsøg, prøv igen om {minutes} min",
+      "cannot_connect": "Enheden kan ikke nås eller svarede ikke i tide",
+      "cannot_connect_stream": "Enhedens videostream kunne ikke åbnes. Kontrollér, at kamerakontoen findes, og at enhedens port 554 kan nås",
+      "incomplete_stream_account": "Udfyld både brugernavn og adgangskode, eller lad begge være tomme",
+      "invalid_auth": "Enheden afviste loginoplysningerne. Kontrollér dem og, for et kamera, en dørklokke eller en hub, at kompatibilitet med tredjeparter er slået til i Tapo-appen",
+      "invalid_host": "Angiv en gyldig IP-adresse eller et gyldigt værtsnavn",
+      "invalid_stream_auth": "Enheden afviste kamerakontoen, kontrollér brugernavn og adgangskode",
+      "unsupported_device": "Enheden eller dens loginmetode understøttes ikke"
+    },
+    "abort": {
+      "already_configured": "Enheden er allerede konfigureret",
+      "cannot_connect": "Enheden kan ikke nås eller svarede ikke i tide",
+      "unique_id_mismatch": "Enheden på denne adresse er ikke enheden for denne post",
+      "unsupported_device": "Enheden eller dens loginmetode understøttes ikke"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Enhedsindstillinger",
+        "data": {
+          "rtsp_transport": "Transport af stream",
+          "time_sync": "Synkronisér uret"
+        },
+        "data_description": {
+          "rtsp_transport": "Hvordan videostreams overføres fra enheden. TCP virker på alle netværk: Skift det kun, hvis streams ikke afspilles.",
+          "time_sync": "Holder enhedens ur synkroniseret med Home Assistant, for en enhed, der holdes væk fra internettet og ikke kan nå en tidsserver. Uret indstilles via ONVIF, og derfor kræver denne indstilling kamerakontoen."
+        }
+      }
+    }
+  },
+  "selector": {
+    "rtsp_transport": {
+      "options": {
+        "tcp": "TCP",
+        "udp": "UDP",
+        "udp_multicast": "UDP-multicast",
+        "http": "HTTP"
+      }
+    },
+    "record_mode": {
+      "options": {
+        "continuous": "Kontinuerlig",
+        "motion": "Ved bevægelse"
+      }
+    },
+    "record_range": {
+      "fields": {
+        "start": {
+          "name": "Start"
+        },
+        "end": {
+          "name": "Slut"
+        },
+        "mode": {
+          "name": "Optagelse"
+        }
+      }
+    }
+  },
+  "issues": {
+    "onvif_auth": {
+      "title": "Detekteringer fra {name} modtages ikke",
+      "description": "{name} afviser kamerakontoen, så dens detekteringer modtages ikke. Kontrollér kamerakontoen i Tapo-appen, og genkonfigurer derefter integrationen med samme brugernavn og adgangskode."
+    },
+    "onvif_unsupported": {
+      "title": "Detekteringer fra {name} modtages ikke",
+      "description": "{name} tilbyder ikke sine detekteringer via ONVIF. Sørg for, at dens firmware er opdateret. Dens detekteringssensorer forbliver utilgængelige."
+    },
+    "onvif_unreachable": {
+      "title": "Detekteringer fra {name} modtages ikke",
+      "description": "{name} kan ikke nås på sin ONVIF-port, så dens detekteringer modtages ikke. Sørg for, at enheden er tændt og forbundet til netværket, og at intet blokerer porten mellem Home Assistant og enheden."
+    },
+    "onvif_failed": {
+      "title": "Detekteringer fra {name} modtages ikke",
+      "description": "{name} bliver ved med at afvise abonnementet på sine detekteringer. Genstart enheden. Home Assistant bliver ved med at prøve, og dette problem forsvinder, når detekteringerne modtages igen."
+    }
+  },
+  "services": {
+    "save_preset": {
+      "name": "Gem forudindstilling",
+      "description": "Gemmer den aktuelle position for panorerings- og vippemotoren som en forudindstilling.",
+      "fields": {
+        "name": {
+          "name": "Navn",
+          "description": "Navnet på den nye forudindstilling. Det må ikke kun bestå af cifre."
+        }
+      }
+    },
+    "delete_preset": {
+      "name": "Slet forudindstilling",
+      "description": "Sletter en forudindstilling for panorerings- og vippemotoren.",
+      "fields": {
+        "preset": {
+          "name": "Forudindstilling",
+          "description": "Id eller navn på den forudindstilling, der skal slettes."
+        }
+      }
+    },
+    "set_record_plan": {
+      "name": "Angiv optagelsesplan",
+      "description": "Slår optagelse til hukommelseskortet til eller fra og angiver de perioder, der optages på hver af ugens dage.",
+      "fields": {
+        "enabled": {
+          "name": "Aktiveret",
+          "description": "Om kameraet optager til sit hukommelseskort."
+        },
+        "monday": {
+          "name": "Mandag",
+          "description": "Perioder, der optages om mandagen. En tom liste optager intet den dag, og en udeladt dag beholder sine perioder. En slutning kl. 00:00 betyder slutningen af dagen."
+        },
+        "tuesday": {
+          "name": "Tirsdag",
+          "description": "Perioder, der optages om tirsdagen. En tom liste optager intet den dag, og en udeladt dag beholder sine perioder. En slutning kl. 00:00 betyder slutningen af dagen."
+        },
+        "wednesday": {
+          "name": "Onsdag",
+          "description": "Perioder, der optages om onsdagen. En tom liste optager intet den dag, og en udeladt dag beholder sine perioder. En slutning kl. 00:00 betyder slutningen af dagen."
+        },
+        "thursday": {
+          "name": "Torsdag",
+          "description": "Perioder, der optages om torsdagen. En tom liste optager intet den dag, og en udeladt dag beholder sine perioder. En slutning kl. 00:00 betyder slutningen af dagen."
+        },
+        "friday": {
+          "name": "Fredag",
+          "description": "Perioder, der optages om fredagen. En tom liste optager intet den dag, og en udeladt dag beholder sine perioder. En slutning kl. 00:00 betyder slutningen af dagen."
+        },
+        "saturday": {
+          "name": "Lørdag",
+          "description": "Perioder, der optages om lørdagen. En tom liste optager intet den dag, og en udeladt dag beholder sine perioder. En slutning kl. 00:00 betyder slutningen af dagen."
+        },
+        "sunday": {
+          "name": "Søndag",
+          "description": "Perioder, der optages om søndagen. En tom liste optager intet den dag, og en udeladt dag beholder sine perioder. En slutning kl. 00:00 betyder slutningen af dagen."
+        }
+      }
+    }
+  }
+}

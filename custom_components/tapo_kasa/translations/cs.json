@@ -1,0 +1,841 @@
+{
+  "entity": {
+    "switch": {
+      "diagnose_mode": {
+        "name": "Diagnostický režim"
+      },
+      "hdr": {
+        "name": "HDR"
+      },
+      "led": {
+        "name": "LED"
+      },
+      "privacy_mode": {
+        "name": "Režim soukromí"
+      },
+      "doorbell_ring": {
+        "name": "Zvonění pro zvonek {member}"
+      },
+      "privacy_zones": {
+        "name": "Zóny soukromí"
+      },
+      "notifications": {
+        "name": "Oznámení"
+      },
+      "rich_notifications": {
+        "name": "Rozšířená oznámení"
+      },
+      "motion_detection": {
+        "name": "Detekce pohybu"
+      },
+      "person_detection": {
+        "name": "Detekce osob"
+      },
+      "vehicle_detection": {
+        "name": "Detekce vozidel"
+      },
+      "pet_detection": {
+        "name": "Detekce mazlíčků"
+      },
+      "baby_cry_detection": {
+        "name": "Detekce dětského pláče"
+      },
+      "bark_detection": {
+        "name": "Detekce psího štěkotu"
+      },
+      "meow_detection": {
+        "name": "Detekce kočičího mňoukání"
+      },
+      "tamper_detection": {
+        "name": "Detekce manipulace"
+      },
+      "line_crossing_detection": {
+        "name": "Detekce překročení čáry"
+      },
+      "lens_distortion_correction": {
+        "name": "Korekce zkreslení objektivu"
+      },
+      "flip": {
+        "name": "Převrácení obrazu"
+      },
+      "recording": {
+        "name": "Nahrávání"
+      },
+      "record_audio": {
+        "name": "Nahrávat zvuk"
+      },
+      "microphone": {
+        "name": "Mikrofon"
+      },
+      "noise_cancellation": {
+        "name": "Potlačení šumu"
+      },
+      "motion_tracking": {
+        "name": "Sledování pohybu"
+      },
+      "track_people": {
+        "name": "Sledovat osoby"
+      },
+      "track_vehicles": {
+        "name": "Sledovat vozidla"
+      },
+      "track_pets": {
+        "name": "Sledovat mazlíčky"
+      },
+      "linked_tracking_people": {
+        "name": "Propojené sledování osob"
+      },
+      "linked_tracking_vehicles": {
+        "name": "Propojené sledování vozidel"
+      },
+      "linked_tracking_pets": {
+        "name": "Propojené sledování mazlíčků"
+      },
+      "preset_patrol": {
+        "name": "Hlídka po předvolbách"
+      },
+      "auto_update": {
+        "name": "Automatické aktualizace"
+      },
+      "auto_reboot": {
+        "name": "Automatický restart"
+      },
+      "alarm_trigger": {
+        "name": "Alarm pro {member}"
+      },
+      "glass_break_detection": {
+        "name": "Detekce rozbití skla"
+      }
+    },
+    "siren": {
+      "siren": {
+        "name": "Siréna"
+      }
+    },
+    "sensor": {
+      "signal_level": {
+        "name": "Úroveň signálu"
+      },
+      "link_type": {
+        "name": "Typ připojení",
+        "state": {
+          "wifi": "Wi-Fi",
+          "ethernet": "Ethernet"
+        }
+      },
+      "ssid": {
+        "name": "SSID"
+      },
+      "sd_card_status": {
+        "name": "Stav SD karty",
+        "state": {
+          "normal": "Normální",
+          "no_card": "Bez karty"
+        }
+      },
+      "sd_card_total_space": {
+        "name": "Celková kapacita SD karty"
+      },
+      "sd_card_free_space": {
+        "name": "Volné místo na SD kartě"
+      },
+      "sd_card_usage": {
+        "name": "Využití SD karty"
+      },
+      "oldest_recording": {
+        "name": "Nejstarší záznam"
+      },
+      "last_automatic_reboot": {
+        "name": "Poslední automatický restart"
+      },
+      "last_alert": {
+        "name": "Poslední upozornění"
+      }
+    },
+    "light": {
+      "spotlight": {
+        "name": "Bodové světlo"
+      },
+      "forced_spotlight": {
+        "name": "Vynucené bodové světlo"
+      },
+      "floodlight": {
+        "name": "Reflektor"
+      },
+      "night_light": {
+        "name": "Noční světlo"
+      }
+    },
+    "button": {
+      "format_sd_card": {
+        "name": "Formátovat SD kartu"
+      },
+      "pan_left": {
+        "name": "Otočit vlevo"
+      },
+      "pan_right": {
+        "name": "Otočit vpravo"
+      },
+      "play_chime": {
+        "name": "Přehrát gong"
+      },
+      "ptz_calibrate": {
+        "name": "Kalibrace PTZ"
+      },
+      "tilt_down": {
+        "name": "Naklonit dolů"
+      },
+      "tilt_up": {
+        "name": "Naklonit nahoru"
+      },
+      "sync_clock": {
+        "name": "Synchronizovat hodiny"
+      }
+    },
+    "number": {
+      "speaker_volume": {
+        "name": "Hlasitost reproduktoru"
+      },
+      "microphone_volume": {
+        "name": "Hlasitost mikrofonu"
+      },
+      "motion_detection_sensitivity": {
+        "name": "Digitální citlivost detekce pohybu"
+      },
+      "spotlight_intensity": {
+        "name": "Intenzita bodového světla"
+      },
+      "move_step": {
+        "name": "Krok pohybu"
+      },
+      "siren_volume": {
+        "name": "Hlasitost sirény"
+      },
+      "siren_duration": {
+        "name": "Doba trvání sirény"
+      },
+      "doorbell_volume": {
+        "name": "Hlasitost zvonku {member}"
+      },
+      "doorbell_duration": {
+        "name": "Doba zvonění zvonku {member}"
+      },
+      "ring_volume": {
+        "name": "Hlasitost zvonění"
+      },
+      "ring_duration": {
+        "name": "Doba zvonění"
+      }
+    },
+    "select": {
+      "time_zone": {
+        "name": "Časové pásmo"
+      },
+      "reboot_time": {
+        "name": "Čas automatického restartu"
+      },
+      "day_night_mode": {
+        "name": "Režim den/noc",
+        "state": {
+          "auto": "Automaticky",
+          "day": "Den",
+          "night": "Noc"
+        }
+      },
+      "night_vision_mode": {
+        "name": "Noční vidění",
+        "state": {
+          "infrared": "Infračervené",
+          "full_color": "Plné barvy",
+          "smart": "Chytré",
+          "doorbell": "Zvonek",
+          "scheduled": "Podle plánu"
+        }
+      },
+      "light_frequency": {
+        "name": "Frekvence osvětlení",
+        "state": {
+          "auto": "Automaticky",
+          "50_hz": "50 Hz",
+          "60_hz": "60 Hz"
+        }
+      },
+      "alarm_mode": {
+        "name": "Režim alarmu",
+        "state": {
+          "off": "Vypnuto",
+          "sound": "Zvuk",
+          "light": "Světlo",
+          "sound_and_light": "Zvuk a světlo"
+        }
+      },
+      "alarm_sound": {
+        "name": "Zvuk alarmu",
+        "state": {
+          "siren": "Siréna",
+          "tone": "Tón"
+        }
+      },
+      "siren_sound": {
+        "name": "Zvuk sirény"
+      },
+      "motion_detection_sensitivity": {
+        "name": "Citlivost detekce pohybu",
+        "state": {
+          "low": "Nízká",
+          "medium": "Střední",
+          "high": "Vysoká"
+        }
+      },
+      "person_detection_sensitivity": {
+        "name": "Citlivost detekce osob",
+        "state": {
+          "low": "Nízká",
+          "medium": "Střední",
+          "high": "Vysoká"
+        }
+      },
+      "vehicle_detection_sensitivity": {
+        "name": "Citlivost detekce vozidel",
+        "state": {
+          "low": "Nízká",
+          "medium": "Střední",
+          "high": "Vysoká"
+        }
+      },
+      "pet_detection_sensitivity": {
+        "name": "Citlivost detekce mazlíčků",
+        "state": {
+          "low": "Nízká",
+          "medium": "Střední",
+          "high": "Vysoká"
+        }
+      },
+      "baby_cry_detection_sensitivity": {
+        "name": "Citlivost detekce dětského pláče",
+        "state": {
+          "low": "Nízká",
+          "medium": "Střední",
+          "high": "Vysoká"
+        }
+      },
+      "bark_detection_sensitivity": {
+        "name": "Citlivost detekce psího štěkotu",
+        "state": {
+          "low": "Nízká",
+          "medium": "Střední",
+          "high": "Vysoká"
+        }
+      },
+      "meow_detection_sensitivity": {
+        "name": "Citlivost detekce kočičího mňoukání",
+        "state": {
+          "low": "Nízká",
+          "medium": "Střední",
+          "high": "Vysoká"
+        }
+      },
+      "glass_break_detection_sensitivity": {
+        "name": "Citlivost detekce rozbití skla",
+        "state": {
+          "low": "Nízká",
+          "medium": "Střední",
+          "high": "Vysoká"
+        }
+      },
+      "tamper_detection_sensitivity": {
+        "name": "Citlivost detekce manipulace",
+        "state": {
+          "low": "Nízká",
+          "medium": "Střední",
+          "high": "Vysoká"
+        }
+      },
+      "preset": {
+        "name": "Předvolba"
+      },
+      "patrol": {
+        "name": "Hlídka",
+        "state": {
+          "off": "Vypnuto",
+          "horizontal": "Vodorovně",
+          "vertical": "Svisle"
+        }
+      },
+      "quick_response": {
+        "name": "Rychlá odpověď"
+      },
+      "lens_linkage": {
+        "name": "Propojení objektivů",
+        "state": {
+          "off": "Vypnuto",
+          "continuous": "Nepřetržité sledování",
+          "fixed_view": "Sledování s pevným záběrem"
+        }
+      },
+      "doorbell_ringtone": {
+        "name": "Vyzváněcí tón zvonku {member}"
+      },
+      "ring_tone": {
+        "name": "Vyzváněcí tón"
+      },
+      "spotlight_duration": {
+        "name": "Doba svícení bodového světla",
+        "state": {
+          "5_minutes": "5 minut",
+          "10_minutes": "10 minut",
+          "15_minutes": "15 minut",
+          "30_minutes": "30 minut"
+        }
+      }
+    },
+    "event": {
+      "doorbell": {
+        "name": "Zvonek",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "ring": "Zvonění"
+            }
+          }
+        }
+      }
+    },
+    "binary_sensor": {
+      "motion": {
+        "name": "Pohyb"
+      },
+      "person": {
+        "name": "Osoba"
+      },
+      "vehicle": {
+        "name": "Vozidlo"
+      },
+      "pet": {
+        "name": "Mazlíček"
+      },
+      "line_crossing": {
+        "name": "Překročení čáry"
+      },
+      "intrusion": {
+        "name": "Narušení"
+      },
+      "tamper": {
+        "name": "Manipulace"
+      },
+      "package_delivery": {
+        "name": "Doručení balíčku",
+        "state": {
+          "off": "Nedetekováno",
+          "on": "Detekováno"
+        }
+      },
+      "package_pickup": {
+        "name": "Vyzvednutí balíčku",
+        "state": {
+          "off": "Nedetekováno",
+          "on": "Detekováno"
+        }
+      }
+    },
+    "media_player": {
+      "speaker": {
+        "name": "Reproduktor"
+      },
+      "music_player": {
+        "name": "Hudební přehrávač"
+      }
+    },
+    "camera": {
+      "sd_stream": {
+        "name": "Proud SD"
+      },
+      "second_lens": {
+        "name": "Druhý objektiv"
+      },
+      "second_lens_sd_stream": {
+        "name": "Proud SD druhého objektivu"
+      }
+    }
+  },
+  "exceptions": {
+    "cannot_connect": {
+      "message": "Zařízení je nedostupné nebo neodpovědělo včas"
+    },
+    "child_offline": {
+      "message": "Hub hlásí, že zařízení je offline"
+    },
+    "invalid_auth": {
+      "message": "Zařízení odmítlo přihlašovací údaje"
+    },
+    "invalid_response": {
+      "message": "Zařízení vrátilo odpověď, kterou nelze použít"
+    },
+    "login_suspended": {
+      "message": "Zařízení po příliš mnoha neúspěšných pokusech pozastavilo přihlašování, další pokus za {minutes} min"
+    },
+    "method_refused": {
+      "message": "Zařízení odmítlo požadavek {method} s kódem chyby {code}"
+    },
+    "request_failed": {
+      "message": "Požadavek na zařízení selhal"
+    },
+    "request_refused": {
+      "message": "Zařízení odmítlo požadavek s kódem chyby {code}"
+    },
+    "unsupported_device": {
+      "message": "Zařízení nebo jeho způsob přihlašování není podporován"
+    },
+    "motor_end_stop": {
+      "message": "Kamera se nemůže v tomto směru otočit dál"
+    },
+    "motor_masked_area": {
+      "message": "Kamera se nemůže otočit směrem k maskované oblasti"
+    },
+    "preset_not_found": {
+      "message": "Předvolba už v kameře neexistuje"
+    },
+    "presets_full": {
+      "message": "Kamera nemůže uložit další předvolby"
+    },
+    "privacy_mode_on": {
+      "message": "Zařízení tento požadavek odmítá, dokud je zapnutý režim soukromí"
+    },
+    "update_install_failed": {
+      "message": "Zařízení nenainstalovalo nový firmware"
+    },
+    "update_install_timeout": {
+      "message": "Aktualizace firmwaru neskončila do {minutes} min"
+    },
+    "update_low_battery": {
+      "message": "Baterie je příliš vybitá pro aktualizaci firmwaru"
+    },
+    "number_invalid_chime_duration": {
+      "message": "Doba trvání musí být 0 nebo v rozmezí 5 až 30 sekund"
+    },
+    "update_install_interrupted": {
+      "message": "Entita firmwaru byla odebrána před dokončením aktualizace firmwaru"
+    },
+    "motor_busy": {
+      "message": "Motor kamery je zaneprázdněn, zkuste to znovu, až se zastaví"
+    },
+    "sd_card_missing": {
+      "message": "V zařízení není vložena žádná SD karta"
+    },
+    "sd_card_loading": {
+      "message": "SD karta se stále načítá, zkuste to znovu později"
+    },
+    "media_closed": {
+      "message": "Mediální služba zařízení je ukončena, protože integrace byla uvolněna"
+    },
+    "media_player_enqueue": {
+      "message": "Reproduktor přehrává vždy jen jedno médium a nemůže média řadit do fronty"
+    },
+    "media_player_unsupported_url": {
+      "message": "Reproduktor přehrává pouze média poskytovaná hostitelem přes HTTP nebo HTTPS"
+    },
+    "media_player_ffmpeg_failed": {
+      "message": "FFmpeg se nepodařilo spustit pro převod média pro reproduktor"
+    },
+    "media_player_unreadable_media": {
+      "message": "FFmpeg nedokázal převést médium pro reproduktor"
+    },
+    "media_player_no_track": {
+      "message": "Zařízení neobsahuje žádnou hudební skladbu"
+    },
+    "media_player_unknown_track": {
+      "message": "Zařízení neobsahuje žádnou hudební skladbu s názvem {source}"
+    },
+    "camera_setting_unsupported": {
+      "message": "Zařízení toto nastavení nehlásí"
+    },
+    "service_presets_unsupported": {
+      "message": "Kamera nemá žádné předvolby otáčení a naklápění"
+    },
+    "service_preset_name_digits": {
+      "message": "Název předvolby {name} se skládá pouze z číslic, což je způsob, jakým se zapisují identifikátory předvoleb"
+    },
+    "service_preset_unknown": {
+      "message": "Kamera nemá předvolbu {preset}"
+    },
+    "service_preset_ambiguous": {
+      "message": "Několik předvoleb kamery má název {preset}, zadejte identifikátor té, kterou chcete smazat"
+    },
+    "service_record_plan_unsupported": {
+      "message": "Zařízení nehlásí plán nahrávání"
+    },
+    "service_record_range_minutes": {
+      "message": "Časový rozsah nahrávání {range} musí začínat i končit na celou minutu"
+    },
+    "service_record_range_order": {
+      "message": "Časový rozsah nahrávání {range} musí končit až po svém začátku"
+    },
+    "service_record_range_overlap": {
+      "message": "Časový rozsah nahrávání {range} se překrývá s jiným rozsahem téhož dne"
+    },
+    "recordings_invalid_identifier": {
+      "message": "Identifikátor média neoznačuje záznam žádného zařízení"
+    },
+    "recordings_unavailable": {
+      "message": "Zařízení, kterému záznamy patří, není dostupné"
+    },
+    "recordings_unsupported": {
+      "message": "Zařízení nepřehrává své záznamy"
+    },
+    "recordings_none": {
+      "message": "Zařízení nemá žádné záznamy"
+    },
+    "recordings_unknown": {
+      "message": "Zařízení již tento záznam neuvádí"
+    },
+    "recordings_in_progress": {
+      "message": "Záznam se stále zapisuje, zkuste to znovu, až skončí"
+    },
+    "media_player_removed": {
+      "message": "Reproduktor byl odebrán dříve, než se médium začalo přehrávat"
+    },
+    "camera_account_refused": {
+      "message": "Zařízení odmítlo účet kamery, zkontrolujte jej v aplikaci Tapo a položku znovu nastavte"
+    }
+  },
+  "config": {
+    "flow_title": "{name} ({host})",
+    "step": {
+      "user": {
+        "title": "Přidat zařízení TP-Link",
+        "description": "Zadejte adresu kamery, zvonku, kamerového hubu nebo gongu Tapo. Zařízení se poté bez jakýchkoli přihlašovacích údajů identifikuje, aby se zjistilo, jakým způsobem se přihlašuje.",
+        "data": {
+          "host": "Hostitel",
+          "port": "Port"
+        },
+        "data_description": {
+          "host": "IP adresa nebo název hostitele zařízení ve vaší síti.",
+          "port": "Ponechte prázdné, aby integrace našla port sama. Potřebné pouze pro zařízení dostupné přes přesměrovaný port."
+        }
+      },
+      "cloud_password": {
+        "title": "Účet TP-Link",
+        "description": "Zařízení na adrese {host} je ovládáno lokálně jako jeho správce, jehož heslo je heslem účtu TP-Link, ke kterému je zařízení zaregistrováno. V aplikaci Tapo musí být povolena kompatibilita s produkty třetích stran, v nabídce Já > Tapo Lab > Kompatibilita s produkty třetích stran. Heslo se odesílá pouze do zařízení, nikdy do cloudu.",
+        "data": {
+          "password": "Heslo"
+        },
+        "data_description": {
+          "password": "Heslo vašeho účtu TP-Link, kterým se přihlašujete do aplikace Tapo."
+        }
+      },
+      "account": {
+        "title": "Účet TP-Link",
+        "description": "Zařízení na adrese {host} se přihlašuje pomocí účtu TP-Link, ke kterému je zaregistrováno. Přihlašovací údaje se odesílají pouze do zařízení, nikdy do cloudu.",
+        "data": {
+          "username": "E-mail",
+          "password": "Heslo"
+        },
+        "data_description": {
+          "username": "E-mailová adresa vašeho účtu TP-Link, zapsaná přesně jako v aplikaci Tapo.",
+          "password": "Heslo vašeho účtu TP-Link."
+        }
+      },
+      "stream": {
+        "title": "Účet kamery",
+        "description": "Video proudy a události detekce zařízení na adrese {host} používají účet kamery, který je oddělený od vašeho účtu TP-Link. Vytvořte jej v aplikaci Tapo v nastavení zařízení, v části Pokročilá nastavení > Účet kamery. Chcete-li zařízení nastavit bez proudů a událostí, ponechte obě pole prázdná; účet lze přidat později přenastavením zařízení.",
+        "data": {
+          "stream_username": "Uživatelské jméno",
+          "stream_password": "Heslo"
+        },
+        "data_description": {
+          "stream_username": "Uživatelské jméno účtu kamery vytvořeného v aplikaci Tapo.",
+          "stream_password": "Heslo účtu kamery."
+        }
+      },
+      "discovery_confirm": {
+        "title": "Nalezeno zařízení TP-Link",
+        "description": "Chcete nastavit {name} ({host})? Poté zadáte přihlašovací údaje, kterými se zařízení přihlašuje."
+      },
+      "reauth_confirm": {
+        "title": "Znovu ověřit",
+        "description": "Zařízení {name} na adrese {host} odmítlo uložené přihlašovací údaje. Zadejte aktuální údaje účtu TP-Link, ke kterému je zařízení zaregistrováno. U kamery, zvonku nebo hubu také zkontrolujte, zda je v aplikaci Tapo stále povolena kompatibilita s produkty třetích stran, v nabídce Já > Tapo Lab > Kompatibilita s produkty třetích stran.",
+        "data": {
+          "username": "E-mail",
+          "password": "Heslo"
+        },
+        "data_description": {
+          "username": "E-mailová adresa vašeho účtu TP-Link, zapsaná přesně jako v aplikaci Tapo.",
+          "password": "Aktuální heslo vašeho účtu TP-Link."
+        }
+      },
+      "reconfigure": {
+        "title": "Přenastavit zařízení",
+        "description": "Vyberte, co chcete změnit.",
+        "menu_options": {
+          "reconfigure_host": "Adresa zařízení",
+          "reconfigure_stream": "Účet kamery"
+        }
+      },
+      "reconfigure_host": {
+        "title": "Adresa zařízení",
+        "description": "Zadejte aktuální adresu zařízení. Zařízení se znovu identifikuje a přihlásí pomocí uložených přihlašovacích údajů a musí jít o zařízení této položky.",
+        "data": {
+          "host": "Hostitel",
+          "port": "Port"
+        },
+        "data_description": {
+          "host": "Nová IP adresa nebo název hostitele zařízení.",
+          "port": "Ponechte prázdné, aby integrace našla port sama. Potřebné pouze pro zařízení dostupné přes přesměrovaný port."
+        }
+      },
+      "reconfigure_stream": {
+        "title": "Účet kamery",
+        "description": "Zadejte účet kamery zařízení na adrese {host} tak, jak byl vytvořen v aplikaci Tapo v nastavení zařízení, v části Pokročilá nastavení > Účet kamery. Chcete-li účet odebrat, ponechte obě pole prázdná: zařízení pak nebude mít žádné proudy ani události.",
+        "data": {
+          "stream_username": "Uživatelské jméno",
+          "stream_password": "Heslo"
+        },
+        "data_description": {
+          "stream_username": "Uživatelské jméno účtu kamery vytvořeného v aplikaci Tapo.",
+          "stream_password": "Heslo účtu kamery. Už se nikdy nezobrazí a je nutné jej zadat pokaždé."
+        }
+      }
+    },
+    "progress": {
+      "probe": "Identifikace zařízení na adrese {host}"
+    },
+    "error": {
+      "account_locked": "Zařízení po příliš mnoha neúspěšných pokusech pozastavilo přihlašování, zkuste to znovu za {minutes} min",
+      "cannot_connect": "Zařízení je nedostupné nebo neodpovědělo včas",
+      "cannot_connect_stream": "Video proud zařízení se nepodařilo otevřít, zkontrolujte, zda účet kamery existuje a zda je port 554 zařízení dostupný",
+      "incomplete_stream_account": "Vyplňte uživatelské jméno i heslo, nebo ponechte obě pole prázdná",
+      "invalid_auth": "Zařízení odmítlo přihlašovací údaje. Zkontrolujte je a u kamery, zvonku nebo hubu také to, zda je v aplikaci Tapo povolena kompatibilita s produkty třetích stran",
+      "invalid_host": "Zadejte platnou IP adresu nebo název hostitele",
+      "invalid_stream_auth": "Zařízení odmítlo účet kamery, zkontrolujte jeho uživatelské jméno a heslo",
+      "unsupported_device": "Zařízení nebo jeho způsob přihlašování není podporován"
+    },
+    "abort": {
+      "already_configured": "Zařízení je již nastaveno",
+      "cannot_connect": "Zařízení je nedostupné nebo neodpovědělo včas",
+      "unique_id_mismatch": "Zařízení na této adrese není zařízením této položky",
+      "unsupported_device": "Zařízení nebo jeho způsob přihlašování není podporován"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Volby zařízení",
+        "data": {
+          "rtsp_transport": "Přenos proudu",
+          "time_sync": "Synchronizovat hodiny"
+        },
+        "data_description": {
+          "rtsp_transport": "Způsob přenosu video proudů ze zařízení. TCP funguje v každé síti: změňte jej pouze tehdy, když se proudy nepřehrávají.",
+          "time_sync": "Udržuje hodiny zařízení v souladu s Home Assistantem u zařízení odpojeného od internetu, které se nemůže spojit s časovým serverem. Hodiny se nastavují přes ONVIF, a proto tato volba vyžaduje účet kamery."
+        }
+      }
+    }
+  },
+  "selector": {
+    "rtsp_transport": {
+      "options": {
+        "tcp": "TCP",
+        "udp": "UDP",
+        "udp_multicast": "UDP multicast",
+        "http": "HTTP"
+      }
+    },
+    "record_mode": {
+      "options": {
+        "continuous": "Nepřetržitě",
+        "motion": "Při pohybu"
+      }
+    },
+    "record_range": {
+      "fields": {
+        "start": {
+          "name": "Začátek"
+        },
+        "end": {
+          "name": "Konec"
+        },
+        "mode": {
+          "name": "Nahrávání"
+        }
+      }
+    }
+  },
+  "issues": {
+    "onvif_auth": {
+      "title": "Detekce ze zařízení {name} nepřicházejí",
+      "description": "Zařízení {name} odmítá účet kamery, takže jeho detekce nepřicházejí. Zkontrolujte účet kamery v aplikaci Tapo a poté integraci přenastavte se stejným uživatelským jménem a heslem."
+    },
+    "onvif_unsupported": {
+      "title": "Detekce ze zařízení {name} nepřicházejí",
+      "description": "Zařízení {name} neposkytuje své detekce přes ONVIF. Ujistěte se, že má aktuální firmware. Jeho senzory detekce zůstávají nedostupné."
+    },
+    "onvif_unreachable": {
+      "title": "Detekce ze zařízení {name} nepřicházejí",
+      "description": "Zařízení {name} není dostupné na svém portu ONVIF, takže jeho detekce nepřicházejí. Ujistěte se, že je zařízení zapnuté a připojené k síti a že nic neblokuje tento port mezi Home Assistantem a zařízením."
+    },
+    "onvif_failed": {
+      "title": "Detekce ze zařízení {name} nepřicházejí",
+      "description": "Zařízení {name} opakovaně odmítá odběr svých detekcí. Restartujte zařízení. Home Assistant to zkouší dál a tento problém zmizí, jakmile detekce opět začnou přicházet."
+    }
+  },
+  "services": {
+    "save_preset": {
+      "name": "Uložit předvolbu",
+      "description": "Uloží aktuální polohu motoru otáčení a naklápění jako předvolbu.",
+      "fields": {
+        "name": {
+          "name": "Název",
+          "description": "Název nové předvolby. Nesmí se skládat pouze z číslic."
+        }
+      }
+    },
+    "delete_preset": {
+      "name": "Smazat předvolbu",
+      "description": "Smaže předvolbu motoru otáčení a naklápění.",
+      "fields": {
+        "preset": {
+          "name": "Předvolba",
+          "description": "Identifikátor nebo název předvolby, která se má smazat."
+        }
+      }
+    },
+    "set_record_plan": {
+      "name": "Nastavit plán nahrávání",
+      "description": "Zapne nebo vypne nahrávání na paměťovou kartu a nastaví časové rozsahy nahrávané v jednotlivých dnech týdne.",
+      "fields": {
+        "enabled": {
+          "name": "Povoleno",
+          "description": "Zda kamera nahrává na svou paměťovou kartu."
+        },
+        "monday": {
+          "name": "Pondělí",
+          "description": "Časové rozsahy nahrávané v pondělí. Prázdný seznam znamená, že se v daný den nic nenahrává, a vynechaný den si ponechá své časové rozsahy. Konec v 00:00 znamená konec dne."
+        },
+        "tuesday": {
+          "name": "Úterý",
+          "description": "Časové rozsahy nahrávané v úterý. Prázdný seznam znamená, že se v daný den nic nenahrává, a vynechaný den si ponechá své časové rozsahy. Konec v 00:00 znamená konec dne."
+        },
+        "wednesday": {
+          "name": "Středa",
+          "description": "Časové rozsahy nahrávané ve středu. Prázdný seznam znamená, že se v daný den nic nenahrává, a vynechaný den si ponechá své časové rozsahy. Konec v 00:00 znamená konec dne."
+        },
+        "thursday": {
+          "name": "Čtvrtek",
+          "description": "Časové rozsahy nahrávané ve čtvrtek. Prázdný seznam znamená, že se v daný den nic nenahrává, a vynechaný den si ponechá své časové rozsahy. Konec v 00:00 znamená konec dne."
+        },
+        "friday": {
+          "name": "Pátek",
+          "description": "Časové rozsahy nahrávané v pátek. Prázdný seznam znamená, že se v daný den nic nenahrává, a vynechaný den si ponechá své časové rozsahy. Konec v 00:00 znamená konec dne."
+        },
+        "saturday": {
+          "name": "Sobota",
+          "description": "Časové rozsahy nahrávané v sobotu. Prázdný seznam znamená, že se v daný den nic nenahrává, a vynechaný den si ponechá své časové rozsahy. Konec v 00:00 znamená konec dne."
+        },
+        "sunday": {
+          "name": "Neděle",
+          "description": "Časové rozsahy nahrávané v neděli. Prázdný seznam znamená, že se v daný den nic nenahrává, a vynechaný den si ponechá své časové rozsahy. Konec v 00:00 znamená konec dne."
+        }
+      }
+    }
+  }
+}

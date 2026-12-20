@@ -1,0 +1,225 @@
+# serializer version: 1
+# name: test_devices[camera_c225]
+  list([
+    DeviceRegistryEntrySnapshot({
+      'area_id': None,
+      'config_entry_id': <ANY>,
+      'config_subentry_id': None,
+      'configuration_url': None,
+      'connections': set({
+        tuple(
+          'mac',
+          '02:00:00:00:c2:25',
+        ),
+      }),
+      'disabled_by': None,
+      'entry_type': None,
+      'hw_version': '2.0',
+      'id': <ANY>,
+      'identifiers': set({
+        tuple(
+          'tapo_kasa',
+          '01KTAPOKASATESTENTRY000001',
+        ),
+      }),
+      'labels': set({
+      }),
+      'manufacturer': 'TP-Link',
+      'model': 'C225',
+      'model_id': None,
+      'name': 'Living room camera',
+      'name_by_user': None,
+      'serial_number': None,
+      'sw_version': '1.0.11 Build 231019 Rel.42741n',
+      'via_device_id': None,
+    }),
+  ])
+# ---
+# name: test_devices[chime_d100c]
+  list([
+    DeviceRegistryEntrySnapshot({
+      'area_id': None,
+      'config_entry_id': <ANY>,
+      'config_subentry_id': None,
+      'configuration_url': None,
+      'connections': set({
+        tuple(
+          'mac',
+          '02:00:00:00:d1:0c',
+        ),
+      }),
+      'disabled_by': None,
+      'entry_type': None,
+      'hw_version': '1.0',
+      'id': <ANY>,
+      'identifiers': set({
+        tuple(
+          'tapo_kasa',
+          '01KTAPOKASATESTENTRY000001',
+        ),
+      }),
+      'labels': set({
+      }),
+      'manufacturer': 'TP-Link',
+      'model': 'D100C',
+      'model_id': None,
+      'name': 'Hallway chime',
+      'name_by_user': None,
+      'serial_number': None,
+      'sw_version': '1.1.3 Build 240520 Rel.123456',
+      'via_device_id': None,
+    }),
+  ])
+# ---
+# name: test_devices[hub_h200]
+  list([
+    DeviceRegistryEntrySnapshot({
+      'area_id': None,
+      'config_entry_id': <ANY>,
+      'config_subentry_id': None,
+      'configuration_url': None,
+      'connections': set({
+        tuple(
+          'mac',
+          '02:00:00:00:a2:00',
+        ),
+      }),
+      'disabled_by': None,
+      'entry_type': None,
+      'hw_version': '1.0',
+      'id': <ANY>,
+      'identifiers': set({
+        tuple(
+          'tapo_kasa',
+          '01KTAPOKASATESTENTRY000001',
+        ),
+      }),
+      'labels': set({
+      }),
+      'manufacturer': 'TP-Link',
+      'model': 'H200',
+      'model_id': None,
+      'name': 'Hallway hub',
+      'name_by_user': None,
+      'serial_number': None,
+      'sw_version': '1.3.6 Build 240829 Rel.71119n',
+      'via_device_id': None,
+    }),
+    DeviceRegistryEntrySnapshot({
+      'area_id': None,
+      'config_entry_id': <ANY>,
+      'config_subentry_id': None,
+      'configuration_url': None,
+      'connections': set({
+        tuple(
+          'mac',
+          '02:00:00:00:c4:20',
+        ),
+      }),
+      'disabled_by': None,
+      'entry_type': None,
+      'hw_version': '1.0',
+      'id': <ANY>,
+      'identifiers': set({
+        tuple(
+          'tapo_kasa',
+          '01KTAPOKASATESTENTRY000001_802D2F3325F8A1F69C83DD4972D9FF8BCE079977',
+        ),
+      }),
+      'labels': set({
+      }),
+      'manufacturer': 'TP-Link',
+      'model': 'C420',
+      'model_id': None,
+      'name': 'Garden camera',
+      'name_by_user': None,
+      'serial_number': None,
+      'sw_version': '1.2.9 Build 20250310 rel.48211',
+      'via_device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001')]>,
+    }),
+  ])
+# ---
+# name: test_entities_of_every_platform[platforms0-True-camera_c100]
+  dict({
+    'binary_sensor': 3,
+    'button': 3,
+    'camera': 2,
+    'media_player': 1,
+    'number': 3,
+    'select': 9,
+    'sensor': 10,
+    'siren': 1,
+    'switch': 16,
+    'update': 1,
+  })
+# ---
+# name: test_entities_of_every_platform[platforms0-True-camera_c225]
+  dict({
+    'binary_sensor': 6,
+    'button': 8,
+    'camera': 2,
+    'light': 4,
+    'media_player': 2,
+    'number': 7,
+    'select': 19,
+    'sensor': 11,
+    'siren': 1,
+    'switch': 32,
+    'update': 1,
+  })
+# ---
+# name: test_entities_of_every_platform[platforms0-True-camera_c246d]
+  dict({
+    'binary_sensor': 6,
+    'button': 8,
+    'camera': 4,
+    'light': 2,
+    'media_player': 1,
+    'number': 7,
+    'select': 16,
+    'sensor': 11,
+    'siren': 1,
+    'switch': 31,
+    'update': 1,
+  })
+# ---
+# name: test_entities_of_every_platform[platforms0-True-chime_d100c]
+  dict({
+    'button': 2,
+    'number': 6,
+    'select': 3,
+    'sensor': 3,
+    'switch': 3,
+    'update': 1,
+  })
+# ---
+# name: test_entities_of_every_platform[platforms0-True-doorbell_d225]
+  dict({
+    'binary_sensor': 8,
+    'button': 3,
+    'camera': 2,
+    'event': 1,
+    'light': 2,
+    'media_player': 1,
+    'number': 6,
+    'select': 14,
+    'sensor': 11,
+    'siren': 1,
+    'switch': 22,
+    'update': 1,
+  })
+# ---
+# name: test_entities_of_every_platform[platforms0-True-hub_h200]
+  dict({
+    'button': 2,
+    'camera': 1,
+    'light': 1,
+    'media_player': 1,
+    'number': 8,
+    'select': 13,
+    'sensor': 7,
+    'siren': 2,
+    'switch': 16,
+    'update': 2,
+  })
+# ---

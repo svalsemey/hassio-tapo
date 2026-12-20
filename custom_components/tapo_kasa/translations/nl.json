@@ -1,0 +1,841 @@
+{
+  "entity": {
+    "switch": {
+      "diagnose_mode": {
+        "name": "Diagnosemodus"
+      },
+      "hdr": {
+        "name": "HDR"
+      },
+      "led": {
+        "name": "LED"
+      },
+      "privacy_mode": {
+        "name": "Privacymodus"
+      },
+      "doorbell_ring": {
+        "name": "Gong bij deurbel {member}"
+      },
+      "privacy_zones": {
+        "name": "Privacyzones"
+      },
+      "notifications": {
+        "name": "Meldingen"
+      },
+      "rich_notifications": {
+        "name": "Uitgebreide meldingen"
+      },
+      "motion_detection": {
+        "name": "Bewegingsdetectie"
+      },
+      "person_detection": {
+        "name": "Persoonsdetectie"
+      },
+      "vehicle_detection": {
+        "name": "Voertuigdetectie"
+      },
+      "pet_detection": {
+        "name": "Huisdierdetectie"
+      },
+      "baby_cry_detection": {
+        "name": "Huildetectie"
+      },
+      "bark_detection": {
+        "name": "Blafdetectie"
+      },
+      "meow_detection": {
+        "name": "Miauwdetectie"
+      },
+      "tamper_detection": {
+        "name": "Sabotagedetectie"
+      },
+      "line_crossing_detection": {
+        "name": "Lijnoverschrijdingsdetectie"
+      },
+      "lens_distortion_correction": {
+        "name": "Correctie van lensvervorming"
+      },
+      "flip": {
+        "name": "Beeld omdraaien"
+      },
+      "recording": {
+        "name": "Opname"
+      },
+      "record_audio": {
+        "name": "Geluid opnemen"
+      },
+      "microphone": {
+        "name": "Microfoon"
+      },
+      "noise_cancellation": {
+        "name": "Ruisonderdrukking"
+      },
+      "motion_tracking": {
+        "name": "Bewegingen volgen"
+      },
+      "track_people": {
+        "name": "Personen volgen"
+      },
+      "track_vehicles": {
+        "name": "Voertuigen volgen"
+      },
+      "track_pets": {
+        "name": "Huisdieren volgen"
+      },
+      "linked_tracking_people": {
+        "name": "Gekoppeld volgen van personen"
+      },
+      "linked_tracking_vehicles": {
+        "name": "Gekoppeld volgen van voertuigen"
+      },
+      "linked_tracking_pets": {
+        "name": "Gekoppeld volgen van huisdieren"
+      },
+      "preset_patrol": {
+        "name": "Patrouille langs voorinstellingen"
+      },
+      "auto_update": {
+        "name": "Automatische updates"
+      },
+      "auto_reboot": {
+        "name": "Automatisch herstarten"
+      },
+      "alarm_trigger": {
+        "name": "Alarm bij {member}"
+      },
+      "glass_break_detection": {
+        "name": "Glasbreukdetectie"
+      }
+    },
+    "siren": {
+      "siren": {
+        "name": "Sirene"
+      }
+    },
+    "sensor": {
+      "signal_level": {
+        "name": "Signaalniveau"
+      },
+      "link_type": {
+        "name": "Verbindingstype",
+        "state": {
+          "wifi": "Wi-Fi",
+          "ethernet": "Ethernet"
+        }
+      },
+      "ssid": {
+        "name": "SSID"
+      },
+      "sd_card_status": {
+        "name": "Status SD-kaart",
+        "state": {
+          "normal": "Normaal",
+          "no_card": "Geen kaart"
+        }
+      },
+      "sd_card_total_space": {
+        "name": "Totale ruimte SD-kaart"
+      },
+      "sd_card_free_space": {
+        "name": "Vrije ruimte SD-kaart"
+      },
+      "sd_card_usage": {
+        "name": "Gebruik SD-kaart"
+      },
+      "oldest_recording": {
+        "name": "Oudste opname"
+      },
+      "last_automatic_reboot": {
+        "name": "Laatste automatische herstart"
+      },
+      "last_alert": {
+        "name": "Laatste melding"
+      }
+    },
+    "light": {
+      "spotlight": {
+        "name": "Spotlamp"
+      },
+      "forced_spotlight": {
+        "name": "Spotlamp altijd aan"
+      },
+      "floodlight": {
+        "name": "Schijnwerper"
+      },
+      "night_light": {
+        "name": "Nachtlampje"
+      }
+    },
+    "button": {
+      "format_sd_card": {
+        "name": "SD-kaart formatteren"
+      },
+      "pan_left": {
+        "name": "Naar links draaien"
+      },
+      "pan_right": {
+        "name": "Naar rechts draaien"
+      },
+      "play_chime": {
+        "name": "Gong afspelen"
+      },
+      "ptz_calibrate": {
+        "name": "PTZ kalibreren"
+      },
+      "tilt_down": {
+        "name": "Omlaag kantelen"
+      },
+      "tilt_up": {
+        "name": "Omhoog kantelen"
+      },
+      "sync_clock": {
+        "name": "Klok synchroniseren"
+      }
+    },
+    "number": {
+      "speaker_volume": {
+        "name": "Speakervolume"
+      },
+      "microphone_volume": {
+        "name": "Microfoonvolume"
+      },
+      "motion_detection_sensitivity": {
+        "name": "Digitale gevoeligheid bewegingsdetectie"
+      },
+      "spotlight_intensity": {
+        "name": "Helderheid spotlamp"
+      },
+      "move_step": {
+        "name": "Stapgrootte"
+      },
+      "siren_volume": {
+        "name": "Sirenevolume"
+      },
+      "siren_duration": {
+        "name": "Sireneduur"
+      },
+      "doorbell_volume": {
+        "name": "Volume deurbel {member}"
+      },
+      "doorbell_duration": {
+        "name": "Duur deurbel {member}"
+      },
+      "ring_volume": {
+        "name": "Belvolume"
+      },
+      "ring_duration": {
+        "name": "Belduur"
+      }
+    },
+    "select": {
+      "time_zone": {
+        "name": "Tijdzone"
+      },
+      "reboot_time": {
+        "name": "Tijdstip automatisch herstarten"
+      },
+      "day_night_mode": {
+        "name": "Dag-/nachtmodus",
+        "state": {
+          "auto": "Automatisch",
+          "day": "Dag",
+          "night": "Nacht"
+        }
+      },
+      "night_vision_mode": {
+        "name": "Nachtzicht",
+        "state": {
+          "infrared": "Infrarood",
+          "full_color": "Volledige kleur",
+          "smart": "Slim",
+          "doorbell": "Deurbel",
+          "scheduled": "Volgens schema"
+        }
+      },
+      "light_frequency": {
+        "name": "Netfrequentie",
+        "state": {
+          "auto": "Automatisch",
+          "50_hz": "50 Hz",
+          "60_hz": "60 Hz"
+        }
+      },
+      "alarm_mode": {
+        "name": "Alarmmodus",
+        "state": {
+          "off": "Uit",
+          "sound": "Geluid",
+          "light": "Licht",
+          "sound_and_light": "Geluid en licht"
+        }
+      },
+      "alarm_sound": {
+        "name": "Alarmgeluid",
+        "state": {
+          "siren": "Sirene",
+          "tone": "Toon"
+        }
+      },
+      "siren_sound": {
+        "name": "Sirenegeluid"
+      },
+      "motion_detection_sensitivity": {
+        "name": "Gevoeligheid bewegingsdetectie",
+        "state": {
+          "low": "Laag",
+          "medium": "Gemiddeld",
+          "high": "Hoog"
+        }
+      },
+      "person_detection_sensitivity": {
+        "name": "Gevoeligheid persoonsdetectie",
+        "state": {
+          "low": "Laag",
+          "medium": "Gemiddeld",
+          "high": "Hoog"
+        }
+      },
+      "vehicle_detection_sensitivity": {
+        "name": "Gevoeligheid voertuigdetectie",
+        "state": {
+          "low": "Laag",
+          "medium": "Gemiddeld",
+          "high": "Hoog"
+        }
+      },
+      "pet_detection_sensitivity": {
+        "name": "Gevoeligheid huisdierdetectie",
+        "state": {
+          "low": "Laag",
+          "medium": "Gemiddeld",
+          "high": "Hoog"
+        }
+      },
+      "baby_cry_detection_sensitivity": {
+        "name": "Gevoeligheid huildetectie",
+        "state": {
+          "low": "Laag",
+          "medium": "Gemiddeld",
+          "high": "Hoog"
+        }
+      },
+      "bark_detection_sensitivity": {
+        "name": "Gevoeligheid blafdetectie",
+        "state": {
+          "low": "Laag",
+          "medium": "Gemiddeld",
+          "high": "Hoog"
+        }
+      },
+      "meow_detection_sensitivity": {
+        "name": "Gevoeligheid miauwdetectie",
+        "state": {
+          "low": "Laag",
+          "medium": "Gemiddeld",
+          "high": "Hoog"
+        }
+      },
+      "glass_break_detection_sensitivity": {
+        "name": "Gevoeligheid glasbreukdetectie",
+        "state": {
+          "low": "Laag",
+          "medium": "Gemiddeld",
+          "high": "Hoog"
+        }
+      },
+      "tamper_detection_sensitivity": {
+        "name": "Gevoeligheid sabotagedetectie",
+        "state": {
+          "low": "Laag",
+          "medium": "Gemiddeld",
+          "high": "Hoog"
+        }
+      },
+      "preset": {
+        "name": "Voorinstelling"
+      },
+      "patrol": {
+        "name": "Patrouille",
+        "state": {
+          "off": "Uit",
+          "horizontal": "Horizontaal",
+          "vertical": "Verticaal"
+        }
+      },
+      "quick_response": {
+        "name": "Snel antwoord"
+      },
+      "lens_linkage": {
+        "name": "Lenskoppeling",
+        "state": {
+          "off": "Uit",
+          "continuous": "Continu volgen",
+          "fixed_view": "Volgen met vast beeld"
+        }
+      },
+      "doorbell_ringtone": {
+        "name": "Beltoon deurbel {member}"
+      },
+      "ring_tone": {
+        "name": "Beltoon"
+      },
+      "spotlight_duration": {
+        "name": "Brandduur spotlamp",
+        "state": {
+          "5_minutes": "5 minuten",
+          "10_minutes": "10 minuten",
+          "15_minutes": "15 minuten",
+          "30_minutes": "30 minuten"
+        }
+      }
+    },
+    "event": {
+      "doorbell": {
+        "name": "Deurbel",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "ring": "Aanbellen"
+            }
+          }
+        }
+      }
+    },
+    "binary_sensor": {
+      "motion": {
+        "name": "Beweging"
+      },
+      "person": {
+        "name": "Persoon"
+      },
+      "vehicle": {
+        "name": "Voertuig"
+      },
+      "pet": {
+        "name": "Huisdier"
+      },
+      "line_crossing": {
+        "name": "Lijnoverschrijding"
+      },
+      "intrusion": {
+        "name": "Indringing"
+      },
+      "tamper": {
+        "name": "Sabotage"
+      },
+      "package_delivery": {
+        "name": "Pakketbezorging",
+        "state": {
+          "off": "Niet gedetecteerd",
+          "on": "Gedetecteerd"
+        }
+      },
+      "package_pickup": {
+        "name": "Pakket opgehaald",
+        "state": {
+          "off": "Niet gedetecteerd",
+          "on": "Gedetecteerd"
+        }
+      }
+    },
+    "media_player": {
+      "speaker": {
+        "name": "Speaker"
+      },
+      "music_player": {
+        "name": "Muziekspeler"
+      }
+    },
+    "camera": {
+      "sd_stream": {
+        "name": "SD-stream"
+      },
+      "second_lens": {
+        "name": "Tweede lens"
+      },
+      "second_lens_sd_stream": {
+        "name": "SD-stream tweede lens"
+      }
+    }
+  },
+  "exceptions": {
+    "cannot_connect": {
+      "message": "Het apparaat is onbereikbaar of heeft niet op tijd geantwoord"
+    },
+    "child_offline": {
+      "message": "De hub meldt dat het apparaat offline is"
+    },
+    "invalid_auth": {
+      "message": "Het apparaat heeft de inloggegevens geweigerd"
+    },
+    "invalid_response": {
+      "message": "Het apparaat gaf een onbruikbaar antwoord"
+    },
+    "login_suspended": {
+      "message": "Het apparaat heeft inloggen geblokkeerd na te veel mislukte pogingen, volgende poging over {minutes} min"
+    },
+    "method_refused": {
+      "message": "Het apparaat heeft het verzoek {method} geweigerd met foutcode {code}"
+    },
+    "request_failed": {
+      "message": "Het verzoek aan het apparaat is mislukt"
+    },
+    "request_refused": {
+      "message": "Het apparaat heeft het verzoek geweigerd met foutcode {code}"
+    },
+    "unsupported_device": {
+      "message": "Het apparaat of de manier waarop het inlogt wordt niet ondersteund"
+    },
+    "motor_end_stop": {
+      "message": "De camera kan niet verder draaien in deze richting"
+    },
+    "motor_masked_area": {
+      "message": "De camera kan niet naar een gemaskeerd gebied draaien"
+    },
+    "preset_not_found": {
+      "message": "De voorinstelling bestaat niet meer op de camera"
+    },
+    "presets_full": {
+      "message": "De camera kan geen voorinstellingen meer opslaan"
+    },
+    "privacy_mode_on": {
+      "message": "Het apparaat weigert dit verzoek zolang de privacymodus aan staat"
+    },
+    "update_install_failed": {
+      "message": "Het apparaat heeft de nieuwe firmware niet geïnstalleerd"
+    },
+    "update_install_timeout": {
+      "message": "De firmware-update is niet binnen {minutes} minuten voltooid"
+    },
+    "update_low_battery": {
+      "message": "De batterij is te zwak om de firmware bij te werken"
+    },
+    "number_invalid_chime_duration": {
+      "message": "De duur moet 0 zijn of tussen 5 en 30 seconden liggen"
+    },
+    "update_install_interrupted": {
+      "message": "De firmware-entiteit is verwijderd voordat de firmware-update klaar was"
+    },
+    "motor_busy": {
+      "message": "De motor van de camera is bezig, probeer het opnieuw zodra hij stilstaat"
+    },
+    "sd_card_missing": {
+      "message": "Er zit geen SD-kaart in het apparaat"
+    },
+    "sd_card_loading": {
+      "message": "De SD-kaart wordt nog geladen, probeer het later opnieuw"
+    },
+    "media_closed": {
+      "message": "De mediadienst van het apparaat is gesloten omdat de integratie is ontladen"
+    },
+    "media_player_enqueue": {
+      "message": "De speaker speelt één medium tegelijk af en kan geen media in de wachtrij zetten"
+    },
+    "media_player_unsupported_url": {
+      "message": "De speaker speelt alleen media af die een host via HTTP of HTTPS aanbiedt"
+    },
+    "media_player_ffmpeg_failed": {
+      "message": "FFmpeg kon niet worden gestart om de media voor de speaker te converteren"
+    },
+    "media_player_unreadable_media": {
+      "message": "FFmpeg kon de media voor de speaker niet converteren"
+    },
+    "media_player_no_track": {
+      "message": "Er staat geen muzieknummer op het apparaat"
+    },
+    "media_player_unknown_track": {
+      "message": "Er staat geen muzieknummer met de naam {source} op het apparaat"
+    },
+    "camera_setting_unsupported": {
+      "message": "Het apparaat geeft deze instelling niet door"
+    },
+    "service_presets_unsupported": {
+      "message": "De camera heeft geen voorinstellingen voor draaien en kantelen"
+    },
+    "service_preset_name_digits": {
+      "message": "De naam van de voorinstelling {name} bestaat alleen uit cijfers, terwijl de ID's van voorinstellingen zo worden geschreven"
+    },
+    "service_preset_unknown": {
+      "message": "De camera heeft geen voorinstelling {preset}"
+    },
+    "service_preset_ambiguous": {
+      "message": "Meerdere voorinstellingen van de camera heten {preset}, geef de ID op van de voorinstelling die je wilt verwijderen"
+    },
+    "service_record_plan_unsupported": {
+      "message": "Het apparaat geeft geen opnameschema door"
+    },
+    "service_record_range_minutes": {
+      "message": "Het opnametijdvak {range} moet op een hele minuut beginnen en eindigen"
+    },
+    "service_record_range_order": {
+      "message": "Het opnametijdvak {range} moet na het begin eindigen"
+    },
+    "service_record_range_overlap": {
+      "message": "Het opnametijdvak {range} overlapt met een ander tijdvak van dezelfde dag"
+    },
+    "recordings_invalid_identifier": {
+      "message": "De media-ID verwijst niet naar een opname van een apparaat"
+    },
+    "recordings_unavailable": {
+      "message": "Het apparaat van de opnamen is niet beschikbaar"
+    },
+    "recordings_unsupported": {
+      "message": "Het apparaat kan zijn opnamen niet afspelen"
+    },
+    "recordings_none": {
+      "message": "Het apparaat heeft geen opnamen"
+    },
+    "recordings_unknown": {
+      "message": "Het apparaat vermeldt deze opname niet meer"
+    },
+    "recordings_in_progress": {
+      "message": "De opname wordt nog weggeschreven, probeer het opnieuw zodra ze klaar is"
+    },
+    "media_player_removed": {
+      "message": "De speaker is verwijderd voordat de media begon te spelen"
+    },
+    "camera_account_refused": {
+      "message": "Het apparaat heeft het camera-account geweigerd, controleer het in de Tapo-app en configureer de vermelding opnieuw"
+    }
+  },
+  "config": {
+    "flow_title": "{name} ({host})",
+    "step": {
+      "user": {
+        "title": "Een TP-Link-apparaat toevoegen",
+        "description": "Voer het adres in van een Tapo-camera, -deurbel, -camerahub of -gong. Het apparaat wordt daarna zonder inloggegevens geïdentificeerd om te bepalen hoe het inlogt.",
+        "data": {
+          "host": "Host",
+          "port": "Poort"
+        },
+        "data_description": {
+          "host": "IP-adres of hostnaam van het apparaat op je netwerk.",
+          "port": "Laat leeg om de integratie de poort te laten vinden. Alleen nodig voor een apparaat dat via een doorgestuurde poort wordt bereikt."
+        }
+      },
+      "cloud_password": {
+        "title": "TP-Link-account",
+        "description": "Het apparaat op {host} wordt lokaal bediend als zijn beheerder, waarvan het wachtwoord dat is van het TP-Link-account waarop het apparaat is geregistreerd. Compatibiliteit met derden moet zijn ingeschakeld in de Tapo-app, onder Ik > Tapo Lab > Compatibiliteit met derden. Het wachtwoord wordt alleen naar het apparaat verzonden, nooit naar de cloud.",
+        "data": {
+          "password": "Wachtwoord"
+        },
+        "data_description": {
+          "password": "Wachtwoord van je TP-Link-account, waarmee je inlogt in de Tapo-app."
+        }
+      },
+      "account": {
+        "title": "TP-Link-account",
+        "description": "Het apparaat op {host} logt in met het TP-Link-account waarop het is geregistreerd. De inloggegevens worden alleen naar het apparaat verzonden, nooit naar de cloud.",
+        "data": {
+          "username": "E-mail",
+          "password": "Wachtwoord"
+        },
+        "data_description": {
+          "username": "E-mailadres van je TP-Link-account, precies zoals in de Tapo-app geschreven.",
+          "password": "Wachtwoord van je TP-Link-account."
+        }
+      },
+      "stream": {
+        "title": "Camera-account",
+        "description": "De videostreams en de detectiegebeurtenissen van het apparaat op {host} gebruiken het camera-account, dat los staat van je TP-Link-account. Maak het aan in de Tapo-app, in de instellingen van het apparaat, onder Geavanceerde instellingen > Camera-account. Laat beide velden leeg om het apparaat zonder streams en gebeurtenissen in te stellen; het account kan later worden toegevoegd door het apparaat opnieuw te configureren.",
+        "data": {
+          "stream_username": "Gebruikersnaam",
+          "stream_password": "Wachtwoord"
+        },
+        "data_description": {
+          "stream_username": "Gebruikersnaam van het camera-account dat in de Tapo-app is aangemaakt.",
+          "stream_password": "Wachtwoord van het camera-account."
+        }
+      },
+      "discovery_confirm": {
+        "title": "TP-Link-apparaat gevonden",
+        "description": "Wil je {name} ({host}) instellen? Daarna voer je de inloggegevens in waarmee het apparaat inlogt."
+      },
+      "reauth_confirm": {
+        "title": "Opnieuw authenticeren",
+        "description": "{name} op {host} heeft de opgeslagen inloggegevens geweigerd. Voer de huidige gegevens in van het TP-Link-account waarop het apparaat is geregistreerd. Controleer bij een camera, een deurbel of een hub ook of compatibiliteit met derden nog is ingeschakeld in de Tapo-app, onder Ik > Tapo Lab > Compatibiliteit met derden.",
+        "data": {
+          "username": "E-mail",
+          "password": "Wachtwoord"
+        },
+        "data_description": {
+          "username": "E-mailadres van je TP-Link-account, precies zoals in de Tapo-app geschreven.",
+          "password": "Huidig wachtwoord van je TP-Link-account."
+        }
+      },
+      "reconfigure": {
+        "title": "Het apparaat opnieuw configureren",
+        "description": "Kies wat je wilt wijzigen.",
+        "menu_options": {
+          "reconfigure_host": "Adres van het apparaat",
+          "reconfigure_stream": "Camera-account"
+        }
+      },
+      "reconfigure_host": {
+        "title": "Adres van het apparaat",
+        "description": "Voer het huidige adres van het apparaat in. Het wordt opnieuw geïdentificeerd en er wordt ingelogd met de opgeslagen inloggegevens; het moet het apparaat van deze vermelding zijn.",
+        "data": {
+          "host": "Host",
+          "port": "Poort"
+        },
+        "data_description": {
+          "host": "Nieuw IP-adres of nieuwe hostnaam van het apparaat.",
+          "port": "Laat leeg om de integratie de poort te laten vinden. Alleen nodig voor een apparaat dat via een doorgestuurde poort wordt bereikt."
+        }
+      },
+      "reconfigure_stream": {
+        "title": "Camera-account",
+        "description": "Voer het camera-account van het apparaat op {host} in, zoals aangemaakt in de Tapo-app, in de instellingen van het apparaat, onder Geavanceerde instellingen > Camera-account. Laat beide velden leeg om het account te verwijderen: het apparaat heeft dan geen streams en geen gebeurtenissen.",
+        "data": {
+          "stream_username": "Gebruikersnaam",
+          "stream_password": "Wachtwoord"
+        },
+        "data_description": {
+          "stream_username": "Gebruikersnaam van het camera-account dat in de Tapo-app is aangemaakt.",
+          "stream_password": "Wachtwoord van het camera-account. Het wordt nooit meer getoond en moet elke keer worden ingevoerd."
+        }
+      }
+    },
+    "progress": {
+      "probe": "Het apparaat op {host} wordt geïdentificeerd"
+    },
+    "error": {
+      "account_locked": "Het apparaat heeft inloggen geblokkeerd na te veel mislukte pogingen, probeer het over {minutes} min opnieuw",
+      "cannot_connect": "Het apparaat is onbereikbaar of heeft niet op tijd geantwoord",
+      "cannot_connect_stream": "De videostream van het apparaat kon niet worden geopend, controleer of het camera-account bestaat en of poort 554 van het apparaat bereikbaar is",
+      "incomplete_stream_account": "Vul zowel de gebruikersnaam als het wachtwoord in, of laat beide leeg",
+      "invalid_auth": "Het apparaat heeft de inloggegevens geweigerd. Controleer ze en, bij een camera, een deurbel of een hub, of compatibiliteit met derden is ingeschakeld in de Tapo-app",
+      "invalid_host": "Voer een geldig IP-adres of een geldige hostnaam in",
+      "invalid_stream_auth": "Het apparaat heeft het camera-account geweigerd, controleer de gebruikersnaam en het wachtwoord",
+      "unsupported_device": "Het apparaat of de manier waarop het inlogt wordt niet ondersteund"
+    },
+    "abort": {
+      "already_configured": "Het apparaat is al geconfigureerd",
+      "cannot_connect": "Het apparaat is onbereikbaar of heeft niet op tijd geantwoord",
+      "unique_id_mismatch": "Het apparaat op dit adres is niet het apparaat van deze vermelding",
+      "unsupported_device": "Het apparaat of de manier waarop het inlogt wordt niet ondersteund"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Apparaatopties",
+        "data": {
+          "rtsp_transport": "Streamtransport",
+          "time_sync": "Klok synchroniseren"
+        },
+        "data_description": {
+          "rtsp_transport": "Hoe de videostreams vanaf het apparaat worden overgebracht. TCP werkt op elk netwerk: wijzig het alleen als de streams niet afspelen.",
+          "time_sync": "Houdt de klok van het apparaat gelijk met Home Assistant, voor een apparaat dat van internet is afgeschermd en geen tijdserver kan bereiken. De klok wordt via ONVIF ingesteld, daarom heeft deze optie het camera-account nodig."
+        }
+      }
+    }
+  },
+  "selector": {
+    "rtsp_transport": {
+      "options": {
+        "tcp": "TCP",
+        "udp": "UDP",
+        "udp_multicast": "UDP-multicast",
+        "http": "HTTP"
+      }
+    },
+    "record_mode": {
+      "options": {
+        "continuous": "Continu",
+        "motion": "Bij beweging"
+      }
+    },
+    "record_range": {
+      "fields": {
+        "start": {
+          "name": "Begin"
+        },
+        "end": {
+          "name": "Einde"
+        },
+        "mode": {
+          "name": "Opname"
+        }
+      }
+    }
+  },
+  "issues": {
+    "onvif_auth": {
+      "title": "Detecties van {name} worden niet ontvangen",
+      "description": "{name} weigert het camera-account, waardoor de detecties niet worden ontvangen. Controleer het camera-account in de Tapo-app en configureer de integratie daarna opnieuw met dezelfde gebruikersnaam en hetzelfde wachtwoord."
+    },
+    "onvif_unsupported": {
+      "title": "Detecties van {name} worden niet ontvangen",
+      "description": "{name} biedt zijn detecties niet aan via ONVIF. Zorg ervoor dat de firmware up-to-date is. De detectiesensoren blijven niet beschikbaar."
+    },
+    "onvif_unreachable": {
+      "title": "Detecties van {name} worden niet ontvangen",
+      "description": "{name} is niet bereikbaar op zijn ONVIF-poort, waardoor de detecties niet worden ontvangen. Zorg ervoor dat het apparaat is ingeschakeld en met het netwerk is verbonden, en dat niets de poort tussen Home Assistant en het apparaat blokkeert."
+    },
+    "onvif_failed": {
+      "title": "Detecties van {name} worden niet ontvangen",
+      "description": "{name} blijft het abonnement op zijn detecties weigeren. Herstart het apparaat. Home Assistant blijft het proberen en dit probleem verdwijnt zodra de detecties weer worden ontvangen."
+    }
+  },
+  "services": {
+    "save_preset": {
+      "name": "Voorinstelling opslaan",
+      "description": "Slaat de huidige positie van de draai- en kantelmotor op als voorinstelling.",
+      "fields": {
+        "name": {
+          "name": "Naam",
+          "description": "Naam van de nieuwe voorinstelling. Deze mag niet alleen uit cijfers bestaan."
+        }
+      }
+    },
+    "delete_preset": {
+      "name": "Voorinstelling verwijderen",
+      "description": "Verwijdert een voorinstelling van de draai- en kantelmotor.",
+      "fields": {
+        "preset": {
+          "name": "Voorinstelling",
+          "description": "ID of naam van de voorinstelling die je wilt verwijderen."
+        }
+      }
+    },
+    "set_record_plan": {
+      "name": "Opnameschema instellen",
+      "description": "Schakelt het opnemen naar de geheugenkaart in of uit en stelt de tijdvakken in die op elke dag van de week worden opgenomen.",
+      "fields": {
+        "enabled": {
+          "name": "Ingeschakeld",
+          "description": "Of de camera opneemt naar zijn geheugenkaart."
+        },
+        "monday": {
+          "name": "Maandag",
+          "description": "Tijdvakken die op maandag worden opgenomen. Een lege lijst neemt die dag niets op, en een weggelaten dag behoudt zijn tijdvakken. Een einde om 00:00 staat voor het einde van de dag."
+        },
+        "tuesday": {
+          "name": "Dinsdag",
+          "description": "Tijdvakken die op dinsdag worden opgenomen. Een lege lijst neemt die dag niets op, en een weggelaten dag behoudt zijn tijdvakken. Een einde om 00:00 staat voor het einde van de dag."
+        },
+        "wednesday": {
+          "name": "Woensdag",
+          "description": "Tijdvakken die op woensdag worden opgenomen. Een lege lijst neemt die dag niets op, en een weggelaten dag behoudt zijn tijdvakken. Een einde om 00:00 staat voor het einde van de dag."
+        },
+        "thursday": {
+          "name": "Donderdag",
+          "description": "Tijdvakken die op donderdag worden opgenomen. Een lege lijst neemt die dag niets op, en een weggelaten dag behoudt zijn tijdvakken. Een einde om 00:00 staat voor het einde van de dag."
+        },
+        "friday": {
+          "name": "Vrijdag",
+          "description": "Tijdvakken die op vrijdag worden opgenomen. Een lege lijst neemt die dag niets op, en een weggelaten dag behoudt zijn tijdvakken. Een einde om 00:00 staat voor het einde van de dag."
+        },
+        "saturday": {
+          "name": "Zaterdag",
+          "description": "Tijdvakken die op zaterdag worden opgenomen. Een lege lijst neemt die dag niets op, en een weggelaten dag behoudt zijn tijdvakken. Een einde om 00:00 staat voor het einde van de dag."
+        },
+        "sunday": {
+          "name": "Zondag",
+          "description": "Tijdvakken die op zondag worden opgenomen. Een lege lijst neemt die dag niets op, en een weggelaten dag behoudt zijn tijdvakken. Een einde om 00:00 staat voor het einde van de dag."
+        }
+      }
+    }
+  }
+}

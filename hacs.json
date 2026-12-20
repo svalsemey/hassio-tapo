@@ -1,0 +1,7 @@
+{
+  "name": "Tapo / Kasa",
+  "homeassistant": "2026.11.0",
+  "zip_release": true,
+  "render_readme": true,
+  "filename": "tapo_kasa.zip"
+}

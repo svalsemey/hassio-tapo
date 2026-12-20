@@ -1,0 +1,72 @@
+save_preset:
+  target:
+    entity:
+      integration: tapo_kasa
+      domain: camera
+  fields:
+    name:
+      required: true
+      example: "Front door"
+      selector:
+        text:
+
+delete_preset:
+  target:
+    entity:
+      integration: tapo_kasa
+      domain: camera
+  fields:
+    preset:
+      required: true
+      example: "Front door"
+      selector:
+        text:
+
+set_record_plan:
+  target:
+    entity:
+      integration: tapo_kasa
+      domain: camera
+  fields:
+    enabled:
+      required: true
+      default: true
+      selector:
+        boolean:
+    monday:
+      example: '[{"start": "08:00", "end": "18:00", "mode": "motion"}]'
+      selector: &record_ranges
+        object:
+          translation_key: record_range
+          multiple: true
+          label_field: start
+          description_field: end
+          fields:
+            start:
+              required: true
+              selector:
+                time:
+            end:
+              required: true
+              selector:
+                time:
+            mode:
+              required: true
+              selector:
+                select:
+                  translation_key: record_mode
+                  options:
+                    - continuous
+                    - motion
+    tuesday:
+      selector: *record_ranges
+    wednesday:
+      selector: *record_ranges
+    thursday:
+      selector: *record_ranges
+    friday:
+      selector: *record_ranges
+    saturday:
+      selector: *record_ranges
+    sunday:
+      selector: *record_ranges

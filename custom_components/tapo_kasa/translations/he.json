@@ -1,0 +1,841 @@
+{
+  "entity": {
+    "switch": {
+      "diagnose_mode": {
+        "name": "מצב אבחון"
+      },
+      "hdr": {
+        "name": "HDR"
+      },
+      "led": {
+        "name": "נורית חיווי"
+      },
+      "privacy_mode": {
+        "name": "מצב פרטיות"
+      },
+      "doorbell_ring": {
+        "name": "צלצול עבור הפעמון {member}"
+      },
+      "privacy_zones": {
+        "name": "אזורי פרטיות"
+      },
+      "notifications": {
+        "name": "התראות"
+      },
+      "rich_notifications": {
+        "name": "התראות מורחבות"
+      },
+      "motion_detection": {
+        "name": "גלאי תנועה"
+      },
+      "person_detection": {
+        "name": "גלאי אדם"
+      },
+      "vehicle_detection": {
+        "name": "גלאי רכב"
+      },
+      "pet_detection": {
+        "name": "גלאי חיות מחמד"
+      },
+      "baby_cry_detection": {
+        "name": "גלאי בכי תינוק"
+      },
+      "bark_detection": {
+        "name": "גלאי נביחות"
+      },
+      "meow_detection": {
+        "name": "גלאי יללות חתול"
+      },
+      "tamper_detection": {
+        "name": "גלאי חבלה"
+      },
+      "line_crossing_detection": {
+        "name": "גלאי חציית קו"
+      },
+      "lens_distortion_correction": {
+        "name": "תיקון עיוות עדשה"
+      },
+      "flip": {
+        "name": "היפוך תמונה"
+      },
+      "recording": {
+        "name": "הקלטה"
+      },
+      "record_audio": {
+        "name": "הקלטת שמע"
+      },
+      "microphone": {
+        "name": "מיקרופון"
+      },
+      "noise_cancellation": {
+        "name": "סינון רעשים"
+      },
+      "motion_tracking": {
+        "name": "מעקב תנועה"
+      },
+      "track_people": {
+        "name": "מעקב אחר אנשים"
+      },
+      "track_vehicles": {
+        "name": "מעקב אחר כלי רכב"
+      },
+      "track_pets": {
+        "name": "מעקב אחר חיות מחמד"
+      },
+      "linked_tracking_people": {
+        "name": "מעקב משולב אחר אנשים"
+      },
+      "linked_tracking_vehicles": {
+        "name": "מעקב משולב אחר כלי רכב"
+      },
+      "linked_tracking_pets": {
+        "name": "מעקב משולב אחר חיות מחמד"
+      },
+      "preset_patrol": {
+        "name": "סיור בין מיקומים מוגדרים מראש"
+      },
+      "auto_update": {
+        "name": "עדכונים אוטומטיים"
+      },
+      "auto_reboot": {
+        "name": "הפעלה מחדש אוטומטית"
+      },
+      "alarm_trigger": {
+        "name": "אזעקה באירוע {member}"
+      },
+      "glass_break_detection": {
+        "name": "גלאי שבירת זכוכית"
+      }
+    },
+    "siren": {
+      "siren": {
+        "name": "צופר"
+      }
+    },
+    "sensor": {
+      "signal_level": {
+        "name": "עוצמת אות"
+      },
+      "link_type": {
+        "name": "סוג חיבור",
+        "state": {
+          "wifi": "Wi-Fi",
+          "ethernet": "אתרנט"
+        }
+      },
+      "ssid": {
+        "name": "SSID"
+      },
+      "sd_card_status": {
+        "name": "מצב כרטיס SD",
+        "state": {
+          "normal": "תקין",
+          "no_card": "אין כרטיס"
+        }
+      },
+      "sd_card_total_space": {
+        "name": "נפח כולל של כרטיס SD"
+      },
+      "sd_card_free_space": {
+        "name": "שטח פנוי בכרטיס SD"
+      },
+      "sd_card_usage": {
+        "name": "ניצול כרטיס SD"
+      },
+      "oldest_recording": {
+        "name": "ההקלטה הישנה ביותר"
+      },
+      "last_automatic_reboot": {
+        "name": "הפעלה מחדש אוטומטית אחרונה"
+      },
+      "last_alert": {
+        "name": "התראה אחרונה"
+      }
+    },
+    "light": {
+      "spotlight": {
+        "name": "זרקור"
+      },
+      "forced_spotlight": {
+        "name": "זרקור מאולץ"
+      },
+      "floodlight": {
+        "name": "פרוז'קטור"
+      },
+      "night_light": {
+        "name": "תאורת לילה"
+      }
+    },
+    "button": {
+      "format_sd_card": {
+        "name": "פרמוט כרטיס SD"
+      },
+      "pan_left": {
+        "name": "סיבוב שמאלה"
+      },
+      "pan_right": {
+        "name": "סיבוב ימינה"
+      },
+      "play_chime": {
+        "name": "השמעת צלצול"
+      },
+      "ptz_calibrate": {
+        "name": "כיול PTZ"
+      },
+      "tilt_down": {
+        "name": "הטיה למטה"
+      },
+      "tilt_up": {
+        "name": "הטיה למעלה"
+      },
+      "sync_clock": {
+        "name": "סנכרון שעון"
+      }
+    },
+    "number": {
+      "speaker_volume": {
+        "name": "עוצמת רמקול"
+      },
+      "microphone_volume": {
+        "name": "עוצמת מיקרופון"
+      },
+      "motion_detection_sensitivity": {
+        "name": "רגישות דיגיטלית של גלאי התנועה"
+      },
+      "spotlight_intensity": {
+        "name": "עוצמת זרקור"
+      },
+      "move_step": {
+        "name": "צעד תזוזה"
+      },
+      "siren_volume": {
+        "name": "עוצמת צופר"
+      },
+      "siren_duration": {
+        "name": "משך צופר"
+      },
+      "doorbell_volume": {
+        "name": "עוצמת הפעמון {member}"
+      },
+      "doorbell_duration": {
+        "name": "משך הצלצול של הפעמון {member}"
+      },
+      "ring_volume": {
+        "name": "עוצמת צלצול"
+      },
+      "ring_duration": {
+        "name": "משך צלצול"
+      }
+    },
+    "select": {
+      "time_zone": {
+        "name": "אזור זמן"
+      },
+      "reboot_time": {
+        "name": "שעת הפעלה מחדש אוטומטית"
+      },
+      "day_night_mode": {
+        "name": "מצב יום/לילה",
+        "state": {
+          "auto": "אוטומטי",
+          "day": "יום",
+          "night": "לילה"
+        }
+      },
+      "night_vision_mode": {
+        "name": "ראיית לילה",
+        "state": {
+          "infrared": "אינפרה-אדום",
+          "full_color": "צבע מלא",
+          "smart": "חכם",
+          "doorbell": "פעמון דלת",
+          "scheduled": "מתוזמן"
+        }
+      },
+      "light_frequency": {
+        "name": "תדר תאורה",
+        "state": {
+          "auto": "אוטומטי",
+          "50_hz": "50 הרץ",
+          "60_hz": "60 הרץ"
+        }
+      },
+      "alarm_mode": {
+        "name": "מצב אזעקה",
+        "state": {
+          "off": "כבוי",
+          "sound": "צליל",
+          "light": "אור",
+          "sound_and_light": "צליל ואור"
+        }
+      },
+      "alarm_sound": {
+        "name": "צליל אזעקה",
+        "state": {
+          "siren": "צופר",
+          "tone": "צליל"
+        }
+      },
+      "siren_sound": {
+        "name": "צליל צופר"
+      },
+      "motion_detection_sensitivity": {
+        "name": "רגישות גלאי תנועה",
+        "state": {
+          "low": "נמוכה",
+          "medium": "בינונית",
+          "high": "גבוהה"
+        }
+      },
+      "person_detection_sensitivity": {
+        "name": "רגישות גלאי אדם",
+        "state": {
+          "low": "נמוכה",
+          "medium": "בינונית",
+          "high": "גבוהה"
+        }
+      },
+      "vehicle_detection_sensitivity": {
+        "name": "רגישות גלאי רכב",
+        "state": {
+          "low": "נמוכה",
+          "medium": "בינונית",
+          "high": "גבוהה"
+        }
+      },
+      "pet_detection_sensitivity": {
+        "name": "רגישות גלאי חיות מחמד",
+        "state": {
+          "low": "נמוכה",
+          "medium": "בינונית",
+          "high": "גבוהה"
+        }
+      },
+      "baby_cry_detection_sensitivity": {
+        "name": "רגישות גלאי בכי תינוק",
+        "state": {
+          "low": "נמוכה",
+          "medium": "בינונית",
+          "high": "גבוהה"
+        }
+      },
+      "bark_detection_sensitivity": {
+        "name": "רגישות גלאי נביחות",
+        "state": {
+          "low": "נמוכה",
+          "medium": "בינונית",
+          "high": "גבוהה"
+        }
+      },
+      "meow_detection_sensitivity": {
+        "name": "רגישות גלאי יללות חתול",
+        "state": {
+          "low": "נמוכה",
+          "medium": "בינונית",
+          "high": "גבוהה"
+        }
+      },
+      "glass_break_detection_sensitivity": {
+        "name": "רגישות גלאי שבירת זכוכית",
+        "state": {
+          "low": "נמוכה",
+          "medium": "בינונית",
+          "high": "גבוהה"
+        }
+      },
+      "tamper_detection_sensitivity": {
+        "name": "רגישות גלאי חבלה",
+        "state": {
+          "low": "נמוכה",
+          "medium": "בינונית",
+          "high": "גבוהה"
+        }
+      },
+      "preset": {
+        "name": "מיקום מוגדר מראש"
+      },
+      "patrol": {
+        "name": "סיור",
+        "state": {
+          "off": "כבוי",
+          "horizontal": "אופקי",
+          "vertical": "אנכי"
+        }
+      },
+      "quick_response": {
+        "name": "תגובה מהירה"
+      },
+      "lens_linkage": {
+        "name": "קישור עדשות",
+        "state": {
+          "off": "כבוי",
+          "continuous": "מעקב רציף",
+          "fixed_view": "מעקב בתצוגה קבועה"
+        }
+      },
+      "doorbell_ringtone": {
+        "name": "רינגטון של הפעמון {member}"
+      },
+      "ring_tone": {
+        "name": "רינגטון"
+      },
+      "spotlight_duration": {
+        "name": "משך הזרקור",
+        "state": {
+          "5_minutes": "5 דקות",
+          "10_minutes": "10 דקות",
+          "15_minutes": "15 דקות",
+          "30_minutes": "30 דקות"
+        }
+      }
+    },
+    "event": {
+      "doorbell": {
+        "name": "פעמון דלת",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "ring": "צלצול"
+            }
+          }
+        }
+      }
+    },
+    "binary_sensor": {
+      "motion": {
+        "name": "תנועה"
+      },
+      "person": {
+        "name": "אדם"
+      },
+      "vehicle": {
+        "name": "רכב"
+      },
+      "pet": {
+        "name": "חיית מחמד"
+      },
+      "line_crossing": {
+        "name": "חציית קו"
+      },
+      "intrusion": {
+        "name": "חדירה"
+      },
+      "tamper": {
+        "name": "חבלה"
+      },
+      "package_delivery": {
+        "name": "מסירת חבילה",
+        "state": {
+          "off": "נקי",
+          "on": "זוהה"
+        }
+      },
+      "package_pickup": {
+        "name": "איסוף חבילה",
+        "state": {
+          "off": "נקי",
+          "on": "זוהה"
+        }
+      }
+    },
+    "media_player": {
+      "speaker": {
+        "name": "רמקול"
+      },
+      "music_player": {
+        "name": "נגן מוזיקה"
+      }
+    },
+    "camera": {
+      "sd_stream": {
+        "name": "זרם SD"
+      },
+      "second_lens": {
+        "name": "עדשה שנייה"
+      },
+      "second_lens_sd_stream": {
+        "name": "זרם SD של העדשה השנייה"
+      }
+    }
+  },
+  "exceptions": {
+    "cannot_connect": {
+      "message": "אין גישה להתקן או שהוא לא ענה בזמן"
+    },
+    "child_offline": {
+      "message": "הרכזת מדווחת שההתקן מנותק"
+    },
+    "invalid_auth": {
+      "message": "ההתקן דחה את פרטי הגישה"
+    },
+    "invalid_response": {
+      "message": "ההתקן החזיר תשובה שלא ניתן להשתמש בה"
+    },
+    "login_suspended": {
+      "message": "ההתקן השהה את ההתחברויות לאחר יותר מדי ניסיונות כושלים, הניסיון הבא בעוד {minutes} דק'"
+    },
+    "method_refused": {
+      "message": "ההתקן דחה את הבקשה {method} עם קוד השגיאה {code}"
+    },
+    "request_failed": {
+      "message": "הבקשה להתקן נכשלה"
+    },
+    "request_refused": {
+      "message": "ההתקן דחה את הבקשה עם קוד השגיאה {code}"
+    },
+    "unsupported_device": {
+      "message": "ההתקן או שיטת ההתחברות שלו אינם נתמכים"
+    },
+    "motor_end_stop": {
+      "message": "המצלמה לא יכולה להסתובב עוד בכיוון הזה"
+    },
+    "motor_masked_area": {
+      "message": "המצלמה לא יכולה להסתובב לעבר אזור מוסתר"
+    },
+    "preset_not_found": {
+      "message": "המיקום המוגדר מראש כבר לא קיים במצלמה"
+    },
+    "presets_full": {
+      "message": "המצלמה לא יכולה לשמור עוד מיקומים מוגדרים מראש"
+    },
+    "privacy_mode_on": {
+      "message": "ההתקן דוחה את הבקשה הזו כל עוד מצב הפרטיות מופעל"
+    },
+    "update_install_failed": {
+      "message": "ההתקן לא התקין את הקושחה החדשה"
+    },
+    "update_install_timeout": {
+      "message": "עדכון הקושחה לא הסתיים תוך {minutes} דקות"
+    },
+    "update_low_battery": {
+      "message": "הסוללה חלשה מדי לעדכון הקושחה"
+    },
+    "number_invalid_chime_duration": {
+      "message": "המשך חייב להיות 0 או בין 5 ל-30 שניות"
+    },
+    "update_install_interrupted": {
+      "message": "ישות הקושחה הוסרה לפני סיום עדכון הקושחה"
+    },
+    "motor_busy": {
+      "message": "המנוע של המצלמה עסוק, יש לנסות שוב לאחר שייעצר"
+    },
+    "sd_card_missing": {
+      "message": "לא הוכנס כרטיס SD להתקן"
+    },
+    "sd_card_loading": {
+      "message": "כרטיס ה-SD עדיין נטען, יש לנסות שוב מאוחר יותר"
+    },
+    "media_closed": {
+      "message": "שירות המדיה של ההתקן נסגר כי השילוב נפרק"
+    },
+    "media_player_enqueue": {
+      "message": "הרמקול מנגן פריט מדיה אחד בכל פעם ולא יכול להוסיף מדיה לתור"
+    },
+    "media_player_unsupported_url": {
+      "message": "הרמקול מנגן רק מדיה שמוגשת על ידי שרת דרך HTTP או HTTPS"
+    },
+    "media_player_ffmpeg_failed": {
+      "message": "לא ניתן היה להפעיל את FFmpeg כדי להמיר את המדיה עבור הרמקול"
+    },
+    "media_player_unreadable_media": {
+      "message": "FFmpeg לא הצליח להמיר את המדיה עבור הרמקול"
+    },
+    "media_player_no_track": {
+      "message": "אין בהתקן רצועות מוזיקה"
+    },
+    "media_player_unknown_track": {
+      "message": "אין בהתקן רצועת מוזיקה בשם {source}"
+    },
+    "camera_setting_unsupported": {
+      "message": "ההתקן לא מדווח על ההגדרה הזו"
+    },
+    "service_presets_unsupported": {
+      "message": "למצלמה אין מיקומים מוגדרים מראש לסיבוב ולהטיה"
+    },
+    "service_preset_name_digits": {
+      "message": "שם המיקום המוגדר מראש {name} מורכב מספרות בלבד, וכך נכתבים מזהי המיקומים המוגדרים מראש"
+    },
+    "service_preset_unknown": {
+      "message": "למצלמה אין מיקום מוגדר מראש {preset}"
+    },
+    "service_preset_ambiguous": {
+      "message": "כמה מיקומים מוגדרים מראש של המצלמה נקראים {preset}, יש לציין את המזהה של זה שיש למחוק"
+    },
+    "service_record_plan_unsupported": {
+      "message": "ההתקן לא מדווח על לוח זמנים להקלטה"
+    },
+    "service_record_range_minutes": {
+      "message": "טווח זמן ההקלטה {range} חייב להתחיל ולהסתיים בדקה שלמה"
+    },
+    "service_record_range_order": {
+      "message": "טווח זמן ההקלטה {range} חייב להסתיים אחרי שהוא מתחיל"
+    },
+    "service_record_range_overlap": {
+      "message": "טווח זמן ההקלטה {range} חופף לטווח אחר באותו יום"
+    },
+    "recordings_invalid_identifier": {
+      "message": "מזהה המדיה לא מציין הקלטה של אף התקן"
+    },
+    "recordings_unavailable": {
+      "message": "ההתקן של ההקלטות אינו זמין"
+    },
+    "recordings_unsupported": {
+      "message": "ההתקן לא מאפשר הפעלה של ההקלטות שלו"
+    },
+    "recordings_none": {
+      "message": "אין בהתקן הקלטות"
+    },
+    "recordings_unknown": {
+      "message": "ההתקן כבר לא מציג את ההקלטה הזו ברשימה"
+    },
+    "recordings_in_progress": {
+      "message": "ההקלטה עדיין נכתבת, יש לנסות שוב כשהיא תסתיים"
+    },
+    "media_player_removed": {
+      "message": "הרמקול הוסר לפני שהמדיה התחילה להתנגן"
+    },
+    "camera_account_refused": {
+      "message": "ההתקן דחה את חשבון המצלמה, יש לבדוק אותו באפליקציית Tapo ולהגדיר מחדש את הרשומה"
+    }
+  },
+  "config": {
+    "flow_title": "{name} ({host})",
+    "step": {
+      "user": {
+        "title": "הוספת התקן TP-Link",
+        "description": "יש להזין את הכתובת של מצלמה, פעמון דלת, רכזת מצלמות או פעמון של Tapo. לאחר מכן ההתקן מזוהה, ללא פרטי גישה כלשהם, כדי לברר כיצד הוא מתחבר.",
+        "data": {
+          "host": "מארח",
+          "port": "פורט"
+        },
+        "data_description": {
+          "host": "כתובת ה-IP או שם המארח של ההתקן ברשת שלך.",
+          "port": "יש להשאיר ריק כדי שהשילוב ימצא את הפורט בעצמו. נדרש רק עבור התקן שהגישה אליו היא דרך פורט מועבר."
+        }
+      },
+      "cloud_password": {
+        "title": "חשבון TP-Link",
+        "description": "ההתקן בכתובת {host} נשלט באופן מקומי כמנהל שלו, שהסיסמה שלו היא הסיסמה של חשבון TP-Link שההתקן רשום אליו. יש להפעיל תאימות לצד שלישי באפליקציית Tapo, תחת אני > Tapo Lab > תאימות לצד שלישי. הסיסמה נשלחת להתקן בלבד, ואף פעם לא לענן.",
+        "data": {
+          "password": "סיסמה"
+        },
+        "data_description": {
+          "password": "הסיסמה של חשבון TP-Link שלך, זו שבה מתחברים לאפליקציית Tapo."
+        }
+      },
+      "account": {
+        "title": "חשבון TP-Link",
+        "description": "ההתקן בכתובת {host} מתחבר עם חשבון TP-Link שהוא רשום אליו. פרטי הגישה נשלחים להתקן בלבד, ואף פעם לא לענן.",
+        "data": {
+          "username": "דוא\"ל",
+          "password": "סיסמה"
+        },
+        "data_description": {
+          "username": "כתובת הדוא\"ל של חשבון TP-Link שלך, כתובה בדיוק כמו באפליקציית Tapo.",
+          "password": "הסיסמה של חשבון TP-Link שלך."
+        }
+      },
+      "stream": {
+        "title": "חשבון מצלמה",
+        "description": "זרמי הווידאו ואירועי הזיהוי של ההתקן בכתובת {host} משתמשים בחשבון המצלמה, הנפרד מחשבון TP-Link שלך. יש ליצור אותו באפליקציית Tapo, בהגדרות ההתקן, תחת הגדרות מתקדמות > חשבון מצלמה. יש להשאיר את שני השדות ריקים כדי להגדיר את ההתקן ללא זרמים ואירועים; ניתן להוסיף את החשבון מאוחר יותר באמצעות הגדרה מחדש של ההתקן.",
+        "data": {
+          "stream_username": "שם משתמש",
+          "stream_password": "סיסמה"
+        },
+        "data_description": {
+          "stream_username": "שם המשתמש של חשבון המצלמה שנוצר באפליקציית Tapo.",
+          "stream_password": "הסיסמה של חשבון המצלמה."
+        }
+      },
+      "discovery_confirm": {
+        "title": "התגלה התקן TP-Link",
+        "description": "להגדיר את {name} ({host})? לאחר מכן יש להזין את פרטי הגישה שבהם ההתקן מתחבר."
+      },
+      "reauth_confirm": {
+        "title": "אימות מחדש",
+        "description": "{name} בכתובת {host} דחה את פרטי הגישה השמורים. יש להזין את הפרטים העדכניים של חשבון TP-Link שההתקן רשום אליו. עבור מצלמה, פעמון דלת או רכזת, יש גם לוודא שתאימות לצד שלישי עדיין מופעלת באפליקציית Tapo, תחת אני > Tapo Lab > תאימות לצד שלישי.",
+        "data": {
+          "username": "דוא\"ל",
+          "password": "סיסמה"
+        },
+        "data_description": {
+          "username": "כתובת הדוא\"ל של חשבון TP-Link שלך, כתובה בדיוק כמו באפליקציית Tapo.",
+          "password": "הסיסמה הנוכחית של חשבון TP-Link שלך."
+        }
+      },
+      "reconfigure": {
+        "title": "הגדרה מחדש של ההתקן",
+        "description": "יש לבחור מה לשנות.",
+        "menu_options": {
+          "reconfigure_host": "כתובת ההתקן",
+          "reconfigure_stream": "חשבון מצלמה"
+        }
+      },
+      "reconfigure_host": {
+        "title": "כתובת ההתקן",
+        "description": "יש להזין את הכתובת הנוכחית של ההתקן. ההתקן מזוהה שוב וההתחברות אליו נעשית עם פרטי הגישה השמורים, והוא חייב להיות ההתקן של רשומה זו.",
+        "data": {
+          "host": "מארח",
+          "port": "פורט"
+        },
+        "data_description": {
+          "host": "כתובת ה-IP או שם המארח החדשים של ההתקן.",
+          "port": "יש להשאיר ריק כדי שהשילוב ימצא את הפורט בעצמו. נדרש רק עבור התקן שהגישה אליו היא דרך פורט מועבר."
+        }
+      },
+      "reconfigure_stream": {
+        "title": "חשבון מצלמה",
+        "description": "יש להזין את חשבון המצלמה של ההתקן בכתובת {host}, כפי שנוצר באפליקציית Tapo, בהגדרות ההתקן, תחת הגדרות מתקדמות > חשבון מצלמה. יש להשאיר את שני השדות ריקים כדי להסיר את החשבון: במקרה זה לא יהיו להתקן זרמים ולא אירועים.",
+        "data": {
+          "stream_username": "שם משתמש",
+          "stream_password": "סיסמה"
+        },
+        "data_description": {
+          "stream_username": "שם המשתמש של חשבון המצלמה שנוצר באפליקציית Tapo.",
+          "stream_password": "הסיסמה של חשבון המצלמה. היא לא מוצגת שוב לעולם ויש להזין אותה בכל פעם."
+        }
+      }
+    },
+    "progress": {
+      "probe": "מזהה את ההתקן בכתובת {host}"
+    },
+    "error": {
+      "account_locked": "ההתקן השהה את ההתחברויות לאחר יותר מדי ניסיונות כושלים, יש לנסות שוב בעוד {minutes} דק'",
+      "cannot_connect": "אין גישה להתקן או שהוא לא ענה בזמן",
+      "cannot_connect_stream": "לא ניתן היה לפתוח את זרם הווידאו של ההתקן, יש לוודא שחשבון המצלמה קיים ושפורט 554 של ההתקן נגיש",
+      "incomplete_stream_account": "יש למלא גם את שם המשתמש וגם את הסיסמה, או להשאיר את שניהם ריקים",
+      "invalid_auth": "ההתקן דחה את פרטי הגישה. יש לבדוק אותם ובמצלמה, פעמון דלת או רכזת גם לוודא שתאימות לצד שלישי מופעלת באפליקציית Tapo",
+      "invalid_host": "יש להזין כתובת IP או שם מארח חוקיים",
+      "invalid_stream_auth": "ההתקן דחה את חשבון המצלמה, יש לבדוק את שם המשתמש והסיסמה שלו",
+      "unsupported_device": "ההתקן או שיטת ההתחברות שלו אינם נתמכים"
+    },
+    "abort": {
+      "already_configured": "תצורת ההתקן כבר נקבעה",
+      "cannot_connect": "אין גישה להתקן או שהוא לא ענה בזמן",
+      "unique_id_mismatch": "ההתקן בכתובת זו אינו ההתקן של רשומה זו",
+      "unsupported_device": "ההתקן או שיטת ההתחברות שלו אינם נתמכים"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "אפשרויות התקן",
+        "data": {
+          "rtsp_transport": "תעבורת הזרם",
+          "time_sync": "סנכרון השעון"
+        },
+        "data_description": {
+          "rtsp_transport": "האופן שבו זרמי הווידאו מועברים מההתקן. TCP עובד בכל רשת: יש לשנות אותו רק כאשר הזרמים לא מתנגנים.",
+          "time_sync": "שמירה על שעון ההתקן מסונכרן עם Home Assistant, עבור התקן שמנותק מהאינטרנט ולא יכול להגיע לשרת זמן. השעון מכוון דרך ONVIF, ולכן אפשרות זו דורשת את חשבון המצלמה."
+        }
+      }
+    }
+  },
+  "selector": {
+    "rtsp_transport": {
+      "options": {
+        "tcp": "TCP",
+        "udp": "UDP",
+        "udp_multicast": "UDP בשידור מרובב",
+        "http": "HTTP"
+      }
+    },
+    "record_mode": {
+      "options": {
+        "continuous": "רציפה",
+        "motion": "בעת תנועה"
+      }
+    },
+    "record_range": {
+      "fields": {
+        "start": {
+          "name": "התחלה"
+        },
+        "end": {
+          "name": "סיום"
+        },
+        "mode": {
+          "name": "הקלטה"
+        }
+      }
+    }
+  },
+  "issues": {
+    "onvif_auth": {
+      "title": "זיהויים מ-{name} לא מתקבלים",
+      "description": "{name} דוחה את חשבון המצלמה, ולכן הזיהויים שלו לא מתקבלים. יש לבדוק את חשבון המצלמה באפליקציית Tapo, ולאחר מכן להגדיר מחדש את השילוב עם אותם שם משתמש וסיסמה."
+    },
+    "onvif_unsupported": {
+      "title": "זיהויים מ-{name} לא מתקבלים",
+      "description": "{name} לא מספק את הזיהויים שלו דרך ONVIF. יש לוודא שהקושחה שלו מעודכנת. חיישני הזיהוי שלו נשארים לא זמינים."
+    },
+    "onvif_unreachable": {
+      "title": "זיהויים מ-{name} לא מתקבלים",
+      "description": "אין גישה אל {name} בפורט ה-ONVIF שלו, ולכן הזיהויים שלו לא מתקבלים. יש לוודא שההתקן מופעל ומחובר לרשת, ושדבר אינו חוסם את הפורט בין Home Assistant להתקן."
+    },
+    "onvif_failed": {
+      "title": "זיהויים מ-{name} לא מתקבלים",
+      "description": "{name} ממשיך לדחות את המינוי לזיהויים שלו. יש להפעיל מחדש את ההתקן. Home Assistant ממשיך לנסות, ובעיה זו תיעלם ברגע שהזיהויים יתקבלו שוב."
+    }
+  },
+  "services": {
+    "save_preset": {
+      "name": "שמירת מיקום מוגדר מראש",
+      "description": "שומר את המיקום הנוכחי של מנוע הסיבוב וההטיה כמיקום מוגדר מראש.",
+      "fields": {
+        "name": {
+          "name": "שם",
+          "description": "השם של המיקום המוגדר מראש החדש. הוא לא יכול להיות מורכב מספרות בלבד."
+        }
+      }
+    },
+    "delete_preset": {
+      "name": "מחיקת מיקום מוגדר מראש",
+      "description": "מוחק מיקום מוגדר מראש של מנוע הסיבוב וההטיה.",
+      "fields": {
+        "preset": {
+          "name": "מיקום מוגדר מראש",
+          "description": "המזהה או השם של המיקום המוגדר מראש שיש למחוק."
+        }
+      }
+    },
+    "set_record_plan": {
+      "name": "הגדרת לוח זמנים להקלטה",
+      "description": "מפעיל או מכבה הקלטה לכרטיס הזיכרון וקובע את טווחי הזמן המוקלטים בכל יום בשבוע.",
+      "fields": {
+        "enabled": {
+          "name": "מופעל",
+          "description": "האם המצלמה מקליטה לכרטיס הזיכרון שלה."
+        },
+        "monday": {
+          "name": "יום שני",
+          "description": "טווחי הזמן המוקלטים ביום שני. רשימה ריקה לא מקליטה דבר באותו יום, ויום שלא צוין שומר על טווחי הזמן שלו. סיום ב-00:00 מציין את סוף היום."
+        },
+        "tuesday": {
+          "name": "יום שלישי",
+          "description": "טווחי הזמן המוקלטים ביום שלישי. רשימה ריקה לא מקליטה דבר באותו יום, ויום שלא צוין שומר על טווחי הזמן שלו. סיום ב-00:00 מציין את סוף היום."
+        },
+        "wednesday": {
+          "name": "יום רביעי",
+          "description": "טווחי הזמן המוקלטים ביום רביעי. רשימה ריקה לא מקליטה דבר באותו יום, ויום שלא צוין שומר על טווחי הזמן שלו. סיום ב-00:00 מציין את סוף היום."
+        },
+        "thursday": {
+          "name": "יום חמישי",
+          "description": "טווחי הזמן המוקלטים ביום חמישי. רשימה ריקה לא מקליטה דבר באותו יום, ויום שלא צוין שומר על טווחי הזמן שלו. סיום ב-00:00 מציין את סוף היום."
+        },
+        "friday": {
+          "name": "יום שישי",
+          "description": "טווחי הזמן המוקלטים ביום שישי. רשימה ריקה לא מקליטה דבר באותו יום, ויום שלא צוין שומר על טווחי הזמן שלו. סיום ב-00:00 מציין את סוף היום."
+        },
+        "saturday": {
+          "name": "שבת",
+          "description": "טווחי הזמן המוקלטים בשבת. רשימה ריקה לא מקליטה דבר באותו יום, ויום שלא צוין שומר על טווחי הזמן שלו. סיום ב-00:00 מציין את סוף היום."
+        },
+        "sunday": {
+          "name": "יום ראשון",
+          "description": "טווחי הזמן המוקלטים ביום ראשון. רשימה ריקה לא מקליטה דבר באותו יום, ויום שלא צוין שומר על טווחי הזמן שלו. סיום ב-00:00 מציין את סוף היום."
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,841 @@
+{
+  "entity": {
+    "switch": {
+      "diagnose_mode": {
+        "name": "Tanılama modu"
+      },
+      "hdr": {
+        "name": "HDR"
+      },
+      "led": {
+        "name": "Durum ışığı"
+      },
+      "privacy_mode": {
+        "name": "Gizlilik modu"
+      },
+      "doorbell_ring": {
+        "name": "{member} zili için çalma"
+      },
+      "privacy_zones": {
+        "name": "Gizlilik bölgeleri"
+      },
+      "notifications": {
+        "name": "Bildirimler"
+      },
+      "rich_notifications": {
+        "name": "Zengin bildirimler"
+      },
+      "motion_detection": {
+        "name": "Hareket algılama"
+      },
+      "person_detection": {
+        "name": "Kişi algılama"
+      },
+      "vehicle_detection": {
+        "name": "Araç algılama"
+      },
+      "pet_detection": {
+        "name": "Evcil hayvan algılama"
+      },
+      "baby_cry_detection": {
+        "name": "Bebek ağlaması algılama"
+      },
+      "bark_detection": {
+        "name": "Köpek havlaması algılama"
+      },
+      "meow_detection": {
+        "name": "Kedi miyavlaması algılama"
+      },
+      "tamper_detection": {
+        "name": "Kurcalama algılama"
+      },
+      "line_crossing_detection": {
+        "name": "Çizgi geçişi algılama"
+      },
+      "lens_distortion_correction": {
+        "name": "Lens bozulması düzeltme"
+      },
+      "flip": {
+        "name": "Görüntüyü çevirme"
+      },
+      "recording": {
+        "name": "Kayıt"
+      },
+      "record_audio": {
+        "name": "Ses kaydı"
+      },
+      "microphone": {
+        "name": "Mikrofon"
+      },
+      "noise_cancellation": {
+        "name": "Gürültü engelleme"
+      },
+      "motion_tracking": {
+        "name": "Hareket takibi"
+      },
+      "track_people": {
+        "name": "Kişileri takip et"
+      },
+      "track_vehicles": {
+        "name": "Araçları takip et"
+      },
+      "track_pets": {
+        "name": "Evcil hayvanları takip et"
+      },
+      "linked_tracking_people": {
+        "name": "Kişilerin bağlantılı takibi"
+      },
+      "linked_tracking_vehicles": {
+        "name": "Araçların bağlantılı takibi"
+      },
+      "linked_tracking_pets": {
+        "name": "Evcil hayvanların bağlantılı takibi"
+      },
+      "preset_patrol": {
+        "name": "Ön ayar devriyesi"
+      },
+      "auto_update": {
+        "name": "Otomatik güncellemeler"
+      },
+      "auto_reboot": {
+        "name": "Otomatik yeniden başlatma"
+      },
+      "alarm_trigger": {
+        "name": "{member} olayında alarm"
+      },
+      "glass_break_detection": {
+        "name": "Cam kırılması algılama"
+      }
+    },
+    "siren": {
+      "siren": {
+        "name": "Siren"
+      }
+    },
+    "sensor": {
+      "signal_level": {
+        "name": "Sinyal seviyesi"
+      },
+      "link_type": {
+        "name": "Bağlantı türü",
+        "state": {
+          "wifi": "Wi-Fi",
+          "ethernet": "Ethernet"
+        }
+      },
+      "ssid": {
+        "name": "SSID"
+      },
+      "sd_card_status": {
+        "name": "SD kart durumu",
+        "state": {
+          "normal": "Normal",
+          "no_card": "Kart yok"
+        }
+      },
+      "sd_card_total_space": {
+        "name": "SD kart toplam alanı"
+      },
+      "sd_card_free_space": {
+        "name": "SD kart boş alanı"
+      },
+      "sd_card_usage": {
+        "name": "SD kart doluluğu"
+      },
+      "oldest_recording": {
+        "name": "En eski kayıt"
+      },
+      "last_automatic_reboot": {
+        "name": "Son otomatik yeniden başlatma"
+      },
+      "last_alert": {
+        "name": "Son uyarı"
+      }
+    },
+    "light": {
+      "spotlight": {
+        "name": "Spot ışığı"
+      },
+      "forced_spotlight": {
+        "name": "Zorunlu spot ışığı"
+      },
+      "floodlight": {
+        "name": "Projektör"
+      },
+      "night_light": {
+        "name": "Gece lambası"
+      }
+    },
+    "button": {
+      "format_sd_card": {
+        "name": "SD kartı biçimlendir"
+      },
+      "pan_left": {
+        "name": "Sola kaydır"
+      },
+      "pan_right": {
+        "name": "Sağa kaydır"
+      },
+      "play_chime": {
+        "name": "Zil sesini çal"
+      },
+      "ptz_calibrate": {
+        "name": "PTZ kalibrasyonu"
+      },
+      "tilt_down": {
+        "name": "Aşağı eğ"
+      },
+      "tilt_up": {
+        "name": "Yukarı eğ"
+      },
+      "sync_clock": {
+        "name": "Saati eşitle"
+      }
+    },
+    "number": {
+      "speaker_volume": {
+        "name": "Hoparlör ses seviyesi"
+      },
+      "microphone_volume": {
+        "name": "Mikrofon ses seviyesi"
+      },
+      "motion_detection_sensitivity": {
+        "name": "Hareket algılama dijital hassasiyeti"
+      },
+      "spotlight_intensity": {
+        "name": "Spot ışığı yoğunluğu"
+      },
+      "move_step": {
+        "name": "Hareket adımı"
+      },
+      "siren_volume": {
+        "name": "Siren ses seviyesi"
+      },
+      "siren_duration": {
+        "name": "Siren süresi"
+      },
+      "doorbell_volume": {
+        "name": "{member} zilinin ses seviyesi"
+      },
+      "doorbell_duration": {
+        "name": "{member} zilinin çalma süresi"
+      },
+      "ring_volume": {
+        "name": "Zil ses seviyesi"
+      },
+      "ring_duration": {
+        "name": "Zil süresi"
+      }
+    },
+    "select": {
+      "time_zone": {
+        "name": "Saat dilimi"
+      },
+      "reboot_time": {
+        "name": "Otomatik yeniden başlatma saati"
+      },
+      "day_night_mode": {
+        "name": "Gündüz/gece modu",
+        "state": {
+          "auto": "Otomatik",
+          "day": "Gündüz",
+          "night": "Gece"
+        }
+      },
+      "night_vision_mode": {
+        "name": "Gece görüşü",
+        "state": {
+          "infrared": "Kızılötesi",
+          "full_color": "Tam renkli",
+          "smart": "Akıllı",
+          "doorbell": "Kapı zili",
+          "scheduled": "Zamanlanmış"
+        }
+      },
+      "light_frequency": {
+        "name": "Işık frekansı",
+        "state": {
+          "auto": "Otomatik",
+          "50_hz": "50 Hz",
+          "60_hz": "60 Hz"
+        }
+      },
+      "alarm_mode": {
+        "name": "Alarm modu",
+        "state": {
+          "off": "Kapalı",
+          "sound": "Ses",
+          "light": "Işık",
+          "sound_and_light": "Ses ve ışık"
+        }
+      },
+      "alarm_sound": {
+        "name": "Alarm sesi",
+        "state": {
+          "siren": "Siren",
+          "tone": "Ton"
+        }
+      },
+      "siren_sound": {
+        "name": "Siren sesi"
+      },
+      "motion_detection_sensitivity": {
+        "name": "Hareket algılama hassasiyeti",
+        "state": {
+          "low": "Düşük",
+          "medium": "Orta",
+          "high": "Yüksek"
+        }
+      },
+      "person_detection_sensitivity": {
+        "name": "Kişi algılama hassasiyeti",
+        "state": {
+          "low": "Düşük",
+          "medium": "Orta",
+          "high": "Yüksek"
+        }
+      },
+      "vehicle_detection_sensitivity": {
+        "name": "Araç algılama hassasiyeti",
+        "state": {
+          "low": "Düşük",
+          "medium": "Orta",
+          "high": "Yüksek"
+        }
+      },
+      "pet_detection_sensitivity": {
+        "name": "Evcil hayvan algılama hassasiyeti",
+        "state": {
+          "low": "Düşük",
+          "medium": "Orta",
+          "high": "Yüksek"
+        }
+      },
+      "baby_cry_detection_sensitivity": {
+        "name": "Bebek ağlaması algılama hassasiyeti",
+        "state": {
+          "low": "Düşük",
+          "medium": "Orta",
+          "high": "Yüksek"
+        }
+      },
+      "bark_detection_sensitivity": {
+        "name": "Köpek havlaması algılama hassasiyeti",
+        "state": {
+          "low": "Düşük",
+          "medium": "Orta",
+          "high": "Yüksek"
+        }
+      },
+      "meow_detection_sensitivity": {
+        "name": "Kedi miyavlaması algılama hassasiyeti",
+        "state": {
+          "low": "Düşük",
+          "medium": "Orta",
+          "high": "Yüksek"
+        }
+      },
+      "glass_break_detection_sensitivity": {
+        "name": "Cam kırılması algılama hassasiyeti",
+        "state": {
+          "low": "Düşük",
+          "medium": "Orta",
+          "high": "Yüksek"
+        }
+      },
+      "tamper_detection_sensitivity": {
+        "name": "Kurcalama algılama hassasiyeti",
+        "state": {
+          "low": "Düşük",
+          "medium": "Orta",
+          "high": "Yüksek"
+        }
+      },
+      "preset": {
+        "name": "Ön ayar"
+      },
+      "patrol": {
+        "name": "Devriye",
+        "state": {
+          "off": "Kapalı",
+          "horizontal": "Yatay",
+          "vertical": "Dikey"
+        }
+      },
+      "quick_response": {
+        "name": "Hızlı yanıt"
+      },
+      "lens_linkage": {
+        "name": "Lens bağlantısı",
+        "state": {
+          "off": "Kapalı",
+          "continuous": "Sürekli takip",
+          "fixed_view": "Sabit görüşle takip"
+        }
+      },
+      "doorbell_ringtone": {
+        "name": "{member} zilinin melodisi"
+      },
+      "ring_tone": {
+        "name": "Zil melodisi"
+      },
+      "spotlight_duration": {
+        "name": "Spot ışığı süresi",
+        "state": {
+          "5_minutes": "5 dakika",
+          "10_minutes": "10 dakika",
+          "15_minutes": "15 dakika",
+          "30_minutes": "30 dakika"
+        }
+      }
+    },
+    "event": {
+      "doorbell": {
+        "name": "Kapı zili",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "ring": "Zil çaldı"
+            }
+          }
+        }
+      }
+    },
+    "binary_sensor": {
+      "motion": {
+        "name": "Hareket"
+      },
+      "person": {
+        "name": "Kişi"
+      },
+      "vehicle": {
+        "name": "Araç"
+      },
+      "pet": {
+        "name": "Evcil hayvan"
+      },
+      "line_crossing": {
+        "name": "Çizgi geçişi"
+      },
+      "intrusion": {
+        "name": "İzinsiz giriş"
+      },
+      "tamper": {
+        "name": "Kurcalama"
+      },
+      "package_delivery": {
+        "name": "Paket teslimi",
+        "state": {
+          "off": "Temiz",
+          "on": "Algılandı"
+        }
+      },
+      "package_pickup": {
+        "name": "Paket alımı",
+        "state": {
+          "off": "Temiz",
+          "on": "Algılandı"
+        }
+      }
+    },
+    "media_player": {
+      "speaker": {
+        "name": "Hoparlör"
+      },
+      "music_player": {
+        "name": "Müzik çalar"
+      }
+    },
+    "camera": {
+      "sd_stream": {
+        "name": "SD akışı"
+      },
+      "second_lens": {
+        "name": "İkinci lens"
+      },
+      "second_lens_sd_stream": {
+        "name": "İkinci lens SD akışı"
+      }
+    }
+  },
+  "exceptions": {
+    "cannot_connect": {
+      "message": "Cihaza ulaşılamıyor veya cihaz zamanında yanıt vermedi"
+    },
+    "child_offline": {
+      "message": "Hub, cihazı çevrimdışı olarak bildiriyor"
+    },
+    "invalid_auth": {
+      "message": "Cihaz kimlik bilgilerini reddetti"
+    },
+    "invalid_response": {
+      "message": "Cihaz kullanılamayan bir yanıt döndürdü"
+    },
+    "login_suspended": {
+      "message": "Cihaz çok fazla başarısız denemeden sonra oturum açmayı askıya aldı, sonraki deneme {minutes} dk sonra"
+    },
+    "method_refused": {
+      "message": "Cihaz {method} isteğini {code} hata koduyla reddetti"
+    },
+    "request_failed": {
+      "message": "Cihaza gönderilen istek başarısız oldu"
+    },
+    "request_refused": {
+      "message": "Cihaz isteği {code} hata koduyla reddetti"
+    },
+    "unsupported_device": {
+      "message": "Cihaz veya oturum açma yöntemi desteklenmiyor"
+    },
+    "motor_end_stop": {
+      "message": "Kamera bu yönde daha fazla dönemiyor"
+    },
+    "motor_masked_area": {
+      "message": "Kamera maskelenmiş bir alana doğru dönemiyor"
+    },
+    "preset_not_found": {
+      "message": "Ön ayar artık kamerada mevcut değil"
+    },
+    "presets_full": {
+      "message": "Kamera daha fazla ön ayar kaydedemiyor"
+    },
+    "privacy_mode_on": {
+      "message": "Gizlilik modu açıkken cihaz bu isteği reddediyor"
+    },
+    "update_install_failed": {
+      "message": "Cihaz yeni donanım yazılımını yüklemedi"
+    },
+    "update_install_timeout": {
+      "message": "Donanım yazılımı güncellemesi {minutes} dakika içinde tamamlanmadı"
+    },
+    "update_low_battery": {
+      "message": "Pil, donanım yazılımını güncellemek için çok zayıf"
+    },
+    "number_invalid_chime_duration": {
+      "message": "Süre 0 ya da 5 ile 30 saniye arasında olmalıdır"
+    },
+    "update_install_interrupted": {
+      "message": "Donanım yazılımı varlığı, donanım yazılımı güncellemesi bitmeden kaldırıldı"
+    },
+    "motor_busy": {
+      "message": "Kameranın motoru meşgul, durduğunda tekrar deneyin"
+    },
+    "sd_card_missing": {
+      "message": "Cihazda takılı SD kart yok"
+    },
+    "sd_card_loading": {
+      "message": "SD kart hâlâ yükleniyor, daha sonra tekrar deneyin"
+    },
+    "media_closed": {
+      "message": "Entegrasyon kaldırıldığı için cihazın medya hizmeti kapatıldı"
+    },
+    "media_player_enqueue": {
+      "message": "Hoparlör aynı anda tek bir medya çalar ve medyayı sıraya alamaz"
+    },
+    "media_player_unsupported_url": {
+      "message": "Hoparlör yalnızca bir sunucu tarafından HTTP veya HTTPS üzerinden sunulan medyayı çalar"
+    },
+    "media_player_ffmpeg_failed": {
+      "message": "Medyayı hoparlör için dönüştürmek üzere FFmpeg başlatılamadı"
+    },
+    "media_player_unreadable_media": {
+      "message": "FFmpeg medyayı hoparlör için dönüştüremedi"
+    },
+    "media_player_no_track": {
+      "message": "Cihazda hiç müzik parçası yok"
+    },
+    "media_player_unknown_track": {
+      "message": "Cihazda {source} adlı bir müzik parçası yok"
+    },
+    "camera_setting_unsupported": {
+      "message": "Cihaz bu ayarı bildirmiyor"
+    },
+    "service_presets_unsupported": {
+      "message": "Kameranın kaydırma ve eğme ön ayarları yok"
+    },
+    "service_preset_name_digits": {
+      "message": "{name} ön ayar adı yalnızca rakamlardan oluşuyor; ön ayar kimlikleri bu şekilde yazılır"
+    },
+    "service_preset_unknown": {
+      "message": "Kamerada {preset} ön ayarı yok"
+    },
+    "service_preset_ambiguous": {
+      "message": "Kameranın birden fazla ön ayarının adı {preset}, silinecek olanın kimliğini belirtin"
+    },
+    "service_record_plan_unsupported": {
+      "message": "Cihaz bir kayıt programı bildirmiyor"
+    },
+    "service_record_range_minutes": {
+      "message": "{range} kayıt zaman aralığı tam bir dakikada başlamalı ve bitmelidir"
+    },
+    "service_record_range_order": {
+      "message": "{range} kayıt zaman aralığı başladıktan sonra bitmelidir"
+    },
+    "service_record_range_overlap": {
+      "message": "{range} kayıt zaman aralığı aynı günün başka bir aralığıyla çakışıyor"
+    },
+    "recordings_invalid_identifier": {
+      "message": "Medya kimliği herhangi bir cihazın kaydını belirtmiyor"
+    },
+    "recordings_unavailable": {
+      "message": "Kayıtların ait olduğu cihaz kullanılamıyor"
+    },
+    "recordings_unsupported": {
+      "message": "Cihaz kayıtlarını oynatmıyor"
+    },
+    "recordings_none": {
+      "message": "Cihazda kayıt yok"
+    },
+    "recordings_unknown": {
+      "message": "Cihaz artık bu kaydı listelemiyor"
+    },
+    "recordings_in_progress": {
+      "message": "Kayıt hâlâ yazılıyor, bittiğinde tekrar deneyin"
+    },
+    "media_player_removed": {
+      "message": "Hoparlör, medya çalmaya başlamadan önce kaldırıldı"
+    },
+    "camera_account_refused": {
+      "message": "Cihaz kamera hesabını reddetti, hesabı Tapo uygulamasında kontrol edin ve girişi yeniden yapılandırın"
+    }
+  },
+  "config": {
+    "flow_title": "{name} ({host})",
+    "step": {
+      "user": {
+        "title": "TP-Link cihazı ekle",
+        "description": "Bir Tapo kamerasının, kapı zilinin, kamera hub'ının veya zilinin adresini girin. Cihaz daha sonra nasıl oturum açtığını öğrenmek için herhangi bir kimlik bilgisi kullanılmadan tanımlanır.",
+        "data": {
+          "host": "Sunucu",
+          "port": "Bağlantı noktası"
+        },
+        "data_description": {
+          "host": "Cihazın ağınızdaki IP adresi veya ana bilgisayar adı.",
+          "port": "Bağlantı noktasını entegrasyonun bulması için boş bırakın. Yalnızca yönlendirilmiş bir bağlantı noktası üzerinden erişilen bir cihaz için gereklidir."
+        }
+      },
+      "cloud_password": {
+        "title": "TP-Link hesabı",
+        "description": "{host} adresindeki cihaz, yerel olarak yöneticisi olarak kontrol edilir; yöneticinin şifresi, cihazın kayıtlı olduğu TP-Link hesabının şifresidir. Tapo uygulamasında Ben > Tapo Lab > Üçüncü taraf uyumluluğu altında üçüncü taraf uyumluluğu etkinleştirilmiş olmalıdır. Şifre yalnızca cihaza gönderilir, asla buluta gönderilmez.",
+        "data": {
+          "password": "Şifre"
+        },
+        "data_description": {
+          "password": "Tapo uygulamasında oturum açarken kullandığınız TP-Link hesabınızın şifresi."
+        }
+      },
+      "account": {
+        "title": "TP-Link hesabı",
+        "description": "{host} adresindeki cihaz, kayıtlı olduğu TP-Link hesabıyla oturum açar. Kimlik bilgileri yalnızca cihaza gönderilir, asla buluta gönderilmez.",
+        "data": {
+          "username": "E-posta",
+          "password": "Şifre"
+        },
+        "data_description": {
+          "username": "TP-Link hesabınızın e-posta adresi, Tapo uygulamasındakiyle tam olarak aynı şekilde yazılmış.",
+          "password": "TP-Link hesabınızın şifresi."
+        }
+      },
+      "stream": {
+        "title": "Kamera hesabı",
+        "description": "{host} adresindeki cihazın video akışları ve algılama olayları, TP-Link hesabınızdan ayrı olan kamera hesabını kullanır. Bu hesabı Tapo uygulamasında, cihazın ayarlarında Gelişmiş ayarlar > Kamera hesabı altında oluşturun. Cihazı akışlar ve olaylar olmadan kurmak için her iki alanı da boş bırakın; hesap daha sonra cihaz yeniden yapılandırılarak eklenebilir.",
+        "data": {
+          "stream_username": "Kullanıcı adı",
+          "stream_password": "Şifre"
+        },
+        "data_description": {
+          "stream_username": "Tapo uygulamasında oluşturulan kamera hesabının kullanıcı adı.",
+          "stream_password": "Kamera hesabının şifresi."
+        }
+      },
+      "discovery_confirm": {
+        "title": "TP-Link cihazı bulundu",
+        "description": "{name} ({host}) kurulsun mu? Ardından cihazın oturum açarken kullandığı kimlik bilgilerini gireceksiniz."
+      },
+      "reauth_confirm": {
+        "title": "Yeniden kimlik doğrula",
+        "description": "{host} adresindeki {name}, kayıtlı kimlik bilgilerini reddetti. Cihazın kayıtlı olduğu TP-Link hesabının güncel bilgilerini girin. Kamera, kapı zili veya hub için ayrıca Tapo uygulamasında Ben > Tapo Lab > Üçüncü taraf uyumluluğu altında üçüncü taraf uyumluluğunun hâlâ etkin olduğunu kontrol edin.",
+        "data": {
+          "username": "E-posta",
+          "password": "Şifre"
+        },
+        "data_description": {
+          "username": "TP-Link hesabınızın e-posta adresi, Tapo uygulamasındakiyle tam olarak aynı şekilde yazılmış.",
+          "password": "TP-Link hesabınızın güncel şifresi."
+        }
+      },
+      "reconfigure": {
+        "title": "Cihazı yeniden yapılandır",
+        "description": "Neyi değiştireceğinizi seçin.",
+        "menu_options": {
+          "reconfigure_host": "Cihazın adresi",
+          "reconfigure_stream": "Kamera hesabı"
+        }
+      },
+      "reconfigure_host": {
+        "title": "Cihazın adresi",
+        "description": "Cihazın güncel adresini girin. Cihaz yeniden tanımlanır ve kayıtlı kimlik bilgileriyle oturum açılır; bu girişin cihazı olmalıdır.",
+        "data": {
+          "host": "Sunucu",
+          "port": "Bağlantı noktası"
+        },
+        "data_description": {
+          "host": "Cihazın yeni IP adresi veya ana bilgisayar adı.",
+          "port": "Bağlantı noktasını entegrasyonun bulması için boş bırakın. Yalnızca yönlendirilmiş bir bağlantı noktası üzerinden erişilen bir cihaz için gereklidir."
+        }
+      },
+      "reconfigure_stream": {
+        "title": "Kamera hesabı",
+        "description": "{host} adresindeki cihazın kamera hesabını, Tapo uygulamasında cihazın ayarlarında Gelişmiş ayarlar > Kamera hesabı altında oluşturulduğu şekilde girin. Hesabı kaldırmak için her iki alanı da boş bırakın: bu durumda cihazın akışları ve olayları olmaz.",
+        "data": {
+          "stream_username": "Kullanıcı adı",
+          "stream_password": "Şifre"
+        },
+        "data_description": {
+          "stream_username": "Tapo uygulamasında oluşturulan kamera hesabının kullanıcı adı.",
+          "stream_password": "Kamera hesabının şifresi. Bir daha asla gösterilmez ve her seferinde girilmelidir."
+        }
+      }
+    },
+    "progress": {
+      "probe": "{host} adresindeki cihaz tanımlanıyor"
+    },
+    "error": {
+      "account_locked": "Cihaz çok fazla başarısız denemeden sonra oturum açmayı askıya aldı, {minutes} dk sonra tekrar deneyin",
+      "cannot_connect": "Cihaza ulaşılamıyor veya cihaz zamanında yanıt vermedi",
+      "cannot_connect_stream": "Cihazın video akışı açılamadı, kamera hesabının mevcut olduğunu ve cihazın 554 numaralı bağlantı noktasına erişilebildiğini kontrol edin",
+      "incomplete_stream_account": "Kullanıcı adını ve şifreyi birlikte doldurun ya da ikisini de boş bırakın",
+      "invalid_auth": "Cihaz kimlik bilgilerini reddetti. Bilgileri ve kamera, kapı zili veya hub için Tapo uygulamasında üçüncü taraf uyumluluğunun etkin olduğunu kontrol edin",
+      "invalid_host": "Geçerli bir IP adresi veya ana bilgisayar adı girin",
+      "invalid_stream_auth": "Cihaz kamera hesabını reddetti, kullanıcı adını ve şifresini kontrol edin",
+      "unsupported_device": "Cihaz veya oturum açma yöntemi desteklenmiyor"
+    },
+    "abort": {
+      "already_configured": "Cihaz zaten yapılandırılmış",
+      "cannot_connect": "Cihaza ulaşılamıyor veya cihaz zamanında yanıt vermedi",
+      "unique_id_mismatch": "Bu adresteki cihaz, bu girişin cihazı değil",
+      "unsupported_device": "Cihaz veya oturum açma yöntemi desteklenmiyor"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Cihaz seçenekleri",
+        "data": {
+          "rtsp_transport": "Akış aktarımı",
+          "time_sync": "Saati eşitle"
+        },
+        "data_description": {
+          "rtsp_transport": "Video akışlarının cihazdan nasıl taşındığı. TCP her ağda çalışır: yalnızca akışlar oynatılmadığında değiştirin.",
+          "time_sync": "İnternetten uzak tutulan ve bir zaman sunucusuna ulaşamayan bir cihazın saatini Home Assistant ile eşit tutar. Saat ONVIF üzerinden ayarlanır; bu nedenle bu seçenek kamera hesabını gerektirir."
+        }
+      }
+    }
+  },
+  "selector": {
+    "rtsp_transport": {
+      "options": {
+        "tcp": "TCP",
+        "udp": "UDP",
+        "udp_multicast": "UDP çok noktaya yayın",
+        "http": "HTTP"
+      }
+    },
+    "record_mode": {
+      "options": {
+        "continuous": "Sürekli",
+        "motion": "Harekette"
+      }
+    },
+    "record_range": {
+      "fields": {
+        "start": {
+          "name": "Başlangıç"
+        },
+        "end": {
+          "name": "Bitiş"
+        },
+        "mode": {
+          "name": "Kayıt"
+        }
+      }
+    }
+  },
+  "issues": {
+    "onvif_auth": {
+      "title": "{name} cihazının algılamaları alınmıyor",
+      "description": "{name} kamera hesabını reddediyor, bu nedenle algılamaları alınmıyor. Kamera hesabını Tapo uygulamasında kontrol edin, ardından entegrasyonu aynı kullanıcı adı ve şifreyle yeniden yapılandırın."
+    },
+    "onvif_unsupported": {
+      "title": "{name} cihazının algılamaları alınmıyor",
+      "description": "{name} algılamalarını ONVIF üzerinden sunmuyor. Donanım yazılımının güncel olduğundan emin olun. Algılama sensörleri kullanılamaz durumda kalır."
+    },
+    "onvif_unreachable": {
+      "title": "{name} cihazının algılamaları alınmıyor",
+      "description": "{name} cihazına ONVIF bağlantı noktası üzerinden ulaşılamıyor, bu nedenle algılamaları alınmıyor. Cihazın açık ve ağa bağlı olduğundan ve Home Assistant ile cihaz arasında hiçbir şeyin bağlantı noktasını engellemediğinden emin olun."
+    },
+    "onvif_failed": {
+      "title": "{name} cihazının algılamaları alınmıyor",
+      "description": "{name} algılamalarına aboneliği reddetmeye devam ediyor. Cihazı yeniden başlatın. Home Assistant denemeye devam eder ve algılamalar yeniden alınmaya başladığında bu sorun kaybolur."
+    }
+  },
+  "services": {
+    "save_preset": {
+      "name": "Ön ayarı kaydet",
+      "description": "Kaydırma ve eğme motorunun mevcut konumunu bir ön ayar olarak kaydeder.",
+      "fields": {
+        "name": {
+          "name": "Ad",
+          "description": "Yeni ön ayarın adı. Yalnızca rakamlardan oluşamaz."
+        }
+      }
+    },
+    "delete_preset": {
+      "name": "Ön ayarı sil",
+      "description": "Kaydırma ve eğme motorunun bir ön ayarını siler.",
+      "fields": {
+        "preset": {
+          "name": "Ön ayar",
+          "description": "Silinecek ön ayarın kimliği veya adı."
+        }
+      }
+    },
+    "set_record_plan": {
+      "name": "Kayıt programını ayarla",
+      "description": "Hafıza kartına kaydı açar veya kapatır ve haftanın her günü kaydedilecek zaman aralıklarını ayarlar.",
+      "fields": {
+        "enabled": {
+          "name": "Etkin",
+          "description": "Kameranın hafıza kartına kayıt yapıp yapmadığı."
+        },
+        "monday": {
+          "name": "Pazartesi",
+          "description": "Pazartesi günü kaydedilen zaman aralıkları. Boş bir liste o gün hiçbir şey kaydetmez, belirtilmeyen bir gün ise zaman aralıklarını korur. 00:00 olarak verilen bir bitiş, günün sonu anlamına gelir."
+        },
+        "tuesday": {
+          "name": "Salı",
+          "description": "Salı günü kaydedilen zaman aralıkları. Boş bir liste o gün hiçbir şey kaydetmez, belirtilmeyen bir gün ise zaman aralıklarını korur. 00:00 olarak verilen bir bitiş, günün sonu anlamına gelir."
+        },
+        "wednesday": {
+          "name": "Çarşamba",
+          "description": "Çarşamba günü kaydedilen zaman aralıkları. Boş bir liste o gün hiçbir şey kaydetmez, belirtilmeyen bir gün ise zaman aralıklarını korur. 00:00 olarak verilen bir bitiş, günün sonu anlamına gelir."
+        },
+        "thursday": {
+          "name": "Perşembe",
+          "description": "Perşembe günü kaydedilen zaman aralıkları. Boş bir liste o gün hiçbir şey kaydetmez, belirtilmeyen bir gün ise zaman aralıklarını korur. 00:00 olarak verilen bir bitiş, günün sonu anlamına gelir."
+        },
+        "friday": {
+          "name": "Cuma",
+          "description": "Cuma günü kaydedilen zaman aralıkları. Boş bir liste o gün hiçbir şey kaydetmez, belirtilmeyen bir gün ise zaman aralıklarını korur. 00:00 olarak verilen bir bitiş, günün sonu anlamına gelir."
+        },
+        "saturday": {
+          "name": "Cumartesi",
+          "description": "Cumartesi günü kaydedilen zaman aralıkları. Boş bir liste o gün hiçbir şey kaydetmez, belirtilmeyen bir gün ise zaman aralıklarını korur. 00:00 olarak verilen bir bitiş, günün sonu anlamına gelir."
+        },
+        "sunday": {
+          "name": "Pazar",
+          "description": "Pazar günü kaydedilen zaman aralıkları. Boş bir liste o gün hiçbir şey kaydetmez, belirtilmeyen bir gün ise zaman aralıklarını korur. 00:00 olarak verilen bir bitiş, günün sonu anlamına gelir."
+        }
+      }
+    }
+  }
+}

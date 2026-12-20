@@ -1,0 +1,841 @@
+{
+  "entity": {
+    "switch": {
+      "diagnose_mode": {
+        "name": "Diagnosztikai mód"
+      },
+      "hdr": {
+        "name": "HDR"
+      },
+      "led": {
+        "name": "LED"
+      },
+      "privacy_mode": {
+        "name": "Adatvédelmi mód"
+      },
+      "doorbell_ring": {
+        "name": "{member} ajtócsengő csengetése"
+      },
+      "privacy_zones": {
+        "name": "Adatvédelmi zónák"
+      },
+      "notifications": {
+        "name": "Értesítések"
+      },
+      "rich_notifications": {
+        "name": "Bővített értesítések"
+      },
+      "motion_detection": {
+        "name": "Mozgásérzékelés"
+      },
+      "person_detection": {
+        "name": "Személyérzékelés"
+      },
+      "vehicle_detection": {
+        "name": "Járműérzékelés"
+      },
+      "pet_detection": {
+        "name": "Kisállat-érzékelés"
+      },
+      "baby_cry_detection": {
+        "name": "Babasírás-érzékelés"
+      },
+      "bark_detection": {
+        "name": "Kutyaugatás-érzékelés"
+      },
+      "meow_detection": {
+        "name": "Macskanyávogás-érzékelés"
+      },
+      "tamper_detection": {
+        "name": "Szabotázsérzékelés"
+      },
+      "line_crossing_detection": {
+        "name": "Vonalátlépés-érzékelés"
+      },
+      "lens_distortion_correction": {
+        "name": "Lencsetorzítás korrekciója"
+      },
+      "flip": {
+        "name": "Kép megfordítása"
+      },
+      "recording": {
+        "name": "Rögzítés"
+      },
+      "record_audio": {
+        "name": "Hangrögzítés"
+      },
+      "microphone": {
+        "name": "Mikrofon"
+      },
+      "noise_cancellation": {
+        "name": "Zajszűrés"
+      },
+      "motion_tracking": {
+        "name": "Mozgáskövetés"
+      },
+      "track_people": {
+        "name": "Személyek követése"
+      },
+      "track_vehicles": {
+        "name": "Járművek követése"
+      },
+      "track_pets": {
+        "name": "Kisállatok követése"
+      },
+      "linked_tracking_people": {
+        "name": "Személyek összekapcsolt követése"
+      },
+      "linked_tracking_vehicles": {
+        "name": "Járművek összekapcsolt követése"
+      },
+      "linked_tracking_pets": {
+        "name": "Kisállatok összekapcsolt követése"
+      },
+      "preset_patrol": {
+        "name": "Járőrözés az előbeállítások között"
+      },
+      "auto_update": {
+        "name": "Automatikus frissítések"
+      },
+      "auto_reboot": {
+        "name": "Automatikus újraindítás"
+      },
+      "alarm_trigger": {
+        "name": "Riasztás ehhez: {member}"
+      },
+      "glass_break_detection": {
+        "name": "Üvegtörés-érzékelés"
+      }
+    },
+    "siren": {
+      "siren": {
+        "name": "Sziréna"
+      }
+    },
+    "sensor": {
+      "signal_level": {
+        "name": "Jelszint"
+      },
+      "link_type": {
+        "name": "Kapcsolat típusa",
+        "state": {
+          "wifi": "Wi-Fi",
+          "ethernet": "Ethernet"
+        }
+      },
+      "ssid": {
+        "name": "SSID"
+      },
+      "sd_card_status": {
+        "name": "SD-kártya állapota",
+        "state": {
+          "normal": "Normál",
+          "no_card": "Nincs kártya"
+        }
+      },
+      "sd_card_total_space": {
+        "name": "SD-kártya teljes kapacitása"
+      },
+      "sd_card_free_space": {
+        "name": "SD-kártya szabad területe"
+      },
+      "sd_card_usage": {
+        "name": "SD-kártya kihasználtsága"
+      },
+      "oldest_recording": {
+        "name": "Legrégebbi felvétel"
+      },
+      "last_automatic_reboot": {
+        "name": "Utolsó automatikus újraindítás"
+      },
+      "last_alert": {
+        "name": "Utolsó riasztás"
+      }
+    },
+    "light": {
+      "spotlight": {
+        "name": "Spotlámpa"
+      },
+      "forced_spotlight": {
+        "name": "Kényszerített spotlámpa"
+      },
+      "floodlight": {
+        "name": "Reflektor"
+      },
+      "night_light": {
+        "name": "Éjszakai fény"
+      }
+    },
+    "button": {
+      "format_sd_card": {
+        "name": "SD-kártya formázása"
+      },
+      "pan_left": {
+        "name": "Forgatás balra"
+      },
+      "pan_right": {
+        "name": "Forgatás jobbra"
+      },
+      "play_chime": {
+        "name": "Gong lejátszása"
+      },
+      "ptz_calibrate": {
+        "name": "PTZ kalibrálás"
+      },
+      "tilt_down": {
+        "name": "Döntés lefelé"
+      },
+      "tilt_up": {
+        "name": "Döntés felfelé"
+      },
+      "sync_clock": {
+        "name": "Óra szinkronizálása"
+      }
+    },
+    "number": {
+      "speaker_volume": {
+        "name": "Hangszóró hangereje"
+      },
+      "microphone_volume": {
+        "name": "Mikrofon hangereje"
+      },
+      "motion_detection_sensitivity": {
+        "name": "Mozgásérzékelés digitális érzékenysége"
+      },
+      "spotlight_intensity": {
+        "name": "Spotlámpa fényereje"
+      },
+      "move_step": {
+        "name": "Mozgatási lépés"
+      },
+      "siren_volume": {
+        "name": "Sziréna hangereje"
+      },
+      "siren_duration": {
+        "name": "Sziréna időtartama"
+      },
+      "doorbell_volume": {
+        "name": "{member} ajtócsengő hangereje"
+      },
+      "doorbell_duration": {
+        "name": "{member} ajtócsengő csengetési időtartama"
+      },
+      "ring_volume": {
+        "name": "Csengetés hangereje"
+      },
+      "ring_duration": {
+        "name": "Csengetés időtartama"
+      }
+    },
+    "select": {
+      "time_zone": {
+        "name": "Időzóna"
+      },
+      "reboot_time": {
+        "name": "Automatikus újraindítás időpontja"
+      },
+      "day_night_mode": {
+        "name": "Nappali/éjszakai mód",
+        "state": {
+          "auto": "Automatikus",
+          "day": "Nappal",
+          "night": "Éjszaka"
+        }
+      },
+      "night_vision_mode": {
+        "name": "Éjszakai látás",
+        "state": {
+          "infrared": "Infravörös",
+          "full_color": "Színes",
+          "smart": "Intelligens",
+          "doorbell": "Ajtócsengő",
+          "scheduled": "Ütemezett"
+        }
+      },
+      "light_frequency": {
+        "name": "Fényfrekvencia",
+        "state": {
+          "auto": "Automatikus",
+          "50_hz": "50 Hz",
+          "60_hz": "60 Hz"
+        }
+      },
+      "alarm_mode": {
+        "name": "Riasztási mód",
+        "state": {
+          "off": "Ki",
+          "sound": "Hang",
+          "light": "Fény",
+          "sound_and_light": "Hang és fény"
+        }
+      },
+      "alarm_sound": {
+        "name": "Riasztóhang",
+        "state": {
+          "siren": "Sziréna",
+          "tone": "Hangjelzés"
+        }
+      },
+      "siren_sound": {
+        "name": "Sziréna hangja"
+      },
+      "motion_detection_sensitivity": {
+        "name": "Mozgásérzékelés érzékenysége",
+        "state": {
+          "low": "Alacsony",
+          "medium": "Közepes",
+          "high": "Magas"
+        }
+      },
+      "person_detection_sensitivity": {
+        "name": "Személyérzékelés érzékenysége",
+        "state": {
+          "low": "Alacsony",
+          "medium": "Közepes",
+          "high": "Magas"
+        }
+      },
+      "vehicle_detection_sensitivity": {
+        "name": "Járműérzékelés érzékenysége",
+        "state": {
+          "low": "Alacsony",
+          "medium": "Közepes",
+          "high": "Magas"
+        }
+      },
+      "pet_detection_sensitivity": {
+        "name": "Kisállat-érzékelés érzékenysége",
+        "state": {
+          "low": "Alacsony",
+          "medium": "Közepes",
+          "high": "Magas"
+        }
+      },
+      "baby_cry_detection_sensitivity": {
+        "name": "Babasírás-érzékelés érzékenysége",
+        "state": {
+          "low": "Alacsony",
+          "medium": "Közepes",
+          "high": "Magas"
+        }
+      },
+      "bark_detection_sensitivity": {
+        "name": "Kutyaugatás-érzékelés érzékenysége",
+        "state": {
+          "low": "Alacsony",
+          "medium": "Közepes",
+          "high": "Magas"
+        }
+      },
+      "meow_detection_sensitivity": {
+        "name": "Macskanyávogás-érzékelés érzékenysége",
+        "state": {
+          "low": "Alacsony",
+          "medium": "Közepes",
+          "high": "Magas"
+        }
+      },
+      "glass_break_detection_sensitivity": {
+        "name": "Üvegtörés-érzékelés érzékenysége",
+        "state": {
+          "low": "Alacsony",
+          "medium": "Közepes",
+          "high": "Magas"
+        }
+      },
+      "tamper_detection_sensitivity": {
+        "name": "Szabotázsérzékelés érzékenysége",
+        "state": {
+          "low": "Alacsony",
+          "medium": "Közepes",
+          "high": "Magas"
+        }
+      },
+      "preset": {
+        "name": "Előbeállítás"
+      },
+      "patrol": {
+        "name": "Járőrözés",
+        "state": {
+          "off": "Ki",
+          "horizontal": "Vízszintes",
+          "vertical": "Függőleges"
+        }
+      },
+      "quick_response": {
+        "name": "Gyors válasz"
+      },
+      "lens_linkage": {
+        "name": "Objektívek összekapcsolása",
+        "state": {
+          "off": "Ki",
+          "continuous": "Folyamatos követés",
+          "fixed_view": "Követés rögzített nézettel"
+        }
+      },
+      "doorbell_ringtone": {
+        "name": "{member} ajtócsengő csengőhangja"
+      },
+      "ring_tone": {
+        "name": "Csengőhang"
+      },
+      "spotlight_duration": {
+        "name": "Spotlámpa időtartama",
+        "state": {
+          "5_minutes": "5 perc",
+          "10_minutes": "10 perc",
+          "15_minutes": "15 perc",
+          "30_minutes": "30 perc"
+        }
+      }
+    },
+    "event": {
+      "doorbell": {
+        "name": "Ajtócsengő",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "ring": "Csengő"
+            }
+          }
+        }
+      }
+    },
+    "binary_sensor": {
+      "motion": {
+        "name": "Mozgás"
+      },
+      "person": {
+        "name": "Személy"
+      },
+      "vehicle": {
+        "name": "Jármű"
+      },
+      "pet": {
+        "name": "Kisállat"
+      },
+      "line_crossing": {
+        "name": "Vonalátlépés"
+      },
+      "intrusion": {
+        "name": "Behatolás"
+      },
+      "tamper": {
+        "name": "Szabotázs"
+      },
+      "package_delivery": {
+        "name": "Csomagkézbesítés",
+        "state": {
+          "off": "Nincs észlelés",
+          "on": "Észlelve"
+        }
+      },
+      "package_pickup": {
+        "name": "Csomag elvitele",
+        "state": {
+          "off": "Nincs észlelés",
+          "on": "Észlelve"
+        }
+      }
+    },
+    "media_player": {
+      "speaker": {
+        "name": "Hangszóró"
+      },
+      "music_player": {
+        "name": "Zenelejátszó"
+      }
+    },
+    "camera": {
+      "sd_stream": {
+        "name": "SD-stream"
+      },
+      "second_lens": {
+        "name": "Második objektív"
+      },
+      "second_lens_sd_stream": {
+        "name": "Második objektív SD-streamje"
+      }
+    }
+  },
+  "exceptions": {
+    "cannot_connect": {
+      "message": "Az eszköz nem érhető el, vagy nem válaszolt időben"
+    },
+    "child_offline": {
+      "message": "A hub szerint az eszköz offline"
+    },
+    "invalid_auth": {
+      "message": "Az eszköz elutasította a hitelesítő adatokat"
+    },
+    "invalid_response": {
+      "message": "Az eszköz használhatatlan választ adott"
+    },
+    "login_suspended": {
+      "message": "Az eszköz túl sok sikertelen próbálkozás után felfüggesztette a bejelentkezéseket, a következő próbálkozás {minutes} perc múlva lehetséges"
+    },
+    "method_refused": {
+      "message": "Az eszköz elutasította a(z) {method} kérést, hibakód: {code}"
+    },
+    "request_failed": {
+      "message": "Az eszköznek küldött kérés sikertelen volt"
+    },
+    "request_refused": {
+      "message": "Az eszköz elutasította a kérést, hibakód: {code}"
+    },
+    "unsupported_device": {
+      "message": "Az eszköz vagy annak bejelentkezési módja nem támogatott"
+    },
+    "motor_end_stop": {
+      "message": "A kamera ebben az irányban nem tud tovább fordulni"
+    },
+    "motor_masked_area": {
+      "message": "A kamera nem tud egy maszkolt terület felé fordulni"
+    },
+    "preset_not_found": {
+      "message": "Az előbeállítás már nem létezik a kamerán"
+    },
+    "presets_full": {
+      "message": "A kamera nem tud több előbeállítást tárolni"
+    },
+    "privacy_mode_on": {
+      "message": "Az eszköz bekapcsolt adatvédelmi mód mellett elutasítja ezt a kérést"
+    },
+    "update_install_failed": {
+      "message": "Az eszköz nem telepítette az új firmware-t"
+    },
+    "update_install_timeout": {
+      "message": "A firmware frissítése nem fejeződött be {minutes} percen belül"
+    },
+    "update_low_battery": {
+      "message": "Az akkumulátor töltöttsége túl alacsony a firmware frissítéséhez"
+    },
+    "number_invalid_chime_duration": {
+      "message": "Az időtartam csak 0 vagy 5 és 30 másodperc közötti érték lehet"
+    },
+    "update_install_interrupted": {
+      "message": "A firmware-entitást a firmware frissítésének befejezése előtt eltávolították"
+    },
+    "motor_busy": {
+      "message": "A kamera motorja foglalt, próbálja újra, amikor megállt"
+    },
+    "sd_card_missing": {
+      "message": "Nincs SD-kártya behelyezve az eszközbe"
+    },
+    "sd_card_loading": {
+      "message": "Az SD-kártya betöltése még folyamatban van, próbálja újra később"
+    },
+    "media_closed": {
+      "message": "Az eszköz médiaszolgáltatása le van zárva, mert az integrációt leállították"
+    },
+    "media_player_enqueue": {
+      "message": "A hangszóró egyszerre csak egy médiát játszik le, és nem tud médiát sorba állítani"
+    },
+    "media_player_unsupported_url": {
+      "message": "A hangszóró csak olyan médiát játszik le, amelyet egy kiszolgáló HTTP-n vagy HTTPS-en keresztül szolgáltat"
+    },
+    "media_player_ffmpeg_failed": {
+      "message": "Nem sikerült elindítani az FFmpeget a média hangszóróhoz való átalakításához"
+    },
+    "media_player_unreadable_media": {
+      "message": "Az FFmpeg nem tudta átalakítani a médiát a hangszóróhoz"
+    },
+    "media_player_no_track": {
+      "message": "Az eszközön nincs zeneszám"
+    },
+    "media_player_unknown_track": {
+      "message": "Az eszközön nincs {source} nevű zeneszám"
+    },
+    "camera_setting_unsupported": {
+      "message": "Az eszköz nem jelenti ezt a beállítást"
+    },
+    "service_presets_unsupported": {
+      "message": "A kamerának nincsenek forgatási és döntési előbeállításai"
+    },
+    "service_preset_name_digits": {
+      "message": "A(z) {name} előbeállításnév csak számjegyekből áll, márpedig így írják az előbeállítások azonosítóit"
+    },
+    "service_preset_unknown": {
+      "message": "A kamerának nincs ilyen előbeállítása: {preset}"
+    },
+    "service_preset_ambiguous": {
+      "message": "A kamera több előbeállításának is ez a neve: {preset}, adja meg a törlendő előbeállítás azonosítóját"
+    },
+    "service_record_plan_unsupported": {
+      "message": "Az eszköz nem jelent rögzítési ütemezést"
+    },
+    "service_record_range_minutes": {
+      "message": "A(z) {range} rögzítési időtartománynak egész percen kell kezdődnie és végződnie"
+    },
+    "service_record_range_order": {
+      "message": "A(z) {range} rögzítési időtartománynak a kezdete után kell végződnie"
+    },
+    "service_record_range_overlap": {
+      "message": "A(z) {range} rögzítési időtartomány átfedésben van ugyanazon nap egy másik tartományával"
+    },
+    "recordings_invalid_identifier": {
+      "message": "A médiaazonosító nem egy eszköz felvételét jelöli"
+    },
+    "recordings_unavailable": {
+      "message": "A felvételekhez tartozó eszköz nem érhető el"
+    },
+    "recordings_unsupported": {
+      "message": "Az eszköz nem játssza le a felvételeit"
+    },
+    "recordings_none": {
+      "message": "Az eszköznek nincsenek felvételei"
+    },
+    "recordings_unknown": {
+      "message": "Az eszköz már nem listázza ezt a felvételt"
+    },
+    "recordings_in_progress": {
+      "message": "A felvétel írása még folyamatban van, próbálja újra, ha befejeződött"
+    },
+    "media_player_removed": {
+      "message": "A hangszórót eltávolították, mielőtt a média lejátszása elkezdődött volna"
+    },
+    "camera_account_refused": {
+      "message": "Az eszköz elutasította a kamerafiókot, ellenőrizze a Tapo alkalmazásban, és konfigurálja újra a bejegyzést"
+    }
+  },
+  "config": {
+    "flow_title": "{name} ({host})",
+    "step": {
+      "user": {
+        "title": "TP-Link eszköz hozzáadása",
+        "description": "Adja meg egy Tapo kamera, ajtócsengő, kamerahub vagy gong címét. Az integráció ezután hitelesítő adatok nélkül azonosítja az eszközt, hogy kiderítse, hogyan jelentkezik be.",
+        "data": {
+          "host": "Hoszt",
+          "port": "Port"
+        },
+        "data_description": {
+          "host": "Az eszköz IP-címe vagy gépneve a hálózaton.",
+          "port": "Hagyja üresen, hogy az integráció maga találja meg a portot. Csak továbbított porton keresztül elérhető eszköz esetén szükséges."
+        }
+      },
+      "cloud_password": {
+        "title": "TP-Link fiók",
+        "description": "A(z) {host} címen lévő eszközt az integráció helyben, rendszergazdaként vezérli, és a rendszergazda jelszava annak a TP-Link fióknak a jelszava, amelyhez az eszköz regisztrálva van. A Tapo alkalmazásban engedélyezni kell a harmadik féltől származó kompatibilitást, az Én > Tapo Lab > Harmadik féltől származó kompatibilitás menüpontban. A jelszót csak az eszköz kapja meg, a felhő soha.",
+        "data": {
+          "password": "Jelszó"
+        },
+        "data_description": {
+          "password": "A TP-Link fiókja jelszava, amellyel a Tapo alkalmazásba bejelentkezik."
+        }
+      },
+      "account": {
+        "title": "TP-Link fiók",
+        "description": "A(z) {host} címen lévő eszköz azzal a TP-Link fiókkal jelentkezik be, amelyhez regisztrálva van. A hitelesítő adatokat csak az eszköz kapja meg, a felhő soha.",
+        "data": {
+          "username": "E-mail",
+          "password": "Jelszó"
+        },
+        "data_description": {
+          "username": "A TP-Link fiókja e-mail-címe, pontosan úgy írva, ahogy a Tapo alkalmazásban szerepel.",
+          "password": "A TP-Link fiókja jelszava."
+        }
+      },
+      "stream": {
+        "title": "Kamerafiók",
+        "description": "A(z) {host} címen lévő eszköz videostreamjei és észlelési eseményei a kamerafiókot használják, amely független a TP-Link fiókjától. Hozza létre a Tapo alkalmazásban, az eszköz beállításaiban, a Speciális beállítások > Kamerafiók menüpontban. Ha streamek és események nélkül szeretné beállítani az eszközt, hagyja üresen mindkét mezőt; a fiók később, az eszköz újrakonfigurálásával is hozzáadható.",
+        "data": {
+          "stream_username": "Felhasználónév",
+          "stream_password": "Jelszó"
+        },
+        "data_description": {
+          "stream_username": "A Tapo alkalmazásban létrehozott kamerafiók felhasználóneve.",
+          "stream_password": "A kamerafiók jelszava."
+        }
+      },
+      "discovery_confirm": {
+        "title": "TP-Link eszköz felfedezve",
+        "description": "Szeretné beállítani a következőt: {name} ({host})? Ezután megadja azokat a hitelesítő adatokat, amelyekkel az eszköz bejelentkezik."
+      },
+      "reauth_confirm": {
+        "title": "Újrahitelesítés",
+        "description": "A(z) {host} címen lévő {name} eszköz elutasította a tárolt hitelesítő adatokat. Adja meg annak a TP-Link fióknak a jelenlegi adatait, amelyhez az eszköz regisztrálva van. Kamera, ajtócsengő vagy hub esetén azt is ellenőrizze, hogy a harmadik féltől származó kompatibilitás továbbra is engedélyezve van-e a Tapo alkalmazásban, az Én > Tapo Lab > Harmadik féltől származó kompatibilitás menüpontban.",
+        "data": {
+          "username": "E-mail",
+          "password": "Jelszó"
+        },
+        "data_description": {
+          "username": "A TP-Link fiókja e-mail-címe, pontosan úgy írva, ahogy a Tapo alkalmazásban szerepel.",
+          "password": "A TP-Link fiókja jelenlegi jelszava."
+        }
+      },
+      "reconfigure": {
+        "title": "Az eszköz újrakonfigurálása",
+        "description": "Válassza ki, mit szeretne módosítani.",
+        "menu_options": {
+          "reconfigure_host": "Az eszköz címe",
+          "reconfigure_stream": "Kamerafiók"
+        }
+      },
+      "reconfigure_host": {
+        "title": "Az eszköz címe",
+        "description": "Adja meg az eszköz jelenlegi címét. Az integráció újra azonosítja az eszközt, és a tárolt hitelesítő adatokkal bejelentkezik rá; ennek a bejegyzés eszközének kell lennie.",
+        "data": {
+          "host": "Hoszt",
+          "port": "Port"
+        },
+        "data_description": {
+          "host": "Az eszköz új IP-címe vagy gépneve.",
+          "port": "Hagyja üresen, hogy az integráció maga találja meg a portot. Csak továbbított porton keresztül elérhető eszköz esetén szükséges."
+        }
+      },
+      "reconfigure_stream": {
+        "title": "Kamerafiók",
+        "description": "Adja meg a(z) {host} címen lévő eszköz kamerafiókját úgy, ahogy a Tapo alkalmazásban, az eszköz beállításaiban, a Speciális beállítások > Kamerafiók menüpontban létrehozta. A fiók eltávolításához hagyja üresen mindkét mezőt: az eszköznek ekkor nem lesznek sem streamjei, sem eseményei.",
+        "data": {
+          "stream_username": "Felhasználónév",
+          "stream_password": "Jelszó"
+        },
+        "data_description": {
+          "stream_username": "A Tapo alkalmazásban létrehozott kamerafiók felhasználóneve.",
+          "stream_password": "A kamerafiók jelszava. Soha többé nem jelenik meg, ezért minden alkalommal meg kell adni."
+        }
+      }
+    },
+    "progress": {
+      "probe": "A(z) {host} címen lévő eszköz azonosítása"
+    },
+    "error": {
+      "account_locked": "Az eszköz túl sok sikertelen próbálkozás után felfüggesztette a bejelentkezéseket, próbálja újra {minutes} perc múlva",
+      "cannot_connect": "Az eszköz nem érhető el, vagy nem válaszolt időben",
+      "cannot_connect_stream": "Az eszköz videostreamjét nem sikerült megnyitni, ellenőrizze, hogy létezik-e a kamerafiók, és elérhető-e az eszköz 554-es portja",
+      "incomplete_stream_account": "Töltse ki a felhasználónevet és a jelszót is, vagy hagyja üresen mindkettőt",
+      "invalid_auth": "Az eszköz elutasította a hitelesítő adatokat. Ellenőrizze őket, kamera, ajtócsengő vagy hub esetén pedig azt is, hogy a harmadik féltől származó kompatibilitás engedélyezve van-e a Tapo alkalmazásban",
+      "invalid_host": "Adjon meg érvényes IP-címet vagy gépnevet",
+      "invalid_stream_auth": "Az eszköz elutasította a kamerafiókot, ellenőrizze a felhasználónevét és a jelszavát",
+      "unsupported_device": "Az eszköz vagy annak bejelentkezési módja nem támogatott"
+    },
+    "abort": {
+      "already_configured": "Az eszköz már konfigurálva van",
+      "cannot_connect": "Az eszköz nem érhető el, vagy nem válaszolt időben",
+      "unique_id_mismatch": "Az ezen a címen lévő eszköz nem ennek a bejegyzésnek az eszköze",
+      "unsupported_device": "Az eszköz vagy annak bejelentkezési módja nem támogatott"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Eszközopciók",
+        "data": {
+          "rtsp_transport": "Stream átvitele",
+          "time_sync": "Óra szinkronizálása"
+        },
+        "data_description": {
+          "rtsp_transport": "A videostreamek eszközről történő átvitelének módja. A TCP minden hálózaton működik: csak akkor módosítsa, ha a streamek nem játszhatók le.",
+          "time_sync": "Az eszköz óráját a Home Assistanthoz igazítja olyan eszköz esetén, amely el van zárva az internettől, és nem éri el az időszervert. Az óra beállítása ONVIF-en keresztül történik, ezért ehhez az opcióhoz kamerafiók szükséges."
+        }
+      }
+    }
+  },
+  "selector": {
+    "rtsp_transport": {
+      "options": {
+        "tcp": "TCP",
+        "udp": "UDP",
+        "udp_multicast": "UDP multicast",
+        "http": "HTTP"
+      }
+    },
+    "record_mode": {
+      "options": {
+        "continuous": "Folyamatos",
+        "motion": "Mozgáskor"
+      }
+    },
+    "record_range": {
+      "fields": {
+        "start": {
+          "name": "Kezdés"
+        },
+        "end": {
+          "name": "Befejezés"
+        },
+        "mode": {
+          "name": "Rögzítés"
+        }
+      }
+    }
+  },
+  "issues": {
+    "onvif_auth": {
+      "title": "{name} észlelései nem érkeznek meg",
+      "description": "{name} elutasítja a kamerafiókot, ezért az észlelései nem érkeznek meg. Ellenőrizze a kamerafiókot a Tapo alkalmazásban, majd konfigurálja újra az integrációt ugyanazzal a felhasználónévvel és jelszóval."
+    },
+    "onvif_unsupported": {
+      "title": "{name} észlelései nem érkeznek meg",
+      "description": "{name} nem teszi elérhetővé az észleléseit ONVIF-en keresztül. Győződjön meg róla, hogy a firmware-e naprakész. Az észlelési érzékelői továbbra sem érhetők el."
+    },
+    "onvif_unreachable": {
+      "title": "{name} észlelései nem érkeznek meg",
+      "description": "{name} nem érhető el az ONVIF-portján, ezért az észlelései nem érkeznek meg. Győződjön meg róla, hogy az eszköz be van kapcsolva és csatlakozik a hálózathoz, és hogy semmi sem blokkolja ezt a portot a Home Assistant és az eszköz között."
+    },
+    "onvif_failed": {
+      "title": "{name} észlelései nem érkeznek meg",
+      "description": "{name} továbbra is elutasítja az észleléseire való feliratkozást. Indítsa újra az eszközt. A Home Assistant tovább próbálkozik, és ez a probléma eltűnik, amint az észlelések ismét megérkeznek."
+    }
+  },
+  "services": {
+    "save_preset": {
+      "name": "Előbeállítás mentése",
+      "description": "Előbeállításként menti a forgató-döntő motor jelenlegi helyzetét.",
+      "fields": {
+        "name": {
+          "name": "Név",
+          "description": "Az új előbeállítás neve. Nem állhat csak számjegyekből."
+        }
+      }
+    },
+    "delete_preset": {
+      "name": "Előbeállítás törlése",
+      "description": "Törli a forgató-döntő motor egy előbeállítását.",
+      "fields": {
+        "preset": {
+          "name": "Előbeállítás",
+          "description": "A törlendő előbeállítás azonosítója vagy neve."
+        }
+      }
+    },
+    "set_record_plan": {
+      "name": "Rögzítési ütemezés beállítása",
+      "description": "Be- vagy kikapcsolja a memóriakártyára történő rögzítést, és beállítja a hét egyes napjain rögzített időtartományokat.",
+      "fields": {
+        "enabled": {
+          "name": "Engedélyezve",
+          "description": "Rögzít-e a kamera a memóriakártyájára."
+        },
+        "monday": {
+          "name": "Hétfő",
+          "description": "Hétfőn rögzített időtartományok. Az üres lista azt jelenti, hogy azon a napon nincs rögzítés, a kihagyott nap pedig megtartja az időtartományait. A 00:00-kor végződő tartomány a nap végéig tart."
+        },
+        "tuesday": {
+          "name": "Kedd",
+          "description": "Kedden rögzített időtartományok. Az üres lista azt jelenti, hogy azon a napon nincs rögzítés, a kihagyott nap pedig megtartja az időtartományait. A 00:00-kor végződő tartomány a nap végéig tart."
+        },
+        "wednesday": {
+          "name": "Szerda",
+          "description": "Szerdán rögzített időtartományok. Az üres lista azt jelenti, hogy azon a napon nincs rögzítés, a kihagyott nap pedig megtartja az időtartományait. A 00:00-kor végződő tartomány a nap végéig tart."
+        },
+        "thursday": {
+          "name": "Csütörtök",
+          "description": "Csütörtökön rögzített időtartományok. Az üres lista azt jelenti, hogy azon a napon nincs rögzítés, a kihagyott nap pedig megtartja az időtartományait. A 00:00-kor végződő tartomány a nap végéig tart."
+        },
+        "friday": {
+          "name": "Péntek",
+          "description": "Pénteken rögzített időtartományok. Az üres lista azt jelenti, hogy azon a napon nincs rögzítés, a kihagyott nap pedig megtartja az időtartományait. A 00:00-kor végződő tartomány a nap végéig tart."
+        },
+        "saturday": {
+          "name": "Szombat",
+          "description": "Szombaton rögzített időtartományok. Az üres lista azt jelenti, hogy azon a napon nincs rögzítés, a kihagyott nap pedig megtartja az időtartományait. A 00:00-kor végződő tartomány a nap végéig tart."
+        },
+        "sunday": {
+          "name": "Vasárnap",
+          "description": "Vasárnap rögzített időtartományok. Az üres lista azt jelenti, hogy azon a napon nincs rögzítés, a kihagyott nap pedig megtartja az időtartományait. A 00:00-kor végződő tartomány a nap végéig tart."
+        }
+      }
+    }
+  }
+}

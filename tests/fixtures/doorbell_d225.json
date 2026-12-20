@@ -1,0 +1,1063 @@
+{
+  "dialect": "camera",
+  "responses": {
+    "getDeviceInfo": {
+      "device_info": {
+        "basic_info": {
+          "device_type": "SMART.TAPODOORBELL",
+          "device_model": "D225",
+          "device_info": "D225 1.0 IPC",
+          "device_name": "Front door",
+          "device_alias": "Front door",
+          "hw_version": "1.0",
+          "sw_version": "1.1.9 Build 240411 Rel.56912n",
+          "mac": "02-00-00-00-D2-25",
+          "dev_id": "9c0b34d453bc11fa341d1638e6d93e30272b29e7",
+          "oem_id": "7a7eed11918101554ced484c3f33f3df",
+          "hw_id": "bb50c89260cddb7af0a9850cc43053d1",
+          "hw_desc": "de7fa6b9172ebaa1078413fca60afd37",
+          "avatar": "camera d225",
+          "has_set_location_info": 0,
+          "latitude": 0,
+          "longitude": 0,
+          "barcode": "",
+          "features": 3,
+          "ffs": false,
+          "is_cal": true,
+          "region": "EU",
+          "manufacturer_name": "TP-LINK",
+          "mobile_access": "0"
+        }
+      }
+    },
+    "getAppComponentList": {
+      "app_component": {
+        "app_component_list": [
+          {
+            "name": "account",
+            "version": 1
+          },
+          {
+            "name": "audio",
+            "version": 3
+          },
+          {
+            "name": "blockZone",
+            "version": 1
+          },
+          {
+            "name": "chimeCtrl",
+            "version": 1
+          },
+          {
+            "name": "dayNightMode",
+            "version": 1
+          },
+          {
+            "name": "detection",
+            "version": 3
+          },
+          {
+            "name": "detectionRegion",
+            "version": 2
+          },
+          {
+            "name": "deviceShare",
+            "version": 1
+          },
+          {
+            "name": "diagnose",
+            "version": 1
+          },
+          {
+            "name": "firmware",
+            "version": 2
+          },
+          {
+            "name": "iotCloud",
+            "version": 1
+          },
+          {
+            "name": "ldc",
+            "version": 1
+          },
+          {
+            "name": "led",
+            "version": 2
+          },
+          {
+            "name": "lensMask",
+            "version": 2
+          },
+          {
+            "name": "lightFrequency",
+            "version": 1
+          },
+          {
+            "name": "linecrossingDetection",
+            "version": 2
+          },
+          {
+            "name": "markerBox",
+            "version": 1
+          },
+          {
+            "name": "msgPush",
+            "version": 3
+          },
+          {
+            "name": "needSubscriptionServiceList",
+            "version": 1
+          },
+          {
+            "name": "nightVisionMode",
+            "version": 3
+          },
+          {
+            "name": "nvmp",
+            "version": 1
+          },
+          {
+            "name": "osd",
+            "version": 3
+          },
+          {
+            "name": "packageDetection",
+            "version": 3
+          },
+          {
+            "name": "personDetection",
+            "version": 2
+          },
+          {
+            "name": "petDetection",
+            "version": 1
+          },
+          {
+            "name": "playback",
+            "version": 6
+          },
+          {
+            "name": "quickResponse",
+            "version": 1
+          },
+          {
+            "name": "quickSetup",
+            "version": 1
+          },
+          {
+            "name": "record",
+            "version": 1
+          },
+          {
+            "name": "recordDownload",
+            "version": 1
+          },
+          {
+            "name": "ring",
+            "version": 3
+          },
+          {
+            "name": "sdCard",
+            "version": 1
+          },
+          {
+            "name": "staticIp",
+            "version": 2
+          },
+          {
+            "name": "system",
+            "version": 3
+          },
+          {
+            "name": "tamperDetection",
+            "version": 1
+          },
+          {
+            "name": "tapoCare",
+            "version": 1
+          },
+          {
+            "name": "timezone",
+            "version": 1
+          },
+          {
+            "name": "upnpc",
+            "version": 2
+          },
+          {
+            "name": "vehicleDetection",
+            "version": 1
+          },
+          {
+            "name": "video",
+            "version": 3
+          },
+          {
+            "name": "videoRotation",
+            "version": 1
+          },
+          {
+            "name": "whiteLamp",
+            "version": 1
+          }
+        ]
+      }
+    },
+    "getConnectionType": {
+      "link_type": "wifi",
+      "ssid": "RXhhbXBsZU5ldA==",
+      "rssi": "3",
+      "rssiValue": -57
+    },
+    "getDeviceIpAddress": {
+      "network": {
+        "wan": {
+          "ipaddr": "192.0.2.10",
+          "netmask": "255.255.255.0",
+          "gateway": "192.0.2.1",
+          "proto": "dhcp"
+        }
+      }
+    },
+    "getTimezone": {
+      "system": {
+        "basic": {
+          "timezone": "UTC+01:00",
+          "zone_id": "Europe/Paris",
+          "timing_mode": "ntp"
+        }
+      }
+    },
+    "getClockStatus": {
+      "system": {
+        "clock_status": {
+          "seconds_from_1970": 1766239255,
+          "local_time": "2025-12-20 15:00:55"
+        }
+      }
+    },
+    "getDstRule": {
+      "system": {
+        "dst": {
+          "enabled": "1",
+          "synced": "1",
+          "has_rule": "1",
+          "dst_offset": "60",
+          "start": "M3.5.0/1",
+          "end": "M10.5.0/1"
+        }
+      }
+    },
+    "getDiagnoseMode": {
+      "system": {
+        "sys": {
+          "diagnose_mode": "off"
+        }
+      }
+    },
+    "getFirmwareUpdateStatus": {
+      "cloud_config": {
+        "upgrade_status": {
+          "state": "normal",
+          "lastUpgradingSuccess": true
+        }
+      }
+    },
+    "getFirmwareAutoUpgradeConfig": {
+      "auto_upgrade": {
+        "common": {
+          "enabled": "on",
+          "time": "03:00",
+          "random_range": "120"
+        }
+      }
+    },
+    "getCloudConfig": {
+      "cloud_config": {
+        "upgrade_info": {
+          "type": 0,
+          "version": "",
+          "release_date": "",
+          "release_log": ""
+        }
+      }
+    },
+    "getReboot": {
+      "timing_reboot": {
+        "reboot": {
+          "enabled": "off",
+          "day": "7",
+          "time": "03:00:00",
+          "random_range": "30",
+          "last_reboot_time": "0"
+        }
+      }
+    },
+    "getLedStatus": {
+      "led": {
+        "config": {
+          "enabled": "auto"
+        }
+      }
+    },
+    "getSdCardStatus": {
+      "harddisk_manage": {
+        "hd_info": [
+          {
+            "hd_info_1": {
+              "disk_name": "1",
+              "status": "normal",
+              "detect_status": "normal",
+              "loop_record_status": "0",
+              "rw_attr": "rw",
+              "type": "local",
+              "write_protect": "0",
+              "percent": "100",
+              "total_space": "59.4GB",
+              "free_space": "21.7GB",
+              "video_total_space": "57.0GB",
+              "video_free_space": "21.7GB",
+              "picture_total_space": "0B",
+              "picture_free_space": "0B",
+              "msg_push_total_space": "0B",
+              "msg_push_free_space": "0B",
+              "record_duration": "0",
+              "record_free_duration": "0",
+              "record_start_time": "1764201600",
+              "total_space_accurate": "63803752448B",
+              "free_space_accurate": "23300407296B",
+              "video_total_space_accurate": "61203283968B",
+              "video_free_space_accurate": "23300407296B"
+            }
+          }
+        ]
+      }
+    },
+    "getLensMaskConfig": {
+      "lens_mask": {
+        "lens_mask_info": {
+          "enabled": "off"
+        }
+      }
+    },
+    "getCoverConfig": {
+      "cover": {
+        "cover": {
+          "enabled": "off"
+        }
+      }
+    },
+    "getMsgPushConfig": {
+      "msg_push": {
+        "chn1_msg_push_info": {
+          "notification_enabled": "on",
+          "rich_notification_enabled": "off"
+        }
+      }
+    },
+    "getDetectionConfig": {
+      "motion_detection": {
+        "motion_det": {
+          "enabled": "on",
+          "sensitivity": "medium",
+          "digital_sensitivity": "60",
+          "people_enabled": "off",
+          "vehicle_enabled": "off",
+          "non_vehicle_enabled": "off"
+        }
+      }
+    },
+    "getPersonDetectionConfig": {
+      "people_detection": {
+        "detection": {
+          "enabled": "on",
+          "sensitivity": "60"
+        }
+      }
+    },
+    "getTamperDetectionConfig": {
+      "tamper_detection": {
+        "tamper_det": {
+          "enabled": "off",
+          "sensitivity": "medium",
+          "digital_sensitivity": "50"
+        }
+      }
+    },
+    "getLdc": {
+      "image": {
+        "switch": {
+          "flip_type": "off",
+          "rotate_type": "off",
+          "ldc": "off",
+          "switch_mode": "common",
+          "schedule_start_time": "21600",
+          "schedule_end_time": "64800",
+          "night_vision_mode": "dbl_night_vision",
+          "wtl_intensity_level": "5",
+          "wtl_force_time": "300",
+          "force_wtl_state": "off",
+          "full_color_min_keep_time": "5",
+          "best_view_distance": "0",
+          "clear_licence_plate_mode": "off",
+          "full_color_people_enhance": "off",
+          "overexposure_people_suppression": "off",
+          "image_scene_mode": "normal",
+          "image_scene_mode_common": "normal",
+          "image_scene_mode_autoday": "normal",
+          "image_scene_mode_autonight": "normal",
+          "image_scene_mode_shedday": "normal",
+          "image_scene_mode_shednight": "normal",
+          "wtl_manual_start_flag": "off"
+        },
+        "common": {
+          "light_freq_mode": "auto",
+          "inf_type": "auto",
+          "inf_start_time": "64800",
+          "inf_end_time": "21600",
+          "inf_delay": "5",
+          "inf_sensitivity": "4",
+          "inf_sensitivity_day2night": "1400",
+          "inf_sensitivity_night2day": "9100",
+          "luma": "50",
+          "contrast": "50",
+          "chroma": "50",
+          "saturation": "50",
+          "sharpness": "50",
+          "wd_gain": "50",
+          "exp_type": "auto",
+          "wb_type": "auto",
+          "exp_gain": "0",
+          "shutter": "1/25",
+          "wb_R_gain": "50",
+          "wb_G_gain": "50",
+          "wb_B_gain": "50",
+          "area_compensation": "default",
+          "dehaze": "off",
+          "high_light_compensation": "off",
+          "wide_dynamic": "off",
+          "focus_type": "manual",
+          "focus_limited": "10",
+          "smartir": "auto_ir",
+          "smartir_level": "0",
+          "lock_red_gain": "0",
+          "lock_gr_gain": "0",
+          "lock_gb_gain": "0",
+          "lock_blue_gain": "0",
+          "lock_red_colton": "0",
+          "lock_green_colton": "0",
+          "lock_blue_colton": "0",
+          "lock_source": "local",
+          "backlight": "off",
+          "auto_exp_antiflicker": "off",
+          "eis": "off",
+          "auto_exp_gain_max": "0",
+          "exp_level": "0",
+          "iris_level": "160",
+          "style": "standard",
+          "smartwtl": "auto_wtl",
+          "smartwtl_level": "5",
+          "smartwtl_digital_level": "100",
+          "wtl_type": "auto",
+          "wtl_start_time": "64800",
+          "wtl_end_time": "21600",
+          "wtl_delay": "5",
+          "wtl_sensitivity": "4",
+          "wtl_sensitivity_day2night": "1400",
+          "wtl_sensitivity_night2day": "9100"
+        }
+      }
+    },
+    "getLightFrequencyInfo": {
+      "image": {
+        "common": {
+          "light_freq_mode": "auto",
+          "inf_type": "auto",
+          "inf_start_time": "64800",
+          "inf_end_time": "21600",
+          "inf_delay": "5",
+          "inf_sensitivity": "4",
+          "inf_sensitivity_day2night": "1400",
+          "inf_sensitivity_night2day": "9100",
+          "luma": "50",
+          "contrast": "50",
+          "chroma": "50",
+          "saturation": "50",
+          "sharpness": "50",
+          "wd_gain": "50",
+          "exp_type": "auto",
+          "wb_type": "auto",
+          "exp_gain": "0",
+          "shutter": "1/25",
+          "wb_R_gain": "50",
+          "wb_G_gain": "50",
+          "wb_B_gain": "50",
+          "area_compensation": "default",
+          "dehaze": "off",
+          "high_light_compensation": "off",
+          "wide_dynamic": "off",
+          "focus_type": "manual",
+          "focus_limited": "10",
+          "smartir": "auto_ir",
+          "smartir_level": "0",
+          "lock_red_gain": "0",
+          "lock_gr_gain": "0",
+          "lock_gb_gain": "0",
+          "lock_blue_gain": "0",
+          "lock_red_colton": "0",
+          "lock_green_colton": "0",
+          "lock_blue_colton": "0",
+          "lock_source": "local",
+          "backlight": "off",
+          "auto_exp_antiflicker": "off",
+          "eis": "off",
+          "auto_exp_gain_max": "0",
+          "exp_level": "0",
+          "iris_level": "160",
+          "style": "standard",
+          "smartwtl": "auto_wtl",
+          "smartwtl_level": "5",
+          "smartwtl_digital_level": "100",
+          "wtl_type": "auto",
+          "wtl_start_time": "64800",
+          "wtl_end_time": "21600",
+          "wtl_delay": "5",
+          "wtl_sensitivity": "4",
+          "wtl_sensitivity_day2night": "1400",
+          "wtl_sensitivity_night2day": "9100"
+        }
+      }
+    },
+    "getRotationStatus": {
+      "image": {
+        "switch": {
+          "flip_type": "off",
+          "rotate_type": "off",
+          "ldc": "off",
+          "switch_mode": "common",
+          "schedule_start_time": "21600",
+          "schedule_end_time": "64800",
+          "night_vision_mode": "dbl_night_vision",
+          "wtl_intensity_level": "5",
+          "wtl_force_time": "300",
+          "force_wtl_state": "off",
+          "full_color_min_keep_time": "5",
+          "best_view_distance": "0",
+          "clear_licence_plate_mode": "off",
+          "full_color_people_enhance": "off",
+          "overexposure_people_suppression": "off",
+          "image_scene_mode": "normal",
+          "image_scene_mode_common": "normal",
+          "image_scene_mode_autoday": "normal",
+          "image_scene_mode_autonight": "normal",
+          "image_scene_mode_shedday": "normal",
+          "image_scene_mode_shednight": "normal",
+          "wtl_manual_start_flag": "off"
+        }
+      }
+    },
+    "getNightVisionModeConfig": {
+      "image": {
+        "switch": {
+          "flip_type": "off",
+          "rotate_type": "off",
+          "ldc": "off",
+          "switch_mode": "common",
+          "schedule_start_time": "21600",
+          "schedule_end_time": "64800",
+          "night_vision_mode": "dbl_night_vision",
+          "wtl_intensity_level": "5",
+          "wtl_force_time": "300",
+          "force_wtl_state": "off",
+          "full_color_min_keep_time": "5",
+          "best_view_distance": "0",
+          "clear_licence_plate_mode": "off",
+          "full_color_people_enhance": "off",
+          "overexposure_people_suppression": "off",
+          "image_scene_mode": "normal",
+          "image_scene_mode_common": "normal",
+          "image_scene_mode_autoday": "normal",
+          "image_scene_mode_autonight": "normal",
+          "image_scene_mode_shedday": "normal",
+          "image_scene_mode_shednight": "normal",
+          "wtl_manual_start_flag": "off"
+        }
+      }
+    },
+    "getWhitelampConfig": {
+      "image": {
+        "switch": {
+          "flip_type": "off",
+          "rotate_type": "off",
+          "ldc": "off",
+          "switch_mode": "common",
+          "schedule_start_time": "21600",
+          "schedule_end_time": "64800",
+          "night_vision_mode": "dbl_night_vision",
+          "wtl_intensity_level": "5",
+          "wtl_force_time": "300",
+          "force_wtl_state": "off",
+          "full_color_min_keep_time": "5",
+          "best_view_distance": "0",
+          "clear_licence_plate_mode": "off",
+          "full_color_people_enhance": "off",
+          "overexposure_people_suppression": "off",
+          "image_scene_mode": "normal",
+          "image_scene_mode_common": "normal",
+          "image_scene_mode_autoday": "normal",
+          "image_scene_mode_autonight": "normal",
+          "image_scene_mode_shedday": "normal",
+          "image_scene_mode_shednight": "normal",
+          "wtl_manual_start_flag": "off"
+        }
+      }
+    },
+    "getWhitelampStatus": {
+      "status": 0,
+      "rest_time": 0
+    },
+    "getNightVisionCapability": {
+      "image_capability": {
+        "supplement_lamp": {
+          "supplement_lamp_type": [
+            "infrared_lamp",
+            "white_lamp"
+          ],
+          "night_vision_mode_range": [
+            "inf_night_vision",
+            "md_night_vision",
+            "dbl_night_vision"
+          ]
+        }
+      }
+    },
+    "getAlertConfig": {
+      "by_params": [
+        {
+          "params": {
+            "msg_alarm": {
+              "name": [
+                "chn1_msg_alarm_info",
+                "capability"
+              ],
+              "table": [
+                "usr_def_audio"
+              ]
+            }
+          },
+          "response": {
+            "msg_alarm": {
+              "chn1_msg_alarm_info": {
+                "enabled": "off",
+                "alarm_mode": [
+                  "sound",
+                  "light"
+                ],
+                "sound_alarm_enabled": "on",
+                "light_alarm_enabled": "on",
+                "alarm_type": "0",
+                "light_type": "1",
+                "alarm_volume": "high",
+                "alarm_duration": "0"
+              },
+              "capability": {
+                "alarm_duration_support": "1",
+                "alarm_volume_support": "1",
+                "alert_event_type_support": "1",
+                "usr_def_audio_alarm_support": "1",
+                "usr_def_audio_alarm_max_num": "2",
+                "usr_def_audio_max_duration": "15",
+                "usr_def_audio_type": "0",
+                "usr_def_start_file_id": "8195"
+              },
+              "usr_def_audio": []
+            }
+          }
+        },
+        {
+          "params": {
+            "msg_alarm": {
+              "name": [
+                "chn1_msg_alarm_info"
+              ],
+              "table": [
+                "usr_def_audio"
+              ]
+            }
+          },
+          "response": {
+            "msg_alarm": {
+              "chn1_msg_alarm_info": {
+                "enabled": "off",
+                "alarm_mode": [
+                  "sound",
+                  "light"
+                ],
+                "sound_alarm_enabled": "on",
+                "light_alarm_enabled": "on",
+                "alarm_type": "0",
+                "light_type": "1",
+                "alarm_volume": "high",
+                "alarm_duration": "0"
+              },
+              "usr_def_audio": []
+            }
+          }
+        }
+      ]
+    },
+    "getLastAlarmInfo": {
+      "by_params": [
+        {
+          "params": {
+            "system": {}
+          },
+          "response": {
+            "system": {
+              "last_alarm_info": {
+                "last_alarm_type": "motion",
+                "last_alarm_time": "1766150000"
+              }
+            }
+          }
+        },
+        {
+          "params": {
+            "msg_alarm": {}
+          },
+          "response": {
+            "msg_alarm": {
+              "chn1_msg_alarm_info": {
+                "enabled": "off",
+                "alarm_mode": [
+                  "sound",
+                  "light"
+                ],
+                "sound_alarm_enabled": "on",
+                "light_alarm_enabled": "on",
+                "alarm_type": "0",
+                "light_type": "1",
+                "alarm_volume": "high",
+                "alarm_duration": "0"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "getAlertTypeList": {
+      "msg_alarm": {
+        "alert_type": {
+          "alert_type_list": [
+            "Siren",
+            "Tone"
+          ]
+        }
+      }
+    },
+    "getAlertEventType": {
+      "msg_alarm": {
+        "msg_alarm_type": [
+          {
+            "name": "motion",
+            "enabled": "on"
+          },
+          {
+            "name": "people",
+            "enabled": "off"
+          }
+        ]
+      }
+    },
+    "getAudioConfig": {
+      "audio_config": {
+        "speaker": {
+          "volume": "70",
+          "mute": "off",
+          "output_device_type": "SpeakerOut"
+        },
+        "microphone": {
+          "volume": "85",
+          "channels": "1",
+          "encode_type": "G711alaw",
+          "sampling_rate": "8",
+          "mute": "off",
+          "noise_cancelling": "on",
+          "bitrate": "64",
+          "echo_cancelling": "off",
+          "input_device_type": "MicIn"
+        },
+        "record_audio": {
+          "enabled": "on"
+        }
+      }
+    },
+    "getVideoQualities": {
+      "video": {
+        "main": {
+          "resolution": "2560*1920",
+          "bitrate": "2048",
+          "bitrate_type": "vbr",
+          "frame_rate": "65551",
+          "quality": "3",
+          "encode_type": "H264",
+          "name": "VideoEncoder_1",
+          "default_bitrate": "2048",
+          "smart_codec": "off"
+        }
+      }
+    },
+    "getVideoCapability": {
+      "video_capability": {
+        "main": {
+          "resolutions": [
+            "2560*1920"
+          ],
+          "encode_types": [
+            "H264",
+            "H265"
+          ],
+          "frame_rates": [
+            "65551",
+            "65556",
+            "65561",
+            "65566"
+          ],
+          "bitrates": [
+            "256",
+            "512",
+            "1024",
+            "1536",
+            "2048",
+            "2560",
+            "3072"
+          ],
+          "bitrate_types": [
+            "cbr",
+            "vbr"
+          ],
+          "qualitys": [
+            "1",
+            "3",
+            "5"
+          ],
+          "minor_stream_support": "1",
+          "change_fps_support": "1"
+        }
+      }
+    },
+    "getRecordPlan": {
+      "record_plan": {
+        "chn1_channel": {
+          "enabled": "on",
+          "monday": "[\"0000-2400:2\"]",
+          "tuesday": "[\"0000-2400:2\"]",
+          "wednesday": "[\"0000-2400:2\"]",
+          "thursday": "[\"0000-2400:2\"]",
+          "friday": "[\"0000-2400:2\"]",
+          "saturday": "[\"0000-2400:2\"]",
+          "sunday": "[\"0000-2400:2\"]"
+        }
+      }
+    },
+    "getUserID": {
+      "user_id": 1
+    },
+    "get": {
+      "function": {
+        "module_spec": {
+          "app_version": "1.0.0",
+          "ssl_cer_version": "1.0",
+          "storage_api_version": "2.2",
+          "stream_max_sessions": "10",
+          "record_max_slot_cnt": "6",
+          "audio": [
+            "speaker",
+            "microphone"
+          ],
+          "download": [
+            "video"
+          ],
+          "events": [
+            "motion",
+            "tamper"
+          ],
+          "record_type": [
+            "timing",
+            "motion"
+          ],
+          "network": [
+            "wifi"
+          ],
+          "video_codec": [
+            "h264",
+            "h265"
+          ],
+          "streaming_support_versions": [
+            "2.0"
+          ],
+          "p2p_support_versions": [
+            "2.0"
+          ],
+          "relay_support_versions": [
+            "2.0"
+          ],
+          "led": "1",
+          "lens_mask": "1",
+          "msg_push": "1",
+          "timing_reboot": "1"
+        }
+      },
+      "cet": {
+        "vhttpd": {
+          "port": "8800"
+        }
+      },
+      "audio_capability": {
+        "device_speaker": {
+          "decode_type": [
+            "G711alaw",
+            "G711ulaw"
+          ],
+          "sampling_rate": [
+            "8",
+            "16"
+          ],
+          "channels": "1",
+          "volume": "1",
+          "mute": "0",
+          "output_device_type": "0",
+          "system_volume": "100"
+        },
+        "device_microphone": {
+          "encode_type": [
+            "G711alaw"
+          ],
+          "sampling_rate": [
+            "8",
+            "16"
+          ],
+          "channels": "1",
+          "aec": "1",
+          "half_duplex": "1",
+          "volume": "1",
+          "echo_cancelling": "0",
+          "mute": "1",
+          "noise_cancelling": "1"
+        }
+      }
+    },
+    "set": {},
+    "do": {},
+    "setDeviceAlias": {},
+    "setLensMaskConfig": {},
+    "setLedStatus": {},
+    "setDetectionConfig": {},
+    "setPersonDetectionConfig": {},
+    "setVehicleDetectionConfig": {},
+    "setPetDetectionConfig": {},
+    "setTamperDetectionConfig": {},
+    "setMsgPushConfig": {},
+    "setRecordPlan": {},
+    "setLdc": {},
+    "setRotationStatus": {},
+    "setLightFrequencyInfo": {},
+    "setDayNightModeConfig": {},
+    "setNightVisionModeConfig": {},
+    "setWhitelampConfig": {},
+    "reverseWhitelampStatus": {},
+    "setAlertConfig": {},
+    "setAlertEventType": {},
+    "setCoverConfig": {},
+    "setRecordAudio": {},
+    "setSpeakerVolume": {},
+    "setMicrophoneVolume": {},
+    "setTimezone": {},
+    "setDstRule": {},
+    "rebootDevice": {},
+    "setReboot": {},
+    "setDiagnoseMode": {},
+    "setFirmwareAutoUpgradeConfig": {},
+    "formatSdCard": {},
+    "checkFirmwareVersionByCloud": {},
+    "getAllChnInfo": -40106,
+    "getVehicleDetectionConfig": {
+      "vehicle_detection": {
+        "detection": {
+          "enabled": "off",
+          "sensitivity": "60"
+        }
+      }
+    },
+    "getPetDetectionConfig": {
+      "pet_detection": {
+        "detection": {
+          "enabled": "off",
+          "sensitivity": "60"
+        }
+      }
+    },
+    "getLinecrossingDetectionConfig": {
+      "linecrossing_detection": {
+        "detection": {
+          "enabled": "off"
+        },
+        "arming_schedule": {
+          "monday": "[\"0000-2400\"]",
+          "tuesday": "[\"0000-2400\"]",
+          "wednesday": "[\"0000-2400\"]",
+          "thursday": "[\"0000-2400\"]",
+          "friday": "[\"0000-2400\"]",
+          "saturday": "[\"0000-2400\"]",
+          "sunday": "[\"0000-2400\"]"
+        }
+      }
+    },
+    "getWhitelampCapability": {
+      "image_capability": {
+        "white_lamp": {
+          "wtl_intensity_range": "5"
+        }
+      }
+    },
+    "getQuickRespList": {
+      "quick_response": {
+        "quick_resp_audio": [
+          {
+            "quick_resp_audio_1": {
+              "id": 1,
+              "name": "Please wait"
+            }
+          },
+          {
+            "quick_resp_audio_2": {
+              "id": 2,
+              "name": "Leave it at the door"
+            }
+          },
+          {
+            "quick_resp_audio_3": {
+              "id": 3,
+              "name": "No thanks"
+            }
+          }
+        ]
+      }
+    },
+    "getRingStatus": {
+      "ring": {
+        "status": {
+          "enabled": "on"
+        }
+      }
+    },
+    "getChimeCtrlList": {
+      "chime_ctrl": {
+        "paired_device_list": []
+      }
+    },
+    "playQuickResp": {},
+    "setLinecrossingDetectionConfig": {}
+  }
+}

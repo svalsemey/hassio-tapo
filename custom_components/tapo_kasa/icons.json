@@ -1,0 +1,463 @@
+{
+  "entity": {
+    "switch": {
+      "diagnose_mode": {
+        "default": "mdi:stethoscope"
+      },
+      "hdr": {
+        "default": "mdi:hdr",
+        "state": {
+          "off": "mdi:hdr-off"
+        }
+      },
+      "led": {
+        "default": "mdi:led-on",
+        "state": {
+          "off": "mdi:led-off"
+        }
+      },
+      "privacy_mode": {
+        "default": "mdi:eye",
+        "state": {
+          "on": "mdi:eye-off"
+        }
+      },
+      "doorbell_ring": {
+        "default": "mdi:bell-ring",
+        "state": {
+          "off": "mdi:bell-off"
+        }
+      },
+      "privacy_zones": {
+        "default": "mdi:vector-square-remove",
+        "state": {
+          "off": "mdi:vector-square"
+        }
+      },
+      "notifications": {
+        "default": "mdi:bell",
+        "state": {
+          "off": "mdi:bell-off"
+        }
+      },
+      "rich_notifications": {
+        "default": "mdi:message-image",
+        "state": {
+          "off": "mdi:message-off"
+        }
+      },
+      "motion_detection": {
+        "default": "mdi:motion-sensor",
+        "state": {
+          "off": "mdi:motion-sensor-off"
+        }
+      },
+      "person_detection": {
+        "default": "mdi:account-search"
+      },
+      "vehicle_detection": {
+        "default": "mdi:car-search"
+      },
+      "pet_detection": {
+        "default": "mdi:paw"
+      },
+      "baby_cry_detection": {
+        "default": "mdi:emoticon-cry-outline"
+      },
+      "bark_detection": {
+        "default": "mdi:dog"
+      },
+      "meow_detection": {
+        "default": "mdi:cat"
+      },
+      "tamper_detection": {
+        "default": "mdi:shield-alert-outline"
+      },
+      "line_crossing_detection": {
+        "default": "mdi:transit-connection-horizontal"
+      },
+      "lens_distortion_correction": {
+        "default": "mdi:google-lens"
+      },
+      "flip": {
+        "default": "mdi:flip-vertical"
+      },
+      "recording": {
+        "default": "mdi:record-rec",
+        "state": {
+          "off": "mdi:record"
+        }
+      },
+      "record_audio": {
+        "default": "mdi:microphone-message",
+        "state": {
+          "off": "mdi:microphone-message-off"
+        }
+      },
+      "microphone": {
+        "default": "mdi:microphone",
+        "state": {
+          "off": "mdi:microphone-off"
+        }
+      },
+      "noise_cancellation": {
+        "default": "mdi:waveform"
+      },
+      "motion_tracking": {
+        "default": "mdi:radar"
+      },
+      "track_people": {
+        "default": "mdi:account-eye"
+      },
+      "track_vehicles": {
+        "default": "mdi:car-arrow-right"
+      },
+      "track_pets": {
+        "default": "mdi:paw"
+      },
+      "linked_tracking_people": {
+        "default": "mdi:account-eye"
+      },
+      "linked_tracking_vehicles": {
+        "default": "mdi:car-arrow-right"
+      },
+      "linked_tracking_pets": {
+        "default": "mdi:paw"
+      },
+      "preset_patrol": {
+        "default": "mdi:map-marker-path"
+      },
+      "auto_update": {
+        "default": "mdi:cloud-download",
+        "state": {
+          "off": "mdi:cloud-off-outline"
+        }
+      },
+      "auto_reboot": {
+        "default": "mdi:restart",
+        "state": {
+          "off": "mdi:restart-off"
+        }
+      },
+      "alarm_trigger": {
+        "default": "mdi:alarm-light-outline"
+      },
+      "glass_break_detection": {
+        "default": "mdi:glass-fragile"
+      }
+    },
+    "siren": {
+      "siren": {
+        "default": "mdi:alarm-light",
+        "state": {
+          "off": "mdi:alarm-light-outline"
+        }
+      }
+    },
+    "sensor": {
+      "signal_level": {
+        "default": "mdi:wifi",
+        "range": {
+          "0": "mdi:wifi-strength-outline",
+          "1": "mdi:wifi-strength-1",
+          "2": "mdi:wifi-strength-2",
+          "3": "mdi:wifi-strength-3",
+          "4": "mdi:wifi-strength-4"
+        }
+      },
+      "link_type": {
+        "default": "mdi:connection",
+        "state": {
+          "wifi": "mdi:wifi",
+          "ethernet": "mdi:ethernet"
+        }
+      },
+      "ssid": {
+        "default": "mdi:wifi"
+      },
+      "sd_card_status": {
+        "default": "mdi:sd",
+        "state": {
+          "no_card": "mdi:harddisk-remove"
+        }
+      },
+      "sd_card_total_space": {
+        "default": "mdi:sd"
+      },
+      "sd_card_free_space": {
+        "default": "mdi:sd"
+      },
+      "sd_card_usage": {
+        "default": "mdi:sd"
+      },
+      "oldest_recording": {
+        "default": "mdi:history"
+      },
+      "last_automatic_reboot": {
+        "default": "mdi:restart"
+      },
+      "last_alert": {
+        "default": "mdi:motion-sensor"
+      }
+    },
+    "light": {
+      "spotlight": {
+        "default": "mdi:spotlight-beam",
+        "state": {
+          "off": "mdi:spotlight"
+        }
+      },
+      "forced_spotlight": {
+        "default": "mdi:spotlight-beam",
+        "state": {
+          "off": "mdi:spotlight"
+        }
+      },
+      "floodlight": {
+        "default": "mdi:light-flood-down",
+        "state": {
+          "off": "mdi:light-flood-up"
+        }
+      },
+      "night_light": {
+        "default": "mdi:lightbulb-night",
+        "state": {
+          "off": "mdi:lightbulb-night-outline"
+        }
+      }
+    },
+    "button": {
+      "format_sd_card": {
+        "default": "mdi:micro-sd"
+      },
+      "pan_left": {
+        "default": "mdi:pan-left"
+      },
+      "pan_right": {
+        "default": "mdi:pan-right"
+      },
+      "play_chime": {
+        "default": "mdi:bell-ring"
+      },
+      "ptz_calibrate": {
+        "default": "mdi:pan"
+      },
+      "tilt_down": {
+        "default": "mdi:pan-down"
+      },
+      "tilt_up": {
+        "default": "mdi:pan-up"
+      },
+      "sync_clock": {
+        "default": "mdi:timer-sync-outline"
+      }
+    },
+    "number": {
+      "speaker_volume": {
+        "default": "mdi:volume-high"
+      },
+      "microphone_volume": {
+        "default": "mdi:microphone"
+      },
+      "motion_detection_sensitivity": {
+        "default": "mdi:motion-sensor"
+      },
+      "spotlight_intensity": {
+        "default": "mdi:lightbulb-on-50"
+      },
+      "move_step": {
+        "default": "mdi:arrow-expand-all"
+      },
+      "siren_volume": {
+        "default": "mdi:volume-high"
+      },
+      "siren_duration": {
+        "default": "mdi:timer-outline"
+      },
+      "doorbell_volume": {
+        "default": "mdi:bell-ring"
+      },
+      "doorbell_duration": {
+        "default": "mdi:bell-cog"
+      },
+      "ring_volume": {
+        "default": "mdi:bell-ring-outline"
+      },
+      "ring_duration": {
+        "default": "mdi:timer-music-outline"
+      }
+    },
+    "select": {
+      "time_zone": {
+        "default": "mdi:map-clock"
+      },
+      "reboot_time": {
+        "default": "mdi:clock-time-three-outline"
+      },
+      "day_night_mode": {
+        "default": "mdi:theme-light-dark",
+        "state": {
+          "day": "mdi:weather-sunny",
+          "night": "mdi:weather-night"
+        }
+      },
+      "night_vision_mode": {
+        "default": "mdi:weather-night",
+        "state": {
+          "full_color": "mdi:palette",
+          "smart": "mdi:motion-sensor",
+          "infrared": "mdi:eye-outline"
+        }
+      },
+      "light_frequency": {
+        "default": "mdi:sine-wave"
+      },
+      "alarm_mode": {
+        "default": "mdi:alarm-light-outline",
+        "state": {
+          "off": "mdi:alarm-light-off-outline"
+        }
+      },
+      "alarm_sound": {
+        "default": "mdi:music-note"
+      },
+      "siren_sound": {
+        "default": "mdi:bullhorn-variant-outline"
+      },
+      "motion_detection_sensitivity": {
+        "default": "mdi:motion-sensor"
+      },
+      "person_detection_sensitivity": {
+        "default": "mdi:account-search"
+      },
+      "vehicle_detection_sensitivity": {
+        "default": "mdi:car"
+      },
+      "pet_detection_sensitivity": {
+        "default": "mdi:paw"
+      },
+      "baby_cry_detection_sensitivity": {
+        "default": "mdi:emoticon-cry-outline"
+      },
+      "bark_detection_sensitivity": {
+        "default": "mdi:dog"
+      },
+      "meow_detection_sensitivity": {
+        "default": "mdi:cat"
+      },
+      "glass_break_detection_sensitivity": {
+        "default": "mdi:glass-fragile"
+      },
+      "tamper_detection_sensitivity": {
+        "default": "mdi:shield-alert-outline"
+      },
+      "preset": {
+        "default": "mdi:map-marker-radius"
+      },
+      "patrol": {
+        "default": "mdi:rotate-360",
+        "state": {
+          "off": "mdi:pan",
+          "horizontal": "mdi:arrow-left-right",
+          "vertical": "mdi:arrow-up-down"
+        }
+      },
+      "quick_response": {
+        "default": "mdi:message-reply-text-outline"
+      },
+      "lens_linkage": {
+        "default": "mdi:link-variant",
+        "state": {
+          "off": "mdi:link-variant-off"
+        }
+      },
+      "doorbell_ringtone": {
+        "default": "mdi:bell-ring-outline"
+      },
+      "ring_tone": {
+        "default": "mdi:music-note-outline"
+      },
+      "spotlight_duration": {
+        "default": "mdi:timer-outline"
+      }
+    },
+    "binary_sensor": {
+      "person": {
+        "default": "mdi:account-off",
+        "state": {
+          "on": "mdi:account"
+        }
+      },
+      "vehicle": {
+        "default": "mdi:car-off",
+        "state": {
+          "on": "mdi:car"
+        }
+      },
+      "pet": {
+        "default": "mdi:paw-off",
+        "state": {
+          "on": "mdi:paw"
+        }
+      },
+      "line_crossing": {
+        "default": "mdi:fence",
+        "state": {
+          "on": "mdi:fence-electric"
+        }
+      },
+      "package_delivery": {
+        "default": "mdi:package-variant-closed-plus",
+        "state": {
+          "on": "mdi:package-variant-closed-check"
+        }
+      },
+      "package_pickup": {
+        "default": "mdi:package-variant-closed-minus",
+        "state": {
+          "on": "mdi:package-variant-closed-check"
+        }
+      },
+      "intrusion": {
+        "default": "mdi:location-enter",
+        "state": {
+          "on": "mdi:alert-circle-outline"
+        }
+      }
+    },
+    "media_player": {
+      "speaker": {
+        "default": "mdi:bullhorn"
+      },
+      "music_player": {
+        "default": "mdi:music-box",
+        "state": {
+          "playing": "mdi:music",
+          "paused": "mdi:music-off"
+        }
+      }
+    },
+    "camera": {
+      "sd_stream": {
+        "default": "mdi:video-outline"
+      },
+      "second_lens": {
+        "default": "mdi:cctv"
+      },
+      "second_lens_sd_stream": {
+        "default": "mdi:video-outline"
+      }
+    }
+  },
+  "services": {
+    "save_preset": {
+      "service": "mdi:bookmark-plus"
+    },
+    "delete_preset": {
+      "service": "mdi:bookmark-remove"
+    },
+    "set_record_plan": {
+      "service": "mdi:calendar-clock"
+    }
+  }
+}
