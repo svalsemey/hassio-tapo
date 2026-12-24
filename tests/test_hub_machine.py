@@ -646,7 +646,12 @@ class HubEntryMachine(RuleBasedStateMachine):
                 self._run(self.hass.config_entries.async_remove(entry_id))
             self._run(self.hass.async_block_till_done(wait_background_tasks=True))
             er.async_get(self.hass).deleted_entities.clear()
-            dr.async_get(self.hass)._deleted_devices.clear()
+            # Each deleted device is dropped through its container, which keeps
+            # the identifier and connection indexes in step: clear() pops the
+            # wrapped dict directly since Python 3.15 and leaves them behind, so
+            # that the next history would restore a device that is gone.
+            for device_id in list(deleted := dr.async_get(self.hass)._deleted_devices):
+                del deleted[device_id]
             for patcher in reversed(self.patchers):
                 patcher.stop()
 

@@ -49,6 +49,17 @@ LIST: Final = (
 )
 
 
+@pytest.fixture(autouse=True)
+def outside_a_workflow_run(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Run every test outside a workflow run, whatever runs the suite.
+
+    A workflow run of the continuous integration sets the variables that name
+    it; the tests that need them set them again.
+    """
+    for name in RUN_ENVIRONMENT:
+        monkeypatch.delenv(name, raising=False)
+
+
 def _case(name: str, properties: dict[str, str], outcome: str = "") -> str:
     """Return a test case of a JUnit report, with its properties."""
     items = "".join(
