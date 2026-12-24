@@ -1,4 +1,40 @@
 # serializer version: 1
+# name: test_devices[camera_c100]
+  list([
+    DeviceRegistryEntrySnapshot({
+      'area_id': None,
+      'config_entry_id': <ANY>,
+      'config_subentry_id': None,
+      'configuration_url': None,
+      'connections': set({
+        tuple(
+          'mac',
+          '02:00:00:00:c1:00',
+        ),
+      }),
+      'disabled_by': None,
+      'entry_type': None,
+      'hw_version': '4.0',
+      'id': <ANY>,
+      'identifiers': set({
+        tuple(
+          'tapo_kasa',
+          '01KTAPOKASATESTENTRY000001',
+        ),
+      }),
+      'labels': set({
+      }),
+      'manufacturer': 'TP-Link',
+      'model': 'C100',
+      'model_id': None,
+      'name': 'Workshop camera',
+      'name_by_user': None,
+      'serial_number': None,
+      'sw_version': '1.3.14 Build 240513 Rel.43631n',
+      'via_device_id': None,
+    }),
+  ])
+# ---
 # name: test_devices[camera_c225]
   list([
     DeviceRegistryEntrySnapshot({
@@ -31,6 +67,42 @@
       'name_by_user': None,
       'serial_number': None,
       'sw_version': '1.0.11 Build 231019 Rel.42741n',
+      'via_device_id': None,
+    }),
+  ])
+# ---
+# name: test_devices[camera_c246d]
+  list([
+    DeviceRegistryEntrySnapshot({
+      'area_id': None,
+      'config_entry_id': <ANY>,
+      'config_subentry_id': None,
+      'configuration_url': None,
+      'connections': set({
+        tuple(
+          'mac',
+          '02:00:00:00:c2:46',
+        ),
+      }),
+      'disabled_by': None,
+      'entry_type': None,
+      'hw_version': '1.0',
+      'id': <ANY>,
+      'identifiers': set({
+        tuple(
+          'tapo_kasa',
+          '01KTAPOKASATESTENTRY000001',
+        ),
+      }),
+      'labels': set({
+      }),
+      'manufacturer': 'TP-Link',
+      'model': 'C246D',
+      'model_id': None,
+      'name': 'Driveway camera',
+      'name_by_user': None,
+      'serial_number': None,
+      'sw_version': '1.1.2 Build 250311 Rel.38541n',
       'via_device_id': None,
     }),
   ])
@@ -68,6 +140,1478 @@
       'serial_number': None,
       'sw_version': '1.1.3 Build 240520 Rel.123456',
       'via_device_id': None,
+    }),
+  ])
+# ---
+# name: test_devices[chime_d100c_shared]
+  list([
+    DeviceRegistryEntrySnapshot({
+      'area_id': None,
+      'config_entry_id': <ANY>,
+      'config_subentry_id': None,
+      'configuration_url': None,
+      'connections': set({
+        tuple(
+          'mac',
+          '02:00:00:00:d1:0d',
+        ),
+      }),
+      'disabled_by': None,
+      'entry_type': None,
+      'hw_version': '1.0',
+      'id': <ANY>,
+      'identifiers': set({
+        tuple(
+          'tapo_kasa',
+          '01KTAPOKASATESTENTRY000001',
+        ),
+      }),
+      'labels': set({
+      }),
+      'manufacturer': 'TP-Link',
+      'model': 'D100C',
+      'model_id': None,
+      'name': 'Kitchen chime',
+      'name_by_user': None,
+      'serial_number': None,
+      'sw_version': '1.1.3 Build 240520 Rel.123456',
+      'via_device_id': None,
+    }),
+  ])
+# ---
+# name: test_devices[doorbell_d225]
+  list([
+    DeviceRegistryEntrySnapshot({
+      'area_id': None,
+      'config_entry_id': <ANY>,
+      'config_subentry_id': None,
+      'configuration_url': None,
+      'connections': set({
+        tuple(
+          'mac',
+          '02:00:00:00:d2:25',
+        ),
+      }),
+      'disabled_by': None,
+      'entry_type': None,
+      'hw_version': '1.0',
+      'id': <ANY>,
+      'identifiers': set({
+        tuple(
+          'tapo_kasa',
+          '01KTAPOKASATESTENTRY000001',
+        ),
+      }),
+      'labels': set({
+      }),
+      'manufacturer': 'TP-Link',
+      'model': 'D225',
+      'model_id': None,
+      'name': 'Front door',
+      'name_by_user': None,
+      'serial_number': None,
+      'sw_version': '1.1.9 Build 240411 Rel.56912n',
+      'via_device_id': None,
+    }),
+  ])
+# ---
+# name: test_devices[hub_h100]
+  list([
+    DeviceRegistryEntrySnapshot({
+      'area_id': None,
+      'config_entry_id': <ANY>,
+      'config_subentry_id': None,
+      'configuration_url': None,
+      'connections': set({
+        tuple(
+          'mac',
+          '02:00:00:00:a1:00',
+        ),
+      }),
+      'disabled_by': None,
+      'entry_type': None,
+      'hw_version': '1.0',
+      'id': <ANY>,
+      'identifiers': set({
+        tuple(
+          'tapo_kasa',
+          '01KTAPOKASATESTENTRY000001',
+        ),
+      }),
+      'labels': set({
+      }),
+      'manufacturer': 'TP-Link',
+      'model': 'H100',
+      'model_id': None,
+      'name': 'Hallway hub',
+      'name_by_user': None,
+      'serial_number': None,
+      'sw_version': '1.5.10 Build 240207 Rel.175759',
+      'via_device_id': None,
+    }),
+    DeviceRegistryEntrySnapshot({
+      'area_id': None,
+      'config_entry_id': <ANY>,
+      'config_subentry_id': None,
+      'configuration_url': None,
+      'connections': set({
+      }),
+      'disabled_by': None,
+      'entry_type': None,
+      'hw_version': '1.0',
+      'id': <ANY>,
+      'identifiers': set({
+        tuple(
+          'tapo_kasa',
+          '01KTAPOKASATESTENTRY000001_499F30543B78E71EFBB8DF3EF846EC961FA1034F',
+        ),
+      }),
+      'labels': set({
+      }),
+      'manufacturer': 'TP-Link',
+      'model': 'T100',
+      'model_id': None,
+      'name': 'Hallway motion',
+      'name_by_user': None,
+      'serial_number': None,
+      'sw_version': '1.12.0 Build 240624 Rel.141528',
+      'via_device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001')]>,
+    }),
+    DeviceRegistryEntrySnapshot({
+      'area_id': None,
+      'config_entry_id': <ANY>,
+      'config_subentry_id': None,
+      'configuration_url': None,
+      'connections': set({
+      }),
+      'disabled_by': None,
+      'entry_type': None,
+      'hw_version': '1.0',
+      'id': <ANY>,
+      'identifiers': set({
+        tuple(
+          'tapo_kasa',
+          '01KTAPOKASATESTENTRY000001_37E279D0509A9E70E675512520AF02A19BC59F89',
+        ),
+      }),
+      'labels': set({
+      }),
+      'manufacturer': 'TP-Link',
+      'model': 'T110',
+      'model_id': None,
+      'name': 'Back door',
+      'name_by_user': None,
+      'serial_number': None,
+      'sw_version': '1.9.0 Build 240430 Rel.093217',
+      'via_device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001')]>,
+    }),
+    DeviceRegistryEntrySnapshot({
+      'area_id': None,
+      'config_entry_id': <ANY>,
+      'config_subentry_id': None,
+      'configuration_url': None,
+      'connections': set({
+      }),
+      'disabled_by': None,
+      'entry_type': None,
+      'hw_version': '1.0',
+      'id': <ANY>,
+      'identifiers': set({
+        tuple(
+          'tapo_kasa',
+          '01KTAPOKASATESTENTRY000001_BCFCF0EF317E5AB8A6F764F73A37338A5E1D01A1',
+        ),
+      }),
+      'labels': set({
+      }),
+      'manufacturer': 'TP-Link',
+      'model': 'T300',
+      'model_id': None,
+      'name': 'Laundry leak',
+      'name_by_user': None,
+      'serial_number': None,
+      'sw_version': '1.7.0 Build 240315 Rel.110213',
+      'via_device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001')]>,
+    }),
+    DeviceRegistryEntrySnapshot({
+      'area_id': None,
+      'config_entry_id': <ANY>,
+      'config_subentry_id': None,
+      'configuration_url': None,
+      'connections': set({
+      }),
+      'disabled_by': None,
+      'entry_type': None,
+      'hw_version': '1.0',
+      'id': <ANY>,
+      'identifiers': set({
+        tuple(
+          'tapo_kasa',
+          '01KTAPOKASATESTENTRY000001_BD54AE16E4F0A5445DEDD66669665135ECA1CAA6',
+        ),
+      }),
+      'labels': set({
+      }),
+      'manufacturer': 'TP-Link',
+      'model': 'T310',
+      'model_id': None,
+      'name': 'Bedroom climate',
+      'name_by_user': None,
+      'serial_number': None,
+      'sw_version': '1.5.0',
+      'via_device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001')]>,
+    }),
+    DeviceRegistryEntrySnapshot({
+      'area_id': None,
+      'config_entry_id': <ANY>,
+      'config_subentry_id': None,
+      'configuration_url': None,
+      'connections': set({
+      }),
+      'disabled_by': None,
+      'entry_type': None,
+      'hw_version': '1.0',
+      'id': <ANY>,
+      'identifiers': set({
+        tuple(
+          'tapo_kasa',
+          '01KTAPOKASATESTENTRY000001_AA1A37E82DEA6B08E29A34136F519AD6AFEE3863',
+        ),
+      }),
+      'labels': set({
+      }),
+      'manufacturer': 'TP-Link',
+      'model': 'T315',
+      'model_id': None,
+      'name': 'Garage climate',
+      'name_by_user': None,
+      'serial_number': None,
+      'sw_version': '1.8.0 Build 240412 Rel.083145',
+      'via_device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001')]>,
+    }),
+    DeviceRegistryEntrySnapshot({
+      'area_id': None,
+      'config_entry_id': <ANY>,
+      'config_subentry_id': None,
+      'configuration_url': None,
+      'connections': set({
+      }),
+      'disabled_by': None,
+      'entry_type': None,
+      'hw_version': '1.0',
+      'id': <ANY>,
+      'identifiers': set({
+        tuple(
+          'tapo_kasa',
+          '01KTAPOKASATESTENTRY000001_99AB37C7338780BBAC9AE2B39D1FE22D548CD2E6',
+        ),
+      }),
+      'labels': set({
+      }),
+      'manufacturer': 'TP-Link',
+      'model': 'S200B',
+      'model_id': None,
+      'name': 'Bedside button',
+      'name_by_user': None,
+      'serial_number': None,
+      'sw_version': '1.12.0 Build 240509 Rel.170340',
+      'via_device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001')]>,
+    }),
+    DeviceRegistryEntrySnapshot({
+      'area_id': None,
+      'config_entry_id': <ANY>,
+      'config_subentry_id': None,
+      'configuration_url': None,
+      'connections': set({
+      }),
+      'disabled_by': None,
+      'entry_type': None,
+      'hw_version': '1.0',
+      'id': <ANY>,
+      'identifiers': set({
+        tuple(
+          'tapo_kasa',
+          '01KTAPOKASATESTENTRY000001_2565656D96605F5C8BED4449851F7E7922BAEE91',
+        ),
+      }),
+      'labels': set({
+      }),
+      'manufacturer': 'TP-Link',
+      'model': 'S200D',
+      'model_id': None,
+      'name': 'Lounge dial',
+      'name_by_user': None,
+      'serial_number': None,
+      'sw_version': '1.12.0 Build 240509 Rel.170340',
+      'via_device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001')]>,
+    }),
+    DeviceRegistryEntrySnapshot({
+      'area_id': None,
+      'config_entry_id': <ANY>,
+      'config_subentry_id': None,
+      'configuration_url': None,
+      'connections': set({
+      }),
+      'disabled_by': None,
+      'entry_type': None,
+      'hw_version': '1.0',
+      'id': <ANY>,
+      'identifiers': set({
+        tuple(
+          'tapo_kasa',
+          '01KTAPOKASATESTENTRY000001_4D7A0CD210C36156AFC8A69287AEEC8EA76F1AE4',
+        ),
+      }),
+      'labels': set({
+      }),
+      'manufacturer': 'TP-Link',
+      'model': 'S210',
+      'model_id': None,
+      'name': 'Porch light',
+      'name_by_user': None,
+      'serial_number': None,
+      'sw_version': '1.9.0 Build 240626 Rel.180513',
+      'via_device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001')]>,
+    }),
+    DeviceRegistryEntrySnapshot({
+      'area_id': None,
+      'config_entry_id': <ANY>,
+      'config_subentry_id': None,
+      'configuration_url': None,
+      'connections': set({
+      }),
+      'disabled_by': None,
+      'entry_type': None,
+      'hw_version': '1.0',
+      'id': <ANY>,
+      'identifiers': set({
+        tuple(
+          'tapo_kasa',
+          '01KTAPOKASATESTENTRY000001_F7CDC472E9E85D1F608098618EE9772EBF7FD6B2',
+        ),
+      }),
+      'labels': set({
+      }),
+      'manufacturer': 'TP-Link',
+      'model': 'S220',
+      'model_id': None,
+      'name': 'Stairs light',
+      'name_by_user': None,
+      'serial_number': None,
+      'sw_version': '1.9.0 Build 240626 Rel.180513',
+      'via_device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001')]>,
+    }),
+    DeviceRegistryEntrySnapshot({
+      'area_id': None,
+      'config_entry_id': <ANY>,
+      'config_subentry_id': None,
+      'configuration_url': None,
+      'connections': set({
+      }),
+      'disabled_by': None,
+      'entry_type': None,
+      'hw_version': '1.0',
+      'id': <ANY>,
+      'identifiers': set({
+        tuple(
+          'tapo_kasa',
+          '01KTAPOKASATESTENTRY000001_CD065E93DDA5430A151F97CD95187FC3BE3C78CC',
+        ),
+      }),
+      'labels': set({
+      }),
+      'manufacturer': 'TP-Link',
+      'model': 'S220',
+      'model_id': None,
+      'name': 'Landing light',
+      'name_by_user': None,
+      'serial_number': None,
+      'sw_version': '1.9.0 Build 240626 Rel.180513',
+      'via_device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001')]>,
+    }),
+    DeviceRegistryEntrySnapshot({
+      'area_id': None,
+      'config_entry_id': <ANY>,
+      'config_subentry_id': None,
+      'configuration_url': None,
+      'connections': set({
+      }),
+      'disabled_by': None,
+      'entry_type': None,
+      'hw_version': '1.0',
+      'id': <ANY>,
+      'identifiers': set({
+        tuple(
+          'tapo_kasa',
+          '01KTAPOKASATESTENTRY000001_CA3A378B34133FB9F54AEAA4179F955841EA9E57',
+        ),
+      }),
+      'labels': set({
+      }),
+      'manufacturer': 'TP-Link',
+      'model': 'KE100',
+      'model_id': None,
+      'name': 'Office radiator',
+      'name_by_user': None,
+      'serial_number': None,
+      'sw_version': '2.8.0 Build 240122 Rel.204833',
+      'via_device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001')]>,
+    }),
+    DeviceRegistryEntrySnapshot({
+      'area_id': None,
+      'config_entry_id': <ANY>,
+      'config_subentry_id': None,
+      'configuration_url': None,
+      'connections': set({
+      }),
+      'disabled_by': None,
+      'entry_type': None,
+      'hw_version': '1.0',
+      'id': <ANY>,
+      'identifiers': set({
+        tuple(
+          'tapo_kasa',
+          '01KTAPOKASATESTENTRY000001_932944B8B109796AE5EEAEF6916B0F532CDADC5E',
+        ),
+      }),
+      'labels': set({
+      }),
+      'manufacturer': 'TP-Link',
+      'model': 'T999',
+      'model_id': None,
+      'name': 'Attic smoke',
+      'name_by_user': None,
+      'serial_number': None,
+      'sw_version': '1.0.2 Build 250101 Rel.120000',
+      'via_device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001')]>,
+    }),
+  ])
+# ---
+# name: test_devices[hub_h100_empty]
+  list([
+    DeviceRegistryEntrySnapshot({
+      'area_id': None,
+      'config_entry_id': <ANY>,
+      'config_subentry_id': None,
+      'configuration_url': None,
+      'connections': set({
+        tuple(
+          'mac',
+          '02:00:00:00:a1:03',
+        ),
+      }),
+      'disabled_by': None,
+      'entry_type': None,
+      'hw_version': '1.0',
+      'id': <ANY>,
+      'identifiers': set({
+        tuple(
+          'tapo_kasa',
+          '01KTAPOKASATESTENTRY000001',
+        ),
+      }),
+      'labels': set({
+      }),
+      'manufacturer': 'TP-Link',
+      'model': 'H100',
+      'model_id': None,
+      'name': 'Spare hub',
+      'name_by_user': None,
+      'serial_number': None,
+      'sw_version': '1.5.10 Build 240207 Rel.175759',
+      'via_device_id': None,
+    }),
+  ])
+# ---
+# name: test_devices[hub_h100_klap]
+  list([
+    DeviceRegistryEntrySnapshot({
+      'area_id': None,
+      'config_entry_id': <ANY>,
+      'config_subentry_id': None,
+      'configuration_url': None,
+      'connections': set({
+        tuple(
+          'mac',
+          '02:00:00:00:a1:01',
+        ),
+      }),
+      'disabled_by': None,
+      'entry_type': None,
+      'hw_version': '1.0',
+      'id': <ANY>,
+      'identifiers': set({
+        tuple(
+          'tapo_kasa',
+          '01KTAPOKASATESTENTRY000001',
+        ),
+      }),
+      'labels': set({
+      }),
+      'manufacturer': 'TP-Link',
+      'model': 'H100',
+      'model_id': None,
+      'name': 'Kitchen hub',
+      'name_by_user': None,
+      'serial_number': None,
+      'sw_version': '1.5.23 Build 241212 Rel.093551',
+      'via_device_id': None,
+    }),
+    DeviceRegistryEntrySnapshot({
+      'area_id': None,
+      'config_entry_id': <ANY>,
+      'config_subentry_id': None,
+      'configuration_url': None,
+      'connections': set({
+      }),
+      'disabled_by': None,
+      'entry_type': None,
+      'hw_version': '1.0',
+      'id': <ANY>,
+      'identifiers': set({
+        tuple(
+          'tapo_kasa',
+          '01KTAPOKASATESTENTRY000001_1B67CA029492BCC4B53E56ABDCE0F8D4E1C6D2E1',
+        ),
+      }),
+      'labels': set({
+      }),
+      'manufacturer': 'TP-Link',
+      'model': 'T310',
+      'model_id': None,
+      'name': 'Kitchen climate',
+      'name_by_user': None,
+      'serial_number': None,
+      'sw_version': '1.5.0 Build 230105 Rel.150707',
+      'via_device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001')]>,
+    }),
+    DeviceRegistryEntrySnapshot({
+      'area_id': None,
+      'config_entry_id': <ANY>,
+      'config_subentry_id': None,
+      'configuration_url': None,
+      'connections': set({
+      }),
+      'disabled_by': None,
+      'entry_type': None,
+      'hw_version': '1.0',
+      'id': <ANY>,
+      'identifiers': set({
+        tuple(
+          'tapo_kasa',
+          '01KTAPOKASATESTENTRY000001_14BA76C78E2237B20844BA3DF4F8C59BB5D413C2',
+        ),
+      }),
+      'labels': set({
+      }),
+      'manufacturer': 'TP-Link',
+      'model': 'T100',
+      'model_id': None,
+      'name': 'Stairs motion',
+      'name_by_user': None,
+      'serial_number': None,
+      'sw_version': '1.12.0 Build 240624 Rel.141528',
+      'via_device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001')]>,
+    }),
+  ])
+# ---
+# name: test_devices[hub_h100_legacy]
+  list([
+    DeviceRegistryEntrySnapshot({
+      'area_id': None,
+      'config_entry_id': <ANY>,
+      'config_subentry_id': None,
+      'configuration_url': None,
+      'connections': set({
+        tuple(
+          'mac',
+          '02:00:00:00:a1:04',
+        ),
+      }),
+      'disabled_by': None,
+      'entry_type': None,
+      'hw_version': '1.0',
+      'id': <ANY>,
+      'identifiers': set({
+        tuple(
+          'tapo_kasa',
+          '01KTAPOKASATESTENTRY000001',
+        ),
+      }),
+      'labels': set({
+      }),
+      'manufacturer': 'TP-Link',
+      'model': 'H100',
+      'model_id': None,
+      'name': 'Garden hub',
+      'name_by_user': None,
+      'serial_number': None,
+      'sw_version': '1.2.3 Build 221012 Rel.103821',
+      'via_device_id': None,
+    }),
+    DeviceRegistryEntrySnapshot({
+      'area_id': None,
+      'config_entry_id': <ANY>,
+      'config_subentry_id': None,
+      'configuration_url': None,
+      'connections': set({
+      }),
+      'disabled_by': None,
+      'entry_type': None,
+      'hw_version': '1.0',
+      'id': <ANY>,
+      'identifiers': set({
+        tuple(
+          'tapo_kasa',
+          '01KTAPOKASATESTENTRY000001_28ED5E6D3E0907553D4C046509DDD9596C2D490D',
+        ),
+      }),
+      'labels': set({
+      }),
+      'manufacturer': 'TP-Link',
+      'model': 'T110',
+      'model_id': None,
+      'name': 'Garden gate',
+      'name_by_user': None,
+      'serial_number': None,
+      'sw_version': '1.8.0 Build 220728 Rel.160024',
+      'via_device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001')]>,
+    }),
+  ])
+# ---
+# name: test_devices[hub_h100_paged]
+  list([
+    DeviceRegistryEntrySnapshot({
+      'area_id': None,
+      'config_entry_id': <ANY>,
+      'config_subentry_id': None,
+      'configuration_url': None,
+      'connections': set({
+        tuple(
+          'mac',
+          '02:00:00:00:a1:05',
+        ),
+      }),
+      'disabled_by': None,
+      'entry_type': None,
+      'hw_version': '1.0',
+      'id': <ANY>,
+      'identifiers': set({
+        tuple(
+          'tapo_kasa',
+          '01KTAPOKASATESTENTRY000001',
+        ),
+      }),
+      'labels': set({
+      }),
+      'manufacturer': 'TP-Link',
+      'model': 'H100',
+      'model_id': None,
+      'name': 'Office hub',
+      'name_by_user': None,
+      'serial_number': None,
+      'sw_version': '1.5.23 Build 241212 Rel.093551',
+      'via_device_id': None,
+    }),
+    DeviceRegistryEntrySnapshot({
+      'area_id': None,
+      'config_entry_id': <ANY>,
+      'config_subentry_id': None,
+      'configuration_url': None,
+      'connections': set({
+      }),
+      'disabled_by': None,
+      'entry_type': None,
+      'hw_version': '1.0',
+      'id': <ANY>,
+      'identifiers': set({
+        tuple(
+          'tapo_kasa',
+          '01KTAPOKASATESTENTRY000001_2AAD551801F4EC536554ED10DD1E0C7FEA1A2C1F',
+        ),
+      }),
+      'labels': set({
+      }),
+      'manufacturer': 'TP-Link',
+      'model': 'T110',
+      'model_id': None,
+      'name': 'Front door',
+      'name_by_user': None,
+      'serial_number': None,
+      'sw_version': '1.9.0 Build 240430 Rel.093217',
+      'via_device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001')]>,
+    }),
+    DeviceRegistryEntrySnapshot({
+      'area_id': None,
+      'config_entry_id': <ANY>,
+      'config_subentry_id': None,
+      'configuration_url': None,
+      'connections': set({
+      }),
+      'disabled_by': None,
+      'entry_type': None,
+      'hw_version': '1.0',
+      'id': <ANY>,
+      'identifiers': set({
+        tuple(
+          'tapo_kasa',
+          '01KTAPOKASATESTENTRY000001_DCAE074B45D6AC53F15220BAF5D69B90D218ACF4',
+        ),
+      }),
+      'labels': set({
+      }),
+      'manufacturer': 'TP-Link',
+      'model': 'T110',
+      'model_id': None,
+      'name': 'Patio door',
+      'name_by_user': None,
+      'serial_number': None,
+      'sw_version': '1.9.0 Build 240430 Rel.093217',
+      'via_device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001')]>,
+    }),
+    DeviceRegistryEntrySnapshot({
+      'area_id': None,
+      'config_entry_id': <ANY>,
+      'config_subentry_id': None,
+      'configuration_url': None,
+      'connections': set({
+      }),
+      'disabled_by': None,
+      'entry_type': None,
+      'hw_version': '1.0',
+      'id': <ANY>,
+      'identifiers': set({
+        tuple(
+          'tapo_kasa',
+          '01KTAPOKASATESTENTRY000001_9F88190B03AE00805EBD363B3190B914036960E3',
+        ),
+      }),
+      'labels': set({
+      }),
+      'manufacturer': 'TP-Link',
+      'model': 'T110',
+      'model_id': None,
+      'name': 'Cellar door',
+      'name_by_user': None,
+      'serial_number': None,
+      'sw_version': '1.9.0 Build 240430 Rel.093217',
+      'via_device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001')]>,
+    }),
+    DeviceRegistryEntrySnapshot({
+      'area_id': None,
+      'config_entry_id': <ANY>,
+      'config_subentry_id': None,
+      'configuration_url': None,
+      'connections': set({
+      }),
+      'disabled_by': None,
+      'entry_type': None,
+      'hw_version': '1.0',
+      'id': <ANY>,
+      'identifiers': set({
+        tuple(
+          'tapo_kasa',
+          '01KTAPOKASATESTENTRY000001_2388608D5568AE1BE74174431A2A89E1C9880330',
+        ),
+      }),
+      'labels': set({
+      }),
+      'manufacturer': 'TP-Link',
+      'model': 'T310',
+      'model_id': None,
+      'name': 'Nursery climate',
+      'name_by_user': None,
+      'serial_number': None,
+      'sw_version': '1.10.0 Build 251105 Rel.140231',
+      'via_device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001')]>,
+    }),
+    DeviceRegistryEntrySnapshot({
+      'area_id': None,
+      'config_entry_id': <ANY>,
+      'config_subentry_id': None,
+      'configuration_url': None,
+      'connections': set({
+      }),
+      'disabled_by': None,
+      'entry_type': None,
+      'hw_version': '1.0',
+      'id': <ANY>,
+      'identifiers': set({
+        tuple(
+          'tapo_kasa',
+          '01KTAPOKASATESTENTRY000001_4690445381BFA0352E6C7CE492A75B8C4DB10F68',
+        ),
+      }),
+      'labels': set({
+      }),
+      'manufacturer': 'TP-Link',
+      'model': 'T310',
+      'model_id': None,
+      'name': 'Study climate',
+      'name_by_user': None,
+      'serial_number': None,
+      'sw_version': '1.5.0 Build 230105 Rel.150707',
+      'via_device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001')]>,
+    }),
+    DeviceRegistryEntrySnapshot({
+      'area_id': None,
+      'config_entry_id': <ANY>,
+      'config_subentry_id': None,
+      'configuration_url': None,
+      'connections': set({
+      }),
+      'disabled_by': None,
+      'entry_type': None,
+      'hw_version': '1.0',
+      'id': <ANY>,
+      'identifiers': set({
+        tuple(
+          'tapo_kasa',
+          '01KTAPOKASATESTENTRY000001_BD8D7F08895DB7C782D8461983522F15820B10FC',
+        ),
+      }),
+      'labels': set({
+      }),
+      'manufacturer': 'TP-Link',
+      'model': 'T100',
+      'model_id': None,
+      'name': 'Porch motion',
+      'name_by_user': None,
+      'serial_number': None,
+      'sw_version': '1.12.0 Build 240624 Rel.141528',
+      'via_device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001')]>,
+    }),
+    DeviceRegistryEntrySnapshot({
+      'area_id': None,
+      'config_entry_id': <ANY>,
+      'config_subentry_id': None,
+      'configuration_url': None,
+      'connections': set({
+      }),
+      'disabled_by': None,
+      'entry_type': None,
+      'hw_version': '1.0',
+      'id': <ANY>,
+      'identifiers': set({
+        tuple(
+          'tapo_kasa',
+          '01KTAPOKASATESTENTRY000001_B2912820F4D4E5479B6091A7A87C60943F656B71',
+        ),
+      }),
+      'labels': set({
+      }),
+      'manufacturer': 'TP-Link',
+      'model': 'T100',
+      'model_id': None,
+      'name': 'Garage motion',
+      'name_by_user': None,
+      'serial_number': None,
+      'sw_version': '1.12.0 Build 240624 Rel.141528',
+      'via_device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001')]>,
+    }),
+    DeviceRegistryEntrySnapshot({
+      'area_id': None,
+      'config_entry_id': <ANY>,
+      'config_subentry_id': None,
+      'configuration_url': None,
+      'connections': set({
+      }),
+      'disabled_by': None,
+      'entry_type': None,
+      'hw_version': '1.0',
+      'id': <ANY>,
+      'identifiers': set({
+        tuple(
+          'tapo_kasa',
+          '01KTAPOKASATESTENTRY000001_82E66EBBC673FF228EFC96DE9BEA8603F340C245',
+        ),
+      }),
+      'labels': set({
+      }),
+      'manufacturer': 'TP-Link',
+      'model': 'S200B',
+      'model_id': None,
+      'name': 'Desk button',
+      'name_by_user': None,
+      'serial_number': None,
+      'sw_version': '1.12.0 Build 240509 Rel.170340',
+      'via_device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001')]>,
+    }),
+    DeviceRegistryEntrySnapshot({
+      'area_id': None,
+      'config_entry_id': <ANY>,
+      'config_subentry_id': None,
+      'configuration_url': None,
+      'connections': set({
+      }),
+      'disabled_by': None,
+      'entry_type': None,
+      'hw_version': '1.0',
+      'id': <ANY>,
+      'identifiers': set({
+        tuple(
+          'tapo_kasa',
+          '01KTAPOKASATESTENTRY000001_1FE84FFCED99E0C3C20F774CBFF9E49747ABDB67',
+        ),
+      }),
+      'labels': set({
+      }),
+      'manufacturer': 'TP-Link',
+      'model': 'S200B',
+      'model_id': None,
+      'name': 'Bed button',
+      'name_by_user': None,
+      'serial_number': None,
+      'sw_version': '1.12.0 Build 240509 Rel.170340',
+      'via_device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001')]>,
+    }),
+    DeviceRegistryEntrySnapshot({
+      'area_id': None,
+      'config_entry_id': <ANY>,
+      'config_subentry_id': None,
+      'configuration_url': None,
+      'connections': set({
+      }),
+      'disabled_by': None,
+      'entry_type': None,
+      'hw_version': '1.0',
+      'id': <ANY>,
+      'identifiers': set({
+        tuple(
+          'tapo_kasa',
+          '01KTAPOKASATESTENTRY000001_D2C7A7244D9F68575EAE61D61920BD8D46C80E1D',
+        ),
+      }),
+      'labels': set({
+      }),
+      'manufacturer': 'TP-Link',
+      'model': 'T300',
+      'model_id': None,
+      'name': 'Kitchen leak',
+      'name_by_user': None,
+      'serial_number': None,
+      'sw_version': '1.7.0 Build 240315 Rel.110213',
+      'via_device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001')]>,
+    }),
+    DeviceRegistryEntrySnapshot({
+      'area_id': None,
+      'config_entry_id': <ANY>,
+      'config_subentry_id': None,
+      'configuration_url': None,
+      'connections': set({
+      }),
+      'disabled_by': None,
+      'entry_type': None,
+      'hw_version': '1.0',
+      'id': <ANY>,
+      'identifiers': set({
+        tuple(
+          'tapo_kasa',
+          '01KTAPOKASATESTENTRY000001_3FC94A5F5274B9716F23E45DDCE62FE1417A9D8C',
+        ),
+      }),
+      'labels': set({
+      }),
+      'manufacturer': 'TP-Link',
+      'model': 'T300',
+      'model_id': None,
+      'name': 'Bathroom leak',
+      'name_by_user': None,
+      'serial_number': None,
+      'sw_version': '1.7.0 Build 240315 Rel.110213',
+      'via_device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001')]>,
+    }),
+    DeviceRegistryEntrySnapshot({
+      'area_id': None,
+      'config_entry_id': <ANY>,
+      'config_subentry_id': None,
+      'configuration_url': None,
+      'connections': set({
+      }),
+      'disabled_by': None,
+      'entry_type': None,
+      'hw_version': '1.0',
+      'id': <ANY>,
+      'identifiers': set({
+        tuple(
+          'tapo_kasa',
+          '01KTAPOKASATESTENTRY000001_C3064C1042AE895A812B57489F767CDC319416CB',
+        ),
+      }),
+      'labels': set({
+      }),
+      'manufacturer': 'TP-Link',
+      'model': 'KE100',
+      'model_id': None,
+      'name': 'Lounge radiator',
+      'name_by_user': None,
+      'serial_number': None,
+      'sw_version': '2.8.0 Build 240122 Rel.204833',
+      'via_device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001')]>,
+    }),
+    DeviceRegistryEntrySnapshot({
+      'area_id': None,
+      'config_entry_id': <ANY>,
+      'config_subentry_id': None,
+      'configuration_url': None,
+      'connections': set({
+      }),
+      'disabled_by': None,
+      'entry_type': None,
+      'hw_version': '1.0',
+      'id': <ANY>,
+      'identifiers': set({
+        tuple(
+          'tapo_kasa',
+          '01KTAPOKASATESTENTRY000001_B4AB0B5A3A1C28C1047CAABEA93334EA22C0CE22',
+        ),
+      }),
+      'labels': set({
+      }),
+      'manufacturer': 'TP-Link',
+      'model': 'KE100',
+      'model_id': None,
+      'name': 'Hall radiator',
+      'name_by_user': None,
+      'serial_number': None,
+      'sw_version': '2.8.0 Build 240122 Rel.204833',
+      'via_device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001')]>,
+    }),
+    DeviceRegistryEntrySnapshot({
+      'area_id': None,
+      'config_entry_id': <ANY>,
+      'config_subentry_id': None,
+      'configuration_url': None,
+      'connections': set({
+      }),
+      'disabled_by': None,
+      'entry_type': None,
+      'hw_version': '1.0',
+      'id': <ANY>,
+      'identifiers': set({
+        tuple(
+          'tapo_kasa',
+          '01KTAPOKASATESTENTRY000001_DC1F76334F6802444F047176CB611796E2DC45CD',
+        ),
+      }),
+      'labels': set({
+      }),
+      'manufacturer': 'TP-Link',
+      'model': 'KE100',
+      'model_id': None,
+      'name': 'Study radiator',
+      'name_by_user': None,
+      'serial_number': None,
+      'sw_version': '2.8.0 Build 240122 Rel.204833',
+      'via_device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001')]>,
+    }),
+    DeviceRegistryEntrySnapshot({
+      'area_id': None,
+      'config_entry_id': <ANY>,
+      'config_subentry_id': None,
+      'configuration_url': None,
+      'connections': set({
+      }),
+      'disabled_by': None,
+      'entry_type': None,
+      'hw_version': '1.0',
+      'id': <ANY>,
+      'identifiers': set({
+        tuple(
+          'tapo_kasa',
+          '01KTAPOKASATESTENTRY000001_DCB36964E1645683D09053807A8324613609DA15',
+        ),
+      }),
+      'labels': set({
+      }),
+      'manufacturer': 'TP-Link',
+      'model': 'KE100',
+      'model_id': None,
+      'name': 'Dining radiator',
+      'name_by_user': None,
+      'serial_number': None,
+      'sw_version': '2.8.0 Build 240122 Rel.204833',
+      'via_device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001')]>,
+    }),
+    DeviceRegistryEntrySnapshot({
+      'area_id': None,
+      'config_entry_id': <ANY>,
+      'config_subentry_id': None,
+      'configuration_url': None,
+      'connections': set({
+      }),
+      'disabled_by': None,
+      'entry_type': None,
+      'hw_version': '1.0',
+      'id': <ANY>,
+      'identifiers': set({
+        tuple(
+          'tapo_kasa',
+          '01KTAPOKASATESTENTRY000001_48216317E83AE84CD2ABC85F6FEE99823E020AFA',
+        ),
+      }),
+      'labels': set({
+      }),
+      'manufacturer': 'TP-Link',
+      'model': 'KE100',
+      'model_id': None,
+      'name': 'Guest radiator',
+      'name_by_user': None,
+      'serial_number': None,
+      'sw_version': '2.8.0 Build 240122 Rel.204833',
+      'via_device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001')]>,
+    }),
+    DeviceRegistryEntrySnapshot({
+      'area_id': None,
+      'config_entry_id': <ANY>,
+      'config_subentry_id': None,
+      'configuration_url': None,
+      'connections': set({
+      }),
+      'disabled_by': None,
+      'entry_type': None,
+      'hw_version': '1.0',
+      'id': <ANY>,
+      'identifiers': set({
+        tuple(
+          'tapo_kasa',
+          '01KTAPOKASATESTENTRY000001_A3BEB62157FDCE8CC95E07C06B88C82A13BAB6B5',
+        ),
+      }),
+      'labels': set({
+      }),
+      'manufacturer': 'TP-Link',
+      'model': 'KE100',
+      'model_id': None,
+      'name': 'Loft radiator',
+      'name_by_user': None,
+      'serial_number': None,
+      'sw_version': '2.8.0 Build 240122 Rel.204833',
+      'via_device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001')]>,
+    }),
+    DeviceRegistryEntrySnapshot({
+      'area_id': None,
+      'config_entry_id': <ANY>,
+      'config_subentry_id': None,
+      'configuration_url': None,
+      'connections': set({
+      }),
+      'disabled_by': None,
+      'entry_type': None,
+      'hw_version': '1.0',
+      'id': <ANY>,
+      'identifiers': set({
+        tuple(
+          'tapo_kasa',
+          '01KTAPOKASATESTENTRY000001_A28DC069FBE0AD62B208BA8B31DD4EB1A3BA0357',
+        ),
+      }),
+      'labels': set({
+      }),
+      'manufacturer': 'TP-Link',
+      'model': 'KE100',
+      'model_id': None,
+      'name': 'Bedroom radiator',
+      'name_by_user': None,
+      'serial_number': None,
+      'sw_version': '2.8.0 Build 240122 Rel.204833',
+      'via_device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001')]>,
+    }),
+    DeviceRegistryEntrySnapshot({
+      'area_id': None,
+      'config_entry_id': <ANY>,
+      'config_subentry_id': None,
+      'configuration_url': None,
+      'connections': set({
+      }),
+      'disabled_by': None,
+      'entry_type': None,
+      'hw_version': '1.0',
+      'id': <ANY>,
+      'identifiers': set({
+        tuple(
+          'tapo_kasa',
+          '01KTAPOKASATESTENTRY000001_9C4A1C6DA135332E1B6529CE81F383AE1CF8269D',
+        ),
+      }),
+      'labels': set({
+      }),
+      'manufacturer': 'TP-Link',
+      'model': 'KE100',
+      'model_id': None,
+      'name': 'Utility radiator',
+      'name_by_user': None,
+      'serial_number': None,
+      'sw_version': '2.8.0 Build 240122 Rel.204833',
+      'via_device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001')]>,
+    }),
+    DeviceRegistryEntrySnapshot({
+      'area_id': None,
+      'config_entry_id': <ANY>,
+      'config_subentry_id': None,
+      'configuration_url': None,
+      'connections': set({
+      }),
+      'disabled_by': None,
+      'entry_type': None,
+      'hw_version': '1.0',
+      'id': <ANY>,
+      'identifiers': set({
+        tuple(
+          'tapo_kasa',
+          '01KTAPOKASATESTENTRY000001_D8DAFCD46E7FB6A057E4C58363D068CDCC56F5D4',
+        ),
+      }),
+      'labels': set({
+      }),
+      'manufacturer': 'TP-Link',
+      'model': 'T315',
+      'model_id': None,
+      'name': 'Pantry climate',
+      'name_by_user': None,
+      'serial_number': None,
+      'sw_version': '1.8.0 Build 240412 Rel.083145',
+      'via_device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001')]>,
+    }),
+    DeviceRegistryEntrySnapshot({
+      'area_id': None,
+      'config_entry_id': <ANY>,
+      'config_subentry_id': None,
+      'configuration_url': None,
+      'connections': set({
+      }),
+      'disabled_by': None,
+      'entry_type': None,
+      'hw_version': '1.0',
+      'id': <ANY>,
+      'identifiers': set({
+        tuple(
+          'tapo_kasa',
+          '01KTAPOKASATESTENTRY000001_11C452A322AF511787B3C81D52A5E0A30C675B3E',
+        ),
+      }),
+      'labels': set({
+      }),
+      'manufacturer': 'TP-Link',
+      'model': 'T310',
+      'model_id': None,
+      'name': 'Hallway climate',
+      'name_by_user': None,
+      'serial_number': None,
+      'sw_version': '1.5.0 Build 230105 Rel.150707',
+      'via_device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001')]>,
+    }),
+    DeviceRegistryEntrySnapshot({
+      'area_id': None,
+      'config_entry_id': <ANY>,
+      'config_subentry_id': None,
+      'configuration_url': None,
+      'connections': set({
+      }),
+      'disabled_by': None,
+      'entry_type': None,
+      'hw_version': '1.0',
+      'id': <ANY>,
+      'identifiers': set({
+        tuple(
+          'tapo_kasa',
+          '01KTAPOKASATESTENTRY000001_85118AC81321870F7D70F663D21B0DA548810761',
+        ),
+      }),
+      'labels': set({
+      }),
+      'manufacturer': 'TP-Link',
+      'model': 'S200D',
+      'model_id': None,
+      'name': 'Kitchen dial',
+      'name_by_user': None,
+      'serial_number': None,
+      'sw_version': '1.12.0 Build 240509 Rel.170340',
+      'via_device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001')]>,
+    }),
+    DeviceRegistryEntrySnapshot({
+      'area_id': None,
+      'config_entry_id': <ANY>,
+      'config_subentry_id': None,
+      'configuration_url': None,
+      'connections': set({
+      }),
+      'disabled_by': None,
+      'entry_type': None,
+      'hw_version': '1.0',
+      'id': <ANY>,
+      'identifiers': set({
+        tuple(
+          'tapo_kasa',
+          '01KTAPOKASATESTENTRY000001_07E94C7515954EBD33C758B4F6BF6C709B7E86B1',
+        ),
+      }),
+      'labels': set({
+      }),
+      'manufacturer': 'TP-Link',
+      'model': 'T110',
+      'model_id': None,
+      'name': 'Side door',
+      'name_by_user': None,
+      'serial_number': None,
+      'sw_version': '1.9.0 Build 240430 Rel.093217',
+      'via_device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001')]>,
+    }),
+  ])
+# ---
+# name: test_devices[hub_h100_tpap]
+  list([
+    DeviceRegistryEntrySnapshot({
+      'area_id': None,
+      'config_entry_id': <ANY>,
+      'config_subentry_id': None,
+      'configuration_url': None,
+      'connections': set({
+        tuple(
+          'mac',
+          '02:00:00:00:a1:02',
+        ),
+      }),
+      'disabled_by': None,
+      'entry_type': None,
+      'hw_version': '1.0',
+      'id': <ANY>,
+      'identifiers': set({
+        tuple(
+          'tapo_kasa',
+          '01KTAPOKASATESTENTRY000001',
+        ),
+      }),
+      'labels': set({
+      }),
+      'manufacturer': 'TP-Link',
+      'model': 'H100',
+      'model_id': None,
+      'name': 'Shed hub',
+      'name_by_user': None,
+      'serial_number': None,
+      'sw_version': '1.7.10 Build 251020 Rel.112012',
+      'via_device_id': None,
+    }),
+    DeviceRegistryEntrySnapshot({
+      'area_id': None,
+      'config_entry_id': <ANY>,
+      'config_subentry_id': None,
+      'configuration_url': None,
+      'connections': set({
+      }),
+      'disabled_by': None,
+      'entry_type': None,
+      'hw_version': '1.0',
+      'id': <ANY>,
+      'identifiers': set({
+        tuple(
+          'tapo_kasa',
+          '01KTAPOKASATESTENTRY000001_F467B6134F41D906A057B16D6C1BF22367862485',
+        ),
+      }),
+      'labels': set({
+      }),
+      'manufacturer': 'TP-Link',
+      'model': 'T110',
+      'model_id': None,
+      'name': 'Shed door',
+      'name_by_user': None,
+      'serial_number': None,
+      'sw_version': '1.9.0 Build 240430 Rel.093217',
+      'via_device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001')]>,
+    }),
+  ])
+# ---
+# name: test_devices[hub_h110]
+  list([
+    DeviceRegistryEntrySnapshot({
+      'area_id': None,
+      'config_entry_id': <ANY>,
+      'config_subentry_id': None,
+      'configuration_url': None,
+      'connections': set({
+        tuple(
+          'mac',
+          '02:00:00:00:a4:00',
+        ),
+      }),
+      'disabled_by': None,
+      'entry_type': None,
+      'hw_version': '1.0',
+      'id': <ANY>,
+      'identifiers': set({
+        tuple(
+          'tapo_kasa',
+          '01KTAPOKASATESTENTRY000001',
+        ),
+      }),
+      'labels': set({
+      }),
+      'manufacturer': 'TP-Link',
+      'model': 'H110',
+      'model_id': None,
+      'name': 'Lounge hub',
+      'name_by_user': None,
+      'serial_number': None,
+      'sw_version': '1.5.4 Build 250725 Rel.164811',
+      'via_device_id': None,
+    }),
+    DeviceRegistryEntrySnapshot({
+      'area_id': None,
+      'config_entry_id': <ANY>,
+      'config_subentry_id': None,
+      'configuration_url': None,
+      'connections': set({
+      }),
+      'disabled_by': None,
+      'entry_type': None,
+      'hw_version': '1.0',
+      'id': <ANY>,
+      'identifiers': set({
+        tuple(
+          'tapo_kasa',
+          '01KTAPOKASATESTENTRY000001_8F12781DA588367D4C253567844325E5373DD938',
+        ),
+      }),
+      'labels': set({
+      }),
+      'manufacturer': 'TP-Link',
+      'model': 'T310',
+      'model_id': None,
+      'name': 'Lounge climate',
+      'name_by_user': None,
+      'serial_number': None,
+      'sw_version': '1.5.0 Build 230105 Rel.150707',
+      'via_device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001')]>,
+    }),
+    DeviceRegistryEntrySnapshot({
+      'area_id': None,
+      'config_entry_id': <ANY>,
+      'config_subentry_id': None,
+      'configuration_url': None,
+      'connections': set({
+      }),
+      'disabled_by': None,
+      'entry_type': None,
+      'hw_version': '1.0',
+      'id': <ANY>,
+      'identifiers': set({
+        tuple(
+          'tapo_kasa',
+          '01KTAPOKASATESTENTRY000001_094941DA98C9914CD4A3BE69558D5DF33F2FD303',
+        ),
+      }),
+      'labels': set({
+      }),
+      'manufacturer': 'TP-Link',
+      'model': 'T110',
+      'model_id': None,
+      'name': 'Lounge window',
+      'name_by_user': None,
+      'serial_number': None,
+      'sw_version': '1.9.0 Build 240430 Rel.093217',
+      'via_device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001')]>,
     }),
   ])
 # ---
@@ -137,6 +1681,950 @@
       'sw_version': '1.2.9 Build 20250310 rel.48211',
       'via_device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001')]>,
     }),
+    DeviceRegistryEntrySnapshot({
+      'area_id': None,
+      'config_entry_id': <ANY>,
+      'config_subentry_id': None,
+      'configuration_url': None,
+      'connections': set({
+      }),
+      'disabled_by': None,
+      'entry_type': None,
+      'hw_version': '1.0',
+      'id': <ANY>,
+      'identifiers': set({
+        tuple(
+          'tapo_kasa',
+          '01KTAPOKASATESTENTRY000001_802EA55F6592B323B0EB979D4AF24FCC71C1B443',
+        ),
+      }),
+      'labels': set({
+      }),
+      'manufacturer': 'TP-Link',
+      'model': 'T315',
+      'model_id': None,
+      'name': 'Cellar sensor',
+      'name_by_user': None,
+      'serial_number': None,
+      'sw_version': '1.8.0 Build 230921 Rel.091519',
+      'via_device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001')]>,
+    }),
+  ])
+# ---
+# name: test_devices[hub_h200_doorbell]
+  list([
+    DeviceRegistryEntrySnapshot({
+      'area_id': None,
+      'config_entry_id': <ANY>,
+      'config_subentry_id': None,
+      'configuration_url': None,
+      'connections': set({
+        tuple(
+          'mac',
+          '02:00:00:00:a2:02',
+        ),
+      }),
+      'disabled_by': None,
+      'entry_type': None,
+      'hw_version': '1.0',
+      'id': <ANY>,
+      'identifiers': set({
+        tuple(
+          'tapo_kasa',
+          '01KTAPOKASATESTENTRY000001',
+        ),
+      }),
+      'labels': set({
+      }),
+      'manufacturer': 'TP-Link',
+      'model': 'H200',
+      'model_id': None,
+      'name': 'Entrance hub',
+      'name_by_user': None,
+      'serial_number': None,
+      'sw_version': '1.3.6 Build 240829 Rel.71119n',
+      'via_device_id': None,
+    }),
+    DeviceRegistryEntrySnapshot({
+      'area_id': None,
+      'config_entry_id': <ANY>,
+      'config_subentry_id': None,
+      'configuration_url': None,
+      'connections': set({
+        tuple(
+          'mac',
+          '02:00:00:00:d2:32',
+        ),
+      }),
+      'disabled_by': None,
+      'entry_type': None,
+      'hw_version': '1.0',
+      'id': <ANY>,
+      'identifiers': set({
+        tuple(
+          'tapo_kasa',
+          '01KTAPOKASATESTENTRY000001_0DE9DAC255BD0E7D85BA4B2A927A9BF44EA71843',
+        ),
+      }),
+      'labels': set({
+      }),
+      'manufacturer': 'TP-Link',
+      'model': 'D230',
+      'model_id': None,
+      'name': 'Main doorbell',
+      'name_by_user': None,
+      'serial_number': None,
+      'sw_version': '1.2.9 Build 20250310 rel.48211',
+      'via_device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001')]>,
+    }),
+  ])
+# ---
+# name: test_devices[hub_h200_empty]
+  list([
+    DeviceRegistryEntrySnapshot({
+      'area_id': None,
+      'config_entry_id': <ANY>,
+      'config_subentry_id': None,
+      'configuration_url': None,
+      'connections': set({
+        tuple(
+          'mac',
+          '02:00:00:00:a2:03',
+        ),
+      }),
+      'disabled_by': None,
+      'entry_type': None,
+      'hw_version': '1.0',
+      'id': <ANY>,
+      'identifiers': set({
+        tuple(
+          'tapo_kasa',
+          '01KTAPOKASATESTENTRY000001',
+        ),
+      }),
+      'labels': set({
+      }),
+      'manufacturer': 'TP-Link',
+      'model': 'H200',
+      'model_id': None,
+      'name': 'Basement hub',
+      'name_by_user': None,
+      'serial_number': None,
+      'sw_version': '1.3.6 Build 240829 Rel.71119n',
+      'via_device_id': None,
+    }),
+  ])
+# ---
+# name: test_devices[hub_h200_sensors]
+  list([
+    DeviceRegistryEntrySnapshot({
+      'area_id': None,
+      'config_entry_id': <ANY>,
+      'config_subentry_id': None,
+      'configuration_url': None,
+      'connections': set({
+        tuple(
+          'mac',
+          '02:00:00:00:a2:01',
+        ),
+      }),
+      'disabled_by': None,
+      'entry_type': None,
+      'hw_version': '1.0',
+      'id': <ANY>,
+      'identifiers': set({
+        tuple(
+          'tapo_kasa',
+          '01KTAPOKASATESTENTRY000001',
+        ),
+      }),
+      'labels': set({
+      }),
+      'manufacturer': 'TP-Link',
+      'model': 'H200',
+      'model_id': None,
+      'name': 'Office hub',
+      'name_by_user': None,
+      'serial_number': None,
+      'sw_version': '1.3.6 Build 240829 Rel.71119n',
+      'via_device_id': None,
+    }),
+    DeviceRegistryEntrySnapshot({
+      'area_id': None,
+      'config_entry_id': <ANY>,
+      'config_subentry_id': None,
+      'configuration_url': None,
+      'connections': set({
+        tuple(
+          'mac',
+          '02:00:00:00:c4:21',
+        ),
+      }),
+      'disabled_by': None,
+      'entry_type': None,
+      'hw_version': '1.0',
+      'id': <ANY>,
+      'identifiers': set({
+        tuple(
+          'tapo_kasa',
+          '01KTAPOKASATESTENTRY000001_D5C6278BA505DC73D00D221D0968C0DD1FA518C9',
+        ),
+      }),
+      'labels': set({
+      }),
+      'manufacturer': 'TP-Link',
+      'model': 'C420',
+      'model_id': None,
+      'name': 'Yard camera',
+      'name_by_user': None,
+      'serial_number': None,
+      'sw_version': '1.2.9 Build 20250310 rel.48211',
+      'via_device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001')]>,
+    }),
+    DeviceRegistryEntrySnapshot({
+      'area_id': None,
+      'config_entry_id': <ANY>,
+      'config_subentry_id': None,
+      'configuration_url': None,
+      'connections': set({
+        tuple(
+          'mac',
+          '02:00:00:00:d2:31',
+        ),
+      }),
+      'disabled_by': None,
+      'entry_type': None,
+      'hw_version': '1.0',
+      'id': <ANY>,
+      'identifiers': set({
+        tuple(
+          'tapo_kasa',
+          '01KTAPOKASATESTENTRY000001_9F532FFAAFFB3538081AA8898BDA37D0AC5764D5',
+        ),
+      }),
+      'labels': set({
+      }),
+      'manufacturer': 'TP-Link',
+      'model': 'D230',
+      'model_id': None,
+      'name': 'Side doorbell',
+      'name_by_user': None,
+      'serial_number': None,
+      'sw_version': '1.2.9 Build 20250310 rel.48211',
+      'via_device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001')]>,
+    }),
+    DeviceRegistryEntrySnapshot({
+      'area_id': None,
+      'config_entry_id': <ANY>,
+      'config_subentry_id': None,
+      'configuration_url': None,
+      'connections': set({
+      }),
+      'disabled_by': None,
+      'entry_type': None,
+      'hw_version': '1.0',
+      'id': <ANY>,
+      'identifiers': set({
+        tuple(
+          'tapo_kasa',
+          '01KTAPOKASATESTENTRY000001_ECAC1CAFC0E0E6F68BFF9029CC702C96697ABE9F',
+        ),
+      }),
+      'labels': set({
+      }),
+      'manufacturer': 'TP-Link',
+      'model': 'T310',
+      'model_id': None,
+      'name': 'Office climate',
+      'name_by_user': None,
+      'serial_number': None,
+      'sw_version': '1.5.0 Build 230105 Rel.150707',
+      'via_device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001')]>,
+    }),
+    DeviceRegistryEntrySnapshot({
+      'area_id': None,
+      'config_entry_id': <ANY>,
+      'config_subentry_id': None,
+      'configuration_url': None,
+      'connections': set({
+      }),
+      'disabled_by': None,
+      'entry_type': None,
+      'hw_version': '1.0',
+      'id': <ANY>,
+      'identifiers': set({
+        tuple(
+          'tapo_kasa',
+          '01KTAPOKASATESTENTRY000001_73AD78CBA47F76A6402AD16B85C1F98284F342C3',
+        ),
+      }),
+      'labels': set({
+      }),
+      'manufacturer': 'TP-Link',
+      'model': 'T315',
+      'model_id': None,
+      'name': 'Wine climate',
+      'name_by_user': None,
+      'serial_number': None,
+      'sw_version': '1.8.0 Build 240412 Rel.083145',
+      'via_device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001')]>,
+    }),
+    DeviceRegistryEntrySnapshot({
+      'area_id': None,
+      'config_entry_id': <ANY>,
+      'config_subentry_id': None,
+      'configuration_url': None,
+      'connections': set({
+      }),
+      'disabled_by': None,
+      'entry_type': None,
+      'hw_version': '1.0',
+      'id': <ANY>,
+      'identifiers': set({
+        tuple(
+          'tapo_kasa',
+          '01KTAPOKASATESTENTRY000001_78E3B5050892E9B859AB76936510F1380C35FA13',
+        ),
+      }),
+      'labels': set({
+      }),
+      'manufacturer': 'TP-Link',
+      'model': 'T110',
+      'model_id': None,
+      'name': 'Office door',
+      'name_by_user': None,
+      'serial_number': None,
+      'sw_version': '1.9.0 Build 240430 Rel.093217',
+      'via_device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001')]>,
+    }),
+    DeviceRegistryEntrySnapshot({
+      'area_id': None,
+      'config_entry_id': <ANY>,
+      'config_subentry_id': None,
+      'configuration_url': None,
+      'connections': set({
+      }),
+      'disabled_by': None,
+      'entry_type': None,
+      'hw_version': '1.0',
+      'id': <ANY>,
+      'identifiers': set({
+        tuple(
+          'tapo_kasa',
+          '01KTAPOKASATESTENTRY000001_322A778783754900749A44B4BF1CC44B42753F4F',
+        ),
+      }),
+      'labels': set({
+      }),
+      'manufacturer': 'TP-Link',
+      'model': 'S200B',
+      'model_id': None,
+      'name': 'Office button',
+      'name_by_user': None,
+      'serial_number': None,
+      'sw_version': '1.12.0 Build 240509 Rel.170340',
+      'via_device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001')]>,
+    }),
+    DeviceRegistryEntrySnapshot({
+      'area_id': None,
+      'config_entry_id': <ANY>,
+      'config_subentry_id': None,
+      'configuration_url': None,
+      'connections': set({
+      }),
+      'disabled_by': None,
+      'entry_type': None,
+      'hw_version': '1.0',
+      'id': <ANY>,
+      'identifiers': set({
+        tuple(
+          'tapo_kasa',
+          '01KTAPOKASATESTENTRY000001_E86752815339F88FF3920AF7A7BD5A5E563DC5A1',
+        ),
+      }),
+      'labels': set({
+      }),
+      'manufacturer': 'TP-Link',
+      'model': 'S200B',
+      'model_id': None,
+      'name': 'Hall button',
+      'name_by_user': None,
+      'serial_number': None,
+      'sw_version': '1.12.0 Build 240509 Rel.170340',
+      'via_device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001')]>,
+    }),
+  ])
+# ---
+# name: test_devices[hub_h500]
+  list([
+    DeviceRegistryEntrySnapshot({
+      'area_id': None,
+      'config_entry_id': <ANY>,
+      'config_subentry_id': None,
+      'configuration_url': None,
+      'connections': set({
+        tuple(
+          'mac',
+          '02:00:00:00:a5:00',
+        ),
+      }),
+      'disabled_by': None,
+      'entry_type': None,
+      'hw_version': '1.0',
+      'id': <ANY>,
+      'identifiers': set({
+        tuple(
+          'tapo_kasa',
+          '01KTAPOKASATESTENTRY000001',
+        ),
+      }),
+      'labels': set({
+      }),
+      'manufacturer': 'TP-Link',
+      'model': 'H500',
+      'model_id': None,
+      'name': 'Studio base',
+      'name_by_user': None,
+      'serial_number': None,
+      'sw_version': '1.3.20 Build 250416 Rel.62004n',
+      'via_device_id': None,
+    }),
+    DeviceRegistryEntrySnapshot({
+      'area_id': None,
+      'config_entry_id': <ANY>,
+      'config_subentry_id': None,
+      'configuration_url': None,
+      'connections': set({
+      }),
+      'disabled_by': None,
+      'entry_type': None,
+      'hw_version': '1.0',
+      'id': <ANY>,
+      'identifiers': set({
+        tuple(
+          'tapo_kasa',
+          '01KTAPOKASATESTENTRY000001_6FA7F723D580C0B3BECDE8A1084E577C2A571C88',
+        ),
+      }),
+      'labels': set({
+      }),
+      'manufacturer': 'TP-Link',
+      'model': 'T310',
+      'model_id': None,
+      'name': 'Studio climate',
+      'name_by_user': None,
+      'serial_number': None,
+      'sw_version': '1.5.0 Build 230105 Rel.150707',
+      'via_device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001')]>,
+    }),
+  ])
+# ---
+# name: test_devices[hub_h500_cameras]
+  list([
+    DeviceRegistryEntrySnapshot({
+      'area_id': None,
+      'config_entry_id': <ANY>,
+      'config_subentry_id': None,
+      'configuration_url': None,
+      'connections': set({
+        tuple(
+          'mac',
+          '02:00:00:00:a5:02',
+        ),
+      }),
+      'disabled_by': None,
+      'entry_type': None,
+      'hw_version': '1.0',
+      'id': <ANY>,
+      'identifiers': set({
+        tuple(
+          'tapo_kasa',
+          '01KTAPOKASATESTENTRY000001',
+        ),
+      }),
+      'labels': set({
+      }),
+      'manufacturer': 'TP-Link',
+      'model': 'H500',
+      'model_id': None,
+      'name': 'Hallway base',
+      'name_by_user': None,
+      'serial_number': None,
+      'sw_version': '1.3.20 Build 250416 Rel.62004n',
+      'via_device_id': None,
+    }),
+    DeviceRegistryEntrySnapshot({
+      'area_id': None,
+      'config_entry_id': <ANY>,
+      'config_subentry_id': None,
+      'configuration_url': None,
+      'connections': set({
+        tuple(
+          'mac',
+          '02:00:00:00:c2:60',
+        ),
+      }),
+      'disabled_by': None,
+      'entry_type': None,
+      'hw_version': None,
+      'id': <ANY>,
+      'identifiers': set({
+        tuple(
+          'tapo_kasa',
+          '01KTAPOKASATESTENTRY000001_31EDFC1AFB1D041D316CA25F9A97B4DA42E61E9A',
+        ),
+      }),
+      'labels': set({
+      }),
+      'manufacturer': 'TP-Link',
+      'model': 'C260',
+      'model_id': None,
+      'name': 'Garden camera',
+      'name_by_user': None,
+      'serial_number': None,
+      'sw_version': None,
+      'via_device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001')]>,
+    }),
+    DeviceRegistryEntrySnapshot({
+      'area_id': None,
+      'config_entry_id': <ANY>,
+      'config_subentry_id': None,
+      'configuration_url': None,
+      'connections': set({
+        tuple(
+          'mac',
+          '02:00:00:00:c2:61',
+        ),
+      }),
+      'disabled_by': None,
+      'entry_type': None,
+      'hw_version': None,
+      'id': <ANY>,
+      'identifiers': set({
+        tuple(
+          'tapo_kasa',
+          '01KTAPOKASATESTENTRY000001_959FE68603372A05027E99645108E9211EE08FAA',
+        ),
+      }),
+      'labels': set({
+      }),
+      'manufacturer': 'TP-Link',
+      'model': 'C260',
+      'model_id': None,
+      'name': 'Porch camera',
+      'name_by_user': None,
+      'serial_number': None,
+      'sw_version': None,
+      'via_device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001')]>,
+    }),
+  ])
+# ---
+# name: test_devices[hub_h500_ipcamera]
+  list([
+    DeviceRegistryEntrySnapshot({
+      'area_id': None,
+      'config_entry_id': <ANY>,
+      'config_subentry_id': None,
+      'configuration_url': None,
+      'connections': set({
+        tuple(
+          'mac',
+          '02:00:00:00:a5:01',
+        ),
+      }),
+      'disabled_by': None,
+      'entry_type': None,
+      'hw_version': '1.0',
+      'id': <ANY>,
+      'identifiers': set({
+        tuple(
+          'tapo_kasa',
+          '01KTAPOKASATESTENTRY000001',
+        ),
+      }),
+      'labels': set({
+      }),
+      'manufacturer': 'TP-Link',
+      'model': 'H500',
+      'model_id': None,
+      'name': 'Driveway base',
+      'name_by_user': None,
+      'serial_number': None,
+      'sw_version': '1.3.18 Build 250310 Rel.55120n',
+      'via_device_id': None,
+    }),
+    DeviceRegistryEntrySnapshot({
+      'area_id': None,
+      'config_entry_id': <ANY>,
+      'config_subentry_id': None,
+      'configuration_url': None,
+      'connections': set({
+        tuple(
+          'mac',
+          '02:00:00:00:c1:20',
+        ),
+      }),
+      'disabled_by': None,
+      'entry_type': None,
+      'hw_version': '1.0',
+      'id': <ANY>,
+      'identifiers': set({
+        tuple(
+          'tapo_kasa',
+          '01KTAPOKASATESTENTRY000001_24647CBFEECC1DF8F4EF783035DEA244DBE195BA',
+        ),
+      }),
+      'labels': set({
+      }),
+      'manufacturer': 'TP-Link',
+      'model': 'C120',
+      'model_id': None,
+      'name': 'Driveway camera',
+      'name_by_user': None,
+      'serial_number': None,
+      'sw_version': '1.2.9 Build 20250310 rel.48211',
+      'via_device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001')]>,
+    }),
+  ])
+# ---
+# name: test_devices[hub_kh100]
+  list([
+    DeviceRegistryEntrySnapshot({
+      'area_id': None,
+      'config_entry_id': <ANY>,
+      'config_subentry_id': None,
+      'configuration_url': None,
+      'connections': set({
+        tuple(
+          'mac',
+          '02:00:00:00:a3:00',
+        ),
+      }),
+      'disabled_by': None,
+      'entry_type': None,
+      'hw_version': '1.0',
+      'id': <ANY>,
+      'identifiers': set({
+        tuple(
+          'tapo_kasa',
+          '01KTAPOKASATESTENTRY000001',
+        ),
+      }),
+      'labels': set({
+      }),
+      'manufacturer': 'TP-Link',
+      'model': 'KH100',
+      'model_id': None,
+      'name': 'Upstairs hub',
+      'name_by_user': None,
+      'serial_number': None,
+      'sw_version': '1.5.6 Build 240322 Rel.153611',
+      'via_device_id': None,
+    }),
+    DeviceRegistryEntrySnapshot({
+      'area_id': None,
+      'config_entry_id': <ANY>,
+      'config_subentry_id': None,
+      'configuration_url': None,
+      'connections': set({
+      }),
+      'disabled_by': None,
+      'entry_type': None,
+      'hw_version': '1.0',
+      'id': <ANY>,
+      'identifiers': set({
+        tuple(
+          'tapo_kasa',
+          '01KTAPOKASATESTENTRY000001_FD9F2291C3F79D6A95D0F1140A3C1CA6EA95E443',
+        ),
+      }),
+      'labels': set({
+      }),
+      'manufacturer': 'TP-Link',
+      'model': 'KE100',
+      'model_id': None,
+      'name': 'Kids radiator',
+      'name_by_user': None,
+      'serial_number': None,
+      'sw_version': '2.8.0 Build 240122 Rel.204833',
+      'via_device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001')]>,
+    }),
+    DeviceRegistryEntrySnapshot({
+      'area_id': None,
+      'config_entry_id': <ANY>,
+      'config_subentry_id': None,
+      'configuration_url': None,
+      'connections': set({
+      }),
+      'disabled_by': None,
+      'entry_type': None,
+      'hw_version': '1.0',
+      'id': <ANY>,
+      'identifiers': set({
+        tuple(
+          'tapo_kasa',
+          '01KTAPOKASATESTENTRY000001_65DB8DAB74AF58E879C995A79AA31CB95B8E4A41',
+        ),
+      }),
+      'labels': set({
+      }),
+      'manufacturer': 'TP-Link',
+      'model': 'KE100',
+      'model_id': None,
+      'name': 'Sunroom radiator',
+      'name_by_user': None,
+      'serial_number': None,
+      'sw_version': '2.8.0 Build 240122 Rel.204833',
+      'via_device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001')]>,
+    }),
+    DeviceRegistryEntrySnapshot({
+      'area_id': None,
+      'config_entry_id': <ANY>,
+      'config_subentry_id': None,
+      'configuration_url': None,
+      'connections': set({
+      }),
+      'disabled_by': None,
+      'entry_type': None,
+      'hw_version': '1.0',
+      'id': <ANY>,
+      'identifiers': set({
+        tuple(
+          'tapo_kasa',
+          '01KTAPOKASATESTENTRY000001_89AB3720A22E6035199777DA819185107D58DDE0',
+        ),
+      }),
+      'labels': set({
+      }),
+      'manufacturer': 'TP-Link',
+      'model': 'KE110',
+      'model_id': None,
+      'name': 'Bathroom radiator',
+      'name_by_user': None,
+      'serial_number': None,
+      'sw_version': '1.4.0 Build 240722 Rel.101934',
+      'via_device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001')]>,
+    }),
+  ])
+# ---
+# name: test_devices[hub_kh100_klap]
+  list([
+    DeviceRegistryEntrySnapshot({
+      'area_id': None,
+      'config_entry_id': <ANY>,
+      'config_subentry_id': None,
+      'configuration_url': None,
+      'connections': set({
+        tuple(
+          'mac',
+          '02:00:00:00:a3:01',
+        ),
+      }),
+      'disabled_by': None,
+      'entry_type': None,
+      'hw_version': '1.0',
+      'id': <ANY>,
+      'identifiers': set({
+        tuple(
+          'tapo_kasa',
+          '01KTAPOKASATESTENTRY000001',
+        ),
+      }),
+      'labels': set({
+      }),
+      'manufacturer': 'TP-Link',
+      'model': 'KH100',
+      'model_id': None,
+      'name': 'Attic hub',
+      'name_by_user': None,
+      'serial_number': None,
+      'sw_version': '1.7.5 Build 250926 Rel.102030',
+      'via_device_id': None,
+    }),
+    DeviceRegistryEntrySnapshot({
+      'area_id': None,
+      'config_entry_id': <ANY>,
+      'config_subentry_id': None,
+      'configuration_url': None,
+      'connections': set({
+      }),
+      'disabled_by': None,
+      'entry_type': None,
+      'hw_version': '1.0',
+      'id': <ANY>,
+      'identifiers': set({
+        tuple(
+          'tapo_kasa',
+          '01KTAPOKASATESTENTRY000001_A5A0CD8A38810F3A582E0776EF392F87B3D1234A',
+        ),
+      }),
+      'labels': set({
+      }),
+      'manufacturer': 'TP-Link',
+      'model': 'KE100',
+      'model_id': None,
+      'name': 'Attic radiator',
+      'name_by_user': None,
+      'serial_number': None,
+      'sw_version': '2.15.0 Build 250418 Rel.132204',
+      'via_device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001')]>,
+    }),
+  ])
+# ---
+# name: test_devices[hub_kh100_sensors]
+  list([
+    DeviceRegistryEntrySnapshot({
+      'area_id': None,
+      'config_entry_id': <ANY>,
+      'config_subentry_id': None,
+      'configuration_url': None,
+      'connections': set({
+        tuple(
+          'mac',
+          '02:00:00:00:a3:03',
+        ),
+      }),
+      'disabled_by': None,
+      'entry_type': None,
+      'hw_version': '1.0',
+      'id': <ANY>,
+      'identifiers': set({
+        tuple(
+          'tapo_kasa',
+          '01KTAPOKASATESTENTRY000001',
+        ),
+      }),
+      'labels': set({
+      }),
+      'manufacturer': 'TP-Link',
+      'model': 'KH100',
+      'model_id': None,
+      'name': 'Loft hub',
+      'name_by_user': None,
+      'serial_number': None,
+      'sw_version': '1.5.6 Build 240322 Rel.153611',
+      'via_device_id': None,
+    }),
+    DeviceRegistryEntrySnapshot({
+      'area_id': None,
+      'config_entry_id': <ANY>,
+      'config_subentry_id': None,
+      'configuration_url': None,
+      'connections': set({
+      }),
+      'disabled_by': None,
+      'entry_type': None,
+      'hw_version': '1.0',
+      'id': <ANY>,
+      'identifiers': set({
+        tuple(
+          'tapo_kasa',
+          '01KTAPOKASATESTENTRY000001_AAD246A8A238F2D4B6C1BB3297E0C076BC2A929A',
+        ),
+      }),
+      'labels': set({
+      }),
+      'manufacturer': 'TP-Link',
+      'model': 'T310',
+      'model_id': None,
+      'name': 'Loft climate',
+      'name_by_user': None,
+      'serial_number': None,
+      'sw_version': '1.5.0 Build 230105 Rel.150707',
+      'via_device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001')]>,
+    }),
+    DeviceRegistryEntrySnapshot({
+      'area_id': None,
+      'config_entry_id': <ANY>,
+      'config_subentry_id': None,
+      'configuration_url': None,
+      'connections': set({
+      }),
+      'disabled_by': None,
+      'entry_type': None,
+      'hw_version': '1.0',
+      'id': <ANY>,
+      'identifiers': set({
+        tuple(
+          'tapo_kasa',
+          '01KTAPOKASATESTENTRY000001_F4E3D5F4996AC16C35484DA68710348D1C180106',
+        ),
+      }),
+      'labels': set({
+      }),
+      'manufacturer': 'TP-Link',
+      'model': 'KE100',
+      'model_id': None,
+      'name': 'Loft radiator',
+      'name_by_user': None,
+      'serial_number': None,
+      'sw_version': '2.8.0 Build 240122 Rel.204833',
+      'via_device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001')]>,
+    }),
+  ])
+# ---
+# name: test_devices[hub_kh100_tpap]
+  list([
+    DeviceRegistryEntrySnapshot({
+      'area_id': None,
+      'config_entry_id': <ANY>,
+      'config_subentry_id': None,
+      'configuration_url': None,
+      'connections': set({
+        tuple(
+          'mac',
+          '02:00:00:00:a3:02',
+        ),
+      }),
+      'disabled_by': None,
+      'entry_type': None,
+      'hw_version': '1.0',
+      'id': <ANY>,
+      'identifiers': set({
+        tuple(
+          'tapo_kasa',
+          '01KTAPOKASATESTENTRY000001',
+        ),
+      }),
+      'labels': set({
+      }),
+      'manufacturer': 'TP-Link',
+      'model': 'KH100',
+      'model_id': None,
+      'name': 'Nursery hub',
+      'name_by_user': None,
+      'serial_number': None,
+      'sw_version': '1.8.0 Build 251105 Rel.091527',
+      'via_device_id': None,
+    }),
+    DeviceRegistryEntrySnapshot({
+      'area_id': None,
+      'config_entry_id': <ANY>,
+      'config_subentry_id': None,
+      'configuration_url': None,
+      'connections': set({
+      }),
+      'disabled_by': None,
+      'entry_type': None,
+      'hw_version': '1.0',
+      'id': <ANY>,
+      'identifiers': set({
+        tuple(
+          'tapo_kasa',
+          '01KTAPOKASATESTENTRY000001_A7FE17D68CF8D011E1CC678FB7AAF0BF6EE09A89',
+        ),
+      }),
+      'labels': set({
+      }),
+      'manufacturer': 'TP-Link',
+      'model': 'KE100',
+      'model_id': None,
+      'name': 'Nursery radiator',
+      'name_by_user': None,
+      'serial_number': None,
+      'sw_version': '2.8.0 Build 240122 Rel.204833',
+      'via_device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001')]>,
+    }),
   ])
 # ---
 # name: test_entities_of_every_platform[platforms0-True-camera_c100]
@@ -147,7 +2635,7 @@
     'media_player': 1,
     'number': 3,
     'select': 9,
-    'sensor': 10,
+    'sensor': 12,
     'siren': 1,
     'switch': 16,
     'update': 1,
@@ -162,7 +2650,7 @@
     'media_player': 2,
     'number': 7,
     'select': 19,
-    'sensor': 11,
+    'sensor': 13,
     'siren': 1,
     'switch': 32,
     'update': 1,
@@ -177,7 +2665,7 @@
     'media_player': 1,
     'number': 7,
     'select': 16,
-    'sensor': 11,
+    'sensor': 13,
     'siren': 1,
     'switch': 31,
     'update': 1,
@@ -185,11 +2673,22 @@
 # ---
 # name: test_entities_of_every_platform[platforms0-True-chime_d100c]
   dict({
+    'binary_sensor': 1,
     'button': 2,
     'number': 6,
     'select': 3,
-    'sensor': 3,
-    'switch': 3,
+    'sensor': 5,
+    'switch': 4,
+    'update': 1,
+  })
+# ---
+# name: test_entities_of_every_platform[platforms0-True-chime_d100c_shared]
+  dict({
+    'button': 2,
+    'number': 4,
+    'select': 2,
+    'sensor': 5,
+    'switch': 2,
     'update': 1,
   })
 # ---
@@ -203,23 +2702,250 @@
     'media_player': 1,
     'number': 6,
     'select': 14,
-    'sensor': 11,
+    'sensor': 13,
     'siren': 1,
     'switch': 22,
     'update': 1,
   })
 # ---
+# name: test_entities_of_every_platform[platforms0-True-hub_h100]
+  dict({
+    'binary_sensor': 24,
+    'button': 27,
+    'climate': 1,
+    'event': 10,
+    'number': 4,
+    'select': 5,
+    'sensor': 72,
+    'siren': 1,
+    'switch': 8,
+    'update': 1,
+  })
+# ---
+# name: test_entities_of_every_platform[platforms0-True-hub_h100_empty]
+  dict({
+    'binary_sensor': 2,
+    'button': 3,
+    'number': 1,
+    'select': 3,
+    'sensor': 7,
+    'siren': 1,
+    'switch': 1,
+    'update': 1,
+  })
+# ---
+# name: test_entities_of_every_platform[platforms0-True-hub_h100_klap]
+  dict({
+    'binary_sensor': 7,
+    'button': 7,
+    'event': 2,
+    'number': 1,
+    'select': 4,
+    'sensor': 20,
+    'siren': 1,
+    'switch': 1,
+    'update': 1,
+  })
+# ---
+# name: test_entities_of_every_platform[platforms0-True-hub_h100_legacy]
+  dict({
+    'binary_sensor': 4,
+    'button': 5,
+    'event': 1,
+    'select': 1,
+    'sensor': 10,
+    'siren': 1,
+    'switch': 1,
+    'update': 1,
+  })
+# ---
+# name: test_entities_of_every_platform[platforms0-True-hub_h100_paged]
+  dict({
+    'binary_sensor': 59,
+    'button': 49,
+    'climate': 8,
+    'event': 15,
+    'number': 25,
+    'select': 7,
+    'sensor': 142,
+    'siren': 1,
+    'switch': 9,
+    'update': 1,
+  })
+# ---
+# name: test_entities_of_every_platform[platforms0-True-hub_h100_tpap]
+  dict({
+    'binary_sensor': 4,
+    'button': 5,
+    'event': 1,
+    'number': 1,
+    'select': 3,
+    'sensor': 11,
+    'siren': 1,
+    'switch': 1,
+    'update': 1,
+  })
+# ---
+# name: test_entities_of_every_platform[platforms0-True-hub_h110]
+  dict({
+    'binary_sensor': 7,
+    'button': 7,
+    'event': 2,
+    'number': 1,
+    'select': 4,
+    'sensor': 20,
+    'siren': 1,
+    'switch': 1,
+    'update': 1,
+  })
+# ---
 # name: test_entities_of_every_platform[platforms0-True-hub_h200]
   dict({
+    'binary_sensor': 3,
+    'button': 5,
+    'camera': 1,
+    'event': 1,
+    'light': 1,
+    'media_player': 1,
+    'number': 8,
+    'select': 14,
+    'sensor': 20,
+    'siren': 2,
+    'switch': 16,
+    'update': 2,
+  })
+# ---
+# name: test_entities_of_every_platform[platforms0-True-hub_h200_doorbell]
+  dict({
+    'button': 3,
+    'camera': 1,
+    'event': 1,
+    'light': 1,
+    'media_player': 1,
+    'number': 8,
+    'select': 14,
+    'sensor': 10,
+    'siren': 2,
+    'switch': 16,
+    'update': 2,
+  })
+# ---
+# name: test_entities_of_every_platform[platforms0-True-hub_h200_empty]
+  dict({
+    'button': 3,
+    'number': 2,
+    'select': 3,
+    'sensor': 5,
+    'siren': 1,
+    'switch': 4,
+    'update': 1,
+  })
+# ---
+# name: test_entities_of_every_platform[platforms0-True-hub_h200_sensors]
+  dict({
+    'binary_sensor': 10,
+    'button': 13,
+    'camera': 1,
+    'event': 6,
+    'light': 1,
+    'media_player': 1,
+    'number': 8,
+    'select': 16,
+    'sensor': 41,
+    'siren': 2,
+    'switch': 16,
+    'update': 2,
+  })
+# ---
+# name: test_entities_of_every_platform[platforms0-True-hub_h500]
+  dict({
+    'binary_sensor': 3,
+    'button': 4,
+    'event': 1,
+    'number': 2,
+    'select': 4,
+    'sensor': 17,
+    'siren': 1,
+    'switch': 4,
+    'update': 1,
+  })
+# ---
+# name: test_entities_of_every_platform[platforms0-True-hub_h500_cameras]
+  dict({
+    'binary_sensor': 6,
     'button': 2,
+    'number': 2,
+    'select': 3,
+    'sensor': 8,
+    'siren': 1,
+    'switch': 4,
+    'update': 1,
+  })
+# ---
+# name: test_entities_of_every_platform[platforms0-True-hub_h500_ipcamera]
+  dict({
+    'button': 3,
     'camera': 1,
     'light': 1,
     'media_player': 1,
     'number': 8,
     'select': 13,
-    'sensor': 7,
+    'sensor': 9,
     'siren': 2,
     'switch': 16,
     'update': 2,
+  })
+# ---
+# name: test_entities_of_every_platform[platforms0-True-hub_kh100]
+  dict({
+    'binary_sensor': 15,
+    'button': 9,
+    'climate': 3,
+    'number': 10,
+    'select': 3,
+    'sensor': 27,
+    'siren': 1,
+    'switch': 4,
+    'update': 1,
+  })
+# ---
+# name: test_entities_of_every_platform[platforms0-True-hub_kh100_klap]
+  dict({
+    'binary_sensor': 5,
+    'button': 5,
+    'climate': 1,
+    'number': 4,
+    'select': 3,
+    'sensor': 13,
+    'siren': 1,
+    'switch': 2,
+    'update': 1,
+  })
+# ---
+# name: test_entities_of_every_platform[platforms0-True-hub_kh100_sensors]
+  dict({
+    'binary_sensor': 8,
+    'button': 7,
+    'climate': 1,
+    'event': 1,
+    'number': 4,
+    'select': 4,
+    'sensor': 21,
+    'siren': 1,
+    'switch': 2,
+    'update': 1,
+  })
+# ---
+# name: test_entities_of_every_platform[platforms0-True-hub_kh100_tpap]
+  dict({
+    'binary_sensor': 5,
+    'button': 5,
+    'climate': 1,
+    'number': 4,
+    'select': 3,
+    'sensor': 13,
+    'siren': 1,
+    'switch': 2,
+    'update': 1,
   })
 # ---

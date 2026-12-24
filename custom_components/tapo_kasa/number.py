@@ -24,12 +24,22 @@ keeps per lens is written for its main lens, which stands for the device.
 
 A chime has one volume and one duration per paired doorbell, which it plays
 when that doorbell rings, and refuses ring durations under five seconds
-other than zero, which a number checks before anything is sent.
+other than zero, which a number checks before anything is sent. The siren
+of a SMART hub keeps its duration in a settings object it only takes back
+whole, which is read again just before the write.
+
+A radiator valve paired with a hub reports its settings in the entry the
+hub lists it with, in the temperature unit it works in, which the numbers
+take as theirs: the offset of its sensor and the two ends of the range of
+its set point. The lowest end can be set up to the highest one and the
+highest down to the lowest, both within the widest range of the valve.
 
 Three numbers are not device settings but parameters of the actions of other
 entities: the step of the pan and tilt moves, and the volume and duration of
 the ring a chime plays on demand. They keep the value set by the user across
-restarts and send nothing to the device.
+restarts and send nothing to the device. The step has a default; the volume
+and the duration of the ring have none, and the ring then plays at the
+settings the chime stores.
 """
 
 from collections.abc import Callable
@@ -44,19 +54,19 @@ from homeassistant.components.number import (
     NumberMode,
     RestoreNumber,
 )
-from homeassistant.const import EntityCategory, UnitOfTime
+from homeassistant.const import EntityCategory, UnitOfTemperature, UnitOfTime
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from .client import TapoKasaQuery, TapoKasaRequest, TapoKasaSnapshot, catalog
-from .const import (
-    DEFAULT_MOVE_STEP,
-    DEFAULT_RING_DURATION,
-    DEFAULT_RING_VOLUME,
-    DOMAIN,
-    TapoKasaParameter,
+from .client import (
+    THERMOSTAT_KINDS,
+    TapoKasaQuery,
+    TapoKasaRequest,
+    TapoKasaSnapshot,
+    catalog,
 )
+from .const import DEFAULT_MOVE_STEP, DOMAIN, TapoKasaParameter
 from .coordinator import TapoKasaConfigEntry
 from .entity import (
     MEMBER,
@@ -66,7 +76,10 @@ from .entity import (
     TapoKasaWriteEntityDescription,
     async_track_entities,
     chime_doorbells,
+    has_temperature_unit,
+    integer,
     main_lens,
+    temperature_unit,
     whole_number,
 )
 
@@ -89,10 +102,10 @@ _SHORTEST_RING: Final = 5
 
 # Flat settings of a camera alarm that hold its volume, the name used by most
 # firmware first.
-_FLAT_ALARM_VOLUME: Final = ("siren_volume", "alarm_volume")
+_FLAT_ALARM_VOLUME: Final = ("siren_volume", catalog.ALARM_VOLUME)
 
 # Flat settings of a camera alarm that hold its duration, in the same order.
-_FLAT_ALARM_DURATION: Final = ("siren_duration", "alarm_duration")
+_FLAT_ALARM_DURATION: Final = ("siren_duration", catalog.ALARM_DURATION)
 
 # Path of the flags telling which settings of that section the firmware
 # supports, inside the read that asks for the ranges.
@@ -100,6 +113,18 @@ _ALERT_CAPABILITY: Final = ("msg_alarm", "capability")
 
 # Path of the scale of the white lamp intensity inside its read.
 _LAMP_SCALE: Final = ("image_capability", "white_lamp", "wtl_intensity_range")
+
+# Widest range of the set point of a valve, as its lowest and highest end, by
+# the unit it works in: the range the valves report when they are set up,
+# within which the ends set here are kept.
+_SET_POINT_RANGES: Final = {
+    UnitOfTemperature.CELSIUS: (5, 30),
+    UnitOfTemperature.FAHRENHEIT: (41, 86),
+}
+
+# Lowest and highest offset of the sensor of a valve, in the unit it works in.
+_LOWEST_OFFSET: Final = -10
+_HIGHEST_OFFSET: Final = 10
 
 
 def _alarm_volume(value: Any) -> int | None:
@@ -156,6 +181,32 @@ def _has_doorbells(snapshot: TapoKasaSnapshot) -> bool:
     return bool(chime_doorbells(snapshot))
 
 
+def _set_point_limit(
+    end: int, other: str | None, snapshot: TapoKasaSnapshot
+) -> int | None:
+    """Return a limit of an end of the set point range of a valve.
+
+    end is 0 for the lowest limit and 1 for the highest. The limit is the
+    other end of the range, which other names, while the valve reports it,
+    and otherwise the end of the widest range of the valve on that side.
+    Without a known unit there is no limit, hence None.
+    """
+    unit = temperature_unit(snapshot)
+    if (
+        limits := next(
+            (limits for known, limits in _SET_POINT_RANGES.items() if known == unit),
+            None,
+        )
+    ) is None:
+        return None
+    if (
+        other is not None
+        and (bound := integer(snapshot.get(catalog.CHILD_ENTRY, other))) is not None
+    ):
+        return bound
+    return limits[end]
+
+
 def _flat_absent(fields: tuple[str, ...], snapshot: TapoKasaSnapshot) -> bool:
     """Tell whether a camera reports none of these flat alarm settings."""
     return all(snapshot.get(catalog.ALARM_CONFIG, field) is None for field in fields)
@@ -197,14 +248,16 @@ class TapoKasaNumberEntityDescription(
     decode_fn turns the value read into the number shown, None when the value
     is not one, and wire_fn turns a number back into its wire form, given
     the value read. With section, the setting is written with the whole
-    section holding it. max_fn gives the highest value of a setting whose
-    scale the device reports. The fallback read, which only serves
+    section holding it. min_fn and max_fn give the lowest and the highest
+    value of a setting whose range depends on what the device reports, None
+    leaving the one of the description. The fallback read, which only serves
     descriptions without members, stands in for the main one while the main
     one does not report the setting.
     """
 
     decode_fn: Callable[[Any], int | None] = whole_number
     wire_fn: Callable[[Any, int], Any] = _wire_like
+    min_fn: Callable[[TapoKasaSnapshot], int | None] | None = None
     max_fn: Callable[[TapoKasaSnapshot], int | None] | None = None
     fallback: TapoKasaQuery | None = None
     section: bool = False
@@ -267,10 +320,11 @@ class TapoKasaParameterEntityDescription(TapoKasaBaseNumberEntityDescription):
     """Describe a parameter of the actions of other entities of a device.
 
     The read of the description only tells whether the device has these
-    actions. The parameter takes its default until the user sets it.
+    actions. The parameter takes its default until the user sets it, and
+    stays unset without one.
     """
 
-    default: int
+    default: int | None
 
 
 def _alarm_numbers(
@@ -344,7 +398,7 @@ NUMBERS: Final = (
     # The camera does not derive the word of its motion sensitivity from
     # this number, which is the one the detection uses.
     TapoKasaNumberEntityDescription(
-        key="motion_detection_sensitivity",
+        key="motion_detection_digital_sensitivity",
         translation_key="motion_detection_sensitivity",
         entity_category=EntityCategory.CONFIG,
         mode=NumberMode.SLIDER,
@@ -381,9 +435,9 @@ NUMBERS: Final = (
         native_max_value=10,
         native_step=1,
         query=catalog.HUB_SIREN_CONFIG,
-        path=("volume",),
-        method="setSirenConfig",
-        write_path=("siren", "volume"),
+        path=catalog.SIREN_SETTING_VOLUME,
+        method=catalog.SET_SIREN_CONFIG,
+        write_path=(*catalog.SIREN_SECTION, *catalog.SIREN_SETTING_VOLUME),
     ),
     # A camera has no siren read of its own: its alarm stands for it. No
     # camera answers the siren read of a hub, hence the shared key.
@@ -402,7 +456,7 @@ NUMBERS: Final = (
             wire_fn=_alarm_volume_wire,
         ),
         _FLAT_ALARM_VOLUME,
-        "alarm_volume",
+        catalog.ALARM_VOLUME,
         "alarm_volume_support",
         1,
     ),
@@ -417,9 +471,27 @@ NUMBERS: Final = (
         native_max_value=6000,
         native_step=1,
         query=catalog.HUB_SIREN_CONFIG,
-        path=("duration",),
-        method="setSirenConfig",
-        write_path=("siren", "duration"),
+        path=catalog.SIREN_SETTING_DURATION,
+        method=catalog.SET_SIREN_CONFIG,
+        write_path=(*catalog.SIREN_SECTION, *catalog.SIREN_SETTING_DURATION),
+    ),
+    # A SMART hub keeps the duration of its siren in the settings object it
+    # takes back whole. No device answers this read and the one above.
+    TapoKasaNumberEntityDescription(
+        key="siren_duration",
+        translation_key="siren_duration",
+        entity_category=EntityCategory.CONFIG,
+        device_class=NumberDeviceClass.DURATION,
+        native_unit_of_measurement=UnitOfTime.SECONDS,
+        mode=NumberMode.BOX,
+        native_min_value=catalog.ALARM_MIN_DURATION,
+        native_max_value=catalog.ALARM_MAX_DURATION,
+        native_step=1,
+        query=catalog.SMART_ALARM_CONFIG,
+        path=catalog.ALARM_SETTING_DURATION,
+        method=catalog.SET_ALARM_CONFIG,
+        wire_fn=_integer,
+        rewrite=True,
     ),
     # Current cameras store an alarm duration of zero unless told otherwise,
     # so zero stays a value of their alarm section.
@@ -438,7 +510,7 @@ NUMBERS: Final = (
             method="setAlarmConfig",
         ),
         _FLAT_ALARM_DURATION,
-        "alarm_duration",
+        catalog.ALARM_DURATION,
         "alarm_duration_support",
         0,
     ),
@@ -453,11 +525,11 @@ NUMBERS: Final = (
         native_max_value=15,
         native_step=1,
         query=catalog.CHIME_ALARMS,
-        path=(MEMBER, "volume"),
+        path=(MEMBER, *catalog.ALARM_SETTING_VOLUME),
         members_fn=chime_doorbells,
-        method="set_chime_alarm_configure",
-        write_path=("volume",),
-        member_key="mac",
+        method=catalog.SET_CHIME_ALARM_CONFIG,
+        write_path=catalog.ALARM_SETTING_VOLUME,
+        member_key=catalog.MAC_ADDRESS,
     ),
     TapoKasaNumberEntityDescription(
         key="doorbell_duration",
@@ -471,11 +543,72 @@ NUMBERS: Final = (
         native_step=1,
         ring_duration=True,
         query=catalog.CHIME_ALARMS,
-        path=(MEMBER, "duration"),
+        path=(MEMBER, *catalog.ALARM_SETTING_DURATION),
         members_fn=chime_doorbells,
-        method="set_chime_alarm_configure",
-        write_path=("duration",),
-        member_key="mac",
+        method=catalog.SET_CHIME_ALARM_CONFIG,
+        write_path=catalog.ALARM_SETTING_DURATION,
+        member_key=catalog.MAC_ADDRESS,
+    ),
+    # The settings of a radiator valve are whole numbers in the unit it works
+    # in, typed rather than slid: a write relayed while the hub still handles
+    # the previous one may be refused.
+    TapoKasaNumberEntityDescription(
+        key="temperature_offset",
+        translation_key="temperature_offset",
+        entity_category=EntityCategory.CONFIG,
+        device_class=NumberDeviceClass.TEMPERATURE_DELTA,
+        mode=NumberMode.BOX,
+        native_min_value=_LOWEST_OFFSET,
+        native_max_value=_HIGHEST_OFFSET,
+        native_step=1,
+        query=catalog.CHILD_ENTRY,
+        path=("temp_offset",),
+        kinds=THERMOSTAT_KINDS,
+        available_fn=has_temperature_unit,
+        unit_fn=temperature_unit,
+        method=catalog.SET_DEVICE_INFO,
+        decode_fn=integer,
+        wire_fn=_integer,
+    ),
+    # Each end of the set point range stops at the other one. The writes of
+    # these ends are not known from any capture, hence disabled by default.
+    TapoKasaNumberEntityDescription(
+        key="minimum_temperature",
+        translation_key="minimum_temperature",
+        entity_category=EntityCategory.CONFIG,
+        entity_registry_enabled_default=False,
+        device_class=NumberDeviceClass.TEMPERATURE,
+        mode=NumberMode.BOX,
+        native_step=1,
+        query=catalog.CHILD_ENTRY,
+        path=(catalog.VALVE_LOWEST_TARGET,),
+        kinds=THERMOSTAT_KINDS,
+        available_fn=has_temperature_unit,
+        unit_fn=temperature_unit,
+        method=catalog.SET_DEVICE_INFO,
+        decode_fn=integer,
+        wire_fn=_integer,
+        min_fn=partial(_set_point_limit, 0, None),
+        max_fn=partial(_set_point_limit, 1, catalog.VALVE_HIGHEST_TARGET),
+    ),
+    TapoKasaNumberEntityDescription(
+        key="maximum_temperature",
+        translation_key="maximum_temperature",
+        entity_category=EntityCategory.CONFIG,
+        entity_registry_enabled_default=False,
+        device_class=NumberDeviceClass.TEMPERATURE,
+        mode=NumberMode.BOX,
+        native_step=1,
+        query=catalog.CHILD_ENTRY,
+        path=(catalog.VALVE_HIGHEST_TARGET,),
+        kinds=THERMOSTAT_KINDS,
+        available_fn=has_temperature_unit,
+        unit_fn=temperature_unit,
+        method=catalog.SET_DEVICE_INFO,
+        decode_fn=integer,
+        wire_fn=_integer,
+        min_fn=partial(_set_point_limit, 0, catalog.VALVE_LOWEST_TARGET),
+        max_fn=partial(_set_point_limit, 1, None),
     ),
 )
 
@@ -493,9 +626,10 @@ PARAMETERS: Final = (
         native_step=5,
         default=DEFAULT_MOVE_STEP,
         query=catalog.PRESETS,
-        path=("preset", "preset"),
+        path=catalog.PRESET_LIST,
     ),
-    # Volume and duration of the ring a chime plays on demand.
+    # Volume and duration of the ring a chime plays on demand, unset until
+    # the user sets them.
     TapoKasaParameterEntityDescription(
         key=TapoKasaParameter.RING_VOLUME,
         translation_key="ring_volume",
@@ -504,7 +638,7 @@ PARAMETERS: Final = (
         native_min_value=1,
         native_max_value=15,
         native_step=1,
-        default=DEFAULT_RING_VOLUME,
+        default=None,
         query=catalog.CHIME_ALARMS,
         exists_fn=_has_doorbells,
     ),
@@ -519,7 +653,7 @@ PARAMETERS: Final = (
         native_max_value=30,
         native_step=1,
         ring_duration=True,
-        default=DEFAULT_RING_DURATION,
+        default=None,
         query=catalog.CHIME_ALARMS,
         exists_fn=_has_doorbells,
     ),
@@ -557,11 +691,20 @@ class TapoKasaNumber(TapoKasaWriteEntity, NumberEntity):
 
     @override
     def _apply(self, snapshot: TapoKasaSnapshot) -> None:
-        """Read the setting, and its highest value when the device reports it."""
+        """Read the setting, with its unit and range when they depend on the device."""
+        description = self.entity_description
         self._attr_native_value = self._value(snapshot)
-        if (max_fn := self.entity_description.max_fn) is not None and (
-            maximum := max_fn(snapshot)
-        ) is not None:
+        if (unit := description.unit(snapshot)) is not None:
+            self._attr_native_unit_of_measurement = unit
+        if (
+            description.min_fn is not None
+            and (minimum := description.min_fn(snapshot)) is not None
+        ):
+            self._attr_native_min_value = minimum
+        if (
+            description.max_fn is not None
+            and (maximum := description.max_fn(snapshot)) is not None
+        ):
             self._attr_native_max_value = maximum
 
     @override
@@ -586,7 +729,10 @@ class TapoKasaParameterNumber(TapoKasaParameterEntity, RestoreNumber):
 
     @override
     async def async_added_to_hass(self) -> None:
-        """Restore the parameter, or take its default when nothing valid is stored."""
+        """Restore the parameter, or take its default when nothing valid is stored.
+
+        A parameter without a default stays unset until the user sets it.
+        """
         await super().async_added_to_hass()
         description = self.entity_description
         last = await self.async_get_last_number_data()
@@ -614,6 +760,6 @@ async def async_setup_entry(
     entry: TapoKasaConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
-    """Set up the numbers of a device and of the cameras paired with it."""
+    """Set up the numbers of a device and of the devices paired with it."""
     async_track_entities(entry, async_add_entities, TapoKasaNumber, NUMBERS)
     async_track_entities(entry, async_add_entities, TapoKasaParameterNumber, PARAMETERS)

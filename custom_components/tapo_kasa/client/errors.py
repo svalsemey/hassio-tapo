@@ -9,9 +9,26 @@ The text of an exception is fixed by its class and never contains anything
 received from a device or typed by the user. What a caller needs to react is
 carried by attributes instead: the error code and the method of a refused
 request, the remaining seconds of a lockout, the name of an encryption scheme.
+
+A device refusing one method does so with a code whose meaning depends on
+where it appears: refusal() turns the code of a method answered by the
+device itself, or relayed by its hub, into the error of its class. A method
+the device does not have, parameters it does not accept, a failure of that
+request only and a request sent again too soon each have their own class,
+so that none of them is taken for a lost session or for a device the client
+cannot handle.
 """
 
-from typing import ClassVar, override
+from typing import ClassVar, Final, override
+
+from .const import (
+    FAILURE_CODES,
+    INVALID_PARAMS_CODES,
+    METHOD_CODES,
+    RATE_CODES,
+    RELAY_INVALID_PARAMS_CODES,
+    RELAY_METHOD_CODES,
+)
 
 
 class TapoKasaError(Exception):
@@ -80,6 +97,42 @@ class TapoKasaRetryableError(TapoKasaDeviceError):
     _text = "Session lost or refused by the device"
 
 
+class TapoKasaRateError(TapoKasaRetryableError):
+    """Report a request refused because the same one came less than a second before.
+
+    Another attempt after a pause clears it, without a new session.
+    """
+
+    _text = "Request repeated too soon"
+
+
+class TapoKasaMethodError(TapoKasaDeviceError):
+    """Report a method the device, or the device its hub relays to, does not have.
+
+    It concerns that method only: the session holds and the device stays
+    supported.
+    """
+
+    _text = "Method not supported by the device"
+
+
+class TapoKasaInvalidParamsError(TapoKasaDeviceError):
+    """Report parameters the device refused for a method it has."""
+
+    _text = "Parameters refused by the device"
+
+
+class TapoKasaChildFailureError(TapoKasaDeviceError):
+    """Report a method that failed on the device for this request only.
+
+    A hub reports it for a paired device that did not answer in time, as a
+    camera does for a request it could not complete; the next poll asks
+    again.
+    """
+
+    _text = "Request failed on the device"
+
+
 class TapoKasaAuthError(TapoKasaDeviceError):
     """Report credentials the device refused."""
 
@@ -89,8 +142,10 @@ class TapoKasaAuthError(TapoKasaDeviceError):
 class TapoKasaLockoutError(TapoKasaAuthError):
     """Report a device that suspended logins after too many failures.
 
-    The seconds left before the device accepts a login again are 0 when it
-    does not tell them.
+    The seconds left before the device accepts a login again are 0 when its
+    answer does not tell them. The transport never lets such a lockout
+    leave the client: it raises one with the seconds left of the suspension
+    it remembers instead.
     """
 
     _text = "Logins temporarily suspended by the device"
@@ -109,6 +164,27 @@ class TapoKasaChildOfflineError(TapoKasaDeviceError):
     _text = "Child device offline"
 
 
+class TapoKasaDroppedError(TapoKasaError):
+    """Report a slow read dropped without any traffic, its turn coming too late.
+
+    Nothing was asked of the device: the reads stay due for the next refresh,
+    and the error tells neither that the device answers nor that it fails.
+    """
+
+    _text = "Read left for a later turn of the connection"
+
+
+class TapoKasaCompatibilityError(TapoKasaError):
+    """Report a handshake refused by a device whose third-party access is off.
+
+    The credentials are not known to be wrong: the device turns down the
+    handshake itself until the third-party compatibility setting of the
+    vendor app lets the client in.
+    """
+
+    _text = "Handshake refused by the device"
+
+
 class TapoKasaUnsupportedError(TapoKasaError):
     """Report a device family or an encryption scheme the client cannot handle."""
 
@@ -118,3 +194,35 @@ class TapoKasaUnsupportedError(TapoKasaError):
         """Store the encryption scheme the device announced, when that is the cause."""
         super().__init__()
         self.scheme = scheme
+
+
+# Class of the refusal of a method the device itself answers, by error code.
+_DIRECT_REFUSALS: Final = {
+    **dict.fromkeys(METHOD_CODES, TapoKasaMethodError),
+    **dict.fromkeys(INVALID_PARAMS_CODES, TapoKasaInvalidParamsError),
+    **dict.fromkeys(FAILURE_CODES, TapoKasaChildFailureError),
+    **dict.fromkeys(RATE_CODES, TapoKasaRateError),
+}
+
+# Class of the refusal of a method a hub relays to a paired device, by error
+# code.
+_RELAYED_REFUSALS: Final = {
+    **dict.fromkeys(RELAY_METHOD_CODES, TapoKasaMethodError),
+    **dict.fromkeys(RELAY_INVALID_PARAMS_CODES, TapoKasaInvalidParamsError),
+    **dict.fromkeys(FAILURE_CODES, TapoKasaChildFailureError),
+    **dict.fromkeys(RATE_CODES, TapoKasaRateError),
+}
+
+
+def refusal(
+    code: int, method: str | None = None, *, relayed: bool = False
+) -> TapoKasaDeviceError:
+    """Return the error of a method refused with a code, of the class the code tells.
+
+    The code is read from the answer of that method alone, either from the
+    device itself or, with relayed, from the device its hub relays to. A code
+    of no known class gives a plain TapoKasaDeviceError.
+    """
+    return (_RELAYED_REFUSALS if relayed else _DIRECT_REFUSALS).get(
+        code, TapoKasaDeviceError
+    )(code=code, method=method)

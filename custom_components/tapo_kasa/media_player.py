@@ -26,8 +26,9 @@ the device.
 The music player shows what the device reports of its music: whether it
 plays, which track, at what volume and how it repeats. A track is known to
 the device by an index of its own, which the list of tracks pairs with its
-name; the tracks are offered as sources, in the order of their indexes, and
-the next and previous tracks follow that order around the list. The device
+name; the tracks are offered as sources, in the order of their indexes, as
+many as an entity offers from a list a device sends, and the next and
+previous tracks follow that order around the whole list. The device
 always repeats, either the current track or the whole list, so turning repeat
 off repeats the list.
 
@@ -213,7 +214,7 @@ def _track(item: Any) -> tuple[int, str] | None:
 
 
 def _tracks(snapshot: TapoKasaSnapshot) -> dict[str, int]:
-    """Return the music tracks of a device, name -> index, in the order of their indexes."""
+    """Return the music tracks of a device, name -> index, in the order of indexes."""
     listed = snapshot.get(catalog.MUSIC_LIST, "music_list")
     return {
         name: index
@@ -246,12 +247,13 @@ def _repeat_request(repeat: RepeatMode) -> TapoKasaRequest:
 
 
 def _media_url(hass: HomeAssistant, media_id: str) -> str:
-    """Return the address ffmpeg reads a media from, signed when Home Assistant serves it.
+    """Return the address ffmpeg reads a media from.
 
-    A path is made an address of Home Assistant. Anything that is not the
-    address of a host over HTTP or HTTPS, an empty or malformed one
-    included, raises a translated ServiceValidationError, since ffmpeg could
-    otherwise open files or devices of the host.
+    A path is made an address of Home Assistant, and an address Home
+    Assistant serves is signed. Anything that is not the address of a host
+    over HTTP or HTTPS, an empty or malformed one included, raises a
+    translated ServiceValidationError, since ffmpeg could otherwise open
+    files or devices of the host.
     """
     try:
         url = async_process_play_media_url(hass, media_id) if media_id else ""
@@ -539,7 +541,7 @@ class TapoKasaMusicPlayer(TapoKasaMediaPlayer):
         self._attr_state = music.state
         self._attr_volume_level = music.volume
         self._attr_repeat = music.repeat
-        self._attr_source_list = list(tracks) or None
+        self._attr_source_list = self._offered(tracks) or None
         self._attr_source = self._attr_media_title = next(
             (name for name, index in tracks.items() if index == music.track), None
         )

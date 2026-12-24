@@ -14,7 +14,7 @@ This document describes the local storage of the Tapo cameras and doorbells that
 | Recording audio | `getAudioConfig`, `setRecordAudio` | cameras, doorbells | Implemented | switch `record_audio` (see [system.md](system.md#audio-settings)) |
 | Event clip length, pre-recording, re-trigger | `getClipsConfig`, `setClipsConfig` | battery cameras and doorbells (component `clips`) | Not implemented | none |
 | Cloud storage | none locally | cameras with a subscription | Not implemented | none |
-| Recording on a camera hub | child search through the hub; `getGeneralDeviceList`, `searchDateWithVideo` and `searchVideoWithUTC` with `child_device_id`; `getHubStorage` | H200, H500, their children, and the Wi-Fi cameras that use an H200 as storage | Partially implemented: the recordings of the paired cameras are searched and played; the recordings an H200 keeps for Wi-Fi cameras, and the hub storage read, are not | media source |
+| Recording on a camera hub | child search through the hub; `getGeneralDeviceList`, `searchDateWithVideo` and `searchVideoWithUTC` with `child_device_id`; `getHubStorage` | H200, H500, their children, and the cameras a hub lists apart (the Wi-Fi cameras that use an H200 as storage, every camera of an H500) | Partially implemented: the recordings of the paired cameras are searched and played; the cameras listed apart are read with `getGeneralDeviceList`, but the recordings the hub keeps for them, and the hub storage read, are not offered | media source, binary sensors |
 | Days with recordings | `searchDateWithVideo` | cameras, doorbells, children | Implemented | media source |
 | Recordings of a day | `getUserID`, `searchVideoOfDay`, `searchVideoWithUTC` | cameras, doorbells, children | Partially implemented: the `player_id` form of newer playback versions is not sent | media source |
 | Detection list | `searchDetectionList` | cameras, doorbells | Not implemented | none |
@@ -58,7 +58,7 @@ Members of `hd_info_1` on a camera with current firmware:
 | `picture_*_accurate`, `msg_push_*_accurate`, `crossline_*_accurate` | str | `"0B"`. |
 | `security_status`, `hardware_security_config`, `password` | numstr, numstr, str | Only on a few models (C460): `"2"`, `"0"`, `""`. Unconfirmed: their meaning (card encryption or card password); the D205 on 1.2.8 also has an option that encrypts the card, which may affect local playback; a camera with the option set would tell. |
 
-Sizes: the rounded members are a decimal number followed by `B`, `KB`, `MB`, `GB` or `TB`, and the multiples are binary even though the names are decimal: `59.4GB` is 59.4 × 1024³ bytes, which matches `63803752448B`. The share in use is `1 − free / total`, from the exact pair when present, otherwise from the rounded pair. Unconfirmed: an H200 writes its rounded sizes with a space before the unit (`221.2 GB`), and whether its multiples are binary too; the answer of an H200 with a card, next to the size of the card, would confirm both.
+Sizes: the rounded members are a decimal number followed by `B`, `KB`, `MB`, `GB` or `TB`, and the multiples are binary even though the names are decimal: `59.4GB` is 59.4 × 1024³ bytes, which matches `63803752448B`. The share in use is `1 − free / total`, from the exact pair when present, otherwise from the rounded pair. Hubs write their rounded sizes with a space before the unit: `221.2 GB` on an H200, `"<n> GB"` on the disk of an H500 (see [camera-hubs.md](../camera-hubs.md#h500)); a client reads a size with or without that space. Unconfirmed: whether the multiples of the hubs are binary too; the answer of a hub with a card or a disk, next to its size, would confirm it.
 
 Card states seen:
 
@@ -75,7 +75,7 @@ Card states seen:
 | Camera or doorbell, current firmware | The 31 members above (34 with the security members). |
 | Camera on legacy firmware (C100 1.3.x) | 19 members: no `*_accurate`, no `crossline_*`. |
 | H200 hub | Four members: `disk_name`, `status`, `detect_status`, `loop_record_status`. Unconfirmed: whether an H200 with a card adds the space members; an H200 with a card would tell. |
-| H500 hub | The disk with twelve members, in the same `hd_info` list. Unconfirmed: which twelve; a read on an H500 would give them. |
+| H500 hub | `harddisk_manage.hd_info`, a list of one object keyed `hd_info_1`, with twelve members, all strings: `detect_status`, `disk_name`, `free_space`, `loop_record_status`, `percent`, `rw_attr`, `status`, `total_space`, `type`, `video_free_space`, `video_total_space`, `write_protect`; the sizes as `"<n> GB"`, with a space. No `*_accurate` member. |
 | Child (through its hub) | The same four members, `status` `offline`: a child has no card of its own and records on the hub. |
 
 The sleeping battery cameras also announce their card state (`sd_status`) in their discovery answer on UDP 20004, without waking up; see [discovery.md](../../protocols/discovery.md).
@@ -92,17 +92,19 @@ The sleeping battery cameras also announce their card state (`sd_status`) in the
 
 ### Integration
 
-`STORAGE` (`getSdCardStatus`, every kind, no gate) in `custom_components/tapo_kasa/client/catalog.py`, read at every refresh. Sensors in `custom_components/tapo_kasa/sensor.py`, all diagnostic, each created only when the first disk reports the member it reads (`_reports_disk`); `_disk` takes the only member of the first item of the list, whatever its name:
+`STORAGE` (`getSdCardStatus`, every kind, no gate) in `custom_components/tapo_kasa/client/catalog.py`, read at every refresh. Sensors in `custom_components/tapo_kasa/sensor.py`, all diagnostic, each created only when the card reports the member it reads (`_reports_card`); `memory_card` in `custom_components/tapo_kasa/coordinator.py` takes the only member of the first item of the list at `MEMORY_CARDS`, whatever its name:
 
 | Key | English name | Value |
 |---|---|---|
 | `sd_card_status` | "SD card status" | Enumeration (`TapoKasaSdCardState`): `normal` ("Normal") for `normal`, `no_card` ("No card") for `offline`; any other state gives no value. A child, which reports `offline`, therefore shows "No card". |
-| `sd_card_total_space` | "SD card total space" | Bytes (`_card_size`: the `_accurate` member when present, else the rounded one, binary multiples, `_SIZE` and `_SIZE_FACTORS`), shown in GiB with one decimal; no value when the total is 0. A size written with a space before its unit does not match `_SIZE` and gives no value. Disabled by default. |
+| `sd_card_total_space` | "SD card total space" | Bytes (`_card_size`: the `_accurate` member when present, else the rounded one, binary multiples, `_SIZE` and `_SIZE_FACTORS`), shown in GiB with one decimal; no value when the total is 0 (`_card_space`). A size is read with or without a space before its unit (`_SIZE`). Disabled by default. |
 | `sd_card_free_space` | "SD card free space" | Same, from `free_space`; measurement. Disabled by default. |
-| `sd_card_usage` | "SD card usage" | Percent, `100 × (total − free) / total` (`_disk_usage`); `percent` is ignored. Measurement, one decimal. |
+| `sd_card_usage` | "SD card usage" | Percent, `100 × (total − free) / total` (`_card_usage`); `percent` is ignored. Measurement, one decimal. |
 | `oldest_recording` | "Oldest recording" | Timestamp from `record_start_time`; `"0"` gives no value. Disabled by default. |
 
 Refusals of storage requests are translated by `error_translation` in `custom_components/tapo_kasa/coordinator.py`: `-52409` and `-71114` give `sd_card_missing` ("No SD card is inserted in the device"), `-71115` gives `sd_card_loading` ("The SD card is still loading, try again later"); the other codes give the generic `method_refused`.
+
+**Repair issue.** After each refresh, `_async_follow_card` of `TapoKasaCoordinator` in `custom_components/tapo_kasa/coordinator.py` reads the status of the first card (`memory_card`). A status that is none of the values of `TapoKasaCardStatus` in `custom_components/tapo_kasa/client/models.py` (the working states `normal`, `full`, `formatting` and `recording`, and `offline` for an empty slot, `NO_CARD`) raises the repair issue `sd_card` (severity warning, placeholder `name`), one per device: the entry title for the device reached directly, the camera name for a camera paired with a hub. A healthy status or no card deletes it; a refresh that reports no status leaves it as it is, and the issue is deleted with the device. See [integration/architecture.md](../../integration/architecture.md#repairs).
 
 ## Formatting
 
@@ -114,7 +116,7 @@ The value is the text `"1"`. The device answers at once and formats the card in 
 
 ### Integration
 
-Implemented by the button `format_sd_card` ("Format SD card", category configuration, disabled by default, icon `mdi:micro-sd`) in `custom_components/tapo_kasa/button.py`: created for a device reached directly that lists the `sdCard` component and answers `getSdCardStatus` (so cameras, doorbells and the H200, not children, and not the H500 whose component is `hardDisk`); available while a disk of the list reports a `status` other than `offline` (`_card_inserted`). A press sends the request, reads the device again, then deletes the converted recordings and thumbnails Home Assistant cached for the entry (`async_remove_recordings` in `custom_components/tapo_kasa/media_view.py`), so that nothing erased is served any more. No progress is shown.
+Implemented by the button `format_sd_card` ("Format SD card", category configuration, disabled by default, icon `mdi:micro-sd`) in `custom_components/tapo_kasa/button.py`: created for a device reached directly that lists the `sdCard` component and answers `getSdCardStatus` (so cameras, doorbells and the H200, not children, and not the H500 whose component is `hardDisk`); available while a disk of the list reports a `status` other than `offline` (`card_inserted` in `custom_components/tapo_kasa/coordinator.py`). A press sends the request, reads the device again, then deletes the converted recordings and thumbnails Home Assistant cached for the entry (`async_remove_recordings` in `custom_components/tapo_kasa/media_view.py`), so that nothing erased is served any more. No progress is shown.
 
 ## Loop recording
 
@@ -237,7 +239,7 @@ Integration: Not implemented.
 
 ## Recording on a camera hub
 
-An H200 records the battery cameras and doorbells paired with it (C420, D230 and the other children) on its own card, and an H500 on its built-in disk; the children have no card of their own and report `offline` for theirs. The hub components involved are `hubRecord` and `hubPlayback` (the recording and the playback the hub does for the cameras it stores, the Wi-Fi cameras below included; `hubRecord` is listed by the H200 from firmware 1.3.2, `hubPlayback` from 1.3.6), `playback` (version 6 on the H200 from 1.3.6), `dataDownload` and `recordDownload` (downloads), `generalCameraManage` (the Wi-Fi cameras the hub stores), and on the H500 `playbackDelete` (deleting recordings) and `eventCenter`. See [camera-hubs.md](../camera-hubs.md) for the hub itself.
+An H200 records the battery cameras and doorbells paired with it (C420, D230 and the other children) on its own card, and an H500 on its built-in disk; the children have no card of their own and report `offline` for theirs. The hub components involved are `hubRecord` and `hubPlayback` (the recording and the playback the hub does for the cameras it stores, the Wi-Fi cameras below included; `hubRecord` is listed by the H200 from firmware 1.3.2, `hubPlayback` from 1.3.6), `playback` (version 6 on the H200 from 1.3.6), `dataDownload` and `recordDownload` (downloads), `generalCameraManage` (the cameras the hub lists apart from its child list: the Wi-Fi cameras an H200 stores, every camera of an H500), and on the H500 `playbackDelete` (deleting recordings) and `eventCenter`. See [camera-hubs.md](../camera-hubs.md) for the hub itself.
 
 - The recordings of a child are searched by relaying the search requests below to the child through its hub (`controlChild`, see [requests.md](../../protocols/requests.md)). A child only searches a day by Unix times (`searchVideoWithUTC`).
 - They are downloaded from the media service of the hub, naming the child; see [media.md](../../protocols/media.md).
@@ -245,9 +247,9 @@ An H200 records the battery cameras and doorbells paired with it (C420, D230 and
 
 ### Wi-Fi cameras stored on an H200
 
-From firmware 1.6, an H200 also stores the recordings of Wi-Fi cameras that keep their own connection to the network and use the hub as storage (C210 and C410 seen). They are not children of the hub: `getChildDeviceList` does not list them, `getGeneralDeviceList` does (request, answer and the flags `hub_storage_enabled` and `plan_24h_record` in [camera-hubs.md](../camera-hubs.md#wi-fi-cameras-stored-on-the-hub-getgeneraldevicelist)). Only a camera whose `hub_storage_enabled` is true has recordings on the hub.
+From firmware 1.6, an H200 also stores the recordings of Wi-Fi cameras that keep their own connection to the network and use the hub as storage (C210 and C410 seen). They are not children of the hub: `getChildDeviceList` does not list them, `getGeneralDeviceList` does (request, answer and the flags `hub_storage_enabled` and `plan_24h_record` in [camera-hubs.md](../camera-hubs.md#cameras-listed-apart-getgeneraldevicelist)). Only a camera whose `hub_storage_enabled` is true has recordings on the hub. An H500 lists every camera and doorbell attached to it the same way, and keeps their recordings on its built-in disk.
 
-Their recordings are searched on the hub itself, not relayed to the camera: the search requests of the [Recording search](#recording-search) carry one more member, `child_device_id`, the `device_id` of the camera in `getGeneralDeviceList`.
+Their recordings are searched on the hub itself, not relayed to the camera: the search requests of the [Recording search](#recording-search) carry one more member, `child_device_id`, the `device_id` of the camera in `getGeneralDeviceList`. Unconfirmed (H500 on firmware 1.3.20): an H500 also takes `child_device_mac`, the MAC address of the camera, next to `child_device_id` in `searchVideoWithUTC` and `searchDateWithVideo`, and refuses a `controlChild` relay to such a camera with `-50021`.
 
 Days, on the calendar of the hub (the time zone it reports with `getTimezone`, not the camera's):
 
@@ -268,11 +270,11 @@ Recordings of a span:
 - Pages are asked up to a start index of 12288 at most, which bounds the list of one span at 12,300 recordings. Unconfirmed: whether the hub serves pages beyond that index; a span holding more recordings would tell.
 - The recordings are downloaded from the media service of the hub with the request shape of [Recordings stored on a camera hub](../../protocols/media.md#recordings-stored-on-a-camera-hub).
 
-Unconfirmed: the members of the items of these answers (those of a camera's day search are expected), and whether `getGeneralDeviceList` and this search exist on H200 firmware below 1.6 and on the H500; answers of an H200 on 1.3.x and of an H500 would tell.
+Unconfirmed: the members of the items of these answers (those of a camera's day search are expected), whether `getGeneralDeviceList` and this search exist on H200 firmware below 1.6, and the members an H500 requires in this search; answers of an H200 on 1.3.x and of an H500 would tell.
 
 The camera side of this storage is the component `hubManage`, listed by Wi-Fi cameras (C101, C210, C325WB, C460, TD21). Such a camera reads the storage the hub gives it with `getHubStorage`, `{"hub_manage": {"name": "hub_storage_info"}}`. Unconfirmed: the meaning of `hubManage`, which comes from its name only, and the members of the `getHubStorage` answer; a read on a C210 that uses an H200 as storage would give them.
 
-Integration: Partially implemented. The recordings of the children are listed and played (see [Media source and recordings view](#media-source-and-recordings-view)); the days are searched in one request from 2000-01-01 (see [Quirks of the search](#quirks-of-the-search)). Not implemented: `getGeneralDeviceList`, the recordings an H200 keeps for Wi-Fi cameras (no request carries `child_device_id`; such a camera's own entry lists only the recordings of its own card), `getHubStorage`, and the deletion of recordings.
+Integration: Partially implemented. The recordings of the children are listed and played (see [Media source and recordings view](#media-source-and-recordings-view)); the days are searched in one request from 2000-01-01 (see [Quirks of the search](#quirks-of-the-search)). The hub reads `getGeneralDeviceList`, and each camera it lists so is a device of the hub's entry with its settings `hub_storage_enabled`, `plan_24h_record` and `wifi_backup_enabled` as binary sensors (see [camera-hubs.md](../camera-hubs.md#cameras-listed-apart-getgeneraldevicelist)), unless the camera has an entry of its own. Not implemented: the recordings a hub keeps for the cameras it lists apart (no request carries `child_device_id`; such a camera's own entry lists only the recordings of its own card, and its device in the hub's entry offers none), `getHubStorage`, and the deletion of recordings.
 
 ## Recording search
 
@@ -453,12 +455,12 @@ Implemented in `custom_components/tapo_kasa/media_source.py` (media source "Tapo
 ## Unconfirmed points
 
 - Values of `status` for an unformatted, formatting, damaged or read-only card; meaning of `security_status`, `hardware_security_config` and `password`, and the effect of card encryption on local playback.
-- Whether an H200 with a card reports the space members, with a space before the unit (`221.2 GB`) and in binary multiples; the twelve members of the H500 disk; whether the H500 formats its disk with `formatSdCard`.
+- Whether an H200 with a card reports the space members, and whether the hubs write sizes in binary multiples; the meaning of the twelve members of the H500 disk; whether the H500 formats its disk with `formatSdCard`.
 - Behaviour during a format (status, duration, recording and media service).
 - Behaviour with loop recording off once the card is full.
 - Meaning of `record_max_slot_cnt`; detections that trigger an event recording; whether a write of some days keeps the others; whether a dual-lens camera has `chn2_channel`.
 - JSON type of the clip settings and whether one member can be written alone.
-- Members of `getTapoCareServiceList` and `getHubStorage`; the meaning of `hubManage`; the members of the items of the hub search of a Wi-Fi camera, whether the hub serves pages past a start index of 12288, and whether that search exists below H200 firmware 1.6 and on the H500.
+- Members of `getTapoCareServiceList` and `getHubStorage`; the meaning of `hubManage`; the members of the items of the hub search of a Wi-Fi camera, whether the hub serves pages past a start index of 12288, whether that search exists below H200 firmware 1.6, and the members it takes on the H500.
 - The form of `player_id` a C510W on 1.3.4 takes (hyphenated UUID or 32 hexadecimal characters), whether the search and the media service must share it, whether `player_id` alone is enough on playback version 6, and whether `getUserID` is still needed there.
 - Item member names of `searchDateWithVideo` on each firmware; whether the search of a day tells a total count; whether `events_1` is in the search answer.
 - Whether `-71102` is answered while the Tapo app holds the media service; meaning of `-71112`; meaning of the recording types 23 to 29, 32, 34 and 35.

@@ -2,15 +2,21 @@
 
 from typing import Any, Final
 
-from custom_components.tapo_kasa.client import JsonObject
+from custom_components.tapo_kasa.client import JsonObject, catalog
 from custom_components.tapo_kasa.const import DOMAIN
 from custom_components.tapo_kasa.coordinator import TapoKasaConfigEntry
+from custom_components.tapo_kasa.light import TapoKasaLight
 from freezegun.api import FrozenDateTimeFactory
 import pytest
 from pytest_homeassistant.common import MockConfigEntry, snapshot_platform
 from syrupy.assertion import SnapshotAssertion
 
-from homeassistant.components.light import ATTR_BRIGHTNESS, DOMAIN as LIGHT_DOMAIN
+from homeassistant.components.light import (
+    ATTR_BRIGHTNESS,
+    ATTR_SUPPORTED_COLOR_MODES,
+    DOMAIN as LIGHT_DOMAIN,
+    ColorMode,
+)
 from homeassistant.const import (
     ATTR_ENTITY_ID,
     SERVICE_TURN_OFF,
@@ -20,21 +26,25 @@ from homeassistant.const import (
     STATE_UNAVAILABLE,
     Platform,
 )
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, State
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_component import DATA_INSTANCES
 
 from .conftest import (
     ENTRY_ID,
+    GIVEN_UP_RETRY,
     HUB_CAMERA_ID,
     HUB_FIXTURE,
     NO_SUCH_METHOD,
     REFUSED,
     advance,
+    fixtures_to_set_up,
+    give_up,
     setup_integration,
 )
-from .fake_device import FakeCall, FakeDevice
+from .fake_device import LENSED_FIXTURES, FakeCall, FakeDevice
+from .platform_layers import assert_state_follows_device, assert_writes
 
 pytestmark = pytest.mark.usefixtures("entity_registry_enabled_by_default")
 
@@ -56,6 +66,17 @@ REVERSE: Final = FakeCall(
 # Answers of the white lamp status read, lamp out and lamp lit.
 LAMP_OUT: Final = {"status": 0, "rest_time": 0}
 LAMP_LIT: Final = {"status": 1, "rest_time": 120}
+
+# Camera reached directly that has no lamp.
+LAMPLESS_CAMERA: Final = "camera_c100"
+
+# Fixtures of the devices without a lamp: those without a lens, the hubs
+# without a camera paired with them, and the camera that has no lamp.
+WITHOUT_ENTITIES: Final = frozenset(
+    name
+    for name in fixtures_to_set_up()
+    if name not in LENSED_FIXTURES or name == LAMPLESS_CAMERA
+)
 
 
 @pytest.fixture(name="platforms")
@@ -92,7 +113,7 @@ async def _turn(hass: HomeAssistant, service: str, entity_id: str, **data: Any) 
 
 
 @pytest.mark.parametrize(
-    "fixture_name", ["camera_c225", "camera_c246d", "doorbell_d225", HUB_FIXTURE]
+    "fixture_name", sorted(set(fixtures_to_set_up()) - WITHOUT_ENTITIES)
 )
 async def test_entities(
     hass: HomeAssistant,
@@ -100,17 +121,17 @@ async def test_entities(
     entity_registry: er.EntityRegistry,
     snapshot: SnapshotAssertion,
 ) -> None:
-    """Test the lights of cameras, of a doorbell and of a hub with its camera."""
+    """Test the lights of cameras, of doorbells and of hubs with their cameras."""
     await snapshot_platform(hass, entity_registry, snapshot, init_integration.entry_id)
 
 
-@pytest.mark.parametrize("fixture_name", ["camera_c100", "chime_d100c"])
-async def test_no_lights(
+@pytest.mark.parametrize("fixture_name", sorted(WITHOUT_ENTITIES))
+async def test_no_entities(
     hass: HomeAssistant,
     init_integration: MockConfigEntry,
     entity_registry: er.EntityRegistry,
 ) -> None:
-    """Test that a camera without lamp and a chime get no light."""
+    """Test that a device without a lamp gets no light."""
     assert not er.async_entries_for_config_entry(entity_registry, ENTRY_ID)
     assert not hass.states.async_entity_ids(LIGHT_DOMAIN)
 
@@ -226,26 +247,33 @@ async def test_spotlight_refused(hass: HomeAssistant, fake_device: FakeDevice) -
         await _turn(hass, SERVICE_TURN_ON, SPOTLIGHT)
 
     assert raised.value.translation_domain == DOMAIN
-    assert raised.value.translation_key == "method_refused"
-    assert raised.value.translation_placeholders == {
-        "method": REVERSE.method,
-        "code": str(REFUSED),
-    }
+    assert raised.value.translation_key == "invalid_params"
+    assert raised.value.translation_placeholders == {"method": REVERSE.method}
     assert hass.states.get(SPOTLIGHT).state == STATE_OFF
 
 
-@pytest.mark.usefixtures("init_integration")
 async def test_unavailable_while_not_reported(
-    hass: HomeAssistant, freezer: FrozenDateTimeFactory, fake_device: FakeDevice
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    init_integration: TapoKasaConfigEntry,
+    fake_device: FakeDevice,
 ) -> None:
-    """Test that a light whose read stops answering is unavailable until it answers."""
+    """Test that a light whose read stops answering is unavailable until it answers.
+
+    The light keeps the last state read until the read is given up.
+    """
     fake_device.set("getWhitelampStatus", NO_SUCH_METHOD)
     await advance(hass, freezer)
+    assert hass.states.get(SPOTLIGHT).state == STATE_OFF
+
+    await give_up(
+        hass, freezer, init_integration.runtime_data.device, catalog.WHITE_LAMP_STATUS
+    )
     assert hass.states.get(SPOTLIGHT).state == STATE_UNAVAILABLE
     assert hass.states.get(FORCED_SPOTLIGHT).state == STATE_OFF
 
     fake_device.set("getWhitelampStatus", LAMP_LIT)
-    await advance(hass, freezer)
+    await advance(hass, freezer, GIVEN_UP_RETRY)
     assert hass.states.get(SPOTLIGHT).state == STATE_ON
 
 
@@ -430,12 +458,17 @@ async def test_floodlight_turn_off(
 async def test_floodlight_without_level(
     hass: HomeAssistant,
     freezer: FrozenDateTimeFactory,
-    init_integration: MockConfigEntry,
+    init_integration: TapoKasaConfigEntry,
     fake_device: FakeDevice,
 ) -> None:
-    """Test a floodlight whose intensity stops answering: it is still switched."""
+    """Test a floodlight whose intensity stops answering: it is still switched.
+
+    The intensity is gone once its read is given up.
+    """
     fake_device.set("getFloodlightConfig", NO_SUCH_METHOD)
-    await advance(hass, freezer)
+    await give_up(
+        hass, freezer, init_integration.runtime_data.device, catalog.FLOODLIGHT_CONFIG
+    )
     assert hass.states.get(FLOODLIGHT).state == STATE_OFF
     _answer_after(
         fake_device, "manualFloodlightOp", "getFloodlightStatus", {"status": 1}
@@ -514,7 +547,7 @@ async def test_floodlight_level_refused(
     with pytest.raises(HomeAssistantError) as raised:
         await _turn(hass, SERVICE_TURN_ON, FLOODLIGHT, **{ATTR_BRIGHTNESS: 255})
 
-    assert raised.value.translation_key == "method_refused"
+    assert raised.value.translation_key == "invalid_params"
     assert fake_device.writes() == [
         FakeCall(
             "setFloodlightConfig", {"floodlight": {"config": {"intensity_level": "5"}}}
@@ -652,7 +685,7 @@ async def test_existence_needs_usable_values(
     assert hass.states.get(SPOTLIGHT) is not None
 
 
-@pytest.mark.parametrize("fixture_name", ["camera_c100"])
+@pytest.mark.parametrize("fixture_name", [LAMPLESS_CAMERA])
 @pytest.mark.parametrize(
     ("lamps", "components", "exists"),
     [
@@ -698,3 +731,54 @@ async def test_white_lamp_without_component(
     await setup_integration(hass, mock_config_entry)
 
     assert (hass.states.get(WORKSHOP_SPOTLIGHT) is not None) is exists
+
+
+@pytest.mark.parametrize(
+    "fixture_name", sorted(set(fixtures_to_set_up()) - WITHOUT_ENTITIES)
+)
+async def test_state_follows_device(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    init_integration: MockConfigEntry,
+    fake_device: FakeDevice,
+) -> None:
+    """Test that every light follows its lamp and its level, and its outage."""
+    await assert_state_follows_device(
+        hass, freezer, init_integration, fake_device, Platform.LIGHT, (TapoKasaLight,)
+    )
+
+
+def _toggle(state: State) -> tuple[str, dict[str, Any]]:
+    """Return the action that turns a light the other way.
+
+    A light with a brightness is lit at the lowest one, so that its level
+    is written before the lamp is switched, unless it already reads there.
+    """
+    if state.state == STATE_ON:
+        return SERVICE_TURN_OFF, {}
+    return SERVICE_TURN_ON, (
+        {ATTR_BRIGHTNESS: 1}
+        if ColorMode.BRIGHTNESS in state.attributes[ATTR_SUPPORTED_COLOR_MODES]
+        else {}
+    )
+
+
+@pytest.mark.parametrize(
+    "fixture_name", sorted(set(fixtures_to_set_up()) - WITHOUT_ENTITIES)
+)
+async def test_writes(
+    hass: HomeAssistant,
+    init_integration: MockConfigEntry,
+    fake_device: FakeDevice,
+    snapshot: SnapshotAssertion,
+) -> None:
+    """Test the writes of every light turned the other way, refused then accepted."""
+    await assert_writes(
+        hass,
+        init_integration,
+        fake_device,
+        Platform.LIGHT,
+        _toggle,
+        snapshot,
+        (TapoKasaLight,),
+    )

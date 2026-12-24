@@ -22,26 +22,52 @@ has one per paired doorbell, which tells whether it rings for that doorbell,
 and a camera one per kind of detection that can set off its alarm. The
 detections the integration knows get a translated name of their own; any
 other is named after the word the camera lists it under.
+
+A SMART hub or chime keeps its automatic update in a settings object it only
+takes back whole, which is read again just before the write. A battery light
+switch paired with a hub is switched by the switch named after it, and a
+radiator valve gets its child lock; their settings come from the entry the
+hub lists them with, which the hub is read again for after a write. The
+child lock is written through the request of every other setting of the
+valve, and through a request of its own once the valve refused the first:
+no capture tells which one the valves take, so the one that worked is kept
+for the following writes.
 """
 
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import partial
+import logging
 from operator import ne
 from typing import Any, Final, override
 
-from homeassistant.components.switch import SwitchEntity, SwitchEntityDescription
+from homeassistant.components.switch import (
+    SwitchDeviceClass,
+    SwitchEntity,
+    SwitchEntityDescription,
+)
 from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from .client import JsonObject, TapoKasaRequest, TapoKasaSnapshot, catalog
+from .client import (
+    SWITCH_KINDS,
+    THERMOSTAT_KINDS,
+    JsonObject,
+    TapoKasaInvalidParamsError,
+    TapoKasaMethodError,
+    TapoKasaRequest,
+    TapoKasaSnapshot,
+    as_text,
+    catalog,
+)
 from .const import SENSITIVITY_NUMBERS, TapoKasaSensitivity
 from .coordinator import TapoKasaConfigEntry, TapoKasaCoordinator
 from .entity import (
     MEMBER,
     TapoKasaWriteEntity,
     TapoKasaWriteEntityDescription,
+    async_execute,
     async_track_entities,
     chime_doorbells,
     is_child,
@@ -49,6 +75,8 @@ from .entity import (
     main_lens,
     whole_number,
 )
+
+_LOGGER = logging.getLogger(__name__)
 
 # Writes go through the single connection of a device, one at a time.
 PARALLEL_UPDATES = 1
@@ -112,6 +140,10 @@ class TapoKasaSwitchEntityDescription(
     member_translation_keys gives, for a switch with members, the translation
     key of the members that have a name of their own; the others take the
     translation key of the description, with the name of their member.
+
+    fallback_fn gives the request that sets a position in place of the one
+    of the description, for a device that refuses that one as unknown or for
+    its values.
     """
 
     on_value: Any = "on"
@@ -119,6 +151,7 @@ class TapoKasaSwitchEntityDescription(
     read_fn: Callable[[TapoKasaSnapshot, str | None], Any] | None = None
     params_fn: Callable[[TapoKasaSnapshot, str | None, bool], JsonObject] | None = None
     member_translation_keys: Mapping[str, str] | None = None
+    fallback_fn: Callable[[bool], TapoKasaRequest] | None = None
 
     @override
     def read(self, snapshot: TapoKasaSnapshot, member: str | None = None) -> Any:
@@ -274,7 +307,7 @@ def _alarm_event_names(snapshot: TapoKasaSnapshot) -> Mapping[str, str]:
     return {
         name: name
         for event in _alarm_events(snapshot)
-        if isinstance(name := event.get("name"), str) and name
+        if (name := as_text(event.get("name")))
     }
 
 
@@ -312,6 +345,19 @@ def _alarm_trigger_params(
     )
 
 
+# Status LED of a chime, which stores whether the LED is switched off, as a
+# number.
+_CHIME_LED: Final = TapoKasaSwitchEntityDescription(
+    key="led",
+    translation_key="led",
+    entity_category=EntityCategory.CONFIG,
+    query=catalog.SMART_INFO,
+    path=("led_off",),
+    on_value=0,
+    method=catalog.SET_LED_OFF,
+    encode_fn=_reversed_flag,
+)
+
 # Switches of a device, each created when the device reports its setting.
 SWITCHES: Final = (
     TapoKasaSwitchEntityDescription(
@@ -333,18 +379,12 @@ SWITCHES: Final = (
         on_value=True,
         method="setLedStatus",
     ),
-    # A chime stores whether its LED is switched off, as a number. No device
-    # answers both this read and the one above, hence the shared key.
-    TapoKasaSwitchEntityDescription(
-        key="led",
-        translation_key="led",
-        entity_category=EntityCategory.CONFIG,
-        query=catalog.CHIME_INFO,
-        path=("led_off",),
-        on_value=0,
-        method="set_led_off",
-        encode_fn=_reversed_flag,
-    ),
+    # No device answers both the read of a chime and the one above, hence
+    # the shared key.
+    _CHIME_LED,
+    # A light switch paired with a hub stores it the same way, in the entry
+    # the hub lists it with.
+    replace(_CHIME_LED, query=catalog.CHILD_ENTRY, kinds=SWITCH_KINDS),
     TapoKasaSwitchEntityDescription(
         key="hdr",
         translation_key="hdr",
@@ -638,7 +678,7 @@ SWITCHES: Final = (
         translation_key="preset_patrol",
         query=catalog.PATROL,
         path=("patrol", "patrol", "action"),
-        component="ptz",
+        component=catalog.PTZ_COMPONENT,
         value_fn=_patrolling,
         on_value=True,
         method="setPatrolStatus",
@@ -653,6 +693,19 @@ SWITCHES: Final = (
         method="setFirmwareAutoUpgradeConfig",
         write_path=("auto_upgrade", "common"),
         encode_fn=_auto_upgrade,
+    ),
+    # A SMART hub or chime keeps it in the settings object it takes back
+    # whole. No device answers this read and the one above.
+    TapoKasaSwitchEntityDescription(
+        key="auto_update",
+        translation_key="auto_update",
+        entity_category=EntityCategory.CONFIG,
+        query=catalog.SMART_AUTO_UPDATE,
+        path=("enable",),
+        on_value=True,
+        method=catalog.SET_AUTO_UPDATE,
+        encode_fn=bool,
+        rewrite=True,
     ),
     TapoKasaSwitchEntityDescription(
         key="auto_reboot",
@@ -684,13 +737,38 @@ SWITCHES: Final = (
         translation_key="doorbell_ring",
         entity_category=EntityCategory.CONFIG,
         query=catalog.CHIME_ALARMS,
-        path=(MEMBER, "on_off"),
+        path=(MEMBER, *catalog.ALARM_SETTING_RING),
         members_fn=chime_doorbells,
         on_value=1,
-        method="set_chime_alarm_configure",
-        write_path=("on_off",),
-        member_key="mac",
+        method=catalog.SET_CHIME_ALARM_CONFIG,
+        write_path=catalog.ALARM_SETTING_RING,
+        member_key=catalog.MAC_ADDRESS,
         encode_fn=int,
+    ),
+    # The main entity of a battery light switch paired with a hub.
+    TapoKasaSwitchEntityDescription(
+        key="switch",
+        name=None,
+        device_class=SwitchDeviceClass.SWITCH,
+        query=catalog.CHILD_ENTRY,
+        path=("device_on",),
+        kinds=SWITCH_KINDS,
+        on_value=True,
+        method=catalog.SET_DEVICE_INFO,
+        encode_fn=bool,
+    ),
+    TapoKasaSwitchEntityDescription(
+        key="child_lock",
+        translation_key="child_lock",
+        entity_category=EntityCategory.CONFIG,
+        query=catalog.CHILD_ENTRY,
+        path=("child_protection",),
+        kinds=THERMOSTAT_KINDS,
+        component="child_protection",
+        on_value=True,
+        method=catalog.SET_DEVICE_INFO,
+        encode_fn=bool,
+        fallback_fn=catalog.child_lock,
     ),
 )
 
@@ -712,6 +790,9 @@ class TapoKasaSwitch(TapoKasaWriteEntity, SwitchEntity):
             key := (description.member_translation_keys or {}).get(member)
         ):
             self._attr_translation_key = key
+        # Whether the device refused the request of the description, so that
+        # the fallback request is sent in its place.
+        self._refused = False
 
     @override
     def _apply(self, snapshot: TapoKasaSnapshot) -> None:
@@ -729,17 +810,52 @@ class TapoKasaSwitch(TapoKasaWriteEntity, SwitchEntity):
         await self._async_switch(False)
 
     async def _async_switch(self, enabled: bool) -> None:
-        """Write a position of the switch, then read the device again."""
+        """Write a position of the switch, then read the device again.
+
+        A switch with a fallback request sends the request of its
+        description until the device refuses it as unknown or for its
+        values, then the fallback request, at once and from then on. The
+        fallback request names the setting its own way, so that a failure
+        it reports is checked against the values the request of the
+        description sets, which are those the switch reads.
+        """
         description = self.entity_description
-        await self._async_write(
-            description,
-            description.switch_request(
-                enabled,
-                self.coordinator.data,
-                self.member,
-                main_lens(self.coordinator.device.lenses),
-            ),
+        request = description.switch_request(
+            enabled,
+            self.coordinator.data,
+            self.member,
+            main_lens(self.coordinator.device.lenses),
         )
+        expected: JsonObject | None = None
+        if (fallback_fn := description.fallback_fn) is not None:
+            if not self._refused:
+                read = await async_execute(self.coordinator, self._async_tried(request))
+                if not self._refused:
+                    if not read:
+                        await self._lister.async_refresh()
+                    return
+            request, expected = fallback_fn(enabled), request.params
+        await self._async_write(description, request, expected=expected)
+
+    async def _async_tried(self, request: TapoKasaRequest) -> bool:
+        """Send the request of the description, tell whether the device was read since.
+
+        A refusal of the request as unknown or for its values is noted, so
+        that the fallback request is sent in its place. Any other failure is
+        raised, unless the device is read back holding the values of the
+        request, as for any write relayed by a hub.
+        """
+        try:
+            return await self._async_checked(request)
+        except (TapoKasaMethodError, TapoKasaInvalidParamsError) as err:
+            _LOGGER.debug(
+                "%s refused %s, its fallback is sent from now on: %s",
+                self.coordinator.name,
+                request.method,
+                err,
+            )
+            self._refused = True
+            return False
 
 
 async def async_setup_entry(
@@ -747,5 +863,5 @@ async def async_setup_entry(
     entry: TapoKasaConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
-    """Set up the switches of a device and of the cameras paired with it."""
+    """Set up the switches of a device and of the devices paired with it."""
     async_track_entities(entry, async_add_entities, TapoKasaSwitch, SWITCHES)

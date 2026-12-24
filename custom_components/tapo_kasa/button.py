@@ -32,17 +32,31 @@ on demand without naming any doorbell.
 
 The buttons are the same for a device reached directly and for a camera
 paired with a hub, except for the restart and the format, which only the
-device reached directly offers.
+device reached directly offers. A sub-GHz device paired with a hub restarts
+through the hub, which stays up, so that request is relayed like any other.
 
-The clock button stands apart: it sets the clock of a mains powered camera
-or doorbell to the time of Home Assistant through ONVIF, the only channel on
-which these devices take a time, so it only exists for an entry that has the
-camera account. A refusal of that account is reported as such, since the
-account of the control channel is not the one at fault.
+The clock buttons stand apart. A mains powered camera or doorbell takes a
+time through ONVIF only, so its button only exists for an entry that has the
+camera account; a refusal of that account is reported as such, since the
+account of the control channel is not the one at fault. A SMART hub takes
+the time through its control channel, then is read again.
+
+The pairing buttons act on a hub. Pairing makes the hub search for devices
+in pairing mode for about half a minute, then pair those it found, which
+then appear with their entities without a reload. The press starts the
+search, so that a hub that does not start it fails the press with its
+error. The rest runs as a background task of the config entry rather than
+within the press, which would hold every other button of the entry
+meanwhile: its outcome is logged, and a press while it runs is refused.
+Unpairing makes the hub forget the sub-GHz device the button belongs to,
+whose device is removed once the hub no longer lists it. A device the hub
+already forgot, which the latest complete child list misses, is reported as
+no longer paired instead of being unpaired again.
 """
 
-from collections.abc import Callable, Mapping
-from dataclasses import dataclass
+import asyncio
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass, replace
 from functools import partial
 import logging
 from typing import Any, Final, override
@@ -54,14 +68,17 @@ from homeassistant.components.button import (
 )
 from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
-from homeassistant.exceptions import HomeAssistantError
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .client import (
+    DEFAULT_TIMEOUT,
+    HUB_KINDS,
     JsonObject,
     TapoKasaAuthError,
     TapoKasaError,
     TapoKasaOnvifClient,
+    TapoKasaPriority,
     TapoKasaProtocol,
     TapoKasaRequest,
     TapoKasaRetryableError,
@@ -69,9 +86,16 @@ from .client import (
     TapoKasaTimeoutError,
     catalog,
 )
-from .clock import async_set_clock
+from .clock import async_set_clock, async_set_hub_clock
 from .const import DEFAULT_MOVE_STEP, DOMAIN, TapoKasaParameter
-from .coordinator import TapoKasaConfigEntry, TapoKasaCoordinator, error_translation
+from .coordinator import (
+    MEMORY_CARDS,
+    TapoKasaConfigEntry,
+    TapoKasaCoordinator,
+    card_inserted,
+    error_translation,
+    translation,
+)
 from .entity import (
     TapoKasaEntity,
     TapoKasaEntityDescription,
@@ -87,13 +111,10 @@ from .media_view import async_remove_recordings
 
 _LOGGER = logging.getLogger(__name__)
 
-# Presses go through the single connection of a device and move its motor or
-# restart it, one at a time.
+# Presses go through the single connection of a device and start what it does
+# one at a time, such as a restart, a move of its motor or the search of a hub
+# for devices to pair, so they run one after the other.
 PARALLEL_UPDATES = 1
-
-# Path of the presets of a pan and tilt camera inside their read, which only
-# such a camera answers.
-_PRESET_LIST: Final = ("preset", "preset")
 
 # Parameters of the actions of a device, as the user set them, by parameter.
 type _Parameters = Mapping[TapoKasaParameter, int | str]
@@ -109,6 +130,7 @@ class TapoKasaButtonEntityDescription(
     gives it, unless params_fn is given: it then builds the whole parameters
     of the method from the latest snapshot and from the parameters the user
     set, a parameter without a value left out.
+
     With restarts, the request takes the device down: it is sent once and a
     device that stops answering is taken as restarting. With
     erases_recordings, the press erases the recordings of the memory card,
@@ -137,21 +159,6 @@ class TapoKasaButtonEntityDescription(
         )
 
 
-def _card_inserted(snapshot: TapoKasaSnapshot) -> bool:
-    """Tell whether a memory card sits in the slot, formatted or not.
-
-    The device lists its disks, each wrapped in an object of its own, and
-    reports the one of an empty slot offline.
-    """
-    disks = snapshot.get(catalog.STORAGE, "harddisk_manage", "hd_info")
-    return any(
-        isinstance(disk, dict) and disk.get("status") != "offline"
-        for item in (disks if isinstance(disks, list) else ())
-        if isinstance(item, dict)
-        for disk in item.values()
-    )
-
-
 def _move(
     direction: tuple[int, int], _snapshot: TapoKasaSnapshot, parameters: _Parameters
 ) -> JsonObject:
@@ -174,21 +181,10 @@ def _ringtone(snapshot: TapoKasaSnapshot) -> JsonObject | None:
     one whose ringtone settings are complete is played: its type and volume
     as texts, its duration in seconds as a number.
     """
-    alarms = snapshot.get(catalog.CHIME_ALARMS) or {}
     return next(
-        (
-            {
-                "alarm_duration": duration,
-                "alarm_type": kind,
-                "alarm_volume": str(volume),
-            }
-            for mac in chime_doorbells(snapshot)
-            if isinstance(settings := alarms[mac], dict)
-            and isinstance(kind := settings.get("type"), str)
-            and (
-                isinstance(volume := settings.get("volume"), str) or type(volume) is int
-            )
-            and type(duration := settings.get("duration")) is int
+        filter(
+            None,
+            map(partial(catalog.chime_ringtone, snapshot), chime_doorbells(snapshot)),
         ),
         None,
     )
@@ -202,9 +198,9 @@ def _has_ringtone(snapshot: TapoKasaSnapshot) -> bool:
 # Parameters of the ring a chime plays on demand, each with the member of the
 # request that carries it and the form the chime expects it in.
 _RING_MEMBERS: Final = (
-    (TapoKasaParameter.RING_TONE, "alarm_type", str),
-    (TapoKasaParameter.RING_VOLUME, "alarm_volume", str),
-    (TapoKasaParameter.RING_DURATION, "alarm_duration", int),
+    (TapoKasaParameter.RING_TONE, catalog.ALARM_TYPE, str),
+    (TapoKasaParameter.RING_VOLUME, catalog.ALARM_VOLUME, str),
+    (TapoKasaParameter.RING_DURATION, catalog.ALARM_DURATION, int),
 )
 
 
@@ -226,6 +222,19 @@ def _ring(snapshot: TapoKasaSnapshot, parameters: _Parameters) -> JsonObject | N
     )
 
 
+# Restart of a SMART hub or chime, which waits the delay it is given, one
+# second, before it restarts.
+_SMART_RESTART: Final = TapoKasaButtonEntityDescription(
+    key="restart",
+    device_class=ButtonDeviceClass.RESTART,
+    entity_category=EntityCategory.CONFIG,
+    query=catalog.SMART_INFO,
+    method=catalog.SMART_REBOOT,
+    write_path=("delay",),
+    press_value=1,
+    restarts=True,
+)
+
 # Buttons of a device, each created when the device answers the read that
 # tells it can do what the button asks for.
 BUTTONS: Final = (
@@ -241,17 +250,18 @@ BUTTONS: Final = (
         press_value="null",
         restarts=True,
     ),
-    # A chime restarts after the delay it is given, in seconds. No device
-    # answers both this read and the one above, hence the shared key.
-    TapoKasaButtonEntityDescription(
-        key="restart",
-        device_class=ButtonDeviceClass.RESTART,
-        entity_category=EntityCategory.CONFIG,
-        query=catalog.CHIME_INFO,
-        method="device_reboot",
-        write_path=("delay",),
-        press_value=1,
-        restarts=True,
+    # No device answers both the read of a SMART hub or chime and the one
+    # above, hence the shared key.
+    _SMART_RESTART,
+    # A sub-GHz device paired with a hub restarts through the hub, which
+    # stays up and relays the request like any other write. No capture shows
+    # one taking the request, hence disabled by default; no device is both
+    # listed by a hub and reached directly, hence the shared key.
+    replace(
+        _SMART_RESTART,
+        entity_registry_enabled_default=False,
+        query=catalog.CHILD_ENTRY,
+        restarts=False,
     ),
     # The format changes the use of the card, which the device is read again
     # for.
@@ -261,10 +271,10 @@ BUTTONS: Final = (
         entity_category=EntityCategory.CONFIG,
         entity_registry_enabled_default=False,
         query=catalog.STORAGE,
-        path=("harddisk_manage", "hd_info"),
+        path=MEMORY_CARDS,
         component="sdCard",
         exists_fn=is_root,
-        available_fn=_card_inserted,
+        available_fn=card_inserted,
         method="formatSdCard",
         write_path=("harddisk_manage", "format_hd"),
         press_value="1",
@@ -277,7 +287,7 @@ BUTTONS: Final = (
         entity_category=EntityCategory.CONFIG,
         entity_registry_enabled_default=False,
         query=catalog.PRESETS,
-        path=_PRESET_LIST,
+        path=catalog.PRESET_LIST,
         available_fn=privacy_off,
         method="manualCalibrate",
         write_path=("motor", "manual_cali"),
@@ -288,7 +298,7 @@ BUTTONS: Final = (
             key=key,
             translation_key=key,
             query=catalog.PRESETS,
-            path=_PRESET_LIST,
+            path=catalog.PRESET_LIST,
             available_fn=privacy_off,
             method="motorMove",
             params_fn=partial(_move, direction),
@@ -306,24 +316,27 @@ BUTTONS: Final = (
         query=catalog.CHIME_ALARMS,
         exists_fn=_has_ringtone,
         available_fn=_has_ringtone,
-        method="play_alarm",
+        method=catalog.PLAY_ALARM,
         params_fn=_ring,
     ),
 )
 
 
 @dataclass(frozen=True, kw_only=True)
-class TapoKasaClockButtonEntityDescription(
+class TapoKasaActionButtonEntityDescription(
     TapoKasaEntityDescription, ButtonEntityDescription
 ):
-    """Describe the button that sets the clock of a device through ONVIF."""
+    """Describe a button whose press is the action of its entity class.
+
+    The read of the description only tells that the device can do it.
+    """
 
 
-# Clock of the device reached directly, which follows the clock read. It is
+# Clock of a camera reached directly, which follows the clock read. It is
 # only added for an entry with ONVIF access, and is disabled by default since
 # the time_sync option keeps the clock in step by itself.
 CLOCK_BUTTONS: Final = (
-    TapoKasaClockButtonEntityDescription(
+    TapoKasaActionButtonEntityDescription(
         key="sync_clock",
         translation_key="sync_clock",
         entity_category=EntityCategory.CONFIG,
@@ -333,22 +346,79 @@ CLOCK_BUTTONS: Final = (
     ),
 )
 
+# Clock of a SMART hub, which follows the clock read, disabled by default for
+# the same reason.
+HUB_CLOCK_BUTTONS: Final = (
+    TapoKasaActionButtonEntityDescription(
+        key="sync_clock",
+        translation_key="sync_clock",
+        entity_category=EntityCategory.CONFIG,
+        entity_registry_enabled_default=False,
+        query=catalog.SMART_TIME,
+        kinds=HUB_KINDS,
+        component=catalog.TIME_COMPONENT,
+    ),
+)
+
+# Pairing of new devices with a hub, in either vocabulary, each telling it
+# can pair by the component of the quick setup of its children.
+PAIR_BUTTONS: Final = (
+    TapoKasaActionButtonEntityDescription(
+        key="pair",
+        translation_key="pair",
+        entity_category=EntityCategory.CONFIG,
+        query=catalog.SMART_INFO,
+        kinds=HUB_KINDS,
+        component=catalog.SMART_QUICK_SETUP_COMPONENT,
+    ),
+    TapoKasaActionButtonEntityDescription(
+        key="pair",
+        translation_key="pair",
+        entity_category=EntityCategory.CONFIG,
+        query=catalog.DEVICE_INFO,
+        kinds=HUB_KINDS,
+        component=catalog.QUICK_SETUP_COMPONENT,
+    ),
+)
+
+# Unpairing of a sub-GHz device from its hub, disabled by default since it
+# cannot be undone from Home Assistant.
+UNPAIR_BUTTONS: Final = (
+    TapoKasaActionButtonEntityDescription(
+        key="unpair",
+        translation_key="unpair",
+        entity_category=EntityCategory.CONFIG,
+        entity_registry_enabled_default=False,
+        query=catalog.CHILD_ENTRY,
+    ),
+)
+
 
 async def _async_restart(protocol: TapoKasaProtocol, request: TapoKasaRequest) -> None:
     """Send a request that restarts a device reached directly.
 
-    The device may go down before it answers, and a request sent again would
-    restart it twice or fail against a device that is starting: a device
-    that stops answering is taken as restarting. A session the device
-    refused is the only failure sent again, once, since the device then did
-    nothing. The session is forgotten in the end, as the device forgets it
-    when it restarts.
+    The request is an action: it goes before the reads waiting for the
+    connection, within the time limit of writes. The device may go down
+    before it answers, and a request sent again would restart it twice or
+    fail against a device that is starting: a device that stops answering
+    is taken as restarting. A session the device refused is the only
+    failure sent again, once, since the device then did nothing. The
+    session is forgotten in the end, as the device forgets it when it
+    restarts.
     """
+    send = partial(
+        protocol.async_call,
+        request.method,
+        request.params,
+        retries=0,
+        priority=TapoKasaPriority.WRITE,
+        timeout=DEFAULT_TIMEOUT,
+    )
     try:
         try:
-            await protocol.async_call(request.method, request.params, retries=0)
+            await send()
         except TapoKasaRetryableError:
-            await protocol.async_call(request.method, request.params, retries=0)
+            await send()
     except TapoKasaTimeoutError:
         _LOGGER.debug("Restart requested, the device stopped answering")
     protocol.reset()
@@ -378,14 +448,14 @@ class TapoKasaButton(TapoKasaWriteEntity, ButtonEntity):
 
 
 class TapoKasaClockButton(TapoKasaEntity, ButtonEntity):
-    """Button setting the clock of a device to the time of Home Assistant."""
+    """Button setting the clock of a camera to the time of Home Assistant."""
 
-    entity_description: TapoKasaClockButtonEntityDescription
+    entity_description: TapoKasaActionButtonEntityDescription
 
     def __init__(
         self,
         coordinator: TapoKasaCoordinator,
-        description: TapoKasaClockButtonEntityDescription,
+        description: TapoKasaActionButtonEntityDescription,
         member: str | None = None,
         *,
         onvif: Callable[[], TapoKasaOnvifClient],
@@ -408,13 +478,146 @@ class TapoKasaClockButton(TapoKasaEntity, ButtonEntity):
         await self.coordinator.async_request_refresh()
 
 
+class TapoKasaHubClockButton(TapoKasaEntity, ButtonEntity):
+    """Button setting the clock of a SMART hub to the time of Home Assistant."""
+
+    entity_description: TapoKasaActionButtonEntityDescription
+
+    @override
+    async def async_press(self) -> None:
+        """Set the clock of the hub, then read the hub again."""
+        await async_execute(self.coordinator, async_set_hub_clock(self.coordinator))
+        await self.coordinator.async_refresh()
+
+
+class TapoKasaPairButton(TapoKasaEntity, ButtonEntity):
+    """Button making a hub search for devices in pairing mode and pair them."""
+
+    entity_description: TapoKasaActionButtonEntityDescription
+
+    # Search started by the latest press, None before the first one.
+    _search: asyncio.Task[None] | None = None
+
+    @override
+    async def async_press(self) -> None:
+        """Start the search, then follow it in the background, unless one still runs.
+
+        Raises ServiceValidationError while a search runs, since the hub
+        searches one at a time, and the translated error of the hub when it
+        does not start the search.
+        """
+        if self._search is not None and not self._search.done():
+            raise ServiceValidationError(
+                translation_domain=DOMAIN, translation_key="pairing_in_progress"
+            )
+        coordinator = self.coordinator
+        categories = await async_execute(
+            coordinator, coordinator.device.async_start_scan()
+        )
+        # Home Assistant logs the name of a task that does not end in time, so
+        # the task is named after the hub as the logs already name it.
+        self._search = coordinator.config_entry.async_create_background_task(
+            self.hass,
+            self._async_pair(categories),
+            f"{DOMAIN} pairing with {coordinator.name}",
+        )
+
+    async def _async_pair(self, categories: Sequence[str]) -> None:
+        """Follow the search in some categories, pair those found, then read the hub.
+
+        The outcome is logged with the number of devices paired, never their
+        identifiers, and a failure as a warning.
+        """
+        coordinator = self.coordinator
+        device = coordinator.device
+        try:
+            found = await async_execute(
+                coordinator, device.async_scan_children(categories)
+            )
+            await async_execute(coordinator, device.async_add_children(found))
+        except HomeAssistantError as err:
+            _LOGGER.warning("Pairing with %s failed: %s", coordinator.name, err)
+            return
+        if not found:
+            _LOGGER.info("%s found no device in pairing mode", coordinator.name)
+            return
+        _LOGGER.info("Devices paired with %s: %s", coordinator.name, len(found))
+        await coordinator.async_refresh()
+
+    @override
+    async def async_will_remove_from_hass(self) -> None:
+        """Stop a search still running."""
+        if self._search is not None:
+            self._search.cancel()
+        await super().async_will_remove_from_hass()
+
+
+class TapoKasaUnpairButton(TapoKasaEntity, ButtonEntity):
+    """Button making the hub of a sub-GHz device forget it.
+
+    The button reads the entry the hub lists the device with, so that the
+    coordinator that lists the device, the one of the hub, also sends the
+    request and is read again after it.
+    """
+
+    entity_description: TapoKasaActionButtonEntityDescription
+
+    @property
+    @override
+    def available(self) -> bool:
+        """Return False while the hub is out of reach or holds no entry for the device.
+
+        The device itself may be out of reach: one that no longer answers,
+        such as one whose battery ran out, is the one most often unpaired.
+        A device the latest complete list of the hub misses keeps the button,
+        whose press then tells that the device is no longer paired.
+        """
+        return (
+            (hub := self._lister).last_update_success
+            and hub.online
+            and self.entity_description.reported(self.coordinator.data)
+        )
+
+    @override
+    async def async_press(self) -> None:
+        """Make the hub forget the device, then read the list of the hub again.
+
+        Raises ServiceValidationError, without sending anything, when the
+        latest complete list of the hub misses the device, which is then no
+        longer paired with it. A request the hub refuses has the list read
+        again as well, so that a device the hub forgot since the previous
+        list is reported as no longer paired rather than by the error of the
+        hub.
+        """
+        coordinator, hub = self.coordinator, self._lister
+        if coordinator.unlisted:
+            raise ServiceValidationError(**translation("child_removed"))
+        try:
+            await async_execute(
+                hub, hub.device.async_remove_child(coordinator.device.info.device_id)
+            )
+        except HomeAssistantError as err:
+            await hub.async_refresh()
+            if coordinator.unlisted:
+                raise HomeAssistantError(**translation("child_removed")) from err
+            raise
+        await hub.async_refresh()
+
+
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: TapoKasaConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
-    """Set up the buttons of a device and of the cameras paired with it."""
+    """Set up the buttons of a device and of the devices paired with it."""
     async_track_entities(entry, async_add_entities, TapoKasaButton, BUTTONS)
+    async_track_entities(
+        entry, async_add_entities, TapoKasaHubClockButton, HUB_CLOCK_BUTTONS
+    )
+    async_track_entities(entry, async_add_entities, TapoKasaPairButton, PAIR_BUTTONS)
+    async_track_entities(
+        entry, async_add_entities, TapoKasaUnpairButton, UNPAIR_BUTTONS
+    )
     if (onvif := entry.runtime_data.onvif) is not None:
         async_track_entities(
             entry,

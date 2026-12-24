@@ -1,0 +1,63 @@
+name: Flakiness
+
+# Nightly hunt for order-dependent and intermittent tests, outside the pull
+# request suite, which keeps the file order and runs each test once: the
+# whole suite in three random orders, then the event, coordinator,
+# protocol and concurrency tests fifty times each. pytest-randomly prints
+# its seed in the header, so a failure replays locally with -p randomly
+# --randomly-seed=SEED.
+
+on:
+  schedule:
+    - cron: "15 1 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  random-order:
+    name: Random order (seed ${{ matrix.seed }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: [1, 2, 3]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.15"
+          cache: pip
+          cache-dependency-path: requirements_flaky.txt
+      - name: Install flakiness requirements
+        run: pip install -r requirements_flaky.txt
+      - name: Run the suite in a random order
+        run: >-
+          pytest -n auto -p randomly -p no:cacheprovider
+          --randomly-seed="${{ github.run_id }}${{ matrix.seed }}" --timeout=60
+
+  repeat:
+    name: Repeated event, coordinator, protocol and concurrency tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.15"
+          cache: pip
+          cache-dependency-path: requirements_flaky.txt
+      - name: Install flakiness requirements
+        run: pip install -r requirements_flaky.txt
+      - name: Run the tests fifty times each
+        run: >-
+          pytest -n auto -p no:cacheprovider --count 50 --timeout=60
+          tests/test_event.py tests/test_hub_events.py tests/test_coordinator.py
+          tests/test_client_protocol.py tests/test_client_triggers.py
+          tests/test_concurrency.py

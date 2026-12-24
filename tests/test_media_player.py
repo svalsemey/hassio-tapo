@@ -6,13 +6,14 @@ import logging
 from typing import Any, Final
 from unittest.mock import AsyncMock, patch
 
-from custom_components.tapo_kasa import media_player
+from custom_components.tapo_kasa import entity, media_player
 from custom_components.tapo_kasa.client import (
     JsonObject,
     TapoKasaAudioExtractor,
     media as client_media,
 )
 from custom_components.tapo_kasa.const import DOMAIN
+from freezegun.api import FrozenDateTimeFactory
 import pytest
 from pytest_homeassistant.common import MockConfigEntry, snapshot_platform
 from syrupy.assertion import SnapshotAssertion
@@ -48,7 +49,12 @@ from homeassistant.components.media_player import (
 )
 from homeassistant.components.media_source import PlayMedia
 from homeassistant.config_entries import ConfigEntryState
-from homeassistant.const import ATTR_ENTITY_ID, STATE_UNKNOWN, Platform
+from homeassistant.const import (
+    ATTR_ENTITY_ID,
+    MAX_LENGTH_STATE_STATE,
+    STATE_UNKNOWN,
+    Platform,
+)
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import entity_registry as er
@@ -56,11 +62,15 @@ from homeassistant.helpers import entity_registry as er
 from .conftest import (
     HUB_CAMERA_ID,
     HUB_FIXTURE,
+    INTEGRATION_LOGGER,
     REFUSED,
+    advance,
+    fixtures_to_set_up,
     flow_sources,
     setup_integration,
 )
-from .fake_device import FakeCall, FakeDevice
+from .fake_device import LENSED_FIXTURES, FakeCall, FakeDevice
+from .platform_layers import assert_state_follows_device
 from .wire_media import MediaAction, MediaConnection, MediaWire
 
 pytestmark = pytest.mark.usefixtures("entity_registry_enabled_by_default")
@@ -69,8 +79,18 @@ pytestmark = pytest.mark.usefixtures("entity_registry_enabled_by_default")
 SPEAKER: Final = "media_player.living_room_camera_speaker"
 MUSIC: Final = "media_player.living_room_camera_music_player"
 
+# Message by which the music player tells that it offers only part of the
+# tracks of the camera.
+TRACKS_CUT: Final = (
+    "Options of music_player of Living room camera cut, the device sends too many"
+    " or too long ones"
+)
+
 # Speaker of the camera paired with the hub.
 CHILD_SPEAKER: Final = "media_player.garden_camera_speaker"
+
+# Fixtures of the devices without a lens, which have no speaker.
+WITHOUT_ENTITIES: Final = frozenset(fixtures_to_set_up()).difference(LENSED_FIXTURES)
 
 # Address of an audio file served by a host of the documentation network.
 MEDIA_URL: Final = "http://192.0.2.80/clip.mp3"
@@ -236,10 +256,7 @@ def _music_follows_writes(device: FakeDevice) -> None:
     device.set("setMusicState", store)
 
 
-@pytest.mark.parametrize(
-    "fixture_name",
-    ["camera_c225", "camera_c100", "camera_c246d", "doorbell_d225", HUB_FIXTURE],
-)
+@pytest.mark.parametrize("fixture_name", fixtures_to_set_up(LENSED_FIXTURES))
 async def test_entities(
     hass: HomeAssistant,
     init_integration: MockConfigEntry,
@@ -250,12 +267,17 @@ async def test_entities(
     await snapshot_platform(hass, entity_registry, snapshot, init_integration.entry_id)
 
 
-@pytest.mark.parametrize("fixture_name", ["chime_d100c"])
-async def test_chime_has_no_media_player(
-    hass: HomeAssistant, init_integration: MockConfigEntry
+@pytest.mark.parametrize("fixture_name", sorted(WITHOUT_ENTITIES))
+async def test_no_entities(
+    hass: HomeAssistant,
+    init_integration: MockConfigEntry,
+    entity_registry: er.EntityRegistry,
 ) -> None:
-    """Test that a chime gets no media player."""
+    """Test that a chime, or a hub without a camera paired, has no speaker, enabled or not."""
     assert init_integration.state is ConfigEntryState.LOADED
+    assert not er.async_entries_for_config_entry(
+        entity_registry, init_integration.entry_id
+    )
     assert not hass.states.async_entity_ids(MEDIA_PLAYER_DOMAIN)
 
 
@@ -564,7 +586,11 @@ async def test_unreadable_media(
             f"Living room camera stopped playing on its speaker: {UNREADABLE}",
         )
     ]
-    assert MEDIA_URL not in caplog.text
+    assert not any(
+        MEDIA_URL in record.getMessage()
+        for record in caplog.records
+        if record.name.startswith(INTEGRATION_LOGGER)
+    )
     assert process.returncode is not None
 
 
@@ -590,13 +616,16 @@ async def test_talk_credentials_refused(
     hass: HomeAssistant,
     init_integration: MockConfigEntry,
     caplog: pytest.LogCaptureFixture,
+    wires: list[object],
 ) -> None:
     """Test that a refused password ends the playback with a warning only.
 
     The media service answers apart from the connection the reauthentication
-    checks, so that no reauthentication starts.
+    checks, so that no reauthentication starts. Its wire fake joins those of
+    the test, so that the log hunt covers its nonces, digests and password.
     """
-    async with MediaWire(password="another password"):
+    async with MediaWire(password="another password") as media_wire:
+        wires.append(media_wire)
         await _play(hass)
         await hass.async_block_till_done(wait_background_tasks=True)
 
@@ -833,6 +862,41 @@ async def test_music_without_tracks(
     assert not fake_device.requests("setMusicState")
 
 
+async def test_music_tracks_bounded(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    mock_config_entry: MockConfigEntry,
+    fake_device: FakeDevice,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Test the tracks offered from a list longer than a music player offers.
+
+    A name longer than a state holds is left out and the first 64 of the
+    others are offered. The cut is logged once, though every read of the
+    list brings it again.
+    """
+    caplog.set_level(logging.DEBUG, logger=entity.__name__)
+    names = [
+        "x" * (MAX_LENGTH_STATE_STATE + 1),
+        *(f"Track {index}" for index in range(1, 101)),
+    ]
+    fake_device.set(
+        "getMusicList",
+        {
+            "music_list": [
+                {"index": index, "music_name": name}
+                for index, name in enumerate(names, 1)
+            ]
+        },
+    )
+    await setup_integration(hass, mock_config_entry)
+    await advance(hass, freezer)
+    await advance(hass, freezer)
+
+    assert _attributes(hass)[ATTR_INPUT_SOURCE_LIST] == names[1:65]
+    assert caplog.text.count(TRACKS_CUT) == 1
+
+
 @pytest.mark.parametrize("config", [{"songindex": 1}, ["Playing"]])
 async def test_no_music(
     hass: HomeAssistant,
@@ -947,11 +1011,8 @@ async def test_music_write_refused(
         await _call(hass, SERVICE_MEDIA_PLAY, MUSIC)
 
     assert raised.value.translation_domain == DOMAIN
-    assert raised.value.translation_key == "method_refused"
-    assert raised.value.translation_placeholders == {
-        "method": "setMusicState",
-        "code": str(REFUSED),
-    }
+    assert raised.value.translation_key == "invalid_params"
+    assert raised.value.translation_placeholders == {"method": "setMusicState"}
     assert _state(hass, MUSIC) == MediaPlayerState.PAUSED
 
 
@@ -982,3 +1043,25 @@ async def test_music_volume(hass: HomeAssistant, fake_device: FakeDevice) -> Non
         FakeCall("setMusicConfig", {"music": {"config": {"volume": 55}}})
     ]
     assert _attributes(hass)[ATTR_MEDIA_VOLUME_LEVEL] == 0.55
+
+
+@pytest.mark.parametrize("fixture_name", fixtures_to_set_up(LENSED_FIXTURES))
+async def test_state_follows_device(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    init_integration: MockConfigEntry,
+    fake_device: FakeDevice,
+) -> None:
+    """Test that every speaker and music player follows the device, and its outage.
+
+    A speaker shows its volume from the device; whether it plays is its own
+    playback, nothing the device reports.
+    """
+    await assert_state_follows_device(
+        hass,
+        freezer,
+        init_integration,
+        fake_device,
+        Platform.MEDIA_PLAYER,
+        (media_player.TapoKasaSpeaker, media_player.TapoKasaMusicPlayer),
+    )

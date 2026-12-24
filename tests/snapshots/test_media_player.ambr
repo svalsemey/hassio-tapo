@@ -334,3 +334,165 @@
     'state': 'idle',
   })
 # ---
+# name: test_entities[hub_h200_doorbell][media_player.main_doorbell_speaker-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': dict({
+    }),
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001_0DE9DAC255BD0E7D85BA4B2A927A9BF44EA71843')]>,
+    'disabled_by': None,
+    'domain': 'media_player',
+    'entity_category': None,
+    'entity_id': 'media_player.main_doorbell_speaker',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Speaker',
+    'options': dict({
+    }),
+    'original_device_class': <MediaPlayerDeviceClass.SPEAKER: 'speaker'>,
+    'original_icon': None,
+    'original_name': 'Speaker',
+    'platform': 'tapo_kasa',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': <MediaPlayerEntityFeature: 1185284>,
+    'translation_key': 'speaker',
+    'unique_id': '01KTAPOKASATESTENTRY000001_0DE9DAC255BD0E7D85BA4B2A927A9BF44EA71843_speaker',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_entities[hub_h200_doorbell][media_player.main_doorbell_speaker-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'speaker',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Main doorbell Speaker',
+      <EntityStateAttribute.SUPPORTED_FEATURES: 'supported_features'>: <MediaPlayerEntityFeature: 1185284>,
+      <MediaPlayerEntityStateAttribute.MEDIA_VOLUME_LEVEL: 'volume_level'>: 0.7,
+    }),
+    'context': <ANY>,
+    'entity_id': 'media_player.main_doorbell_speaker',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'idle',
+  })
+# ---
+# name: test_entities[hub_h200_sensors][media_player.side_doorbell_speaker-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': dict({
+    }),
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001_9F532FFAAFFB3538081AA8898BDA37D0AC5764D5')]>,
+    'disabled_by': None,
+    'domain': 'media_player',
+    'entity_category': None,
+    'entity_id': 'media_player.side_doorbell_speaker',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Speaker',
+    'options': dict({
+    }),
+    'original_device_class': <MediaPlayerDeviceClass.SPEAKER: 'speaker'>,
+    'original_icon': None,
+    'original_name': 'Speaker',
+    'platform': 'tapo_kasa',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': <MediaPlayerEntityFeature: 1185284>,
+    'translation_key': 'speaker',
+    'unique_id': '01KTAPOKASATESTENTRY000001_9F532FFAAFFB3538081AA8898BDA37D0AC5764D5_speaker',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_entities[hub_h200_sensors][media_player.side_doorbell_speaker-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'speaker',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Side doorbell Speaker',
+      <EntityStateAttribute.SUPPORTED_FEATURES: 'supported_features'>: <MediaPlayerEntityFeature: 1185284>,
+      <MediaPlayerEntityStateAttribute.MEDIA_VOLUME_LEVEL: 'volume_level'>: 0.7,
+    }),
+    'context': <ANY>,
+    'entity_id': 'media_player.side_doorbell_speaker',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'idle',
+  })
+# ---
+# name: test_entities[hub_h500_ipcamera][media_player.driveway_camera_speaker-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': dict({
+    }),
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001_24647CBFEECC1DF8F4EF783035DEA244DBE195BA')]>,
+    'disabled_by': None,
+    'domain': 'media_player',
+    'entity_category': None,
+    'entity_id': 'media_player.driveway_camera_speaker',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Speaker',
+    'options': dict({
+    }),
+    'original_device_class': <MediaPlayerDeviceClass.SPEAKER: 'speaker'>,
+    'original_icon': None,
+    'original_name': 'Speaker',
+    'platform': 'tapo_kasa',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': <MediaPlayerEntityFeature: 1185284>,
+    'translation_key': 'speaker',
+    'unique_id': '01KTAPOKASATESTENTRY000001_24647CBFEECC1DF8F4EF783035DEA244DBE195BA_speaker',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_entities[hub_h500_ipcamera][media_player.driveway_camera_speaker-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'speaker',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Driveway camera Speaker',
+      <EntityStateAttribute.SUPPORTED_FEATURES: 'supported_features'>: <MediaPlayerEntityFeature: 1185284>,
+      <MediaPlayerEntityStateAttribute.MEDIA_VOLUME_LEVEL: 'volume_level'>: 0.7,
+    }),
+    'context': <ANY>,
+    'entity_id': 'media_player.driveway_camera_speaker',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'idle',
+  })
+# ---

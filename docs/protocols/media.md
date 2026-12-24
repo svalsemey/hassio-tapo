@@ -120,7 +120,7 @@ The quality of the main stream can be changed on some firmware through the
 generic `set` method with `{"video": {"main": {"quality": "5"}}}` (values
 `"1"` to `"5"`, listed by `getVideoCapability` as `qualitys`); see
 [system.md](../devices/cameras/system.md). RTSP keeps working at the same
-resolution afterwards. Unconfirmed: single report (a C320WS V2 on 1.6.5);
+resolution afterwards. Unconfirmed: seen on a C320WS V2 on 1.6.5 only;
 the same write on other models would confirm it. The integration does not
 change the stream quality.
 
@@ -293,7 +293,7 @@ Key-Exchange: username="admin" nonce="c0ffee00c0ffee00c0ffee00c0ffee00"
 | Any other status, or `200` without a usable `Key-Exchange` | Unexpected | `TapoKasaResponseError` |
 | Round 1 answered `200` without a challenge | Seen on a C101 on 1.5.7 provisioned without a cloud account | `TapoKasaResponseError` (not handled) |
 
-Unconfirmed: the C101 case comes from a single report. Whether such a device
+Unconfirmed: the C101 case was seen on one device only. Whether such a device
 then sends unencrypted parts, and how a client should log in to it, would be
 confirmed by a capture of a device set up without a cloud account.
 

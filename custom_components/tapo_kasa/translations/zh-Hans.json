@@ -111,6 +111,9 @@
       },
       "alarm_trigger_person": {
         "name": "人体检测时报警"
+      },
+      "child_lock": {
+        "name": "童锁"
       }
     },
     "siren": {
@@ -156,6 +159,89 @@
       },
       "last_alert": {
         "name": "上次报警"
+      },
+      "alarm_source": {
+        "name": "警报来源"
+      },
+      "clock_offset": {
+        "name": "时钟偏差"
+      },
+      "memory_usage": {
+        "name": "内存使用率"
+      },
+      "jamming_signal_strength": {
+        "name": "无线噪声电平"
+      },
+      "report_interval": {
+        "name": "上报间隔"
+      },
+      "leak_status": {
+        "name": "漏水状态",
+        "state": {
+          "normal": "正常",
+          "water_leak": "漏水",
+          "water_dry": "已干燥"
+        }
+      },
+      "last_leak": {
+        "name": "上次漏水"
+      },
+      "temperature_comfort": {
+        "name": "温度舒适度",
+        "state": {
+          "too_cold": "太冷",
+          "comfortable": "舒适",
+          "too_hot": "太热"
+        }
+      },
+      "humidity_comfort": {
+        "name": "湿度舒适度",
+        "state": {
+          "too_dry": "过于干燥",
+          "comfortable": "舒适",
+          "too_humid": "过于潮湿"
+        }
+      },
+      "temperature_comfort_deviation": {
+        "name": "温度舒适度偏差"
+      },
+      "usage_today": {
+        "name": "今日使用时长"
+      },
+      "usage_past_7_days": {
+        "name": "过去 7 天使用时长"
+      },
+      "usage_past_30_days": {
+        "name": "过去 30 天使用时长"
+      },
+      "valve_state": {
+        "name": "阀门状态",
+        "state": {
+          "error": "错误",
+          "calibrating": "正在校准",
+          "summer_mode": "夏季模式",
+          "hold": "保持设定温度",
+          "heating": "正在加热",
+          "idle": "空闲"
+        }
+      },
+      "next_schedule": {
+        "name": "下一个计划"
+      },
+      "humidity_offset": {
+        "name": "湿度校正"
+      },
+      "boost_end": {
+        "name": "加速模式结束时间"
+      },
+      "hold_end": {
+        "name": "保持设定温度结束时间"
+      },
+      "device_time": {
+        "name": "设备时间"
+      },
+      "ip_address": {
+        "name": "IP 地址"
       }
     },
     "light": {
@@ -196,6 +282,12 @@
       },
       "sync_clock": {
         "name": "同步时钟"
+      },
+      "pair": {
+        "name": "配对新设备"
+      },
+      "unpair": {
+        "name": "取消设备配对"
       }
     },
     "number": {
@@ -231,6 +323,15 @@
       },
       "ring_duration": {
         "name": "响铃持续时间"
+      },
+      "temperature_offset": {
+        "name": "温度校正"
+      },
+      "minimum_temperature": {
+        "name": "最低温度"
+      },
+      "maximum_temperature": {
+        "name": "最高温度"
       }
     },
     "select": {
@@ -393,6 +494,30 @@
           "15_minutes": "15 分钟",
           "30_minutes": "30 分钟"
         }
+      },
+      "siren_volume": {
+        "name": "警报器音量",
+        "state": {
+          "mute": "静音",
+          "low": "低",
+          "normal": "正常",
+          "high": "高"
+        }
+      },
+      "led_mode": {
+        "name": "LED 模式",
+        "state": {
+          "always": "常亮",
+          "never": "常灭",
+          "night_mode": "夜间关闭"
+        }
+      },
+      "temperature_unit": {
+        "name": "温度单位",
+        "state": {
+          "celsius": "摄氏度",
+          "fahrenheit": "华氏度"
+        }
       }
     },
     "event": {
@@ -402,6 +527,78 @@
           "event_type": {
             "state": {
               "ring": "响铃"
+            }
+          }
+        }
+      },
+      "motion": {
+        "name": "运动",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "motion": "运动"
+            }
+          }
+        }
+      },
+      "contact": {
+        "name": "门窗开合",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "opened": "已打开",
+              "closed": "已关闭",
+              "left_open": "保持打开"
+            }
+          }
+        }
+      },
+      "leak": {
+        "name": "漏水",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "leak_detected": "检测到漏水",
+              "leak_cleared": "漏水已解除"
+            }
+          }
+        }
+      },
+      "comfort": {
+        "name": "舒适度",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "too_dry": "过于干燥",
+              "too_humid": "过于潮湿",
+              "too_hot": "太热",
+              "too_cold": "太冷"
+            }
+          }
+        }
+      },
+      "button": {
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "single_press": "单击",
+              "double_press": "双击",
+              "rotate_clockwise": "顺时针旋转",
+              "rotate_counterclockwise": "逆时针旋转"
+            }
+          },
+          "degrees": {
+            "name": "角度"
+          }
+        }
+      },
+      "press": {
+        "name": "按下",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "turned_on": "已打开",
+              "turned_off": "已关闭"
             }
           }
         }
@@ -442,6 +639,51 @@
           "off": "未触发",
           "on": "已触发"
         }
+      },
+      "overheated": {
+        "name": "过热"
+      },
+      "cloud_connection": {
+        "name": "云连接"
+      },
+      "battery_low": {
+        "name": "电量低"
+      },
+      "leak_alarm": {
+        "name": "漏水警报"
+      },
+      "temperature_warning": {
+        "name": "温度警告"
+      },
+      "humidity_warning": {
+        "name": "湿度警告"
+      },
+      "double_press": {
+        "name": "双击检测"
+      },
+      "valve_error": {
+        "name": "阀门错误"
+      },
+      "summer_mode": {
+        "name": "夏季模式"
+      },
+      "external_sensor": {
+        "name": "外部温度传感器"
+      },
+      "boost": {
+        "name": "加速模式"
+      },
+      "hold": {
+        "name": "保持设定温度"
+      },
+      "hub_recording": {
+        "name": "录像到集线器存储"
+      },
+      "continuous_recording": {
+        "name": "连续录像"
+      },
+      "backup_wifi": {
+        "name": "备用 Wi-Fi"
       }
     },
     "media_player": {
@@ -470,6 +712,9 @@
     },
     "child_offline": {
       "message": "集线器报告该设备已离线"
+    },
+    "child_removed": {
+      "message": "该设备已不再与其集线器配对，可在设备页面中删除"
     },
     "invalid_auth": {
       "message": "设备拒绝了凭据"
@@ -521,6 +766,9 @@
     },
     "update_install_interrupted": {
       "message": "固件更新完成前，固件实体已被移除"
+    },
+    "update_check_installing": {
+      "message": "设备正在安装固件更新，请在其结束后检查新固件"
     },
     "motor_busy": {
       "message": "摄像头电机正忙，请在其停止后重试"
@@ -602,6 +850,57 @@
     },
     "camera_account_refused": {
       "message": "设备拒绝了摄像头账户，请在 Tapo 应用中检查该账户，然后重新配置此条目"
+    },
+    "unsupported_setting": {
+      "message": "设备不支持此设置"
+    },
+    "invalid_params": {
+      "message": "设备拒绝了随请求 {method} 发送的值"
+    },
+    "child_failure": {
+      "message": "设备未完成其集线器转发的请求 {method}"
+    },
+    "third_party_compatibility": {
+      "message": "在 Tapo 应用中启用第三方兼容性之前，设备会拒绝登录"
+    },
+    "summer_mode_active": {
+      "message": "阀门处于夏季模式，在 Tapo 应用中关闭夏季模式之前不会加热"
+    },
+    "unknown_tone": {
+      "message": "警报器没有名为 {tone} 的声音"
+    },
+    "siren_duration_range": {
+      "message": "警报器持续时间必须在 {min} 到 {max} 秒之间"
+    },
+    "siren_volume_zero": {
+      "message": "在此设备上，警报器音量必须大于 0"
+    },
+    "pairing_in_progress": {
+      "message": "集线器已在搜索要配对的设备"
+    },
+    "firmware_download_failed": {
+      "message": "设备无法下载新固件"
+    },
+    "firmware_check_failed": {
+      "message": "新固件未通过设备的安装检查"
+    },
+    "firmware_transfer_failed": {
+      "message": "集线器无法将新固件传输到设备"
+    },
+    "firmware_failed": {
+      "message": "固件更新失败，错误代码为 {code}"
+    },
+    "remove_root_device": {
+      "message": "设备 {device} 代表其配置条目，无法单独删除，请改为删除该配置条目"
+    },
+    "remove_paired_device": {
+      "message": "设备 {device} 仍与集线器 {hub} 配对，请使用其“取消设备配对”按钮或在 Tapo 应用中取消配对，之后它会自动从 Home Assistant 中移除，或者可以将其删除"
+    },
+    "remove_paired_camera": {
+      "message": "设备 {device} 仍与集线器 {hub} 配对，请在 Tapo 应用中取消其与集线器的配对，之后它会自动从 Home Assistant 中移除，或者可以将其删除"
+    },
+    "remove_listed_camera": {
+      "message": "集线器 {hub} 仍列出设备 {device}，请在 Tapo 应用中将其从集线器中移除，之后它会自动从 Home Assistant 中移除，或者可以将其删除"
     }
   },
   "config": {
@@ -609,7 +908,7 @@
     "step": {
       "user": {
         "title": "添加 TP-Link 设备",
-        "description": "输入 Tapo 摄像头、门铃、摄像头集线器或室内铃的地址。随后将在不使用任何凭据的情况下识别设备，以确定其登录方式。",
+        "description": "输入 Tapo 摄像头、门铃、室内铃或集线器，或 Kasa 集线器的地址。随后将在不使用任何凭据的情况下识别设备，以确定其登录方式。",
         "data": {
           "host": "主机",
           "port": "端口"
@@ -656,6 +955,14 @@
       "discovery_confirm": {
         "title": "发现 TP-Link 设备",
         "description": "是否要设置 {name}（{host}）？接下来需要输入设备登录所用的凭据。"
+      },
+      "discovery_confirm_hub": {
+        "title": "发现 TP-Link 设备",
+        "description": "是否要单独设置 {name}（{host}）？该设备也可通过 {hub} 访问：在此添加后，将直接连接该设备并提供其全部功能，{hub} 将不再显示它。接下来需要输入设备登录所用的凭据。"
+      },
+      "hub_confirm": {
+        "title": "发现 TP-Link 设备",
+        "description": "是否要单独设置 {name}（{host}）？该设备也可通过 {hub} 访问：在此添加后，将直接连接该设备并提供其全部功能，{hub} 将不再显示它。"
       },
       "reauth_confirm": {
         "title": "重新认证",
@@ -713,11 +1020,16 @@
       "invalid_auth": "设备拒绝了凭据。请检查凭据；对于摄像头、门铃或集线器，还请检查是否已在 Tapo 应用中启用第三方兼容性",
       "invalid_host": "请输入有效的 IP 地址或主机名",
       "invalid_stream_auth": "设备拒绝了摄像头账户，请检查其用户名和密码",
+      "login_scheme": "设备已切换到另一种登录方式（例如在固件更新之后），并且使用该方式时也拒绝了登录。请确保集成已是最新版本，然后重新输入设备地址，以便重新识别设备",
+      "third_party_compatibility": "设备拒绝本地应用程序。请在设备在线时，在 Tapo 应用的“我 > 第三方服务”中启用第三方兼容性；如果已启用，请将其关闭后再重新启用，然后重试。如果设备仍然拒绝，请重启设备",
       "unsupported_device": "不支持该设备或其登录方式"
     },
     "abort": {
+      "account_locked": "由于登录失败次数过多，设备已暂停登录，请在 {minutes} 分钟后重试",
       "already_configured": "设备已配置",
       "cannot_connect": "无法访问设备，或设备未及时响应",
+      "invalid_auth": "设备拒绝了凭据。请检查凭据；对于摄像头、门铃或集线器，还请检查是否已在 Tapo 应用中启用第三方兼容性",
+      "third_party_compatibility": "设备拒绝本地应用程序。请在设备在线时，在 Tapo 应用的“我 > 第三方服务”中启用第三方兼容性；如果已启用，请将其关闭后再重新启用，然后重试。如果设备仍然拒绝，请重启设备",
       "unique_id_mismatch": "此地址上的设备不是此条目对应的设备",
       "unsupported_device": "不支持该设备或其登录方式"
     }
@@ -732,9 +1044,12 @@
         },
         "data_description": {
           "rtsp_transport": "从设备传输视频流的方式。TCP 适用于所有网络：仅当视频流无法播放时才更改。",
-          "time_sync": "使设备时钟与 Home Assistant 保持一致，适用于与互联网隔离、无法访问时间服务器的设备。时钟通过 ONVIF 设置，因此此选项需要摄像头账户。"
+          "time_sync": "使设备时钟与 Home Assistant 保持一致，适用于与互联网隔离、无法访问时间服务器的设备。摄像头和门铃通过 ONVIF 获取时间，因此需要摄像头账户；Tapo H100、H110 集线器和 Kasa KH100 集线器则直接获取。"
         }
       }
+    },
+    "abort": {
+      "camera_account_required": "摄像头和门铃的选项（视频流传输方式和时钟同步）需要摄像头账户。请通过重新配置设备来添加该账户。电池供电的摄像头和门铃不支持摄像头账户，因此没有选项"
     }
   },
   "selector": {
@@ -782,6 +1097,26 @@
     "onvif_failed": {
       "title": "未收到 {name} 的检测",
       "description": "{name} 一直拒绝订阅其检测。请重启设备。Home Assistant 会持续重试，一旦再次收到检测，此问题就会消失。"
+    },
+    "login_scheme": {
+      "title": "{name} 更改了登录方式",
+      "description": "{name} 更改了接受登录的方式（例如在固件更新之后），Home Assistant 无法使用新方式登录。请更新集成，重新配置以确保设备地址仍然正确，并在 Tapo 应用中检查账户。此问题会在下次成功登录时消失。"
+    },
+    "third_party_compatibility": {
+      "title": "{name} 拒绝 Home Assistant 登录",
+      "description": "{name} 拒绝本地应用程序登录。请在 Tapo 应用中打开“第三方服务”页面并启用第三方兼容性；如果已启用，请将其关闭后再重新启用。此问题会在下次成功登录时消失。"
+    },
+    "sd_card": {
+      "title": "{name} 的 SD 卡需要注意",
+      "description": "{name} 报告其 SD 卡有问题，因此其录像可能无法保存。请在 Tapo 应用中检查该卡，然后将其格式化或更换。此问题会在 SD 卡恢复正常后立即消失。"
+    },
+    "device_locked": {
+      "title": "{name} 已暂停登录",
+      "description": "由于登录失败次数过多，{name} 会在 {minutes} 分钟内拒绝登录，Home Assistant 会等到那时再重新登录。请确保没有其他应用程序在使用错误的凭据尝试登录该设备。此问题会在登录被接受后立即消失。"
+    },
+    "device_unreachable": {
+      "title": "无法访问 {name}",
+      "description": "{name} 已有数小时没有响应。请确保其已通电并已连接到网络，且其地址没有更改；如果地址已更改，请使用新地址重新配置集成。此问题会在设备重新响应后立即消失。"
     }
   },
   "services": {

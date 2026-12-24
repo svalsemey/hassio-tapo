@@ -25,15 +25,20 @@ envelope, or in clear when the device did not wrap it.
 
 The failures of a login are told apart because their remedies differ: logins
 suspended for a while, firmware that only accepts the SPAKE2+ login, which
-another transport speaks, an account name or a password the device refuses.
+another transport speaks, a device whose third-party compatibility setting
+turns the client away, an account name or a password the device refuses.
+The first two answer a login request alike, as one that misses parameters;
+the discover request, which takes no credential, tells them apart by
+whether the device offers the SPAKE2+ login. Once the device refused the
+account name or the password, the guard of every login lets no other one out
+until the credentials change.
+
 Once a session is open, an answer telling that the device no longer knows it
 drops the session before the failure is raised, so that the next request
 logs in again.
 """
 
-from base64 import b64decode, b64encode
 from collections.abc import Iterator
-from contextlib import suppress
 from dataclasses import dataclass, field
 from itertools import count
 import logging
@@ -56,29 +61,36 @@ from .const import (
     SESSION_CODES,
     USERNAME_CODES,
 )
-from .crypto import aes_cbc_decrypt, aes_cbc_encrypt, md5_hex, sha256_hex
+from .crypto import md5_hex, sha256_hex
 from .errors import (
     TapoKasaAuthError,
+    TapoKasaCompatibilityError,
     TapoKasaDeviceError,
     TapoKasaError,
     TapoKasaResponseError,
     TapoKasaRetryableError,
     TapoKasaUnsupportedError,
 )
-from .http import async_post, decode_json, encode_json
+from .http import async_post, encode_json
 from .models import (
     JsonObject,
     TapoKasaConnection,
     TapoKasaCredentials,
     TapoKasaEncryption,
     as_object,
+    as_text,
 )
-from .transport import TapoKasaTransport, login_codes, login_result, register_transport
+from .transport import (
+    DISCOVER_PARAMS,
+    TapoKasaEnvelopeCipher,
+    TapoKasaTransport,
+    login_codes,
+    login_result,
+    register_transport,
+    spake_offer,
+)
 
 _LOGGER = logging.getLogger(__name__)
-
-# Method of the envelope that carries an encrypted request.
-_ENVELOPE: Final = "securePassthrough"
 
 # Login scheme asked for in the first request of a login, and listed by the
 # firmware that speaks it: the challenge and digest login.
@@ -122,13 +134,10 @@ _REFUSED_CODES: Final = AUTH_CODES | {CODE_SESSION_EXPIRED, CODE_INVALID_NONCE}
 def _verdict(reply: JsonObject) -> TapoKasaError | None:
     """Return the failure a login reply tells whatever its step, None without one.
 
-    These failures are read before anything else, because their replies look
-    like the invitation of older firmware to send the MD5 form of the
-    password: a login scheme the firmware gave up for SPAKE2+, and an account
-    name the device does not accept.
+    It is read before anything else, because its reply looks like the
+    invitation of older firmware to send the MD5 form of the password: an
+    account name the device does not accept.
     """
-    if reply.get(KEY_ERROR_CODE) == CODE_MISSING_PARAMS:
-        return TapoKasaUnsupportedError(scheme=TapoKasaEncryption.TPAP)
     return next(
         (
             TapoKasaAuthError(code=code, method=METHOD_LOGIN)
@@ -165,9 +174,7 @@ def _granted(reply: JsonObject) -> JsonObject:
     administrator: the device lets such an account in but leaves it without
     control.
     """
-    if (result := login_result(reply)) is None or not (
-        isinstance(stok := result.get("stok"), str) and stok
-    ):
+    if (result := login_result(reply)) is None or as_text(result.get("stok")) is None:
         raise _failure(reply)
     if result.get("user_group", _ADMIN_GROUP) != _ADMIN_GROUP:
         raise TapoKasaAuthError(method=METHOD_LOGIN)
@@ -175,34 +182,18 @@ def _granted(reply: JsonObject) -> JsonObject:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class _Cipher:
+class _Cipher(TapoKasaEnvelopeCipher):
     """Keys of an encrypted session and the counter of its requests.
 
-    The same vector serves every message in both directions: the device
-    derives it once, like the key, and each message is encrypted on its own.
-    None of the secrets shows in the representation of the cipher.
+    The device derives the key and the vector once, at the login. None of
+    the secrets shows in the representation of the cipher.
     """
 
-    key: bytes = field(repr=False)
-    vector: bytes = field(repr=False)
     # Upper-case digest of the password hash and the client nonce, which
     # starts the text every request tag is computed over.
     tag_key: str = field(repr=False)
     # Number of the next request, counted from the one the device gave.
     numbers: Iterator[int] = field(repr=False)
-
-    def seal(self, request: bytes) -> bytes:
-        """Return the body of the envelope that carries an encrypted request."""
-        return encode_json(
-            {
-                "method": _ENVELOPE,
-                "params": {
-                    "request": b64encode(
-                        aes_cbc_encrypt(self.key, self.vector, request)
-                    ).decode()
-                },
-            }
-        )
 
     def sign(self, body: bytes) -> dict[str, str]:
         """Return the headers that number a body and prove where it comes from.
@@ -217,21 +208,6 @@ class _Cipher:
                 self.tag_key.encode() + body + number.encode(), upper=True
             ),
         }
-
-    def open(self, text: str) -> JsonObject | None:
-        """Return the answer an envelope carries, None when it cannot be read.
-
-        Some firmware puts the answer in the envelope without encrypting it,
-        so a text that does not decrypt is read as the answer itself.
-        """
-        for decode in (self._decrypt, str.encode):
-            with suppress(ValueError, TapoKasaResponseError):
-                return decode_json(decode(text))
-        return None
-
-    def _decrypt(self, text: str) -> bytes:
-        """Return the bytes an encrypted text holds; raise ValueError if none."""
-        return aes_cbc_decrypt(self.key, self.vector, b64decode(text, validate=True))
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -300,7 +276,7 @@ class TapoKasaPassthroughTransport(TapoKasaTransport):
         """
         async with self._lock:
             if (channel := self._channel) is None:
-                channel = self._channel = await self._async_login()
+                channel = self._channel = await self._async_logged_in(self._async_login)
             body, headers = encode_json(request), self._headers
             if (cipher := channel.cipher) is not None:
                 body = cipher.seal(body)
@@ -336,16 +312,32 @@ class TapoKasaPassthroughTransport(TapoKasaTransport):
         """Send one login request and return its reply.
 
         A reply that tells a failure whatever the step raises it, a lockout
-        first. The HTTP status is not looked at: firmware does not agree on
-        the status of a refusal, and the body always tells it.
+        first. A request refused as missing parameters raises the failure
+        the discover request then tells. The HTTP status is not looked at:
+        firmware does not agree on the status of a refusal, and the body
+        always tells it.
         """
-        if (
-            error := _verdict(
-                reply := await self._async_login_step(params, self._headers)
-            )
-        ) is not None:
+        reply = await self._async_login_step(params, self._headers)
+        if reply.get(KEY_ERROR_CODE) == CODE_MISSING_PARAMS:
+            raise await self._async_refusal()
+        if (error := _verdict(reply)) is not None:
             raise error
         return reply
+
+    async def _async_refusal(self) -> TapoKasaError:
+        """Return why the device refuses the login as missing parameters.
+
+        Firmware that moved to the SPAKE2+ login offers it in its answer to
+        the discover request, which names that scheme. A device that offers
+        nothing turns the client away through its third-party compatibility
+        setting.
+        """
+        return (
+            TapoKasaCompatibilityError()
+            if spake_offer(await self._async_login_step(DISCOVER_PARAMS, self._headers))
+            is None
+            else TapoKasaUnsupportedError(scheme=TapoKasaEncryption.TPAP)
+        )
 
     async def _async_login(self) -> _Channel:
         """Open a session with the login the device speaks, and return it.

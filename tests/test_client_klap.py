@@ -15,14 +15,16 @@ from unittest.mock import AsyncMock, patch
 
 from aiohttp import ClientConnectionError, ClientSession
 from custom_components.tapo_kasa.client import klap
-from custom_components.tapo_kasa.client.const import RETRY_PAUSE
+from custom_components.tapo_kasa.client.const import CONNECTION_PAUSE, RETRY_PAUSE
 from custom_components.tapo_kasa.client.errors import (
     TapoKasaAuthError,
+    TapoKasaCompatibilityError,
     TapoKasaConnectionError,
     TapoKasaError,
     TapoKasaResponseError,
     TapoKasaRetryableError,
     TapoKasaTimeoutError,
+    TapoKasaUnsupportedError,
 )
 from custom_components.tapo_kasa.client.http import TapoKasaHttpResponse, async_post
 from custom_components.tapo_kasa.client.klap import TapoKasaKlapTransport
@@ -36,6 +38,7 @@ from custom_components.tapo_kasa.client.models import (
 )
 from custom_components.tapo_kasa.client.protocol import TapoKasaProtocol
 from custom_components.tapo_kasa.client.transport import create_transport
+from hypothesis import example, given, strategies as st
 import pytest
 from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 
@@ -45,9 +48,11 @@ from .wire_klap import (
     HANDSHAKE2,
     HTML_PAGE,
     REQUEST,
+    KlapDeviceSession,
     KlapFault,
     KlapForged,
     KlapWire,
+    auth_hash,
 )
 
 # Content type every exchange must carry.
@@ -549,9 +554,15 @@ async def test_account_changes_between_handshakes(
 
 
 async def test_wrong_credentials(
-    wire: KlapWire, transport: TapoKasaKlapTransport
+    session: ClientSession, wire: KlapWire, transport: TapoKasaKlapTransport
 ) -> None:
-    """Test that a proof no account explains is an authentication failure."""
+    """Test that a proof no account explains is an authentication failure.
+
+    No other handshake goes out on the transport, even once the device is
+    bound to the configured account again: only a transport with new
+    credentials, which the integration builds after a reauthentication,
+    sends one.
+    """
     wire.credentials = replace(CREDENTIALS, password="another-password")
 
     with pytest.raises(TapoKasaAuthError) as raised:
@@ -562,47 +573,92 @@ async def test_wrong_credentials(
     assert str(raised.value) == "Credentials refused by the device"
     assert wire.names() == [HANDSHAKE1]
 
-    with pytest.raises(TapoKasaAuthError):
-        await transport.async_send(INFO)
-    assert wire.names() == [HANDSHAKE1] * 2
-
     wire.credentials = CREDENTIALS
-    assert await transport.async_send(INFO) == INFO_ANSWER
-    assert wire.names() == [HANDSHAKE1, HANDSHAKE1, *OPENING]
+    for _ in range(3):
+        with pytest.raises(TapoKasaAuthError):
+            await transport.async_send(INFO)
+    assert wire.names() == [HANDSHAKE1]
+
+    assert (
+        await TapoKasaKlapTransport(session, CONNECTION, CREDENTIALS).async_send(INFO)
+        == INFO_ANSWER
+    )
+    assert wire.names() == [HANDSHAKE1, *OPENING]
 
 
 @pytest.mark.parametrize(
-    "fault",
-    [400, 403, 404, 500, b"200 OK", b"", bytes(47), bytes(49), HTML_PAGE],
+    ("fault", "error"),
+    [
+        (400, TapoKasaResponseError),
+        (401, TapoKasaResponseError),
+        (404, TapoKasaResponseError),
+        (500, TapoKasaConnectionError),
+        (502, TapoKasaConnectionError),
+        (503, TapoKasaConnectionError),
+        (403, TapoKasaCompatibilityError),
+        (b"200 OK", TapoKasaUnsupportedError),
+        (b"", TapoKasaUnsupportedError),
+        (bytes(47), TapoKasaUnsupportedError),
+        (bytes(49), TapoKasaUnsupportedError),
+        (HTML_PAGE, TapoKasaUnsupportedError),
+    ],
     ids=str,
 )
 async def test_handshake1_unexpected_answer(
-    wire: KlapWire, transport: TapoKasaKlapTransport, fault: KlapFault
+    wire: KlapWire,
+    transport: TapoKasaKlapTransport,
+    fault: KlapFault,
+    error: type[TapoKasaError],
 ) -> None:
-    """Test that a first answer of another status or size is not about the account."""
+    """Test that a first answer of another status or size is not about the account.
+
+    The forbidden status tells the third-party compatibility is off, a
+    server error that the device is too busy to open a session, and a
+    success with anything but a seed and a proof that the device moved to
+    the SPAKE2+ login.
+    """
     wire.fail(HANDSHAKE1, fault)
 
-    with pytest.raises(TapoKasaResponseError) as raised:
+    with pytest.raises(TapoKasaError) as raised:
         await transport.async_send(INFO)
 
-    assert type(raised.value) is TapoKasaResponseError
+    assert type(raised.value) is error
+    assert getattr(raised.value, "scheme", TapoKasaEncryption.TPAP) is (
+        TapoKasaEncryption.TPAP
+    )
     assert wire.names() == [HANDSHAKE1]
+    assert transport._klap is None
 
     assert await transport.async_send(INFO) == INFO_ANSWER
     assert wire.names() == [HANDSHAKE1, *OPENING]
 
 
-@pytest.mark.parametrize("status", [400, 403, 404, 500])
+@pytest.mark.parametrize(
+    ("status", "error"),
+    [
+        (400, TapoKasaResponseError),
+        (404, TapoKasaResponseError),
+        (500, TapoKasaConnectionError),
+        (503, TapoKasaConnectionError),
+        (403, TapoKasaCompatibilityError),
+    ],
+)
 async def test_handshake2_unexpected_status(
-    wire: KlapWire, transport: TapoKasaKlapTransport, status: int
+    wire: KlapWire,
+    transport: TapoKasaKlapTransport,
+    status: int,
+    error: type[TapoKasaError],
 ) -> None:
-    """Test that a refused client proof is not about the account and leaves no session."""
+    """Test that a refused client proof is not about the account and leaves no session.
+
+    A server error is a failure of the connection, as on any other request.
+    """
     wire.fail(HANDSHAKE2, status)
 
-    with pytest.raises(TapoKasaResponseError) as raised:
+    with pytest.raises(TapoKasaError) as raised:
         await transport.async_send(INFO)
 
-    assert type(raised.value) is TapoKasaResponseError
+    assert type(raised.value) is error
     assert wire.names() == HANDSHAKE
     assert transport._klap is None
 
@@ -698,22 +754,38 @@ async def test_session_lifetime(
     assert wire.names() == [*OPENING, REQUEST, *OPENING, REQUEST]
 
 
-@pytest.mark.parametrize("timeout", ["1200", "600", "0", "-5"])
-async def test_session_born_expired(
+@pytest.mark.parametrize(
+    ("timeout", "renewal"),
+    [("2400", 1200), ("1200", 600), ("600", 300), ("0", 85200), ("-5", 85200)],
+    ids=("twice_the_margin", "margin", "ten_minutes", "zero", "negative"),
+)
+async def test_short_session_lifetime(
     session: ClientSession,
     aioclient_mock: AiohttpClientMocker,
     device: FakeDevice,
     clock: Clock,
     timeout: str,
+    renewal: float,
 ) -> None:
-    """Test that a lifetime within the margin costs a handshake per request."""
+    """Test that a short lifetime is halved and an unusable one ignored.
+
+    A session whose announced lifetime is not longer than twice the margin
+    serves for half of it rather than being born expired, and a lifetime
+    that is not positive gives the default one: neither costs a handshake
+    per request.
+    """
     wire = KlapWire(aioclient_mock, device, CREDENTIALS, timeout=timeout)
     transport = TapoKasaKlapTransport(session, CONNECTION, CREDENTIALS)
 
     assert await transport.async_send(INFO) == INFO_ANSWER
+    assert klap_session(transport).expiry == clock.now + renewal
+    clock.now += renewal - 1
     assert await transport.async_send(INFO) == INFO_ANSWER
+    assert wire.names() == [*OPENING, REQUEST]
 
-    assert wire.names() == OPENING * 2
+    clock.now += 1
+    assert await transport.async_send(INFO) == INFO_ANSWER
+    assert wire.names() == [*OPENING, REQUEST, *OPENING]
 
 
 async def test_device_without_cookie(
@@ -779,18 +851,18 @@ async def test_request_layer_renews_the_session(
 
     assert wire.names() == [*OPENING, REQUEST, *OPENING]
     pause.assert_awaited_once_with(RETRY_PAUSE)
-    assert await protocol.async_call("set_led_off", {"led_off": 0}) == {}
+    assert await protocol.async_call("set_led_off", {"led_off": 0}, write=True) == {}
     assert device.writes()[-1].params == {"led_off": 0}
 
     await protocol.async_close()
     assert transport._klap is None
 
 
-@pytest.mark.parametrize("status", [204, 302, 400, 401, 404, 500])
+@pytest.mark.parametrize("status", [204, 302, 400, 401, 404])
 async def test_request_unexpected_status(
     wire: KlapWire, transport: TapoKasaKlapTransport, status: int
 ) -> None:
-    """Test that any other status than success and forbidden is a protocol failure."""
+    """Test that any other status than success, forbidden or a server error is a protocol failure."""
     await transport.async_send(INFO)
     wire.fail(REQUEST, status)
 
@@ -802,6 +874,92 @@ async def test_request_unexpected_status(
 
     assert await transport.async_send(INFO) == INFO_ANSWER
     assert wire.names() == [*OPENING, REQUEST, *OPENING]
+
+
+@pytest.mark.parametrize("status", [500, 502, 503])
+async def test_request_server_error(
+    wire: KlapWire, transport: TapoKasaKlapTransport, status: int
+) -> None:
+    """Test that a server error is a failure of the connection that keeps the session.
+
+    A device too busy to answer has not lost the session, so the next
+    request goes without a handshake.
+    """
+    await transport.async_send(INFO)
+    wire.fail(REQUEST, status)
+
+    with pytest.raises(TapoKasaConnectionError) as raised:
+        await transport.async_send(INFO)
+
+    assert type(raised.value) is TapoKasaConnectionError
+    assert transport._klap is not None
+
+    assert await transport.async_send(INFO) == INFO_ANSWER
+    assert wire.names() == [*OPENING, REQUEST, REQUEST]
+
+
+async def test_request_layer_waits_for_a_busy_device(
+    wire: KlapWire, transport: TapoKasaKlapTransport
+) -> None:
+    """Test that a read turned down by a busy device is sent again after a short pause.
+
+    The session stays, and a device still too busy fails the query once the
+    one repeat is spent.
+    """
+    protocol = TapoKasaProtocol(
+        transport, TapoKasaDialect.SMART, pause=(pause := AsyncMock())
+    )
+    await protocol.async_call("get_device_info")
+    wire.fail(REQUEST, 503)
+
+    assert await protocol.async_call("get_device_info") == {"model": "D100C"}
+    assert wire.names() == [*OPENING, REQUEST, REQUEST]
+    pause.assert_awaited_once_with(CONNECTION_PAUSE)
+
+    wire.fail(REQUEST, 503, 503)
+
+    with pytest.raises(TapoKasaConnectionError):
+        await protocol.async_call("get_device_info")
+
+    assert wire.names() == [*OPENING, REQUEST, REQUEST, REQUEST, REQUEST]
+    assert transport._klap is not None
+
+
+@pytest.mark.parametrize(
+    ("name", "renewal"),
+    [(HANDSHAKE1, [HANDSHAKE1]), (HANDSHAKE2, HANDSHAKE)],
+    ids=HANDSHAKE,
+)
+async def test_request_layer_waits_for_a_busy_handshake(
+    wire: KlapWire, transport: TapoKasaKlapTransport, name: str, renewal: list[str]
+) -> None:
+    """Test that a renewal turned down by a busy device is tried again after a short pause.
+
+    The server error of a handshake is a failure of the connection, as on
+    any other request: the read goes on after the short pause instead of
+    failing at once, and a device still too busy fails the query with that
+    failure once the one repeat is spent.
+    """
+    protocol = TapoKasaProtocol(
+        transport, TapoKasaDialect.SMART, pause=(pause := AsyncMock())
+    )
+    await protocol.async_call("get_device_info")
+    transport._klap = replace(klap_session(transport), expiry=0.0)
+    wire.fail(name, 500)
+
+    assert await protocol.async_call("get_device_info") == {"model": "D100C"}
+    assert wire.names() == [*OPENING, *renewal, *OPENING]
+    pause.assert_awaited_once_with(CONNECTION_PAUSE)
+
+    transport._klap = replace(klap_session(transport), expiry=0.0)
+    wire.fail(name, 503, 503)
+
+    with pytest.raises(TapoKasaConnectionError) as raised:
+        await protocol.async_call("get_device_info")
+
+    assert type(raised.value) is TapoKasaConnectionError
+    assert wire.names()[2 * len(OPENING) + len(renewal) :] == renewal * 2
+    assert transport._klap is None
 
 
 def zero_signature(body: bytes) -> bytes:
@@ -1095,4 +1253,115 @@ async def test_wire_refuses_what_a_device_refuses(
             cookies,
         )
         == 400
+    )
+
+
+@pytest.mark.parametrize(
+    ("refusal", "error"),
+    [(403, TapoKasaCompatibilityError), (HTML_PAGE, TapoKasaUnsupportedError)],
+    ids=["compatibility_off", "moved_to_spake2p"],
+)
+async def test_device_refusing_every_handshake(
+    wire: KlapWire,
+    transport: TapoKasaKlapTransport,
+    refusal: int | bytes,
+    error: type[TapoKasaError],
+) -> None:
+    """Test that a device refusing every handshake costs one exchange per attempt.
+
+    The established session is kept until it is lost, and the device is
+    reached again as soon as it accepts the handshake.
+    """
+    await transport.async_send(INFO)
+    wire.refusal = refusal
+    assert await transport.async_send(INFO) == INFO_ANSWER
+
+    wire.expire()
+    with pytest.raises(TapoKasaRetryableError):
+        await transport.async_send(INFO)
+    for _ in range(2):
+        with pytest.raises(error):
+            await transport.async_send(INFO)
+    assert wire.names() == [*OPENING, REQUEST, REQUEST, HANDSHAKE1, HANDSHAKE1]
+
+    wire.refusal = None
+    assert await transport.async_send(INFO) == INFO_ANSWER
+
+
+async def test_session_lost_with_the_forbidden_status(
+    wire: KlapWire, transport: TapoKasaKlapTransport
+) -> None:
+    """Test that the forbidden status on a request is a lost session, not a refusal."""
+    await transport.async_send(INFO)
+    wire.fail(REQUEST, 403)
+
+    with pytest.raises(TapoKasaRetryableError) as raised:
+        await transport.async_send(INFO)
+
+    assert type(raised.value) is TapoKasaRetryableError
+    assert transport._klap is None
+
+
+async def test_child_out_of_reach_times_out(
+    session: ClientSession,
+    aioclient_mock: AiohttpClientMocker,
+    transport: TapoKasaKlapTransport,
+) -> None:
+    """Test that a hub that never answers a relayed write times the request out.
+
+    The session stays in place, as the device identifies it by its cookie.
+    """
+    hub = FakeDevice.load("hub_h100_klap")
+    wire = KlapWire(aioclient_mock, hub, CREDENTIALS)
+    hub.offline(child_id := next(iter(hub.children)))
+    write = {
+        "method": "control_child",
+        "params": {
+            "device_id": child_id,
+            "requestData": {"method": "set_device_info", "params": {}},
+        },
+    }
+
+    with pytest.raises(TapoKasaTimeoutError):
+        await transport.async_send(write)
+
+    assert wire.names() == OPENING
+    assert wire.exchanges[-1].status == 0
+    assert transport._klap is not None
+    assert (await transport.async_send(INFO))["error_code"] == 0
+    assert wire.names() == [*OPENING, REQUEST]
+
+
+@given(st.integers(-(2**31), 2**31 - 1))
+@example(-(2**31))
+@example(2**31 - 1)
+def test_counter_round_trip(sequence: int) -> None:
+    """Test that every sequence number of a session makes a four-byte counter."""
+    counter = klap._counter(sequence)
+
+    assert len(counter) == 4
+    assert int.from_bytes(counter, "big", signed=True) == sequence
+
+
+@given(
+    st.sampled_from([1, 2]),
+    st.text(max_size=30),
+    st.text(max_size=30),
+    st.binary(min_size=16, max_size=16),
+    st.binary(min_size=16, max_size=16),
+)
+def test_proofs_agree_with_the_device(
+    version: int, username: str, password: str, client_seed: bytes, device_seed: bytes
+) -> None:
+    """Test that the client computes the hash and both proofs as a device does."""
+    credentials = TapoKasaCredentials(username=username, password=password)
+    auth = klap._auth_hash(version, username, password)
+    device = KlapDeviceSession(client_seed, device_seed, auth)
+
+    assert auth == auth_hash(version, credentials)
+    assert klap._proof(version, client_seed, device_seed, auth) == device.proof(
+        version, client=False
+    )
+    assert klap._proof(version, device_seed, client_seed, auth) == device.proof(
+        version, client=True
     )

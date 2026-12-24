@@ -111,6 +111,9 @@
       },
       "alarm_trigger_person": {
         "name": "사람 감지 시 경보"
+      },
+      "child_lock": {
+        "name": "어린이 보호 잠금"
       }
     },
     "siren": {
@@ -156,6 +159,89 @@
       },
       "last_alert": {
         "name": "마지막 경보"
+      },
+      "alarm_source": {
+        "name": "알람 원인"
+      },
+      "clock_offset": {
+        "name": "시계 오차"
+      },
+      "memory_usage": {
+        "name": "메모리 사용률"
+      },
+      "jamming_signal_strength": {
+        "name": "무선 잡음 수준"
+      },
+      "report_interval": {
+        "name": "보고 간격"
+      },
+      "leak_status": {
+        "name": "누수 상태",
+        "state": {
+          "normal": "정상",
+          "water_leak": "누수",
+          "water_dry": "건조됨"
+        }
+      },
+      "last_leak": {
+        "name": "마지막 누수"
+      },
+      "temperature_comfort": {
+        "name": "온도 쾌적도",
+        "state": {
+          "too_cold": "너무 추움",
+          "comfortable": "쾌적함",
+          "too_hot": "너무 더움"
+        }
+      },
+      "humidity_comfort": {
+        "name": "습도 쾌적도",
+        "state": {
+          "too_dry": "너무 건조함",
+          "comfortable": "쾌적함",
+          "too_humid": "너무 습함"
+        }
+      },
+      "temperature_comfort_deviation": {
+        "name": "온도 쾌적도 편차"
+      },
+      "usage_today": {
+        "name": "오늘 사용 시간"
+      },
+      "usage_past_7_days": {
+        "name": "지난 7일간 사용 시간"
+      },
+      "usage_past_30_days": {
+        "name": "지난 30일간 사용 시간"
+      },
+      "valve_state": {
+        "name": "밸브 상태",
+        "state": {
+          "error": "오류",
+          "calibrating": "보정 중",
+          "summer_mode": "여름 모드",
+          "hold": "설정 온도 유지",
+          "heating": "난방 중",
+          "idle": "대기"
+        }
+      },
+      "next_schedule": {
+        "name": "다음 일정"
+      },
+      "humidity_offset": {
+        "name": "습도 보정"
+      },
+      "boost_end": {
+        "name": "부스트 모드 종료"
+      },
+      "hold_end": {
+        "name": "설정 온도 유지 종료"
+      },
+      "device_time": {
+        "name": "기기 시간"
+      },
+      "ip_address": {
+        "name": "IP 주소"
       }
     },
     "light": {
@@ -196,6 +282,12 @@
       },
       "sync_clock": {
         "name": "시계 동기화"
+      },
+      "pair": {
+        "name": "새 기기 페어링"
+      },
+      "unpair": {
+        "name": "기기 페어링 해제"
       }
     },
     "number": {
@@ -231,6 +323,15 @@
       },
       "ring_duration": {
         "name": "벨소리 지속 시간"
+      },
+      "temperature_offset": {
+        "name": "온도 보정"
+      },
+      "minimum_temperature": {
+        "name": "최저 온도"
+      },
+      "maximum_temperature": {
+        "name": "최고 온도"
       }
     },
     "select": {
@@ -393,6 +494,30 @@
           "15_minutes": "15분",
           "30_minutes": "30분"
         }
+      },
+      "siren_volume": {
+        "name": "사이렌 음량",
+        "state": {
+          "mute": "음소거",
+          "low": "낮음",
+          "normal": "보통",
+          "high": "높음"
+        }
+      },
+      "led_mode": {
+        "name": "LED 모드",
+        "state": {
+          "always": "항상 켜짐",
+          "never": "항상 꺼짐",
+          "night_mode": "밤에 꺼짐"
+        }
+      },
+      "temperature_unit": {
+        "name": "온도 단위",
+        "state": {
+          "celsius": "섭씨",
+          "fahrenheit": "화씨"
+        }
       }
     },
     "event": {
@@ -402,6 +527,78 @@
           "event_type": {
             "state": {
               "ring": "벨 울림"
+            }
+          }
+        }
+      },
+      "motion": {
+        "name": "움직임",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "motion": "움직임"
+            }
+          }
+        }
+      },
+      "contact": {
+        "name": "개폐",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "opened": "열림",
+              "closed": "닫힘",
+              "left_open": "열린 채로 둠"
+            }
+          }
+        }
+      },
+      "leak": {
+        "name": "누수",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "leak_detected": "누수 감지됨",
+              "leak_cleared": "누수 해소됨"
+            }
+          }
+        }
+      },
+      "comfort": {
+        "name": "쾌적도",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "too_dry": "너무 건조함",
+              "too_humid": "너무 습함",
+              "too_hot": "너무 더움",
+              "too_cold": "너무 추움"
+            }
+          }
+        }
+      },
+      "button": {
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "single_press": "한 번 누름",
+              "double_press": "두 번 누름",
+              "rotate_clockwise": "시계 방향으로 회전",
+              "rotate_counterclockwise": "시계 반대 방향으로 회전"
+            }
+          },
+          "degrees": {
+            "name": "각도"
+          }
+        }
+      },
+      "press": {
+        "name": "누름",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "turned_on": "켜짐",
+              "turned_off": "꺼짐"
             }
           }
         }
@@ -442,6 +639,51 @@
           "off": "해제",
           "on": "감지"
         }
+      },
+      "overheated": {
+        "name": "과열"
+      },
+      "cloud_connection": {
+        "name": "클라우드 연결"
+      },
+      "battery_low": {
+        "name": "배터리 부족"
+      },
+      "leak_alarm": {
+        "name": "누수 알람"
+      },
+      "temperature_warning": {
+        "name": "온도 경고"
+      },
+      "humidity_warning": {
+        "name": "습도 경고"
+      },
+      "double_press": {
+        "name": "두 번 누름 감지"
+      },
+      "valve_error": {
+        "name": "밸브 오류"
+      },
+      "summer_mode": {
+        "name": "여름 모드"
+      },
+      "external_sensor": {
+        "name": "외부 온도 센서"
+      },
+      "boost": {
+        "name": "부스트 모드"
+      },
+      "hold": {
+        "name": "설정 온도 유지"
+      },
+      "hub_recording": {
+        "name": "허브 저장소에 녹화"
+      },
+      "continuous_recording": {
+        "name": "연속 녹화"
+      },
+      "backup_wifi": {
+        "name": "백업 Wi-Fi"
       }
     },
     "media_player": {
@@ -470,6 +712,9 @@
     },
     "child_offline": {
       "message": "허브에서 이 기기가 오프라인이라고 보고합니다"
+    },
+    "child_removed": {
+      "message": "이 기기는 더 이상 허브와 페어링되어 있지 않으며 기기 페이지에서 삭제할 수 있습니다"
     },
     "invalid_auth": {
       "message": "기기가 자격 증명을 거부했습니다"
@@ -521,6 +766,9 @@
     },
     "update_install_interrupted": {
       "message": "펌웨어 업데이트가 끝나기 전에 펌웨어 엔티티가 제거되었습니다"
+    },
+    "update_check_installing": {
+      "message": "기기가 펌웨어 업데이트를 설치하는 중입니다. 업데이트가 끝난 후에 새 펌웨어를 확인하세요"
     },
     "motor_busy": {
       "message": "카메라 모터가 작동 중입니다. 멈춘 후에 다시 시도하세요"
@@ -602,6 +850,57 @@
     },
     "camera_account_refused": {
       "message": "기기가 카메라 계정을 거부했습니다. Tapo 앱에서 계정을 확인한 후 항목을 다시 구성하세요"
+    },
+    "unsupported_setting": {
+      "message": "기기가 이 설정을 지원하지 않습니다"
+    },
+    "invalid_params": {
+      "message": "기기가 {method} 요청과 함께 전송된 값을 거부했습니다"
+    },
+    "child_failure": {
+      "message": "기기가 허브에서 전달한 {method} 요청을 완료하지 않았습니다"
+    },
+    "third_party_compatibility": {
+      "message": "Tapo 앱에서 타사 호환성을 켜기 전까지 기기가 로그인을 거부합니다"
+    },
+    "summer_mode_active": {
+      "message": "밸브가 여름 모드에 있어 Tapo 앱에서 여름 모드를 끄기 전까지 난방하지 않습니다"
+    },
+    "unknown_tone": {
+      "message": "사이렌에 {tone}(이)라는 소리가 없습니다"
+    },
+    "siren_duration_range": {
+      "message": "사이렌 지속 시간은 {min}~{max}초 사이여야 합니다"
+    },
+    "siren_volume_zero": {
+      "message": "이 기기에서는 사이렌 음량이 0보다 커야 합니다"
+    },
+    "pairing_in_progress": {
+      "message": "허브가 이미 페어링할 기기를 찾고 있습니다"
+    },
+    "firmware_download_failed": {
+      "message": "기기가 새 펌웨어를 다운로드하지 못했습니다"
+    },
+    "firmware_check_failed": {
+      "message": "새 펌웨어가 기기의 설치 검사를 통과하지 못했습니다"
+    },
+    "firmware_transfer_failed": {
+      "message": "허브가 새 펌웨어를 기기로 전송하지 못했습니다"
+    },
+    "firmware_failed": {
+      "message": "펌웨어 업데이트가 오류 코드 {code}(으)로 실패했습니다"
+    },
+    "remove_root_device": {
+      "message": "기기 {device}은(는) 구성 항목 자체를 나타내므로 따로 삭제할 수 없습니다. 대신 구성 항목을 삭제하세요"
+    },
+    "remove_paired_device": {
+      "message": "기기 {device}은(는) 아직 허브 {hub}에 페어링되어 있습니다. 기기 페어링 해제 버튼이나 Tapo 앱에서 페어링을 해제하면 Home Assistant에서 자동으로 제거되거나 직접 삭제할 수 있게 됩니다"
+    },
+    "remove_paired_camera": {
+      "message": "기기 {device}은(는) 아직 허브 {hub}에 페어링되어 있습니다. Tapo 앱에서 허브와의 페어링을 해제하면 Home Assistant에서 자동으로 제거되거나 직접 삭제할 수 있게 됩니다"
+    },
+    "remove_listed_camera": {
+      "message": "허브 {hub}이(가) 아직 기기 {device}을(를) 목록에 표시하고 있습니다. Tapo 앱에서 허브에서 제거하면 Home Assistant에서 자동으로 제거되거나 직접 삭제할 수 있게 됩니다"
     }
   },
   "config": {
@@ -609,7 +908,7 @@
     "step": {
       "user": {
         "title": "TP-Link 기기 추가",
-        "description": "Tapo 카메라, 초인종, 카메라 허브 또는 차임의 주소를 입력하세요. 그런 다음 자격 증명 없이 기기를 식별하여 로그인 방식을 확인합니다.",
+        "description": "Tapo 카메라, 초인종, 차임 또는 허브나 Kasa 허브의 주소를 입력하세요. 그런 다음 자격 증명 없이 기기를 식별하여 로그인 방식을 확인합니다.",
         "data": {
           "host": "호스트",
           "port": "포트"
@@ -656,6 +955,14 @@
       "discovery_confirm": {
         "title": "TP-Link 기기 발견됨",
         "description": "{name}({host})을(를) 설정하시겠습니까? 이후 기기가 로그인에 사용하는 자격 증명을 입력합니다."
+      },
+      "discovery_confirm_hub": {
+        "title": "TP-Link 기기 발견됨",
+        "description": "{name}({host})을(를) 단독으로 설정하시겠습니까? 이 기기는 {hub}을(를) 통해서도 연결됩니다. 여기에 추가하면 모든 기능과 함께 직접 연결되며 {hub}에는 더 이상 표시되지 않습니다. 이후 기기가 로그인에 사용하는 자격 증명을 입력합니다."
+      },
+      "hub_confirm": {
+        "title": "TP-Link 기기 발견됨",
+        "description": "{name}({host})을(를) 단독으로 설정하시겠습니까? 이 기기는 {hub}을(를) 통해서도 연결됩니다. 여기에 추가하면 모든 기능과 함께 직접 연결되며 {hub}에는 더 이상 표시되지 않습니다."
       },
       "reauth_confirm": {
         "title": "재인증",
@@ -713,11 +1020,16 @@
       "invalid_auth": "기기가 자격 증명을 거부했습니다. 자격 증명을 확인하고, 카메라, 초인종 또는 허브의 경우 Tapo 앱에서 타사 호환성이 켜져 있는지 확인하세요",
       "invalid_host": "올바른 IP 주소 또는 호스트 이름을 입력하세요",
       "invalid_stream_auth": "기기가 카메라 계정을 거부했습니다. 사용자 이름과 비밀번호를 확인하세요",
+      "login_scheme": "펌웨어 업데이트 후 등의 이유로 기기가 다른 로그인 방식으로 바뀌었고, 그 방식으로도 로그인을 거부했습니다. 통합 구성요소가 최신 상태인지 확인한 다음, 기기를 다시 식별할 수 있도록 기기 주소를 다시 입력하세요",
+      "third_party_compatibility": "기기가 로컬 애플리케이션을 거부하고 있습니다. 기기가 온라인 상태일 때 Tapo 앱의 나 > 타사 서비스에서 타사 호환성을 켜거나, 이미 켜져 있다면 껐다가 다시 켠 후 다시 시도하세요. 그래도 거부하면 기기를 다시 시작하세요",
       "unsupported_device": "이 기기 또는 해당 로그인 방식은 지원되지 않습니다"
     },
     "abort": {
+      "account_locked": "로그인 시도가 너무 많이 실패하여 기기가 로그인을 일시 중지했습니다. {minutes}분 후에 다시 시도하세요",
       "already_configured": "기기가 이미 구성되었습니다",
       "cannot_connect": "기기에 연결할 수 없거나 제시간에 응답하지 않았습니다",
+      "invalid_auth": "기기가 자격 증명을 거부했습니다. 자격 증명을 확인하고, 카메라, 초인종 또는 허브의 경우 Tapo 앱에서 타사 호환성이 켜져 있는지 확인하세요",
+      "third_party_compatibility": "기기가 로컬 애플리케이션을 거부하고 있습니다. 기기가 온라인 상태일 때 Tapo 앱의 나 > 타사 서비스에서 타사 호환성을 켜거나, 이미 켜져 있다면 껐다가 다시 켠 후 다시 시도하세요. 그래도 거부하면 기기를 다시 시작하세요",
       "unique_id_mismatch": "이 주소의 기기는 이 항목의 기기가 아닙니다",
       "unsupported_device": "이 기기 또는 해당 로그인 방식은 지원되지 않습니다"
     }
@@ -732,9 +1044,12 @@
         },
         "data_description": {
           "rtsp_transport": "기기에서 비디오 스트림을 전달하는 방식입니다. TCP는 모든 네트워크에서 작동하므로 스트림이 재생되지 않을 때만 변경하세요.",
-          "time_sync": "인터넷에 연결되지 않아 시간 서버에 접근할 수 없는 기기의 시계를 Home Assistant에 맞춰 유지합니다. 시계는 ONVIF를 통해 설정되므로 이 옵션에는 카메라 계정이 필요합니다."
+          "time_sync": "인터넷에 연결되지 않아 시간 서버에 접근할 수 없는 기기의 시계를 Home Assistant에 맞춰 유지합니다. 카메라와 초인종은 ONVIF를 통해 시간을 받으므로 카메라 계정이 필요합니다. Tapo H100, H110 허브와 Kasa KH100 허브는 직접 받습니다."
         }
       }
+    },
+    "abort": {
+      "camera_account_required": "카메라와 초인종의 옵션(스트림 전송 방식과 시계 동기화)에는 카메라 계정이 필요합니다. 기기를 재구성하여 계정을 추가하세요. 배터리로 작동하는 카메라와 초인종은 카메라 계정을 지원하지 않으므로 옵션이 없습니다"
     }
   },
   "selector": {
@@ -782,6 +1097,26 @@
     "onvif_failed": {
       "title": "{name}의 감지를 수신하지 못함",
       "description": "{name}이(가) 감지 구독을 계속 거부합니다. 기기를 다시 시작하세요. Home Assistant는 계속 재시도하며, 감지가 다시 수신되면 이 문제는 사라집니다."
+    },
+    "login_scheme": {
+      "title": "{name}의 로그인 방식이 변경되었습니다",
+      "description": "펌웨어 업데이트 후 등의 이유로 {name}이(가) 로그인을 받는 방식을 변경했으며, Home Assistant가 새 방식으로 로그인하지 못했습니다. 통합 구성요소를 업데이트하고, 기기 주소가 여전히 올바른지 확인할 수 있도록 다시 구성한 다음, Tapo 앱에서 계정을 확인하세요. 이 문제는 다음에 로그인에 성공하면 사라집니다."
+    },
+    "third_party_compatibility": {
+      "title": "{name}이(가) Home Assistant의 로그인을 거부합니다",
+      "description": "{name}이(가) 로컬 애플리케이션의 로그인을 거부합니다. Tapo 앱에서 타사 서비스 페이지를 열고 타사 호환성을 켜세요. 이미 켜져 있다면 껐다가 다시 켜세요. 이 문제는 다음에 로그인에 성공하면 사라집니다."
+    },
+    "sd_card": {
+      "title": "{name}의 SD 카드를 확인해야 합니다",
+      "description": "{name}에서 SD 카드 문제를 보고하므로 녹화가 저장되지 않을 수 있습니다. Tapo 앱에서 카드를 확인한 다음 포맷하거나 교체하세요. 이 문제는 카드가 다시 정상적으로 작동하면 바로 사라집니다."
+    },
+    "device_locked": {
+      "title": "{name}이(가) 로그인을 일시 중지했습니다",
+      "description": "{name}은(는) 로그인 시도가 너무 많이 실패하여 {minutes}분 동안 로그인을 거부하며, Home Assistant는 그때까지 기다린 후 다시 로그인합니다. 다른 애플리케이션이 잘못된 자격 증명으로 기기에 로그인하려고 하지 않는지 확인하세요. 이 문제는 로그인이 수락되면 바로 사라집니다."
+    },
+    "device_unreachable": {
+      "title": "{name}에 연결할 수 없습니다",
+      "description": "{name}이(가) 몇 시간째 응답하지 않습니다. 전원이 켜져 있고 네트워크에 연결되어 있는지, 주소가 바뀌지 않았는지 확인하세요. 주소가 바뀌었다면 새 주소로 통합 구성요소를 다시 구성하세요. 이 문제는 기기가 다시 응답하면 바로 사라집니다."
     }
   },
   "services": {

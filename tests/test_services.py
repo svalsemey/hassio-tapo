@@ -2,7 +2,9 @@
 
 from typing import Any, Final
 
+from custom_components.tapo_kasa.client import catalog
 from custom_components.tapo_kasa.const import DOMAIN
+from custom_components.tapo_kasa.coordinator import TapoKasaConfigEntry
 from custom_components.tapo_kasa.services import (
     SERVICE_DELETE_PRESET,
     SERVICE_SAVE_PRESET,
@@ -24,6 +26,7 @@ from .conftest import (
     NO_SUCH_METHOD,
     REFUSED,
     advance,
+    give_up,
 )
 from .fake_device import FakeCall, FakeDevice
 
@@ -331,11 +334,8 @@ async def test_record_plan_read_refused(
             hass, camera, SERVICE_SET_RECORD_PLAN, {"enabled": True, "monday": []}
         )
 
-    assert raised.value.translation_key == "method_refused"
-    assert raised.value.translation_placeholders == {
-        "method": "getRecordPlan",
-        "code": str(REFUSED),
-    }
+    assert raised.value.translation_key == "invalid_params"
+    assert raised.value.translation_placeholders == {"method": "getRecordPlan"}
     assert not fake_device.writes()
 
 
@@ -420,11 +420,17 @@ async def test_record_plan_unsupported(
     hass: HomeAssistant,
     camera: str,
     freezer: FrozenDateTimeFactory,
+    init_integration: TapoKasaConfigEntry,
     fake_device: FakeDevice,
 ) -> None:
-    """Test a camera that no longer reports its recording schedule."""
+    """Test a camera that no longer reports its recording schedule.
+
+    The schedule last read is written over until its read is given up.
+    """
     fake_device.set("getRecordPlan", NO_SUCH_METHOD)
-    await advance(hass, freezer)
+    await give_up(
+        hass, freezer, init_integration.runtime_data.device, catalog.RECORD_PLAN
+    )
 
     with pytest.raises(ServiceValidationError) as raised:
         await _call(hass, camera, SERVICE_SET_RECORD_PLAN, {"enabled": True})
@@ -442,8 +448,5 @@ async def test_record_plan_refused(
     with pytest.raises(HomeAssistantError) as raised:
         await _call(hass, camera, SERVICE_SET_RECORD_PLAN, {"enabled": True})
 
-    assert raised.value.translation_key == "method_refused"
-    assert raised.value.translation_placeholders == {
-        "method": "setRecordPlan",
-        "code": str(REFUSED),
-    }
+    assert raised.value.translation_key == "invalid_params"
+    assert raised.value.translation_placeholders == {"method": "setRecordPlan"}

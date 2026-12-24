@@ -1,11 +1,20 @@
 """Tests of the switch platform of the Tapo / Kasa integration."""
 
+from contextlib import AbstractContextManager, nullcontext
+from dataclasses import replace
 import logging
 from typing import Any, Final
 
 from aiohttp import ClientConnectionError
-from custom_components.tapo_kasa.client import JsonObject, catalog
+from custom_components.tapo_kasa.client import (
+    SWITCH_KINDS,
+    JsonObject,
+    TapoKasaDialect,
+    catalog,
+)
+from custom_components.tapo_kasa.client.const import CODE_COMMON_FAILED
 from custom_components.tapo_kasa.const import DOMAIN
+from custom_components.tapo_kasa.entity import MEMBER
 from custom_components.tapo_kasa.switch import SWITCHES, TapoKasaSwitch
 from freezegun.api import FrozenDateTimeFactory
 import pytest
@@ -22,21 +31,27 @@ from homeassistant.const import (
     STATE_UNAVAILABLE,
     Platform,
 )
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, State
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.device_registry import format_mac
 from homeassistant.helpers.entity_component import DATA_INSTANCES
 
 from .conftest import (
+    ATTEMPTS,
+    ENTITY_LOGGER,
     ENTRY_ID,
     HUB_CAMERA_ID,
     HUB_FIXTURE,
     NO_SUCH_METHOD,
     REFUSED,
     advance,
+    fixtures_to_set_up,
+    give_up,
     setup_integration,
 )
-from .fake_device import FakeCall, FakeDevice
+from .fake_device import UNKNOWN_METHOD, FakeCall, FakeDevice
+from .platform_layers import assert_state_follows_device, assert_writes
 from .wire_passthrough import PassthroughWire
 
 pytestmark = pytest.mark.usefixtures("entity_registry_enabled_by_default")
@@ -45,6 +60,7 @@ pytestmark = pytest.mark.usefixtures("entity_registry_enabled_by_default")
 PRIVACY_MODE: Final = "switch.living_room_camera_privacy_mode"
 ALARM_ON_MOTION: Final = "switch.living_room_camera_alarm_on_motion_detection"
 ALARM_ON_PEOPLE: Final = "switch.living_room_camera_alarm_on_person_detection"
+AUTOMATIC_REBOOT: Final = "switch.living_room_camera_automatic_reboot"
 
 # Switches of the camera paired with the hub.
 CHILD_MOTION: Final = "switch.garden_camera_motion_detection"
@@ -61,6 +77,25 @@ THIRD_DOORBELL: Final = "02-00-00-00-D2-35"
 
 # Settings of a doorbell paired with the chime.
 RING_SETTINGS: Final = {"type": "Doorbell Ring 2", "volume": "8", "duration": 15}
+
+# Light switches paired with the SMART hub, with the switch of each and of
+# its LED: the first one on with its LED off, the second off with its LED on.
+PORCH_ID: Final = "4D7A0CD210C36156AFC8A69287AEEC8EA76F1AE4"
+PORCH: Final = "switch.porch_light"
+PORCH_LED: Final = "switch.porch_light_led"
+STAIRS_ID: Final = "F7CDC472E9E85D1F608098618EE9772EBF7FD6B2"
+STAIRS: Final = "switch.stairs_light"
+STAIRS_LED: Final = "switch.stairs_light_led"
+
+# Radiator valve paired with the SMART hub, unlocked, and its child lock.
+VALVE_ID: Final = "CA3A378B34133FB9F54AEAA4179F955841EA9E57"
+CHILD_LOCK: Final = "switch.office_radiator_child_lock"
+
+# Automatic updates of the SMART hub.
+HUB_AUTO_UPDATE: Final = "switch.hallway_hub_automatic_updates"
+
+# Error code of a SMART method a device does not have.
+SMART_NO_SUCH_METHOD: Final = UNKNOWN_METHOD[TapoKasaDialect.SMART]
 
 
 @pytest.fixture(name="platforms")
@@ -94,17 +129,7 @@ async def _switch(hass: HomeAssistant, service: str, entity_id: str) -> None:
     )
 
 
-@pytest.mark.parametrize(
-    "fixture_name",
-    [
-        "camera_c100",
-        "camera_c225",
-        "camera_c246d",
-        "doorbell_d225",
-        HUB_FIXTURE,
-        "chime_d100c",
-    ],
-)
+@pytest.mark.parametrize("fixture_name", fixtures_to_set_up())
 async def test_entities(
     hass: HomeAssistant,
     init_integration: MockConfigEntry,
@@ -142,7 +167,7 @@ async def test_no_switch(
     mock_config_entry: MockConfigEntry,
     fake_device: FakeDevice,
 ) -> None:
-    """Test a chime that reports neither its LED nor any paired doorbell."""
+    """Test a chime that reports neither its LED, its updates nor a paired doorbell."""
     info = fake_device.responses["get_device_info"]
     assert isinstance(info, dict)
     fake_device.set(
@@ -150,6 +175,7 @@ async def test_no_switch(
         {key: value for key, value in info.items() if key != "led_off"},
     )
     fake_device.set("get_pair_list", {"mac_list": []})
+    fake_device.responses.pop("get_auto_update_info")
 
     await setup_integration(hass, mock_config_entry)
 
@@ -565,7 +591,7 @@ async def test_no_switch(
         pytest.param(
             "camera_c225",
             None,
-            "switch.living_room_camera_automatic_reboot",
+            AUTOMATIC_REBOOT,
             SERVICE_TURN_ON,
             FakeCall(
                 "setReboot",
@@ -1011,7 +1037,7 @@ async def test_auto_reboot_schedule(
     fake_device.set("getReboot", {"timing_reboot": {"reboot": schedule}})
     await setup_integration(hass, mock_config_entry)
 
-    await _switch(hass, SERVICE_TURN_ON, "switch.living_room_camera_automatic_reboot")
+    await _switch(hass, SERVICE_TURN_ON, AUTOMATIC_REBOOT)
 
     assert fake_device.requests("setReboot") == [
         FakeCall("setReboot", {"timing_reboot": {"reboot": written}})
@@ -1108,7 +1134,7 @@ async def test_doorbell_ring(
     """
     entry = entity_registry.async_get(SECOND_RING)
     assert entry is not None
-    assert entry.unique_id == f"{ENTRY_ID}_doorbell_ring_{SECOND_DOORBELL}"
+    assert entry.unique_id == f"{ENTRY_ID}_doorbell_ring_{format_mac(SECOND_DOORBELL)}"
 
     def answer(params: JsonObject) -> JsonObject:
         """Answer the settings of a doorbell, the second one silenced once written."""
@@ -1320,7 +1346,10 @@ async def test_unavailable_while_device_does_not_answer(
     camera_wire: PassthroughWire,
 ) -> None:
     """Test that the switches follow a device that stops answering, then answers."""
-    camera_wire.fail(*[ClientConnectionError()] * 4)
+    # A single failed refresh keeps the readings: the next one in a row makes
+    # the entities unavailable.
+    camera_wire.fail(*[ClientConnectionError()] * (2 * ATTEMPTS))
+    await advance(hass, freezer)
     await advance(hass, freezer)
     assert {
         hass.states.get(entity_id).state
@@ -1338,14 +1367,18 @@ async def test_unavailable_while_setting_is_not_reported(
     init_integration: MockConfigEntry,
     fake_device: FakeDevice,
 ) -> None:
-    """Test that a switch whose read stops answering is the only one affected."""
+    """Test that a switch whose read stops answering is the only one affected.
+
+    The switch keeps the last setting read until the read is given up.
+    """
     fake_device.set("getReboot", NO_SUCH_METHOD)
     await advance(hass, freezer)
+    assert hass.states.get(AUTOMATIC_REBOOT).state == STATE_OFF
 
-    assert (
-        hass.states.get("switch.living_room_camera_automatic_reboot").state
-        == STATE_UNAVAILABLE
+    await give_up(
+        hass, freezer, init_integration.runtime_data.device, catalog.REBOOT_SCHEDULE
     )
+    assert hass.states.get(AUTOMATIC_REBOOT).state == STATE_UNAVAILABLE
     assert hass.states.get(PRIVACY_MODE).state == STATE_OFF
 
 
@@ -1359,11 +1392,8 @@ async def test_write_refused(
         await _switch(hass, SERVICE_TURN_ON, ALARM_ON_PEOPLE)
 
     assert raised.value.translation_domain == DOMAIN
-    assert raised.value.translation_key == "method_refused"
-    assert raised.value.translation_placeholders == {
-        "method": "setAlertEventType",
-        "code": str(REFUSED),
-    }
+    assert raised.value.translation_key == "invalid_params"
+    assert raised.value.translation_placeholders == {"method": "setAlertEventType"}
     assert hass.states.get(ALARM_ON_PEOPLE).state == STATE_OFF
 
 
@@ -1417,3 +1447,454 @@ def test_per_lens() -> None:
         for description in SWITCHES
         if description.per_lens
     )
+
+
+def test_hub_child_led_as_chime() -> None:
+    """Test that a light switch paired with a hub has the LED switch of a chime.
+
+    Both store whether their LED is off as a number, written through the
+    same method: only the read and the kinds of device tell them apart.
+    """
+    chime, child = (
+        next(
+            description
+            for description in SWITCHES
+            if description.key == "led" and description.query == query
+        )
+        for query in (catalog.SMART_INFO, catalog.CHILD_ENTRY)
+    )
+    assert child.kinds == SWITCH_KINDS
+    assert replace(child, query=chime.query, kinds=chime.kinds) == chime
+
+
+@pytest.mark.parametrize("fixture_name", ["hub_h100"])
+@pytest.mark.parametrize(
+    ("child_id", "entity_id", "service", "write"),
+    [
+        pytest.param(
+            PORCH_ID,
+            PORCH,
+            SERVICE_TURN_OFF,
+            FakeCall("set_device_info", {"device_on": False}),
+            id="switch_off",
+        ),
+        pytest.param(
+            STAIRS_ID,
+            STAIRS,
+            SERVICE_TURN_ON,
+            FakeCall("set_device_info", {"device_on": True}),
+            id="switch_on",
+        ),
+        pytest.param(
+            PORCH_ID,
+            PORCH_LED,
+            SERVICE_TURN_ON,
+            FakeCall("set_led_off", {"led_off": 0}),
+            id="led_on",
+        ),
+        pytest.param(
+            STAIRS_ID,
+            STAIRS_LED,
+            SERVICE_TURN_OFF,
+            FakeCall("set_led_off", {"led_off": 1}),
+            id="led_off",
+        ),
+        pytest.param(
+            VALVE_ID,
+            CHILD_LOCK,
+            SERVICE_TURN_ON,
+            FakeCall("set_device_info", {"child_protection": True}),
+            id="child_lock",
+        ),
+    ],
+)
+async def test_hub_child_write(
+    hass: HomeAssistant,
+    init_integration: MockConfigEntry,
+    fake_device: FakeDevice,
+    child_id: str,
+    entity_id: str,
+    service: str,
+    write: FakeCall,
+) -> None:
+    """Test a write to a device paired with a hub, then the hub read again.
+
+    The device takes the write relayed by its hub, and the switch shows the
+    entry the hub lists it with afterwards.
+    """
+    before, after = (
+        (STATE_OFF, STATE_ON) if service == SERVICE_TURN_ON else (STATE_ON, STATE_OFF)
+    )
+    assert hass.states.get(entity_id).state == before
+    lists = len(fake_device.requests("get_child_device_list"))
+
+    await _switch(hass, service, entity_id)
+
+    assert fake_device.children[child_id].writes() == [write]
+    assert len(fake_device.requests("get_child_device_list")) > lists
+    assert hass.states.get(entity_id).state == after
+
+
+@pytest.mark.parametrize("fixture_name", ["hub_h100"])
+@pytest.mark.parametrize(
+    ("child_id", "entity_id", "write"),
+    [
+        pytest.param(
+            STAIRS_ID,
+            STAIRS,
+            FakeCall("set_device_info", {"device_on": True}),
+            id="switch",
+        ),
+        pytest.param(
+            PORCH_ID,
+            PORCH_LED,
+            FakeCall("set_led_off", {"led_off": 0}),
+            id="led",
+        ),
+    ],
+)
+async def test_hub_child_write_applied_despite_failure(
+    hass: HomeAssistant,
+    caplog: pytest.LogCaptureFixture,
+    init_integration: MockConfigEntry,
+    fake_device: FakeDevice,
+    child_id: str,
+    entity_id: str,
+    write: FakeCall,
+) -> None:
+    """Test a write a device paired with a hub applies, yet reports as failed.
+
+    The hub, read at once, lists the device with the values written: no
+    error is raised, the write is not sent again and the hub is not read a
+    second time.
+    """
+    caplog.set_level(logging.DEBUG, logger=ENTITY_LOGGER)
+    runtime = init_integration.runtime_data
+    hub = runtime.coordinators[runtime.device.info.device_id]
+    child = fake_device.children[child_id]
+    child.applies_on_error.add(write.method)
+    child.set(write.method, -1001)
+    lists = len(fake_device.requests("get_child_device_list"))
+    await hub.async_refresh()
+    pages = len(fake_device.requests("get_child_device_list")) - lists
+    assert hass.states.get(entity_id).state == STATE_OFF
+
+    await _switch(hass, SERVICE_TURN_ON, entity_id)
+
+    assert child.writes() == [write]
+    assert len(fake_device.requests("get_child_device_list")) == lists + 2 * pages
+    assert hass.states.get(entity_id).state == STATE_ON
+    assert any(
+        f" took the values of {write.method} despite the failure: "
+        in record.getMessage()
+        for record in caplog.records
+        if record.name == ENTITY_LOGGER and record.levelno == logging.DEBUG
+    )
+
+
+@pytest.mark.parametrize("fixture_name", [HUB_FIXTURE])
+@pytest.mark.parametrize(
+    ("enabled", "state", "outcome"),
+    [
+        pytest.param("off", STATE_OFF, nullcontext(), id="applied"),
+        pytest.param(
+            "on", STATE_ON, pytest.raises(HomeAssistantError), id="not_applied"
+        ),
+    ],
+)
+async def test_hub_camera_write_applied_despite_failure(
+    hass: HomeAssistant,
+    init_integration: MockConfigEntry,
+    fake_device: FakeDevice,
+    enabled: str,
+    state: str,
+    outcome: AbstractContextManager[Any],
+) -> None:
+    """Test a write a camera paired with a hub reports as failed.
+
+    The camera is read again at once, and the write is not sent again: a
+    LED read off, as written, proves that the camera applied the write and
+    nothing is raised, while a LED still read on raises the failure.
+    """
+    camera = fake_device.children[HUB_CAMERA_ID]
+    reads = len(camera.requests("getLedStatus"))
+
+    def failed(_params: Any) -> int:
+        """Answer the write with a failure, the LED read as the test sets it."""
+        camera.set("getLedStatus", {"led": {"config": {"enabled": enabled}}})
+        return CODE_COMMON_FAILED
+
+    camera.set("setLedStatus", failed)
+    assert hass.states.get(CHILD_LED).state == STATE_ON
+
+    with outcome:
+        await _switch(hass, SERVICE_TURN_OFF, CHILD_LED)
+
+    assert camera.writes() == [
+        FakeCall("setLedStatus", {"led": {"config": {"enabled": "off"}}})
+    ]
+    assert len(camera.requests("getLedStatus")) == reads + 1
+    assert hass.states.get(CHILD_LED).state == state
+
+
+@pytest.mark.parametrize("fixture_name", ["hub_h100"])
+async def test_child_lock_applied_despite_failure(
+    hass: HomeAssistant, init_integration: MockConfigEntry, fake_device: FakeDevice
+) -> None:
+    """Test a valve that applies its child lock, yet reports a failure.
+
+    The hub lists the valve locked: nothing is raised, the request of the
+    valve itself is not sent, and the usual request is kept for the next
+    write.
+    """
+    valve = fake_device.children[VALVE_ID]
+    valve.applies_on_error.add("set_device_info")
+    valve.set("set_device_info", -1301)
+
+    await _switch(hass, SERVICE_TURN_ON, CHILD_LOCK)
+    assert hass.states.get(CHILD_LOCK).state == STATE_ON
+    valve.set("set_device_info", 0)
+    await _switch(hass, SERVICE_TURN_OFF, CHILD_LOCK)
+
+    assert valve.writes() == [
+        FakeCall("set_device_info", {"child_protection": True}),
+        FakeCall("set_device_info", {"child_protection": False}),
+    ]
+    assert hass.states.get(CHILD_LOCK).state == STATE_OFF
+
+
+@pytest.mark.parametrize("fixture_name", ["hub_h100"])
+@pytest.mark.parametrize("code", [SMART_NO_SUCH_METHOD, -1001, -1008])
+async def test_child_lock_fallback(
+    hass: HomeAssistant,
+    init_integration: MockConfigEntry,
+    fake_device: FakeDevice,
+    code: int,
+) -> None:
+    """Test a valve that refuses its child lock through its usual request.
+
+    The request of its own is sent at once instead, and from then on.
+    """
+    valve = fake_device.children[VALVE_ID]
+    valve.set("set_device_info", code)
+
+    await _switch(hass, SERVICE_TURN_ON, CHILD_LOCK)
+    assert hass.states.get(CHILD_LOCK).state == STATE_ON
+    await _switch(hass, SERVICE_TURN_OFF, CHILD_LOCK)
+
+    assert valve.requests("set_device_info") == [
+        FakeCall("set_device_info", {"child_protection": True})
+    ]
+    assert valve.requests("set_child_protection") == [
+        FakeCall("set_child_protection", {"enable": True}),
+        FakeCall("set_child_protection", {"enable": False}),
+    ]
+    assert hass.states.get(CHILD_LOCK).state == STATE_OFF
+
+
+@pytest.mark.parametrize("fixture_name", ["hub_h100"])
+@pytest.mark.parametrize(
+    ("applies", "state", "outcome"),
+    [
+        pytest.param(True, STATE_ON, nullcontext(), id="applied"),
+        pytest.param(
+            False, STATE_OFF, pytest.raises(HomeAssistantError), id="not_applied"
+        ),
+    ],
+)
+async def test_child_lock_fallback_reported_failed(
+    hass: HomeAssistant,
+    init_integration: MockConfigEntry,
+    fake_device: FakeDevice,
+    applies: bool,
+    state: str,
+    outcome: AbstractContextManager[Any],
+) -> None:
+    """Test a valve that reports the request of its own child lock as failed.
+
+    The hub lists the valve again at once, and the request is not sent
+    again: a valve listed locked, under the name the usual request writes,
+    proves that it applied the request and nothing is raised, while a valve
+    still listed unlocked raises the failure.
+    """
+    valve = fake_device.children[VALVE_ID]
+    valve.set("set_device_info", SMART_NO_SUCH_METHOD)
+    valve.set("set_child_protection", -1301)
+    if applies:
+        valve.applies_on_error.add("set_child_protection")
+
+    with outcome:
+        await _switch(hass, SERVICE_TURN_ON, CHILD_LOCK)
+
+    assert valve.requests("set_child_protection") == [
+        FakeCall("set_child_protection", {"enable": True})
+    ]
+    assert hass.states.get(CHILD_LOCK).state == state
+
+
+@pytest.mark.parametrize("fixture_name", ["hub_h100"])
+async def test_child_lock_kept_request(
+    hass: HomeAssistant, init_integration: MockConfigEntry, fake_device: FakeDevice
+) -> None:
+    """Test that a valve taking its usual request keeps being sent it."""
+    valve = fake_device.children[VALVE_ID]
+
+    await _switch(hass, SERVICE_TURN_ON, CHILD_LOCK)
+    await _switch(hass, SERVICE_TURN_OFF, CHILD_LOCK)
+
+    assert valve.writes() == [
+        FakeCall("set_device_info", {"child_protection": True}),
+        FakeCall("set_device_info", {"child_protection": False}),
+    ]
+    assert hass.states.get(CHILD_LOCK).state == STATE_OFF
+
+
+@pytest.mark.parametrize("fixture_name", ["hub_h100"])
+async def test_child_lock_refused(
+    hass: HomeAssistant, init_integration: MockConfigEntry, fake_device: FakeDevice
+) -> None:
+    """Test a valve that refuses both requests: the refusal is reported."""
+    valve = fake_device.children[VALVE_ID]
+    valve.set("set_device_info", SMART_NO_SUCH_METHOD)
+    valve.set("set_child_protection", SMART_NO_SUCH_METHOD)
+
+    with pytest.raises(HomeAssistantError) as raised:
+        await _switch(hass, SERVICE_TURN_ON, CHILD_LOCK)
+
+    assert raised.value.translation_key == "unsupported_setting"
+    assert hass.states.get(CHILD_LOCK).state == STATE_OFF
+
+
+@pytest.mark.parametrize("fixture_name", ["hub_h100"])
+async def test_child_lock_failure_is_no_refusal(
+    hass: HomeAssistant, init_integration: MockConfigEntry, fake_device: FakeDevice
+) -> None:
+    """Test that a failure other than a refusal is reported, the fallback unsent.
+
+    The usual request is sent again at the next write.
+    """
+    valve = fake_device.children[VALVE_ID]
+    valve.set("set_device_info", -1301)
+
+    with pytest.raises(HomeAssistantError) as raised:
+        await _switch(hass, SERVICE_TURN_ON, CHILD_LOCK)
+    assert raised.value.translation_key == "child_failure"
+    assert not valve.requests("set_child_protection")
+
+    valve.set("set_device_info", 0)
+    await _switch(hass, SERVICE_TURN_ON, CHILD_LOCK)
+    assert valve.requests("set_device_info")[-1] == FakeCall(
+        "set_device_info", {"child_protection": True}
+    )
+    assert hass.states.get(CHILD_LOCK).state == STATE_ON
+
+
+@pytest.mark.parametrize("fixture_name", ["hub_h100"])
+async def test_hub_auto_update(
+    hass: HomeAssistant, init_integration: MockConfigEntry, fake_device: FakeDevice
+) -> None:
+    """Test that the automatic update of a hub is written within its whole settings.
+
+    The settings are read again just before the write, so that a member the
+    hub changed since the latest refresh is not set back.
+    """
+    assert hass.states.get(HUB_AUTO_UPDATE).state == STATE_ON
+    fake_device.set(
+        "get_auto_update_info", {"enable": True, "random_range": 120, "time": 240}
+    )
+
+    await _switch(hass, SERVICE_TURN_OFF, HUB_AUTO_UPDATE)
+
+    assert fake_device.requests("set_auto_update_info") == [
+        FakeCall(
+            "set_auto_update_info", {"enable": False, "random_range": 120, "time": 240}
+        )
+    ]
+    assert hass.states.get(HUB_AUTO_UPDATE).state == STATE_OFF
+
+
+@pytest.mark.parametrize("fixture_name", ["hub_h100"])
+async def test_hub_auto_update_read_fails(
+    hass: HomeAssistant, init_integration: MockConfigEntry, fake_device: FakeDevice
+) -> None:
+    """Test that nothing is written when the settings cannot be read first."""
+    fake_device.set("get_auto_update_info", -1008)
+
+    with pytest.raises(HomeAssistantError) as raised:
+        await _switch(hass, SERVICE_TURN_OFF, HUB_AUTO_UPDATE)
+
+    assert raised.value.translation_key == "invalid_params"
+    assert raised.value.translation_placeholders == {"method": "get_auto_update_info"}
+    assert not fake_device.requests("set_auto_update_info")
+
+
+@pytest.mark.parametrize("fixture_name", ["chime_d100c"])
+async def test_chime_auto_update(
+    hass: HomeAssistant, mock_config_entry: MockConfigEntry, fake_device: FakeDevice
+) -> None:
+    """Test the automatic update of a chime that negotiates the firmware component."""
+    fake_device.set(
+        "component_nego", {"component_list": [{"id": "firmware", "ver_code": 2}]}
+    )
+    fake_device.set(
+        "get_auto_update_info", {"enable": False, "random_range": 120, "time": 180}
+    )
+    fake_device.set("set_auto_update_info", 0)
+    await setup_integration(hass, mock_config_entry)
+    assert hass.states.get("switch.hallway_chime_automatic_updates").state == (
+        STATE_OFF
+    )
+
+    await _switch(hass, SERVICE_TURN_ON, "switch.hallway_chime_automatic_updates")
+
+    assert fake_device.requests("set_auto_update_info") == [
+        FakeCall(
+            "set_auto_update_info", {"enable": True, "random_range": 120, "time": 180}
+        )
+    ]
+    assert hass.states.get("switch.hallway_chime_automatic_updates").state == (STATE_ON)
+
+
+@pytest.mark.parametrize("fixture_name", fixtures_to_set_up())
+async def test_state_follows_device(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    init_integration: MockConfigEntry,
+    fake_device: FakeDevice,
+) -> None:
+    """Test that every switch follows the device, and goes unavailable with it."""
+    await assert_state_follows_device(
+        hass, freezer, init_integration, fake_device, Platform.SWITCH, (TapoKasaSwitch,)
+    )
+
+
+def _toggle(state: State) -> tuple[str, dict[str, Any]]:
+    """Return the action that turns a switch the other way."""
+    return SERVICE_TURN_OFF if state.state == STATE_ON else SERVICE_TURN_ON, {}
+
+
+@pytest.mark.parametrize("fixture_name", fixtures_to_set_up())
+async def test_writes(
+    hass: HomeAssistant,
+    init_integration: MockConfigEntry,
+    fake_device: FakeDevice,
+    snapshot: SnapshotAssertion,
+) -> None:
+    """Test the writes of every switch turned the other way, refused then accepted."""
+    await assert_writes(
+        hass, init_integration, fake_device, Platform.SWITCH, _toggle, snapshot
+    )
+
+
+def test_doorbell_ring_read_where_written() -> None:
+    """Test that whether a chime rings for a doorbell is read where it is written."""
+    description = next(
+        description for description in SWITCHES if description.key == "doorbell_ring"
+    )
+
+    assert (description.query, description.method, description.write_path) == (
+        catalog.CHIME_ALARMS,
+        catalog.SET_CHIME_ALARM_CONFIG,
+        catalog.ALARM_SETTING_RING,
+    )
+    assert description.path == (MEMBER, *catalog.ALARM_SETTING_RING)

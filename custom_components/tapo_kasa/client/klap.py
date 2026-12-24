@@ -19,12 +19,21 @@ what the two proofs cover, and nothing on the wire tells them apart. Because
 the device computes its proof from the hash it holds, the client checks any
 number of accounts and both versions against a single answer, without further
 traffic: the version announced for the device narrows the check, and an
-unknown version is found that way.
+unknown version is found that way. A handshake whose proof matches none of
+them goes through the guard of every login: no other handshake is sent until
+the credentials change.
 
 The session is opened by the first request and replaced, never extended, when
 its lifetime is over, when its counter is used up or when the device stops
 recognising it. A request is never repeated here: a lost session is reported
 as a failure worth another attempt, which opens a new one.
+
+Two answers to the handshake tell something other than a wrong account. A
+device whose third-party compatibility setting is off turns either exchange
+down with the forbidden status: the credentials are not known to be wrong,
+and the setting is what the user has to change. Firmware that replaced KLAP
+by the SPAKE2+ login answers the first exchange with a web page instead of
+a seed and a proof, which is reported as the scheme to use instead.
 """
 
 from collections.abc import Iterator, Mapping
@@ -42,9 +51,12 @@ from .const import DEFAULT_TIMEOUT
 from .crypto import aes_cbc_decrypt, aes_cbc_encrypt, digest, md5_hex, sha256_digest
 from .errors import (
     TapoKasaAuthError,
+    TapoKasaCompatibilityError,
+    TapoKasaConnectionError,
     TapoKasaError,
     TapoKasaResponseError,
     TapoKasaRetryableError,
+    TapoKasaUnsupportedError,
 )
 from .http import TapoKasaHttpResponse, async_post, decode_json, encode_json
 from .models import (
@@ -53,7 +65,7 @@ from .models import (
     TapoKasaCredentials,
     TapoKasaEncryption,
 )
-from .transport import TapoKasaTransport, register_transport
+from .transport import TapoKasaTransport, register_transport, session_renewal
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -64,18 +76,6 @@ _HEADERS: Final = {"Content-Type": "application/octet-stream"}
 # Cookie that identifies the session. It is the only one a device tolerates
 # in a request.
 _SESSION_COOKIE: Final = "TP_SESSIONID"
-
-# Pair sent next to the session cookie, holding the lifetime of the session
-# in seconds.
-_LIFETIME_COOKIE: Final = "TIMEOUT"
-
-# Lifetime in seconds of a session whose device announces none, and longest
-# lifetime a session is given.
-_DEFAULT_LIFETIME: Final = 86400
-
-# Seconds taken off the announced lifetime, because the clock of a device
-# drifts and a session renewed early costs less than a refused request.
-_RENEWAL_MARGIN: Final = 1200
 
 # Size in bytes of the seed each side draws for a session.
 _SEED_SIZE: Final = 16
@@ -164,17 +164,19 @@ def _accounts(credentials: TapoKasaCredentials) -> tuple[tuple[str, str], ...]:
     )
 
 
-def _lifetime(announced: str | None) -> int:
-    """Return the lifetime in seconds of a session, from what a device announces.
+def _handshake_failure(status: int) -> TapoKasaError:
+    """Return the failure a handshake exchange answered with an error status tells.
 
-    The default applies when the device announces nothing or something that
-    is not a number. It is also the longest lifetime accepted, as no device
-    announces more and a session renewed daily costs next to nothing.
+    The forbidden status is how a device whose third-party compatibility is
+    off turns a handshake down, and a server error how a device too busy to
+    open a session does, a failure of the connection as for any other
+    request. Any other status is an unexpected answer.
     """
-    try:
-        return min(int(announced or _DEFAULT_LIFETIME), _DEFAULT_LIFETIME)
-    except ValueError:
-        return _DEFAULT_LIFETIME
+    if status == HTTPStatus.FORBIDDEN:
+        return TapoKasaCompatibilityError()
+    if status >= HTTPStatus.INTERNAL_SERVER_ERROR:
+        return TapoKasaConnectionError()
+    return TapoKasaResponseError()
 
 
 def _counter(sequence: int) -> bytes:
@@ -230,9 +232,7 @@ class _KlapSession:
                     _SEQUENCE_END,
                 )
             ),
-            expiry=monotonic()
-            + _lifetime(cookies.get(_LIFETIME_COOKIE))
-            - _RENEWAL_MARGIN,
+            expiry=monotonic() + session_renewal(cookies),
         )
 
     def _signature(self, counter: bytes, ciphertext: bytes) -> bytes:
@@ -252,14 +252,18 @@ class _KlapSession:
         """Return the object a device answered to the request of a sequence number.
 
         A device that no longer recognises the session answers with the
-        forbidden status, which raises TapoKasaRetryableError. Any other
-        status than a success, a signature that does not match, a body that
-        cannot be decrypted and a text that is not a JSON object raise
-        TapoKasaResponseError. The signature check also refuses the short
-        HTML page some firmware answers instead of a message.
+        forbidden status, which raises TapoKasaRetryableError, and a device
+        too busy to serve the request with a server error, which raises
+        TapoKasaConnectionError. Any other status than a success, a
+        signature that does not match, a body that cannot be decrypted and a
+        text that is not a JSON object raise TapoKasaResponseError. The
+        signature check also refuses the short HTML page some firmware
+        answers instead of a message.
         """
         if answer.status == HTTPStatus.FORBIDDEN:
             raise TapoKasaRetryableError
+        if answer.status >= HTTPStatus.INTERNAL_SERVER_ERROR:
+            raise TapoKasaConnectionError
         if answer.status != HTTPStatus.OK or not compare_digest(
             self._signature(
                 counter := _counter(sequence),
@@ -313,7 +317,8 @@ class TapoKasaKlapTransport(TapoKasaTransport):
         of sequence numbers is replaced first. One the device no longer
         recognises, and one whose answer cannot be used, is forgotten before
         the failure is raised, whereas a failure of the connection leaves it
-        in place: the device identifies it by its cookie, not by the
+        in place, a server error of a device too busy to serve the request
+        included: the device identifies it by its cookie, not by the
         connection.
         """
         async with self._lock:
@@ -322,7 +327,7 @@ class TapoKasaKlapTransport(TapoKasaTransport):
                 or monotonic() >= session.expiry
                 or (sequence := next(session.sequence, None)) is None
             ):
-                session = await self._async_handshake()
+                session = await self._async_logged_in(self._async_handshake)
                 # A counter drawn at its last value leaves no number for a
                 # request: only another handshake gives a usable session.
                 if (sequence := next(session.sequence, None)) is None:
@@ -334,6 +339,8 @@ class TapoKasaKlapTransport(TapoKasaTransport):
             )
             try:
                 return session.open(sequence, answer)
+            except TapoKasaConnectionError:
+                raise
             except TapoKasaError:
                 self.reset()
                 raise
@@ -363,19 +370,22 @@ class TapoKasaKlapTransport(TapoKasaTransport):
         half-way leaves nothing usable. The proof of the device is compared
         with the one every account gives under every version to check, and
         the first match decides both for the session. No match raises
-        TapoKasaAuthError without a second exchange, while an unexpected
-        status or size raises TapoKasaResponseError: it tells nothing about
-        the account, and is what a device that stopped serving KLAP answers.
+        TapoKasaAuthError without a second exchange. The forbidden status on
+        either exchange raises TapoKasaCompatibilityError, a server error
+        TapoKasaConnectionError and any other error status
+        TapoKasaResponseError, as none tells anything about the account. A
+        first answer of the wrong size with a success status is the web page
+        of firmware that moved to the SPAKE2+ login, which raises
+        TapoKasaUnsupportedError naming that scheme.
         """
         self.reset()
         first = await self._async_post(
             "handshake1", client_seed := token_bytes(_SEED_SIZE)
         )
-        if (
-            first.status != HTTPStatus.OK
-            or len(first.body) != _SEED_SIZE + _DIGEST_SIZE
-        ):
-            raise TapoKasaResponseError
+        if first.status != HTTPStatus.OK:
+            raise _handshake_failure(first.status)
+        if len(first.body) != _SEED_SIZE + _DIGEST_SIZE:
+            raise TapoKasaUnsupportedError(scheme=TapoKasaEncryption.TPAP)
         device_seed, proof = first.body[:_SEED_SIZE], first.body[_SEED_SIZE:]
         if (
             match := next(
@@ -398,13 +408,15 @@ class TapoKasaKlapTransport(TapoKasaTransport):
         # the session is derived before the second exchange.
         session = _KlapSession.derive(client_seed, device_seed, auth, first.cookies)
         if (
-            await self._async_post(
-                "handshake2",
-                _proof(version, device_seed, client_seed, auth),
-                session.cookies,
-            )
-        ).status != HTTPStatus.OK:
-            raise TapoKasaResponseError
+            status := (
+                await self._async_post(
+                    "handshake2",
+                    _proof(version, device_seed, client_seed, auth),
+                    session.cookies,
+                )
+            ).status
+        ) != HTTPStatus.OK:
+            raise _handshake_failure(status)
         _LOGGER.debug(
             "KLAP session opened with %s under login version %s",
             self._connection.host,

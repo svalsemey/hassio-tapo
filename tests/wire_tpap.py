@@ -6,10 +6,19 @@ keeps the session a login opens, decrypts the frames it receives, hands the
 request they carry to a FakeDevice and encrypts the answer. The transport
 under test runs unchanged against it.
 
+The device speaks the camera dialect by default: HTTPS on port 443, a
+passcode derived from the password, batches only on the channel. In the
+SMART dialect it is reached over plain HTTP on port 80, derives its
+credential from the password itself, or from the account name and the
+password when it names no shadow form, takes any request on the channel and
+answers the codes of that dialect: -2203 to a proof it refuses and -2402 to
+a frame of a session it does not know.
+
 The key schedule is written here with the standard library alone, so that it
-does not share a mistake with the client. The point arithmetic and the shadow
-forms of the password are the ones of the client, which have known-answer
-tests of their own.
+does not share a mistake with the client. The point arithmetic and the
+shadow forms of the cameras are the ones of the client, which have
+known-answer tests of their own; the forms only SMART devices use are
+written here a second time.
 
 Everything the device draws at random on a real login is an attribute with a
 fixed default, which makes a login reproducible down to the last byte once
@@ -25,8 +34,16 @@ of the client.
 
 Every request is logged: exchanges holds the login steps with their
 parameters and answers, bodies the raw bodies of the login requests, frames
-the raw frames, replies the raw answers to the frames, and proofs whether
-each proof received was the right one.
+the raw frames, replies the raw answers to the frames, proofs whether each
+proof received was the right one, and sessions every session granted, with
+its key, also once it ended.
+
+A write the FakeDevice relays to a child out of reach raises TimeoutError in
+place of the answer, which the client reports as the time limit of the
+exchange, as for a device that never answers. A frame whose request carries
+a name the FakeDevice gates waits for its gate once it was decrypted, before
+the device answers it, and its answer is sealed under the session that
+received it.
 """
 
 from base64 import b64decode, b64encode
@@ -81,18 +98,33 @@ REGISTER: Final = "pake_register"
 SHARE: Final = "pake_share"
 FRAME: Final = "ds"
 
-# What a device that offers this login answers to discovery.
+# Account name of a SMART device, the e-mail address of the account.
+SMART_USERNAME: Final = "user@example.com"
+
+# What a device that offers this login answers to discovery: a camera, and a
+# device of the SMART dialect whose third-party compatibility is off.
 DISCOVERY: Final = {
     "error_code": 0,
     "result": {"tpap": {"noc": 1, "pake": [2], "port": 443, "tls": 1}},
 }
+SMART_DISCOVERY: Final = {
+    "error_code": 0,
+    "result": {
+        "mac": "02-00-00-00-00-30",
+        "sub_method": "discover",
+        "tpap": {"dac": 0, "noc": 0, "pake": [2], "port": 80, "tls": 0},
+    },
+}
 
 # Codes a device answers in clear text: to a proof it refuses and to a frame
 # of a session it does not know, to a frame whose tag it cannot verify, and
-# to a login request it cannot use.
+# to a login request it cannot use. A SMART device refuses a proof and a
+# frame of an unknown session with codes of its own.
 CODE_REFUSED: Final = -40401
 CODE_BAD_TAG: Final = -40420
 CODE_BAD_LOGIN: Final = -40210
+CODE_SMART_REFUSED: Final = -2203
+CODE_SMART_SESSION: Final = -2402
 
 # Bytes of the sequence number that starts a frame.
 SEQUENCE_BYTES: Final = 4
@@ -167,9 +199,10 @@ class _Pending:
 
 @dataclass(slots=True, kw_only=True)
 class _Session:
-    """Session a device granted: its token, its cipher and the number it expects."""
+    """Session a device granted: token, key, cipher and the number it expects."""
 
     token: str
+    key: bytes
     cipher: AESCCM
     nonce_prefix: bytes
     sequence: int
@@ -187,14 +220,23 @@ class TpapWire:
         password: str = PASSWORD,
         passcode: Callable[[str], str] = sha256_passcode,
         extra_crypt: JsonObject | None = None,
+        dialect: TapoKasaDialect = TapoKasaDialect.CAMERA,
+        username: str = SMART_USERNAME,
     ) -> None:
-        """Register the device on the HTTP mock, for both URL schemes."""
-        self.device = device or FakeDevice()
+        """Register the device on the HTTP mock, for both URL schemes.
+
+        The passcode form only applies to a camera, and the account name to
+        a device of the SMART dialect.
+        """
+        self.device = device or FakeDevice(dialect)
         self.host = host
         self.password = password
         self.passcode = passcode(password)
         self.extra_crypt = extra_crypt
-        self.discovery: JsonObject = DISCOVERY
+        self.dialect = dialect
+        self.username = username
+        smart = dialect is TapoKasaDialect.SMART
+        self.discovery: JsonObject = SMART_DISCOVERY if smart else DISCOVERY
         # What a real device draws at random for each login.
         self.salt = bytes(range(16))
         self.device_random = bytes(range(0x40, 0x60))
@@ -212,7 +254,8 @@ class TpapWire:
         # Misbehaviour: correct proofs still to refuse, the code of a refusal
         # and a confirmation that does not match the exchange.
         self.refuse = 0
-        self.refusal_code = CODE_REFUSED
+        self.refusal_code = CODE_SMART_REFUSED if smart else CODE_REFUSED
+        self.session_code = CODE_SMART_SESSION if smart else CODE_REFUSED
         self.forge_confirmation = False
         # Logs.
         self.exchanges: list[Exchange] = []
@@ -221,6 +264,7 @@ class TpapWire:
         self.replies: list[bytes] = []
         self.urls: list[URL] = []
         self.proofs: list[bool] = []
+        self.sessions: list[_Session] = []
         self.logins = 0
         self._scripts: defaultdict[str, deque[Scripted]] = defaultdict(deque)
         self._pending: _Pending | None = None
@@ -233,18 +277,45 @@ class TpapWire:
     @property
     def connection(self) -> TapoKasaConnection:
         """Return the connection parameters of the device."""
+        smart = self.dialect is TapoKasaDialect.SMART
         return TapoKasaConnection(
             host=self.host,
-            port=443,
+            port=80 if smart else 443,
             encryption=TapoKasaEncryption.TPAP,
-            dialect=TapoKasaDialect.CAMERA,
-            https=True,
+            dialect=self.dialect,
+            https=not smart,
+            login_version=2 if smart else None,
         )
 
     @property
     def credentials(self) -> TapoKasaCredentials:
         """Return the credentials of the account the device is bound to."""
-        return TapoKasaCredentials(username="admin", password=self.password)
+        return TapoKasaCredentials(
+            username=self.username
+            if self.dialect is TapoKasaDialect.SMART
+            else "admin",
+            password=self.password,
+        )
+
+    def credential(self) -> str:
+        """Return the credential the verifiers of the device derive from.
+
+        A camera starts from the passcode form it holds, a SMART device from
+        the password itself, or from the account name and the password when
+        it names no shadow form.
+        """
+        if self.dialect is TapoKasaDialect.CAMERA:
+            return shadow_credential(self.passcode, self.extra_crypt) or ""
+        match self.extra_crypt:
+            case None:
+                return f"{self.username}/{self.password}"
+            case {"params": {"passwd_id": 4 | "4"}}:
+                return self.password
+            case {"params": {"passwd_id": 2 | "2"}}:
+                return hashlib.sha1(
+                    self.password.encode(), usedforsecurity=False
+                ).hexdigest()
+        return shadow_credential(self.password, self.extra_crypt) or ""
 
     @property
     def refusals(self) -> int:
@@ -277,7 +348,7 @@ class TpapWire:
         self.urls.append(url)
         if (match := _FRAME_PATH.fullmatch(url.path)) is not None:
             self.frames.append(data)
-            step, answer = FRAME, self._frame(match[1], data)
+            step, answer = FRAME, await self._frame(match[1], data)
         elif url.path == "/":
             self.bodies.append(data)
             step = (params := loads(data)["params"])["sub_method"]
@@ -319,7 +390,7 @@ class TpapWire:
         """Register an exchange and answer with the share of the device."""
         material = hashlib.pbkdf2_hmac(
             "sha256",
-            (shadow_credential(self.passcode, self.extra_crypt) or "").encode(),
+            self.credential().encode(),
             self.salt,
             self.iterations,
             80,
@@ -400,22 +471,19 @@ class TpapWire:
             return {"error_code": self.refusal_code}
         self.logins += 1
         shared_key = _hkdf(main_key, b"SharedKey", 32)
+        key = _hkdf(
+            shared_key, b"tp-kdf-info-aes128-key", 16, b"tp-kdf-salt-aes128-key"
+        )
         self._session = _Session(
             token=next(self.tokens),
-            cipher=AESCCM(
-                _hkdf(
-                    shared_key,
-                    b"tp-kdf-info-aes128-key",
-                    16,
-                    b"tp-kdf-salt-aes128-key",
-                ),
-                tag_length=16,
-            ),
+            key=key,
+            cipher=AESCCM(key, tag_length=16),
             nonce_prefix=_hkdf(
                 shared_key, b"tp-kdf-info-aes128-iv", 12, b"tp-kdf-salt-aes128-iv"
             )[:8],
             sequence=self.start_seq,
         )
+        self.sessions.append(self._session)
         return {
             "error_code": 0,
             "result": self._merged(
@@ -445,19 +513,19 @@ class TpapWire:
         self._session = None
         return {"error_code": code}
 
-    def _frame(self, token: str, frame: bytes) -> JsonObject | bytes:
+    async def _frame(self, token: str, frame: bytes) -> JsonObject | bytes:
         """Answer one frame: decrypt it, let the device answer, encrypt the answer.
 
         A frame of another session, or out of sequence, is refused in clear
         text like a frame whose tag does not verify, and the refusal ends the
-        session. Only batches are accepted on this channel.
+        session. Only batches are accepted on the channel of a camera.
         """
         if (
             (session := self._session) is None
             or token != session.token
             or int.from_bytes(number := frame[:SEQUENCE_BYTES]) != session.sequence
         ):
-            return self._refused(CODE_REFUSED)
+            return self._refused(self.session_code)
         try:
             request = loads(
                 session.cipher.decrypt(
@@ -470,19 +538,24 @@ class TpapWire:
         return self._seal(
             number,
             dumps(
-                self.device.handle(request)
+                await self.device.async_handle(request)
                 if request.get("method") == BATCH
+                or self.dialect is TapoKasaDialect.SMART
                 else {"error_code": BAD_REQUEST[self.device.dialect]},
                 separators=(",", ":"),
             ).encode(),
+            session,
         )
 
-    def _seal(self, number: bytes, plaintext: bytes) -> bytes:
+    def _seal(
+        self, number: bytes, plaintext: bytes, session: _Session | None = None
+    ) -> bytes:
         """Return the frame of an answer, under the sequence number of its request.
 
-        Only a device with a session in progress can seal an answer.
+        The answer is sealed under the session given, or else under the one in
+        progress, which a device must then have.
         """
-        assert (session := self._session) is not None
+        assert (session := session or self._session) is not None
         return number + session.cipher.encrypt(
             session.nonce_prefix + number, plaintext, None
         )

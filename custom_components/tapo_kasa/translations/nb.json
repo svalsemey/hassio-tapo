@@ -111,6 +111,9 @@
       },
       "alarm_trigger_person": {
         "name": "Alarm ved persondeteksjon"
+      },
+      "child_lock": {
+        "name": "Barnesikring"
       }
     },
     "siren": {
@@ -156,6 +159,89 @@
       },
       "last_alert": {
         "name": "Siste varsel"
+      },
+      "alarm_source": {
+        "name": "Alarmkilde"
+      },
+      "clock_offset": {
+        "name": "Klokkeavvik"
+      },
+      "memory_usage": {
+        "name": "Minnebruk"
+      },
+      "jamming_signal_strength": {
+        "name": "Radiostøynivå"
+      },
+      "report_interval": {
+        "name": "Rapporteringsintervall"
+      },
+      "leak_status": {
+        "name": "Lekkasjestatus",
+        "state": {
+          "normal": "Normal",
+          "water_leak": "Vannlekkasje",
+          "water_dry": "Tørket"
+        }
+      },
+      "last_leak": {
+        "name": "Siste lekkasje"
+      },
+      "temperature_comfort": {
+        "name": "Temperaturkomfort",
+        "state": {
+          "too_cold": "For kaldt",
+          "comfortable": "Behagelig",
+          "too_hot": "For varmt"
+        }
+      },
+      "humidity_comfort": {
+        "name": "Fuktighetskomfort",
+        "state": {
+          "too_dry": "For tørt",
+          "comfortable": "Behagelig",
+          "too_humid": "For fuktig"
+        }
+      },
+      "temperature_comfort_deviation": {
+        "name": "Avvik fra temperaturkomfort"
+      },
+      "usage_today": {
+        "name": "Bruk i dag"
+      },
+      "usage_past_7_days": {
+        "name": "Bruk de siste 7 dagene"
+      },
+      "usage_past_30_days": {
+        "name": "Bruk de siste 30 dagene"
+      },
+      "valve_state": {
+        "name": "Ventilstatus",
+        "state": {
+          "error": "Feil",
+          "calibrating": "Kalibrerer",
+          "summer_mode": "Sommermodus",
+          "hold": "Innstilt temperatur holdes",
+          "heating": "Varmer",
+          "idle": "Inaktiv"
+        }
+      },
+      "next_schedule": {
+        "name": "Neste tidsplan"
+      },
+      "humidity_offset": {
+        "name": "Fuktighetskorrigering"
+      },
+      "boost_end": {
+        "name": "Slutt på boostmodus"
+      },
+      "hold_end": {
+        "name": "Slutt på holdt temperatur"
+      },
+      "device_time": {
+        "name": "Enhetens tid"
+      },
+      "ip_address": {
+        "name": "IP-adresse"
       }
     },
     "light": {
@@ -196,6 +282,12 @@
       },
       "sync_clock": {
         "name": "Synkroniser klokken"
+      },
+      "pair": {
+        "name": "Par ny enhet"
+      },
+      "unpair": {
+        "name": "Opphev paring av enhet"
       }
     },
     "number": {
@@ -231,6 +323,15 @@
       },
       "ring_duration": {
         "name": "Ringevarighet"
+      },
+      "temperature_offset": {
+        "name": "Temperaturkorrigering"
+      },
+      "minimum_temperature": {
+        "name": "Minimumstemperatur"
+      },
+      "maximum_temperature": {
+        "name": "Maksimumstemperatur"
       }
     },
     "select": {
@@ -393,6 +494,30 @@
           "15_minutes": "15 minutter",
           "30_minutes": "30 minutter"
         }
+      },
+      "siren_volume": {
+        "name": "Sirenevolum",
+        "state": {
+          "mute": "Lydløs",
+          "low": "Lav",
+          "normal": "Normal",
+          "high": "Høy"
+        }
+      },
+      "led_mode": {
+        "name": "LED-modus",
+        "state": {
+          "always": "Alltid på",
+          "never": "Alltid av",
+          "night_mode": "Av om natten"
+        }
+      },
+      "temperature_unit": {
+        "name": "Temperaturenhet",
+        "state": {
+          "celsius": "Celsius",
+          "fahrenheit": "Fahrenheit"
+        }
       }
     },
     "event": {
@@ -402,6 +527,78 @@
           "event_type": {
             "state": {
               "ring": "Ringing"
+            }
+          }
+        }
+      },
+      "motion": {
+        "name": "Bevegelse",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "motion": "Bevegelse"
+            }
+          }
+        }
+      },
+      "contact": {
+        "name": "Kontakt",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "opened": "Åpnet",
+              "closed": "Lukket",
+              "left_open": "Latt stå åpen"
+            }
+          }
+        }
+      },
+      "leak": {
+        "name": "Lekkasje",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "leak_detected": "Lekkasje oppdaget",
+              "leak_cleared": "Lekkasje opphørt"
+            }
+          }
+        }
+      },
+      "comfort": {
+        "name": "Komfort",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "too_dry": "For tørt",
+              "too_humid": "For fuktig",
+              "too_hot": "For varmt",
+              "too_cold": "For kaldt"
+            }
+          }
+        }
+      },
+      "button": {
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "single_press": "Enkelt trykk",
+              "double_press": "Dobbelt trykk",
+              "rotate_clockwise": "Dreid med klokken",
+              "rotate_counterclockwise": "Dreid mot klokken"
+            }
+          },
+          "degrees": {
+            "name": "Grader"
+          }
+        }
+      },
+      "press": {
+        "name": "Trykk",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "turned_on": "Slått på",
+              "turned_off": "Slått av"
             }
           }
         }
@@ -442,6 +639,51 @@
           "off": "Klar",
           "on": "Oppdaget"
         }
+      },
+      "overheated": {
+        "name": "Overopphetet"
+      },
+      "cloud_connection": {
+        "name": "Skytilkobling"
+      },
+      "battery_low": {
+        "name": "Lavt batteri"
+      },
+      "leak_alarm": {
+        "name": "Lekkasjealarm"
+      },
+      "temperature_warning": {
+        "name": "Temperaturvarsel"
+      },
+      "humidity_warning": {
+        "name": "Fuktighetsvarsel"
+      },
+      "double_press": {
+        "name": "Registrering av dobbelt trykk"
+      },
+      "valve_error": {
+        "name": "Ventilfeil"
+      },
+      "summer_mode": {
+        "name": "Sommermodus"
+      },
+      "external_sensor": {
+        "name": "Ekstern temperatursensor"
+      },
+      "boost": {
+        "name": "Boostmodus"
+      },
+      "hold": {
+        "name": "Holdt temperatur"
+      },
+      "hub_recording": {
+        "name": "Opptak til hubens lagring"
+      },
+      "continuous_recording": {
+        "name": "Kontinuerlig opptak"
+      },
+      "backup_wifi": {
+        "name": "Reserve-Wi-Fi"
       }
     },
     "media_player": {
@@ -470,6 +712,9 @@
     },
     "child_offline": {
       "message": "Huben rapporterer at enheten er frakoblet"
+    },
+    "child_removed": {
+      "message": "Enheten er ikke lenger paret med huben sin og kan slettes fra enhetens side"
     },
     "invalid_auth": {
       "message": "Enheten avviste påloggingsinformasjonen"
@@ -521,6 +766,9 @@
     },
     "update_install_interrupted": {
       "message": "Fastvareentiteten ble fjernet før fastvareoppdateringen var ferdig"
+    },
+    "update_check_installing": {
+      "message": "Enheten installerer en fastvareoppdatering, se etter ny fastvare når den er ferdig"
     },
     "motor_busy": {
       "message": "Kameraets motor er opptatt, prøv igjen når den har stoppet"
@@ -602,6 +850,57 @@
     },
     "camera_account_refused": {
       "message": "Enheten avviste kamerakontoen, kontroller den i Tapo-appen og konfigurer oppføringen på nytt"
+    },
+    "unsupported_setting": {
+      "message": "Enheten støtter ikke denne innstillingen"
+    },
+    "invalid_params": {
+      "message": "Enheten avviste verdiene som ble sendt med forespørselen {method}"
+    },
+    "child_failure": {
+      "message": "Enheten fullførte ikke forespørselen {method} som huben videresendte"
+    },
+    "third_party_compatibility": {
+      "message": "Enheten avviser påloggingen til Kompatibilitet med tredjeparter er slått på i Tapo-appen"
+    },
+    "summer_mode_active": {
+      "message": "Ventilen er i sommermodus og varmer ikke før sommermodusen er slått av i Tapo-appen"
+    },
+    "unknown_tone": {
+      "message": "Sirenen har ingen lyd som heter {tone}"
+    },
+    "siren_duration_range": {
+      "message": "Sirenens varighet må være mellom {min} og {max} sekunder"
+    },
+    "siren_volume_zero": {
+      "message": "Sirenens volum må være over 0 på denne enheten"
+    },
+    "pairing_in_progress": {
+      "message": "Huben søker allerede etter enheter som kan pares"
+    },
+    "firmware_download_failed": {
+      "message": "Enheten kunne ikke laste ned den nye fastvaren"
+    },
+    "firmware_check_failed": {
+      "message": "Den nye fastvaren besto ikke enhetens installasjonskontroll"
+    },
+    "firmware_transfer_failed": {
+      "message": "Huben kunne ikke overføre den nye fastvaren til enheten"
+    },
+    "firmware_failed": {
+      "message": "Fastvareoppdateringen mislyktes med feilkoden {code}"
+    },
+    "remove_root_device": {
+      "message": "Enheten {device} representerer konfigurasjonsoppføringen sin og kan ikke slettes alene: slett heller konfigurasjonsoppføringen"
+    },
+    "remove_paired_device": {
+      "message": "Enheten {device} er fortsatt paret med huben {hub}: opphev paringen med knappen Opphev paring av enhet eller i Tapo-appen, så forsvinner den av seg selv fra Home Assistant eller kan slettes"
+    },
+    "remove_paired_camera": {
+      "message": "Enheten {device} er fortsatt paret med huben {hub}: opphev paringen med huben i Tapo-appen, så forsvinner den av seg selv fra Home Assistant eller kan slettes"
+    },
+    "remove_listed_camera": {
+      "message": "Huben {hub} viser fortsatt enheten {device}: fjern den fra huben i Tapo-appen, så forsvinner den av seg selv fra Home Assistant eller kan slettes"
     }
   },
   "config": {
@@ -609,7 +908,7 @@
     "step": {
       "user": {
         "title": "Legg til en TP-Link-enhet",
-        "description": "Skriv inn adressen til et Tapo-kamera, en dørklokke, en kamerahub eller en ringeklokke. Enheten identifiseres deretter uten påloggingsinformasjon for å finne ut hvordan den logger på.",
+        "description": "Skriv inn adressen til et Tapo-kamera, en Tapo-dørklokke, en Tapo-ringeklokke eller en Tapo-hub, eller til en Kasa-hub. Enheten identifiseres deretter uten påloggingsinformasjon for å finne ut hvordan den logger på.",
         "data": {
           "host": "Vert",
           "port": "Port"
@@ -656,6 +955,14 @@
       "discovery_confirm": {
         "title": "TP-Link-enhet oppdaget",
         "description": "Vil du sette opp {name} ({host})? Deretter skriver du inn påloggingsinformasjonen enheten logger på med."
+      },
+      "discovery_confirm_hub": {
+        "title": "TP-Link-enhet oppdaget",
+        "description": "Vil du sette opp {name} ({host}) for seg selv? Den nås også via {hub}: Når den er lagt til her, nås den direkte med alt den tilbyr, og {hub} viser den ikke lenger. Deretter skriver du inn påloggingsinformasjonen enheten logger på med."
+      },
+      "hub_confirm": {
+        "title": "TP-Link-enhet oppdaget",
+        "description": "Vil du sette opp {name} ({host}) for seg selv? Den nås også via {hub}: Når den er lagt til her, nås den direkte med alt den tilbyr, og {hub} viser den ikke lenger."
       },
       "reauth_confirm": {
         "title": "Autentiser på nytt",
@@ -713,11 +1020,16 @@
       "invalid_auth": "Enheten avviste påloggingsinformasjonen. Kontroller den og, for et kamera, en dørklokke eller en hub, at kompatibilitet med tredjeparter er slått på i Tapo-appen",
       "invalid_host": "Skriv inn en gyldig IP-adresse eller et gyldig vertsnavn",
       "invalid_stream_auth": "Enheten avviste kamerakontoen, kontroller brukernavnet og passordet",
+      "login_scheme": "Enheten har gått over til en annen påloggingsmetode, for eksempel etter en fastvareoppdatering, og avviste påloggingen også med den. Sørg for at integrasjonen er oppdatert, og skriv deretter inn adressen til enheten på nytt, slik at den identifiseres på nytt",
+      "third_party_compatibility": "Enheten avviser lokale programmer. Slå på Kompatibilitet med tredjeparter i Tapo-appen under Meg > Tredjepartstjenester mens enheten er tilkoblet, eller slå den av og på igjen hvis den allerede er på, og prøv deretter på nytt. Start enheten på nytt hvis den fortsatt avviser",
       "unsupported_device": "Enheten eller påloggingsmetoden dens støttes ikke"
     },
     "abort": {
+      "account_locked": "Enheten har sperret pålogging etter for mange mislykkede forsøk, prøv igjen om {minutes} min",
       "already_configured": "Enheten er allerede konfigurert",
       "cannot_connect": "Enheten kan ikke nås eller svarte ikke i tide",
+      "invalid_auth": "Enheten avviste påloggingsinformasjonen. Kontroller den og, for et kamera, en dørklokke eller en hub, at kompatibilitet med tredjeparter er slått på i Tapo-appen",
+      "third_party_compatibility": "Enheten avviser lokale programmer. Slå på Kompatibilitet med tredjeparter i Tapo-appen under Meg > Tredjepartstjenester mens enheten er tilkoblet, eller slå den av og på igjen hvis den allerede er på, og prøv deretter på nytt. Start enheten på nytt hvis den fortsatt avviser",
       "unique_id_mismatch": "Enheten på denne adressen er ikke enheten for denne oppføringen",
       "unsupported_device": "Enheten eller påloggingsmetoden dens støttes ikke"
     }
@@ -732,9 +1044,12 @@
         },
         "data_description": {
           "rtsp_transport": "Hvordan videostrømmene overføres fra enheten. TCP fungerer på alle nettverk: Endre det bare hvis strømmene ikke spilles av.",
-          "time_sync": "Holder enhetens klokke i takt med Home Assistant, for en enhet som holdes borte fra internett og ikke kan nå en tidsserver. Klokken stilles via ONVIF, og derfor krever dette alternativet kamerakontoen."
+          "time_sync": "Holder enhetens klokke i takt med Home Assistant, for en enhet som holdes borte fra internett og ikke kan nå en tidsserver. Et kamera eller en dørklokke får tiden via ONVIF og trenger derfor kamerakontoen; en Tapo H100- eller H110-hub og en Kasa KH100-hub får den direkte."
         }
       }
+    },
+    "abort": {
+      "camera_account_required": "Alternativene for et kamera eller en dørklokke, strømtransport og synkronisering av klokken, krever kamerakontoen. Legg til kontoen ved å konfigurere enheten på nytt. Et batteridrevet kamera eller en batteridrevet dørklokke støtter ikke kamerakonto og har derfor ingen alternativer"
     }
   },
   "selector": {
@@ -782,6 +1097,26 @@
     "onvif_failed": {
       "title": "Deteksjoner fra {name} mottas ikke",
       "description": "{name} fortsetter å avvise abonnementet på deteksjonene sine. Start enheten på nytt. Home Assistant fortsetter å prøve, og dette problemet forsvinner når deteksjonene mottas igjen."
+    },
+    "login_scheme": {
+      "title": "{name} har endret påloggingsmetoden sin",
+      "description": "{name} har endret måten den godtar pålogginger på, for eksempel etter en fastvareoppdatering, og Home Assistant kunne ikke logge på med den nye metoden. Oppdater integrasjonen, konfigurer den på nytt for å sikre at adressen til enheten fortsatt er riktig, og kontroller kontoen i Tapo-appen. Dette problemet forsvinner ved neste vellykkede pålogging."
+    },
+    "third_party_compatibility": {
+      "title": "{name} avviser påloggingen fra Home Assistant",
+      "description": "{name} avviser pålogginger fra lokale programmer. Åpne siden Tredjepartstjenester i Tapo-appen og slå på Kompatibilitet med tredjeparter; hvis den allerede er på, slår du den av og på igjen. Dette problemet forsvinner ved neste vellykkede pålogging."
+    },
+    "sd_card": {
+      "title": "SD-kortet i {name} trenger oppmerksomhet",
+      "description": "{name} rapporterer et problem med SD-kortet sitt, så opptakene blir kanskje ikke lagret. Kontroller kortet i Tapo-appen, og formater eller bytt det deretter. Dette problemet forsvinner så snart kortet fungerer som det skal igjen."
+    },
+    "device_locked": {
+      "title": "{name} har sperret pålogging",
+      "description": "{name} avviser pålogginger i {minutes} minutter etter for mange mislykkede forsøk, og Home Assistant venter til da før den logger på igjen. Sørg for at ingen andre programmer prøver å logge på enheten med feil påloggingsinformasjon. Dette problemet forsvinner så snart en pålogging godtas."
+    },
+    "device_unreachable": {
+      "title": "{name} kan ikke nås",
+      "description": "{name} har ikke svart på flere timer. Sørg for at den er slått på og koblet til nettverket, og at adressen ikke er endret; hvis den er det, konfigurerer du integrasjonen på nytt med den nye adressen. Dette problemet forsvinner så snart enheten svarer igjen."
     }
   },
   "services": {

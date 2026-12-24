@@ -9,6 +9,7 @@ remux command and the spooled files can be checked without a real ffmpeg.
 
 import asyncio
 from collections.abc import Callable, Iterator
+from dataclasses import fields
 from functools import partial
 from http import HTTPStatus
 import json
@@ -288,7 +289,7 @@ async def test_recording(
     fake_device: FakeDevice,
     ffmpeg_log: Path,
 ) -> None:
-    """A recording is downloaded, remuxed, cached and served with ranges."""
+    """Test that a recording is downloaded, remuxed, cached and served with ranges."""
     client = await hass_client()
     response = await client.get(url(hass, EIGHT, EIGHT_ONE))
     assert response.status == HTTPStatus.OK
@@ -359,7 +360,7 @@ async def test_recording_audio(
     sampling_rate: str,
     rate: str,
 ) -> None:
-    """The G.711 audio is remuxed as a second input, at the rate of the microphone."""
+    """Test that the G.711 audio is remuxed as a second input, at the rate of the microphone."""
     fake_device.set(
         "getAudioConfig",
         {"audio_config": {"microphone": {"sampling_rate": sampling_rate}}},
@@ -409,7 +410,7 @@ async def test_recording_audio(
 async def test_recording_signed(
     hass: HomeAssistant, hass_client_no_auth: ClientSessionGenerator
 ) -> None:
-    """The view refuses anonymous requests and accepts a URL signed for a player."""
+    """Test that the view refuses anonymous requests and accepts a URL signed for a player."""
     client = await hass_client_no_auth()
     assert (
         await client.get(url(hass, EIGHT, EIGHT_ONE))
@@ -425,7 +426,7 @@ async def test_recording_signed(
 async def test_recording_in_progress(
     hass: HomeAssistant, hass_client: ClientSessionGenerator, media_wire: MediaWire
 ) -> None:
-    """A recording that may still be written is refused without reading the device."""
+    """Test that a recording that may still be written is refused without reading the device."""
     end = int(time.time()) - 30
     response = await (await hass_client()).get(url(hass, end - 60, end))
     assert response.status == HTTPStatus.CONFLICT
@@ -453,7 +454,7 @@ async def test_not_found(
     extension: str,
     parts: dict[str, str],
 ) -> None:
-    """Unknown identifiers, recordings and images give 404 without any media request.
+    """Test that unknown identifiers, recordings and images give 404 without any media request.
 
     The identifier the device reports does not name it: only its registry
     id does.
@@ -466,7 +467,7 @@ async def test_not_found(
 async def test_thumbnail(
     hass: HomeAssistant, hass_client: ClientSessionGenerator, media_wire: MediaWire
 ) -> None:
-    """The image of a detection recording is fetched once, then served from the cache."""
+    """Test that the image of a detection recording is fetched once, then served from the cache."""
     media_wire.scripts["download"] = slow_script(0.5)
     client = await hass_client()
     responses = await asyncio.gather(
@@ -488,7 +489,7 @@ async def test_thumbnail(
 async def test_thumbnail_refused(
     hass: HomeAssistant, hass_client: ClientSessionGenerator, media_wire: MediaWire
 ) -> None:
-    """A device that has no image for a recording gives 404."""
+    """Test that a device that has no image for a recording gives 404."""
 
     def script(
         connection: MediaConnection, request: JsonObject
@@ -504,7 +505,7 @@ async def test_thumbnail_refused(
 async def test_thumbnail_gives_way(
     hass: HomeAssistant, hass_client: ClientSessionGenerator, media_wire: MediaWire
 ) -> None:
-    """A thumbnail queued before a recording that waits for the device is refused.
+    """Test that a thumbnail queued before a recording that waits for the device is refused.
 
     The device holds the first image until the recording waits for its
     turn, and the second thumbnail waits for its own before it.
@@ -534,7 +535,7 @@ async def test_device_failure(
     extension: str,
     logged: bool,
 ) -> None:
-    """A device that fails gives 502, logged for a recording only."""
+    """Test that a device that fails gives 502, logged for a recording only."""
     fake_device.set("searchVideoOfDay", NO_CARD)
     response = await (await hass_client()).get(url(hass, EIGHT, EIGHT_ONE, extension))
     assert response.status == HTTPStatus.BAD_GATEWAY
@@ -554,7 +555,7 @@ async def test_unusable_download(
     payloads: tuple[bytes, ...],
     limit: int,
 ) -> None:
-    """A recording without data, or with more than any recording, gives 502."""
+    """Test that a recording without data, or with more than any recording, gives 502."""
 
     def script(
         connection: MediaConnection, request: JsonObject
@@ -577,7 +578,7 @@ async def test_media_closed(
     hass_client: ClientSessionGenerator,
     init_integration: MockConfigEntry,
 ) -> None:
-    """A media service closed meanwhile gives 503."""
+    """Test that a media service closed meanwhile gives 503."""
     await init_integration.runtime_data.media.async_close()
     response = await (await hass_client()).get(url(hass, EIGHT, EIGHT_ONE))
     assert response.status == HTTPStatus.SERVICE_UNAVAILABLE
@@ -599,7 +600,7 @@ async def test_conversion_failure(
     timeout: int,
     message: str,
 ) -> None:
-    """A conversion that fails or takes too long gives 500 and leaves nothing behind."""
+    """Test that a conversion that fails or takes too long gives 500 and leaves nothing behind."""
     monkeypatch.setenv("FAKE_FFMPEG_MODE", mode)
     with patch.object(media_view, "_CONVERSION_TIMEOUT", timeout):
         response = await (await hass_client()).get(url(hass, EIGHT, EIGHT_ONE))
@@ -621,7 +622,7 @@ def age(path: Path, days: float, size: int | None = None) -> Path:
 async def test_cache_cleaning(
     hass: HomeAssistant, hass_client: ClientSessionGenerator
 ) -> None:
-    """Old files and work folders go, then the least recently used beyond the size."""
+    """Test that old files and work folders go, then the least recently used beyond the size."""
     folder = cache(hass, ENTRY_ID)
     expired = age(folder / "expired.mp4", 4, 10)
     oldest = age(folder / "oldest.mp4", 2, 300)
@@ -651,9 +652,18 @@ async def test_cache_cleaning(
 
 
 async def test_clean_without_cache(tmp_path: Path) -> None:
-    """Cleaning a cache that does not exist does nothing."""
+    """Test that cleaning a cache that does not exist does nothing."""
     media_view._clean(tmp_path / "missing", tmp_path / "missing" / "file")
     assert not (tmp_path / "missing").exists()
+
+
+def test_device_state_keyword_only() -> None:
+    """Test that the turns of a device keep no instance dictionary and take no positions."""
+    state = media_view._DeviceState()
+    assert not hasattr(state, "__dict__")
+    assert all(item.kw_only for item in fields(state))
+    with pytest.raises(TypeError):
+        type(state)(*(getattr(state, item.name) for item in fields(state)))
 
 
 async def test_remove_recordings(
@@ -662,7 +672,7 @@ async def test_remove_recordings(
     init_integration: MockConfigEntry,
     fake_device: FakeDevice,
 ) -> None:
-    """The cache of a config entry is deleted, and the device asked again.
+    """Test that the cache of a config entry is deleted, and the device asked again.
 
     A recording the device no longer lists is then not found, as after its
     memory card was formatted.
@@ -689,7 +699,7 @@ async def test_remove_recordings(
 async def test_browse_after_unload(
     hass: HomeAssistant, init_integration: MockConfigEntry
 ) -> None:
-    """A listing that waits for the device while its entry unloads is refused.
+    """Test that a listing that waits for the device while its entry unloads is refused.
 
     It gives the translated error of the media service closed meanwhile.
     """
@@ -710,7 +720,7 @@ async def test_browse_after_unload(
     [(1, f"exit code 1: {'x' * (media_view._ERROR_TAIL - 3)}end"), (0, None)],
 )
 async def test_run_error_output(code: int, message: str | None) -> None:
-    """Only the end of the error output of a process is kept, read as it comes."""
+    """Test that only the end of the error output of a process is kept, read as it comes."""
     command = [
         sys.executable,
         "-c",
@@ -726,7 +736,7 @@ async def test_run_error_output(code: int, message: str | None) -> None:
 async def test_audio_rate_by_codec(
     init_integration: MockConfigEntry, codec: TapoKasaAudioCodec, rate: int
 ) -> None:
-    """A device that gives no sampling rate records at the usual rate of the codec."""
+    """Test that a device that gives no sampling rate records at the usual rate of the codec."""
     info = init_integration.runtime_data.coordinators[CAMERA_ID].data.info
     assert media_view._audio_rate(TapoKasaSnapshot(info=info, values={}), codec) == rate
 
@@ -739,7 +749,7 @@ async def test_thumbnails_reuse_listing(
     lifetime: int,
     searches: int,
 ) -> None:
-    """Thumbnails reuse a recent listing of their day, a recording searches it again."""
+    """Test that thumbnails reuse a recent listing of their day, a recording searches it again."""
     client = await hass_client()
     with patch.object(media_view, "_LISTING_LIFETIME", lifetime):
         await browse_day(hass)
@@ -754,7 +764,7 @@ async def test_thumbnails_reuse_listing(
 async def test_thumbnail_after_failed_search(
     hass: HomeAssistant, hass_client: ClientSessionGenerator, fake_device: FakeDevice
 ) -> None:
-    """A search that fails leaves no listing behind for the thumbnails."""
+    """Test that a search that fails leaves no listing behind for the thumbnails."""
     await browse_day(hass)
     answer = fake_device.responses["searchVideoOfDay"]
     fake_device.set("searchVideoOfDay", NO_CARD)
@@ -775,7 +785,7 @@ async def test_listing_waits_for_download(
     media_wire: MediaWire,
     fake_device: FakeDevice,
 ) -> None:
-    """The media source searches a device only once its download is over."""
+    """Test that the media source searches a device only once its download is over."""
     media_wire.scripts["download"] = paused_script(release := asyncio.Event())
     recording = asyncio.create_task(
         (await hass_client()).get(url(hass, EIGHT, EIGHT_ONE))
@@ -798,7 +808,7 @@ async def test_unload_during_download(
     init_integration: MockConfigEntry,
     media_wire: MediaWire,
 ) -> None:
-    """Unloading the entry stops a download, its request gets 503 and nothing stays."""
+    """Test that unloading the entry stops a download, its request gets 503 and nothing stays."""
     media_wire.scripts["download"] = paused_script(asyncio.Event())
     recording = asyncio.create_task(
         (await hass_client()).get(url(hass, EIGHT, EIGHT_ONE))
@@ -814,7 +824,7 @@ async def test_cancelled_request(
     monkeypatch: pytest.MonkeyPatch,
     ffmpeg_log: Path,
 ) -> None:
-    """Cancelling a request stops its conversion and leaves nothing behind."""
+    """Test that cancelling a request stops its conversion and leaves nothing behind."""
     monkeypatch.setenv("FAKE_FFMPEG_MODE", "hang")
     pid_file = Path(f"{ffmpeg_log}.pid")
     request = asyncio.create_task(
@@ -846,7 +856,7 @@ async def test_ffmpeg_missing(
     tmp_path: Path,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    """A remuxer that cannot be started gives 500 and a warning."""
+    """Test that a remuxer that cannot be started gives 500 and a warning."""
     (tmp_path / "bin" / "ffmpeg").unlink()
     response = await (await hass_client()).get(url(hass, EIGHT, EIGHT_ONE))
     assert response.status == HTTPStatus.INTERNAL_SERVER_ERROR

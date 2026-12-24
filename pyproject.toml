@@ -4,8 +4,25 @@ asyncio_default_fixture_loop_scope = "function"
 pythonpath = ["."]
 testpaths = ["tests"]
 # The respx plugin imports httpx as soon as pytest loads it, which breaks the
-# httpx2 alias Home Assistant installs on import when respx loads first.
-addopts = "-p no:respx"
+# httpx2 alias Home Assistant installs on import when respx loads first. The
+# exhaustive fault plan only runs when selected, as the nightly workflow does.
+addopts = "-p no:respx -m 'not exhaustive'"
+# A test that hangs on a never-resolved future fails after one minute instead
+# of blocking the whole run.
+timeout = 60
+markers = [
+  "exhaustive: replays every fault of the fault plan at every step it applies to",
+]
+
+# Mutation testing of the client, which mutation.yml runs on a copy of the
+# checkout. mypy reports in JSON, the form mutmut reads, so that the mutants
+# strict typing rejects are counted apart from those the tests kill.
+[tool.mutmut]
+source_paths = ["custom_components"]
+only_mutate = ["custom_components/tapo_kasa/client/*"]
+pytest_add_cli_args = ["-p", "no:cacheprovider", "-q"]
+pytest_add_cli_args_test_selection = ["tests"]
+type_check_command = ["mypy", "--config-file", "pyproject.toml", "--output", "json"]
 
 [tool.coverage.run]
 branch = true

@@ -19,15 +19,19 @@ from custom_components.tapo_kasa.client import (
     passthrough as passthrough_module,
     transport as transport_module,
 )
+from custom_components.tapo_kasa.client.const import LOCKOUT_DELAY
 from custom_components.tapo_kasa.client.crypto import md5_hex, sha256_hex
 from custom_components.tapo_kasa.client.errors import (
     TapoKasaAuthError,
+    TapoKasaCompatibilityError,
     TapoKasaConnectionError,
     TapoKasaDeviceError,
     TapoKasaError,
     TapoKasaLockoutError,
+    TapoKasaMethodError,
     TapoKasaResponseError,
     TapoKasaRetryableError,
+    TapoKasaTimeoutError,
     TapoKasaUnsupportedError,
 )
 from custom_components.tapo_kasa.client.http import TapoKasaHttpResponse, async_post
@@ -474,7 +478,10 @@ async def test_time_limit(session: ClientSession, wire: PassthroughWire) -> None
 
 
 async def test_wrong_password(session: ClientSession, wire: PassthroughWire) -> None:
-    """Test that a password the device does not confirm is never sent a digest."""
+    """Test that a password the device does not confirm is never sent a digest.
+
+    The transport sends no other login afterwards.
+    """
     transport = make_transport(session, wire, password="another-password")
 
     with pytest.raises(TapoKasaAuthError) as raised:
@@ -487,6 +494,11 @@ async def test_wrong_password(session: ClientSession, wire: PassthroughWire) -> 
     assert "digest_passwd" not in wire.logins[0]
     assert not wire.requests
     assert transport.media_hash is None
+
+    for _ in range(3):
+        with pytest.raises(TapoKasaAuthError):
+            await transport.async_send(REQUEST)
+    assert len(wire.logins) == 1
 
 
 @pytest.mark.parametrize(
@@ -587,13 +599,25 @@ async def test_lockout(
 async def test_lockout_shapes(
     session: ClientSession, wire: PassthroughWire, reply: JsonObject, seconds: int
 ) -> None:
-    """Test the detail code and the seconds of a suspension wherever they sit."""
+    """Test the detail code and the seconds of a suspension wherever they sit.
+
+    A suspension of unknown length is raised with the delay the client
+    assumes then, for which it keeps any transport of the device silent.
+    """
     wire.fail_login((200, reply))
 
     with pytest.raises(TapoKasaLockoutError) as raised:
         await make_transport(session, wire).async_send(REQUEST)
 
-    assert (raised.value.seconds, raised.value.code) == (seconds, -40404)
+    assert (raised.value.seconds, raised.value.code) == (
+        seconds or LOCKOUT_DELAY,
+        -40404,
+    )
+    assert len(wire.logins) == 1
+
+    with pytest.raises(TapoKasaLockoutError) as raised:
+        await make_transport(session, wire).async_send(REQUEST)
+    assert raised.value.seconds == (seconds or LOCKOUT_DELAY)
     assert len(wire.logins) == 1
 
 
@@ -611,7 +635,10 @@ async def test_lockout_on_digest(session: ClientSession, wire: PassthroughWire) 
 
 
 async def test_spake_only(session: ClientSession, wire: PassthroughWire) -> None:
-    """Test that firmware without this login names the scheme to use instead."""
+    """Test that firmware without this login names the scheme to use instead.
+
+    The discover request that tells it carries no credential.
+    """
     wire.spake_only = True
 
     with pytest.raises(TapoKasaUnsupportedError) as raised:
@@ -619,8 +646,113 @@ async def test_spake_only(session: ClientSession, wire: PassthroughWire) -> None
 
     assert raised.value.scheme is TapoKasaEncryption.TPAP
     assert raised.value.scheme == "tpap"
-    assert len(wire.logins) == 1
+    assert wire.logins[1] == {"sub_method": "discover"}
+    assert len(wire.logins) == 2
     assert not wire.requests
+
+
+async def test_turned_away(session: ClientSession, wire: PassthroughWire) -> None:
+    """Test a device whose third-party compatibility setting turns the client away.
+
+    Every attempt costs the login request and the discover request, and
+    nothing reloads: the setting is what has to change.
+    """
+    wire.turned_away = True
+    transport = make_transport(session, wire)
+
+    for attempt in range(1, 3):
+        with pytest.raises(TapoKasaCompatibilityError) as raised:
+            await transport.async_send(REQUEST)
+        assert type(raised.value) is TapoKasaCompatibilityError
+        assert str(raised.value) == "Handshake refused by the device"
+        assert [login.get("sub_method") for login in wire.logins] == (
+            [None, "discover"] * attempt
+        )
+
+    wire.turned_away = False
+    assert await transport.async_send(REQUEST) == ANSWER
+
+
+@pytest.mark.parametrize("step", [0, 1], ids=["account", "digest"])
+@pytest.mark.parametrize(
+    ("discovery", "error"),
+    [
+        (
+            (200, {"error_code": 0, "result": {"tpap": {"pake": [2]}}}),
+            TapoKasaUnsupportedError,
+        ),
+        ((200, {"result": {"tpap": {}}}), TapoKasaUnsupportedError),
+        (
+            (200, {"error_code": 0, "result": {"tpap_preferred": False}}),
+            TapoKasaCompatibilityError,
+        ),
+        ((200, {"error_code": 0, "result": {"tpap": [2]}}), TapoKasaCompatibilityError),
+        (
+            (200, {"error_code": -40211, "result": {"tpap": {"pake": [2]}}}),
+            TapoKasaCompatibilityError,
+        ),
+        ((200, {"error_code": 1003}), TapoKasaCompatibilityError),
+        ((200, {"error_code": -40404, "data": {"sec_left": 60}}), TapoKasaLockoutError),
+        ((500, b"not json"), TapoKasaResponseError),
+        (ClientConnectionError(), TapoKasaConnectionError),
+        (TimeoutError(), TapoKasaTimeoutError),
+    ],
+)
+async def test_missing_parameters_told_by_the_discover_request(
+    session: ClientSession,
+    wire: PassthroughWire,
+    step: int,
+    discovery: WireReply,
+    error: type[TapoKasaError],
+) -> None:
+    """Test every answer to the discover request a refused login request sends."""
+    wire.fail_login(*[None] * step, (200, {"error_code": -40211}), discovery)
+    transport = make_transport(session, wire)
+
+    with pytest.raises(TapoKasaError) as raised:
+        await transport.async_send(REQUEST)
+
+    assert type(raised.value) is error
+    assert getattr(raised.value, "scheme", TapoKasaEncryption.TPAP) is (
+        TapoKasaEncryption.TPAP
+    )
+    assert wire.logins[step + 1] == {"sub_method": "discover"}
+    assert len(wire.logins) == step + 2
+    assert not wire.requests
+    assert transport._channel is None
+
+
+async def test_child_out_of_reach_times_out(
+    session: ClientSession, aioclient_mock: AiohttpClientMocker
+) -> None:
+    """Test that a hub that never answers a relayed write times the request out.
+
+    The session stays in place, as the device identifies it by its token.
+    """
+    hub = FakeDevice.load("hub_h200")
+    wire = PassthroughWire(aioclient_mock, hub)
+    transport = make_transport(session, wire)
+    hub.offline(child_id := next(iter(hub.children)))
+
+    with pytest.raises(TapoKasaTimeoutError):
+        await transport.async_send(
+            {
+                "method": "controlChild",
+                "params": {
+                    "childControl": {
+                        "device_id": child_id,
+                        "request_data": {"method": "setAlarmConfig", "params": {}},
+                    }
+                },
+            }
+        )
+
+    assert transport._channel is not None
+    assert len(wire.requests) == 1
+    assert wire.granted == 1
+    await transport.async_send(REQUEST)
+    assert len(wire.requests) == 2
+    assert wire.granted == 1
 
 
 async def test_plain_hash_device(
@@ -664,7 +796,10 @@ async def test_plain_hash_ignores_envelopes(
 async def test_plain_hash_wrong_password(
     session: ClientSession, old_wire: PassthroughWire
 ) -> None:
-    """Test that old firmware refusing the password is an authentication failure."""
+    """Test that old firmware refusing the password is an authentication failure.
+
+    The transport sends no other login afterwards.
+    """
     transport = make_transport(session, old_wire, password="another-password")
 
     with pytest.raises(TapoKasaAuthError) as raised:
@@ -674,6 +809,11 @@ async def test_plain_hash_wrong_password(
     assert (raised.value.code, raised.value.method) == (-40401, "login")
     assert len(old_wire.logins) == 2
     assert transport.media_hash is None
+
+    with pytest.raises(TapoKasaAuthError) as raised:
+        await transport.async_send(REQUEST)
+    assert (raised.value.code, raised.value.method) == (-40401, "login")
+    assert len(old_wire.logins) == 2
 
 
 async def test_plain_hash_without_scheme_list(
@@ -809,7 +949,11 @@ async def test_first_reply_failures(
     error: type[TapoKasaError],
     code: int | None,
 ) -> None:
-    """Test how the first reply of a login is classified when it lets nobody in."""
+    """Test how the first reply of a login is classified when it lets nobody in.
+
+    After refused credentials, the transport sends no other login; any other
+    failure leaves the next attempt free to log in.
+    """
     wire.fail_login(reply)
     transport = make_transport(session, wire)
 
@@ -822,7 +966,13 @@ async def test_first_reply_failures(
     assert len(wire.logins) == 1
     assert not wire.requests
 
-    assert await transport.async_send(REQUEST) == ANSWER
+    if error is TapoKasaAuthError:
+        with pytest.raises(TapoKasaAuthError) as raised:
+            await transport.async_send(REQUEST)
+        assert (raised.value.code, raised.value.method) == (code, "login")
+        assert len(wire.logins) == 1
+    else:
+        assert await transport.async_send(REQUEST) == ANSWER
 
 
 @pytest.mark.parametrize(
@@ -856,7 +1006,6 @@ async def test_first_reply_failures(
         ((200, {"error_code": -40421}), TapoKasaRetryableError, -40421),
         ((200, {"error_code": 1111}), TapoKasaAuthError, 1111),
         ((200, {"error_code": -40406}), TapoKasaDeviceError, -40406),
-        ((200, {"error_code": -40211}), TapoKasaUnsupportedError, None),
         ((500, b"not json"), TapoKasaResponseError, None),
     ],
 )
@@ -1270,7 +1419,7 @@ async def test_under_the_request_layer(
     with pytest.raises(TapoKasaDeviceError) as raised:
         await protocol.async_call("getPresetConfig")
 
-    assert type(raised.value) is TapoKasaDeviceError
+    assert type(raised.value) is TapoKasaMethodError
     assert (raised.value.code, raised.value.method) == (-40106, "getPresetConfig")
     assert await protocol.async_call("getLedStatus", LED_PARAMS) == LED_RESULT
     assert wire.granted == 2

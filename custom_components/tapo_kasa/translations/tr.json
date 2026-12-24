@@ -111,6 +111,9 @@
       },
       "alarm_trigger_person": {
         "name": "Kişi algılandığında alarm"
+      },
+      "child_lock": {
+        "name": "Çocuk kilidi"
       }
     },
     "siren": {
@@ -156,6 +159,89 @@
       },
       "last_alert": {
         "name": "Son uyarı"
+      },
+      "alarm_source": {
+        "name": "Alarm kaynağı"
+      },
+      "clock_offset": {
+        "name": "Saat sapması"
+      },
+      "memory_usage": {
+        "name": "Bellek kullanımı"
+      },
+      "jamming_signal_strength": {
+        "name": "Radyo gürültü seviyesi"
+      },
+      "report_interval": {
+        "name": "Raporlama aralığı"
+      },
+      "leak_status": {
+        "name": "Sızıntı durumu",
+        "state": {
+          "normal": "Normal",
+          "water_leak": "Su sızıntısı",
+          "water_dry": "Kurudu"
+        }
+      },
+      "last_leak": {
+        "name": "Son sızıntı"
+      },
+      "temperature_comfort": {
+        "name": "Sıcaklık konforu",
+        "state": {
+          "too_cold": "Çok soğuk",
+          "comfortable": "Konforlu",
+          "too_hot": "Çok sıcak"
+        }
+      },
+      "humidity_comfort": {
+        "name": "Nem konforu",
+        "state": {
+          "too_dry": "Çok kuru",
+          "comfortable": "Konforlu",
+          "too_humid": "Çok nemli"
+        }
+      },
+      "temperature_comfort_deviation": {
+        "name": "Sıcaklık konforundan sapma"
+      },
+      "usage_today": {
+        "name": "Bugünkü kullanım"
+      },
+      "usage_past_7_days": {
+        "name": "Son 7 günün kullanımı"
+      },
+      "usage_past_30_days": {
+        "name": "Son 30 günün kullanımı"
+      },
+      "valve_state": {
+        "name": "Vana durumu",
+        "state": {
+          "error": "Hata",
+          "calibrating": "Kalibre ediliyor",
+          "summer_mode": "Yaz modu",
+          "hold": "Ayar noktası korunuyor",
+          "heating": "Isıtıyor",
+          "idle": "Boşta"
+        }
+      },
+      "next_schedule": {
+        "name": "Sonraki program"
+      },
+      "humidity_offset": {
+        "name": "Nem düzeltmesi"
+      },
+      "boost_end": {
+        "name": "Güçlendirme modunun bitişi"
+      },
+      "hold_end": {
+        "name": "Ayar noktası korumasının bitişi"
+      },
+      "device_time": {
+        "name": "Cihaz saati"
+      },
+      "ip_address": {
+        "name": "IP adresi"
       }
     },
     "light": {
@@ -196,6 +282,12 @@
       },
       "sync_clock": {
         "name": "Saati eşitle"
+      },
+      "pair": {
+        "name": "Yeni cihaz eşleştir"
+      },
+      "unpair": {
+        "name": "Cihazın eşleştirmesini kaldır"
       }
     },
     "number": {
@@ -231,6 +323,15 @@
       },
       "ring_duration": {
         "name": "Zil süresi"
+      },
+      "temperature_offset": {
+        "name": "Sıcaklık düzeltmesi"
+      },
+      "minimum_temperature": {
+        "name": "Minimum sıcaklık"
+      },
+      "maximum_temperature": {
+        "name": "Maksimum sıcaklık"
       }
     },
     "select": {
@@ -393,6 +494,30 @@
           "15_minutes": "15 dakika",
           "30_minutes": "30 dakika"
         }
+      },
+      "siren_volume": {
+        "name": "Siren ses seviyesi",
+        "state": {
+          "mute": "Sessiz",
+          "low": "Düşük",
+          "normal": "Normal",
+          "high": "Yüksek"
+        }
+      },
+      "led_mode": {
+        "name": "Durum ışığı modu",
+        "state": {
+          "always": "Her zaman açık",
+          "never": "Her zaman kapalı",
+          "night_mode": "Gece kapalı"
+        }
+      },
+      "temperature_unit": {
+        "name": "Sıcaklık birimi",
+        "state": {
+          "celsius": "Santigrat",
+          "fahrenheit": "Fahrenhayt"
+        }
       }
     },
     "event": {
@@ -402,6 +527,78 @@
           "event_type": {
             "state": {
               "ring": "Zil çaldı"
+            }
+          }
+        }
+      },
+      "motion": {
+        "name": "Hareket",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "motion": "Hareket"
+            }
+          }
+        }
+      },
+      "contact": {
+        "name": "Kontak",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "opened": "Açıldı",
+              "closed": "Kapandı",
+              "left_open": "Açık bırakıldı"
+            }
+          }
+        }
+      },
+      "leak": {
+        "name": "Sızıntı",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "leak_detected": "Sızıntı algılandı",
+              "leak_cleared": "Sızıntı sona erdi"
+            }
+          }
+        }
+      },
+      "comfort": {
+        "name": "Konfor",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "too_dry": "Çok kuru",
+              "too_humid": "Çok nemli",
+              "too_hot": "Çok sıcak",
+              "too_cold": "Çok soğuk"
+            }
+          }
+        }
+      },
+      "button": {
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "single_press": "Tek basma",
+              "double_press": "Çift basma",
+              "rotate_clockwise": "Saat yönünde döndürüldü",
+              "rotate_counterclockwise": "Saat yönünün tersine döndürüldü"
+            }
+          },
+          "degrees": {
+            "name": "Derece"
+          }
+        }
+      },
+      "press": {
+        "name": "Basma",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "turned_on": "Açıldı",
+              "turned_off": "Kapatıldı"
             }
           }
         }
@@ -442,6 +639,51 @@
           "off": "Temiz",
           "on": "Algılandı"
         }
+      },
+      "overheated": {
+        "name": "Aşırı ısınma"
+      },
+      "cloud_connection": {
+        "name": "Bulut bağlantısı"
+      },
+      "battery_low": {
+        "name": "Düşük pil"
+      },
+      "leak_alarm": {
+        "name": "Sızıntı alarmı"
+      },
+      "temperature_warning": {
+        "name": "Sıcaklık uyarısı"
+      },
+      "humidity_warning": {
+        "name": "Nem uyarısı"
+      },
+      "double_press": {
+        "name": "Çift basma algılama"
+      },
+      "valve_error": {
+        "name": "Vana hatası"
+      },
+      "summer_mode": {
+        "name": "Yaz modu"
+      },
+      "external_sensor": {
+        "name": "Harici sıcaklık sensörü"
+      },
+      "boost": {
+        "name": "Güçlendirme modu"
+      },
+      "hold": {
+        "name": "Ayar noktası koruması"
+      },
+      "hub_recording": {
+        "name": "Hub depolamasına kayıt"
+      },
+      "continuous_recording": {
+        "name": "Sürekli kayıt"
+      },
+      "backup_wifi": {
+        "name": "Yedek Wi-Fi"
       }
     },
     "media_player": {
@@ -470,6 +712,9 @@
     },
     "child_offline": {
       "message": "Hub, cihazı çevrimdışı olarak bildiriyor"
+    },
+    "child_removed": {
+      "message": "Cihaz artık hub'ı ile eşleştirilmiş değil ve cihaz sayfasından silinebilir"
     },
     "invalid_auth": {
       "message": "Cihaz kimlik bilgilerini reddetti"
@@ -521,6 +766,9 @@
     },
     "update_install_interrupted": {
       "message": "Donanım yazılımı varlığı, donanım yazılımı güncellemesi bitmeden kaldırıldı"
+    },
+    "update_check_installing": {
+      "message": "Cihaz bir donanım yazılımı güncellemesi yüklüyor, bittiğinde yeni donanım yazılımı olup olmadığını kontrol edin"
     },
     "motor_busy": {
       "message": "Kameranın motoru meşgul, durduğunda tekrar deneyin"
@@ -602,6 +850,57 @@
     },
     "camera_account_refused": {
       "message": "Cihaz kamera hesabını reddetti, hesabı Tapo uygulamasında kontrol edin ve girişi yeniden yapılandırın"
+    },
+    "unsupported_setting": {
+      "message": "Cihaz bu ayarı desteklemiyor"
+    },
+    "invalid_params": {
+      "message": "Cihaz, {method} isteğiyle gönderilen değerleri reddetti"
+    },
+    "child_failure": {
+      "message": "Cihaz, hub'ının ilettiği {method} isteğini tamamlamadı"
+    },
+    "third_party_compatibility": {
+      "message": "Cihaz, Tapo uygulamasında Üçüncü taraf uyumluluğu etkinleştirilene kadar oturum açmayı reddediyor"
+    },
+    "summer_mode_active": {
+      "message": "Vana yaz modunda ve Tapo uygulamasında yaz modu kapatılana kadar ısıtmıyor"
+    },
+    "unknown_tone": {
+      "message": "Sirenin {tone} adında bir sesi yok"
+    },
+    "siren_duration_range": {
+      "message": "Siren süresi {min} ile {max} saniye arasında olmalıdır"
+    },
+    "siren_volume_zero": {
+      "message": "Bu cihazda siren ses seviyesi 0'dan büyük olmalıdır"
+    },
+    "pairing_in_progress": {
+      "message": "Hub zaten eşleştirilecek cihazları arıyor"
+    },
+    "firmware_download_failed": {
+      "message": "Cihaz yeni donanım yazılımını indiremedi"
+    },
+    "firmware_check_failed": {
+      "message": "Yeni donanım yazılımı cihazın kurulum denetiminden geçemedi"
+    },
+    "firmware_transfer_failed": {
+      "message": "Hub yeni donanım yazılımını cihaza aktaramadı"
+    },
+    "firmware_failed": {
+      "message": "Donanım yazılımı güncellemesi {code} hata koduyla başarısız oldu"
+    },
+    "remove_root_device": {
+      "message": "{device} cihazı kendi yapılandırma girişini temsil eder ve tek başına silinemez: bunun yerine yapılandırma girişini silin"
+    },
+    "remove_paired_device": {
+      "message": "{device} cihazı hâlâ {hub} hub'ı ile eşleştirilmiş: eşleştirmeyi Cihazın eşleştirmesini kaldır düğmesiyle veya Tapo uygulamasında kaldırın, ardından cihaz Home Assistant'tan kendiliğinden ayrılır veya silinebilir"
+    },
+    "remove_paired_camera": {
+      "message": "{device} cihazı hâlâ {hub} hub'ı ile eşleştirilmiş: Tapo uygulamasında hub ile eşleştirmesini kaldırın, ardından cihaz Home Assistant'tan kendiliğinden ayrılır veya silinebilir"
+    },
+    "remove_listed_camera": {
+      "message": "{hub} hub'ı hâlâ {device} cihazını listeliyor: Tapo uygulamasında cihazı hub'dan kaldırın, ardından cihaz Home Assistant'tan kendiliğinden ayrılır veya silinebilir"
     }
   },
   "config": {
@@ -609,7 +908,7 @@
     "step": {
       "user": {
         "title": "TP-Link cihazı ekle",
-        "description": "Bir Tapo kamerasının, kapı zilinin, kamera hub'ının veya zilinin adresini girin. Cihaz daha sonra nasıl oturum açtığını öğrenmek için herhangi bir kimlik bilgisi kullanılmadan tanımlanır.",
+        "description": "Bir Tapo kamerasının, kapı zilinin, zilinin veya hub'ının ya da bir Kasa hub'ının adresini girin. Cihaz daha sonra nasıl oturum açtığını öğrenmek için herhangi bir kimlik bilgisi kullanılmadan tanımlanır.",
         "data": {
           "host": "Sunucu",
           "port": "Bağlantı noktası"
@@ -656,6 +955,14 @@
       "discovery_confirm": {
         "title": "TP-Link cihazı bulundu",
         "description": "{name} ({host}) kurulsun mu? Ardından cihazın oturum açarken kullandığı kimlik bilgilerini gireceksiniz."
+      },
+      "discovery_confirm_hub": {
+        "title": "TP-Link cihazı bulundu",
+        "description": "{name} ({host}) ayrı olarak kurulsun mu? Cihaza {hub} üzerinden de erişilebiliyor: buraya eklendiğinde cihaza sunduğu her şeyle doğrudan erişilir ve {hub} artık onu göstermez. Ardından cihazın oturum açarken kullandığı kimlik bilgilerini gireceksiniz."
+      },
+      "hub_confirm": {
+        "title": "TP-Link cihazı bulundu",
+        "description": "{name} ({host}) ayrı olarak kurulsun mu? Cihaza {hub} üzerinden de erişilebiliyor: buraya eklendiğinde cihaza sunduğu her şeyle doğrudan erişilir ve {hub} artık onu göstermez."
       },
       "reauth_confirm": {
         "title": "Yeniden kimlik doğrula",
@@ -713,11 +1020,16 @@
       "invalid_auth": "Cihaz kimlik bilgilerini reddetti. Bilgileri ve kamera, kapı zili veya hub için Tapo uygulamasında üçüncü taraf uyumluluğunun etkin olduğunu kontrol edin",
       "invalid_host": "Geçerli bir IP adresi veya ana bilgisayar adı girin",
       "invalid_stream_auth": "Cihaz kamera hesabını reddetti, kullanıcı adını ve şifresini kontrol edin",
+      "login_scheme": "Cihaz, örneğin bir donanım yazılımı güncellemesinden sonra başka bir oturum açma yöntemine geçti ve bu yöntemle de oturum açmayı reddetti. Entegrasyonun güncel olduğundan emin olun, ardından cihazın yeniden tanımlanması için adresini tekrar girin",
+      "third_party_compatibility": "Cihaz yerel uygulamaları geri çeviriyor. Tapo uygulamasında, cihaz çevrimiçiyken Ben > Üçüncü taraf hizmetleri altında Üçüncü taraf uyumluluğunu etkinleştirin veya zaten etkinse kapatıp yeniden açın, ardından tekrar deneyin. Cihaz hâlâ reddediyorsa yeniden başlatın",
       "unsupported_device": "Cihaz veya oturum açma yöntemi desteklenmiyor"
     },
     "abort": {
+      "account_locked": "Cihaz çok fazla başarısız denemeden sonra oturum açmayı askıya aldı, {minutes} dk sonra tekrar deneyin",
       "already_configured": "Cihaz zaten yapılandırılmış",
       "cannot_connect": "Cihaza ulaşılamıyor veya cihaz zamanında yanıt vermedi",
+      "invalid_auth": "Cihaz kimlik bilgilerini reddetti. Bilgileri ve kamera, kapı zili veya hub için Tapo uygulamasında üçüncü taraf uyumluluğunun etkin olduğunu kontrol edin",
+      "third_party_compatibility": "Cihaz yerel uygulamaları geri çeviriyor. Tapo uygulamasında, cihaz çevrimiçiyken Ben > Üçüncü taraf hizmetleri altında Üçüncü taraf uyumluluğunu etkinleştirin veya zaten etkinse kapatıp yeniden açın, ardından tekrar deneyin. Cihaz hâlâ reddediyorsa yeniden başlatın",
       "unique_id_mismatch": "Bu adresteki cihaz, bu girişin cihazı değil",
       "unsupported_device": "Cihaz veya oturum açma yöntemi desteklenmiyor"
     }
@@ -732,9 +1044,12 @@
         },
         "data_description": {
           "rtsp_transport": "Video akışlarının cihazdan nasıl taşındığı. TCP her ağda çalışır: yalnızca akışlar oynatılmadığında değiştirin.",
-          "time_sync": "İnternetten uzak tutulan ve bir zaman sunucusuna ulaşamayan bir cihazın saatini Home Assistant ile eşit tutar. Saat ONVIF üzerinden ayarlanır; bu nedenle bu seçenek kamera hesabını gerektirir."
+          "time_sync": "İnternetten uzak tutulan ve bir zaman sunucusuna ulaşamayan bir cihazın saatini Home Assistant ile eşit tutar. Kamera veya kapı zili saati ONVIF üzerinden alır; bu nedenle kamera hesabını gerektirir. Tapo H100 veya H110 hub'ı ile Kasa KH100 hub'ı saati doğrudan alır."
         }
       }
+    },
+    "abort": {
+      "camera_account_required": "Bir kameranın veya kapı zilinin seçenekleri, akış aktarımı ve saat eşitleme, kamera hesabını gerektirir. Hesabı cihazı yeniden yapılandırarak ekleyin. Pille çalışan bir kamera veya kapı zili kamera hesabını desteklemez, bu nedenle seçeneği yoktur"
     }
   },
   "selector": {
@@ -782,6 +1097,26 @@
     "onvif_failed": {
       "title": "{name} cihazının algılamaları alınmıyor",
       "description": "{name} algılamalarına aboneliği reddetmeye devam ediyor. Cihazı yeniden başlatın. Home Assistant denemeye devam eder ve algılamalar yeniden alınmaya başladığında bu sorun kaybolur."
+    },
+    "login_scheme": {
+      "title": "{name} oturum açma yöntemini değiştirdi",
+      "description": "{name}, örneğin bir donanım yazılımı güncellemesinden sonra oturum açma isteklerini kabul etme biçimini değiştirdi ve Home Assistant yeni yöntemle oturum açamadı. Entegrasyonu güncelleyin, cihazın adresinin hâlâ doğru olduğundan emin olmak için yeniden yapılandırın ve Tapo uygulamasındaki hesabı kontrol edin. Bu sorun bir sonraki başarılı oturum açmada ortadan kalkar."
+    },
+    "third_party_compatibility": {
+      "title": "{name}, Home Assistant'ın oturum açmasını reddediyor",
+      "description": "{name}, yerel uygulamaların oturum açmasını reddediyor. Tapo uygulamasında Üçüncü taraf hizmetleri sayfasını açın ve Üçüncü taraf uyumluluğunu etkinleştirin; zaten etkinse kapatıp yeniden açın. Bu sorun bir sonraki başarılı oturum açmada ortadan kalkar."
+    },
+    "sd_card": {
+      "title": "{name} cihazının SD kartı ilgi gerektiriyor",
+      "description": "{name}, SD kartıyla ilgili bir sorun bildiriyor, bu nedenle kayıtları kaydedilmeyebilir. Kartı Tapo uygulamasında kontrol edin, ardından biçimlendirin veya değiştirin. Bu sorun, kart yeniden düzgün çalışmaya başladığında ortadan kalkar."
+    },
+    "device_locked": {
+      "title": "{name} oturum açmayı askıya aldı",
+      "description": "{name}, çok fazla başarısız denemeden sonra oturum açma isteklerini {minutes} dakika boyunca reddediyor ve Home Assistant yeniden oturum açmadan önce bu süre dolana kadar bekliyor. Başka hiçbir uygulamanın cihazda yanlış kimlik bilgileriyle oturum açmaya çalışmadığından emin olun. Bu sorun, bir oturum açma isteği kabul edildiğinde ortadan kalkar."
+    },
+    "device_unreachable": {
+      "title": "{name} cihazına ulaşılamıyor",
+      "description": "{name} birkaç saattir yanıt vermiyor. Cihazın açık ve ağa bağlı olduğundan ve adresinin değişmediğinden emin olun; değiştiyse entegrasyonu yeni adresle yeniden yapılandırın. Bu sorun, cihaz yeniden yanıt verdiğinde ortadan kalkar."
     }
   },
   "services": {

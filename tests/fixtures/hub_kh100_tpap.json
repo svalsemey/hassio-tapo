@@ -1,0 +1,513 @@
+{
+  "dialect": "smart",
+  "encryption": "tpap",
+  "discovery": {
+    "result": {
+      "device_id": "8b0b47fdc51f15daab59daacdab919bf",
+      "device_type": "SMART.KASAHUB",
+      "device_model": "KH100(UK)",
+      "ip": "192.0.2.59",
+      "mac": "02-00-00-00-A3-02",
+      "factory_default": false,
+      "is_support_iot_cloud": true,
+      "obd_src": "tplink",
+      "owner": "1d407bcb885a7abfcb1b6f4a2bbfe2e0",
+      "mgt_encrypt_schm": {
+        "encrypt_type": "TPAP",
+        "http_port": 80,
+        "is_support_https": false,
+        "lv": 2
+      },
+      "protocol_version": 1,
+      "tpap": {
+        "dac": 0,
+        "noc": 0,
+        "pake": [
+          2
+        ],
+        "port": 80,
+        "tls": 0
+      },
+      "tpap_preferred": true
+    }
+  },
+  "login_version": 2,
+  "responses": {
+    "component_nego": {
+      "component_list": [
+        {
+          "id": "device",
+          "ver_code": 2
+        },
+        {
+          "id": "firmware",
+          "ver_code": 2
+        },
+        {
+          "id": "quick_setup",
+          "ver_code": 3
+        },
+        {
+          "id": "inherit",
+          "ver_code": 1
+        },
+        {
+          "id": "time",
+          "ver_code": 1
+        },
+        {
+          "id": "wireless",
+          "ver_code": 1
+        },
+        {
+          "id": "account",
+          "ver_code": 1
+        },
+        {
+          "id": "synchronize",
+          "ver_code": 1
+        },
+        {
+          "id": "sunrise_sunset",
+          "ver_code": 1
+        },
+        {
+          "id": "led",
+          "ver_code": 1
+        },
+        {
+          "id": "cloud_connect",
+          "ver_code": 1
+        },
+        {
+          "id": "iot_cloud",
+          "ver_code": 1
+        },
+        {
+          "id": "child_device",
+          "ver_code": 1
+        },
+        {
+          "id": "child_quick_setup",
+          "ver_code": 1
+        },
+        {
+          "id": "child_inherit",
+          "ver_code": 1
+        },
+        {
+          "id": "control_child",
+          "ver_code": 1
+        },
+        {
+          "id": "alarm",
+          "ver_code": 1
+        },
+        {
+          "id": "device_load",
+          "ver_code": 1
+        },
+        {
+          "id": "device_local_time",
+          "ver_code": 1
+        },
+        {
+          "id": "alarm_logs",
+          "ver_code": 1
+        },
+        {
+          "id": "localSmart",
+          "ver_code": 2
+        },
+        {
+          "id": "matter",
+          "ver_code": 3
+        },
+        {
+          "id": "chime",
+          "ver_code": 2
+        },
+        {
+          "id": "support_presence_sensor",
+          "ver_code": 1
+        },
+        {
+          "id": "migrate",
+          "ver_code": 1
+        },
+        {
+          "id": "tpap",
+          "ver_code": 1
+        },
+        {
+          "id": "noc",
+          "ver_code": 1
+        }
+      ]
+    },
+    "get_device_info": {
+      "avatar": "kasa_hub",
+      "device_id": "8DA01FE6925818114B1B11ECAC2D337AF9E6610A",
+      "fw_id": "E11E584561427E06591550D59DB8D73D",
+      "fw_ver": "1.8.0 Build 251105 Rel.091527",
+      "has_set_location_info": false,
+      "hw_id": "0B08DCE73BC5C153193C110FC1DFBEF6",
+      "hw_ver": "1.0",
+      "in_alarm": false,
+      "in_alarm_source": "",
+      "ip": "192.0.2.59",
+      "lang": "en_US",
+      "latitude": 0,
+      "longitude": 0,
+      "mac": "02-00-00-00-A3-02",
+      "model": "KH100",
+      "nickname": "TnVyc2VyeSBodWI=",
+      "oem_id": "732F5F4807E1D0E3F310F19CF2182FA9",
+      "overheated": false,
+      "region": "Europe/Paris",
+      "rssi": -46,
+      "signal_level": 3,
+      "specs": "UK",
+      "ssid": "RXhhbXBsZU5ldA==",
+      "time_diff": 60,
+      "type": "SMART.KASAHUB"
+    },
+    "set_device_info": 0,
+    "get_child_device_list": {
+      "start_index": 0,
+      "child_device_list": [
+        {
+          "device_id": "A7FE17D68CF8D011E1CC678FB7AAF0BF6EE09A89",
+          "parent_device_id": "8DA01FE6925818114B1B11ECAC2D337AF9E6610A",
+          "type": "SMART.KASAENERGY",
+          "category": "subg.trv",
+          "model": "KE100",
+          "nickname": "TnVyc2VyeSByYWRpYXRvcg==",
+          "avatar": "kasa_trv",
+          "mac": "02000000E10C",
+          "hw_ver": "1.0",
+          "fw_ver": "2.8.0 Build 240122 Rel.204833",
+          "hw_id": "9238D64A76EB6A20C699D76355A4CCC9",
+          "oem_id": "996F4A58FF98F5646F24720912869BC1",
+          "specs": "EU",
+          "region": "Europe/Paris",
+          "status": "online",
+          "status_follow_edge": false,
+          "rssi": -52,
+          "signal_level": 3,
+          "jamming_rssi": -114,
+          "jamming_signal_level": 1,
+          "at_low_battery": false,
+          "bind_count": 1,
+          "battery_percentage": 100,
+          "current_temp": 19.6,
+          "target_temp": 21.0,
+          "min_control_temp": 5,
+          "max_control_temp": 30,
+          "temp_offset": 0,
+          "temp_unit": "celsius",
+          "frost_protection_on": false,
+          "child_protection": false,
+          "trv_states": [
+            "heating"
+          ],
+          "location": ""
+        }
+      ],
+      "sum": 1
+    },
+    "get_child_device_component_list": {
+      "start_index": 0,
+      "child_component_list": [
+        {
+          "device_id": "A7FE17D68CF8D011E1CC678FB7AAF0BF6EE09A89",
+          "component_list": [
+            {
+              "id": "device",
+              "ver_code": 2
+            },
+            {
+              "id": "quick_setup",
+              "ver_code": 3
+            },
+            {
+              "id": "time",
+              "ver_code": 1
+            },
+            {
+              "id": "device_local_time",
+              "ver_code": 1
+            },
+            {
+              "id": "schedule",
+              "ver_code": 2
+            },
+            {
+              "id": "countdown",
+              "ver_code": 2
+            },
+            {
+              "id": "account",
+              "ver_code": 1
+            },
+            {
+              "id": "synchronize",
+              "ver_code": 1
+            },
+            {
+              "id": "sunrise_sunset",
+              "ver_code": 1
+            },
+            {
+              "id": "cloud_connect",
+              "ver_code": 1
+            },
+            {
+              "id": "iot_cloud",
+              "ver_code": 1
+            },
+            {
+              "id": "frost_protection",
+              "ver_code": 1
+            },
+            {
+              "id": "child_protection",
+              "ver_code": 1
+            },
+            {
+              "id": "temperature",
+              "ver_code": 1
+            },
+            {
+              "id": "temp_control",
+              "ver_code": 1
+            },
+            {
+              "id": "remove_scale",
+              "ver_code": 1
+            },
+            {
+              "id": "shutdown_mode",
+              "ver_code": 1
+            },
+            {
+              "id": "progress_calibration",
+              "ver_code": 1
+            },
+            {
+              "id": "early_start",
+              "ver_code": 1
+            },
+            {
+              "id": "temp_record",
+              "ver_code": 1
+            },
+            {
+              "id": "screen_setting",
+              "ver_code": 1
+            },
+            {
+              "id": "night_mode",
+              "ver_code": 1
+            },
+            {
+              "id": "smart_control_schedule",
+              "ver_code": 1
+            },
+            {
+              "id": "firmware",
+              "ver_code": 1
+            },
+            {
+              "id": "battery_detect",
+              "ver_code": 1
+            },
+            {
+              "id": "temperature_correction",
+              "ver_code": 1
+            },
+            {
+              "id": "window_open_detect",
+              "ver_code": 2
+            }
+          ]
+        }
+      ],
+      "sum": 1
+    },
+    "get_alarm_configure": {
+      "duration": 300,
+      "type": "Doorbell Ring 2",
+      "volume": "normal"
+    },
+    "set_alarm_configure": 0,
+    "get_support_alarm_type_list": {
+      "alarm_type_list": [
+        "Doorbell Ring 1",
+        "Doorbell Ring 2",
+        "Doorbell Ring 3",
+        "Doorbell Ring 4",
+        "Doorbell Ring 5",
+        "Doorbell Ring 6",
+        "Doorbell Ring 7",
+        "Doorbell Ring 8",
+        "Doorbell Ring 9",
+        "Doorbell Ring 10",
+        "Phone Ring",
+        "Alarm 1",
+        "Alarm 2",
+        "Alarm 3",
+        "Alarm 4",
+        "Dripping Tap",
+        "Alarm 5",
+        "Connection 1",
+        "Connection 2"
+      ]
+    },
+    "play_alarm": 0,
+    "stop_alarm": 0,
+    "get_led_info": {
+      "led_rule": "night_mode",
+      "led_status": true,
+      "night_mode": {
+        "end_time": 420,
+        "night_mode_type": "sunrise_sunset",
+        "start_time": 1200,
+        "sunrise_offset": 0,
+        "sunset_offset": 0
+      }
+    },
+    "set_led_info": 0,
+    "get_connect_cloud_state": {
+      "status": 0
+    },
+    "get_device_time": {
+      "timestamp": 1766239255,
+      "time_diff": 60,
+      "region": "Europe/Paris"
+    },
+    "set_device_time": 0,
+    "get_latest_fw": {
+      "fw_size": 0,
+      "fw_ver": "1.8.0 Build 251105 Rel.091527",
+      "hw_id": "",
+      "need_to_upgrade": false,
+      "oem_id": "",
+      "release_date": "",
+      "release_note": "",
+      "type": 0
+    },
+    "fw_download": 0,
+    "get_fw_download_state": {
+      "auto_upgrade": false,
+      "download_progress": 0,
+      "status": 0,
+      "reboot_time": 5,
+      "upgrade_time": 5
+    },
+    "get_auto_update_info": {
+      "enable": true,
+      "random_range": 120,
+      "time": 180
+    },
+    "set_auto_update_info": 0,
+    "get_device_load_info": {
+      "cur_load_num": 1,
+      "load_level": "light",
+      "max_load_num": 64,
+      "total_memory": 4352,
+      "used_memory": 1476
+    },
+    "device_reboot": 0,
+    "get_support_child_device_category": {
+      "device_category_list": [
+        {
+          "category": "subg.trv"
+        },
+        {
+          "category": "subg.trigger"
+        },
+        {
+          "category": "subg.plugswitch"
+        }
+      ]
+    },
+    "begin_scanning_child_device": 0,
+    "add_child_device_list": 0,
+    "remove_child_device_list": 0
+  },
+  "page_size": 10,
+  "children": {
+    "A7FE17D68CF8D011E1CC678FB7AAF0BF6EE09A89": {
+      "dialect": "smart",
+      "responses": {
+        "get_connect_cloud_state": {
+          "status": 0
+        },
+        "get_latest_fw": {
+          "fw_size": 0,
+          "fw_ver": "2.8.0 Build 240122 Rel.204833",
+          "hw_id": "",
+          "need_to_upgrade": false,
+          "oem_id": "",
+          "release_date": "",
+          "release_note": "",
+          "type": 0
+        },
+        "fw_download": 0,
+        "get_fw_download_state": {
+          "cloud_cache_seconds": 1,
+          "download_progress": 0,
+          "status": 0,
+          "reboot_time": 5,
+          "upgrade_time": 5
+        },
+        "get_temperature_correction": {
+          "offset": 0,
+          "temp_sensor_device_id": "",
+          "use_other_temp_sensor": false,
+          "using_other_temp_sensor": false
+        },
+        "set_device_info": 0,
+        "set_child_protection": 0,
+        "get_device_info": {
+          "device_id": "A7FE17D68CF8D011E1CC678FB7AAF0BF6EE09A89",
+          "parent_device_id": "8DA01FE6925818114B1B11ECAC2D337AF9E6610A",
+          "type": "SMART.KASAENERGY",
+          "category": "subg.trv",
+          "model": "KE100",
+          "nickname": "TnVyc2VyeSByYWRpYXRvcg==",
+          "avatar": "kasa_trv",
+          "mac": "02000000E10C",
+          "hw_ver": "1.0",
+          "fw_ver": "2.8.0 Build 240122 Rel.204833",
+          "hw_id": "9238D64A76EB6A20C699D76355A4CCC9",
+          "oem_id": "996F4A58FF98F5646F24720912869BC1",
+          "specs": "EU",
+          "region": "Europe/Paris",
+          "status": "online",
+          "rssi": -52,
+          "signal_level": 3,
+          "jamming_rssi": -114,
+          "jamming_signal_level": 1,
+          "at_low_battery": false,
+          "bind_count": 1,
+          "battery_percentage": 100,
+          "current_temp": 19.6,
+          "target_temp": 21.0,
+          "min_control_temp": 5,
+          "max_control_temp": 30,
+          "temp_offset": 0,
+          "temp_unit": "celsius",
+          "frost_protection_on": false,
+          "child_protection": false,
+          "trv_states": [
+            "heating"
+          ],
+          "location": "",
+          "lastOnboardingTimestamp": 1755871255
+        }
+      }
+    }
+  }
+}

@@ -42,7 +42,7 @@ Related documents: [Discovery](discovery.md), [Media](media.md),
 
 | Dialect | Devices | Transports | Method names | Several methods | Child relay | Status in the integration |
 |---|---|---|---|---|---|---|
-| SMART | Tapo plugs, switches, bulbs, strips, hubs (H100, H110, KH100), hub children, chimes (D100C), robot vacuums, recent Kasa devices | KLAP, AES secure passthrough over HTTP, TPAP | snake_case (`get_device_info`) | `multipleRequest`, at most about 5 per batch | `control_child` | Implemented for chimes over KLAP; other SMART devices Not supported |
+| SMART | Tapo plugs, switches, bulbs, strips, hubs (H100, H110, KH100), hub children, chimes (D100C), robot vacuums, recent Kasa devices | KLAP, AES secure passthrough over HTTP, TPAP | snake_case (`get_device_info`) | `multipleRequest`, at most about 5 per batch | `control_child` | Implemented for hubs (H100, H110, KH100), their children and chimes, over KLAP, AES and TPAP; plugs, switches, bulbs, strips and robot vacuums Not supported |
 | Camera | Tapo cameras, doorbells, camera hubs (H200, H500) | Camera HTTPS channel, TPAP | camelCase named methods (`getDeviceInfo`) and native verbs `get`, `set`, `do` | `multipleRequest`, no known size limit | `controlChild` | Implemented |
 | IOT (legacy) | Older Kasa plugs, switches, strips, bulbs | XOR on TCP 9999, KLAP | `{"<module>":{"<command>":{}}}` | Merged modules in one object | `context.child_ids` | Not implemented |
 
@@ -114,11 +114,15 @@ Device behaviours a client must absorb:
   succeeds alone.
 - A P100 sometimes answers a batch with a top-level `-1003` (JSON decoding
   failed) or an undocumented code.
+- A batch that fails to run as a whole is answered with the top-level code
+  `1200`; none of its methods ran, and each succeeds when sent alone.
 - Devices cap the size of a request and of its answer. The usual batch size
   is 5 methods. A KH100 on firmware 1.8.0 with 15 children took about 5.8 s
   to answer a batch.
 
 Unconfirmed: the exact size limit (in bytes or in methods) of each model.
+Unconfirmed: which models answer `1200`, and whether a camera of the camera
+dialect does so.
 
 ### Relay to children: `control_child`
 
@@ -145,7 +149,8 @@ Answers:
 - The outer `error_code` is the parent's; `responseData.error_code` (or the
   element codes of an inner batch) is the child's.
 - A parent may return fewer inner elements than asked.
-- Several children are never combined in one request.
+- A child that does not understand an inner batch may answer it without any
+  code, or the parent may bring nothing back for it (no `responseData`).
 - The inner request uses the dialect of the child, whatever the parent:
   SMART for sensors, switches, sockets of a strip (`subg.*`, `plug.*`,
   `kasa.switch.*` categories), camera dialect for `camera` children.
@@ -153,11 +158,23 @@ Answers:
   offline when its entry in the child list has `status: "offline"` (SMART
   children) or `online: false` (camera children), or when it is no longer
   listed.
+- Several `control_child` relays, one per child, can travel in one
+  `multipleRequest` of the parent; the elements of the answer each echo
+  `"method":"control_child"` and come in the order of the relays.
+  Unconfirmed: that every SMART hub takes several relays in one batch and
+  keeps their order; the integration tries it and falls back to one request
+  per child (see [Several children in one query](#several-children-in-one-query)).
 
 Integration: `_smart_relay`, `_async_relay` in `client/protocol.py`. The
 relay request is stamped; the answer of the child is
-`result.responseData`. No SMART hub or strip is supported yet, so this path
-is exercised by tests only. Implemented.
+`result.responseData`, and a relay whose `responseData` is missing or empty
+has the code `-100000` (`CODE_MISSING`). The parent's code at the top of a
+relay answer is checked for a lost session, refused credentials or a request
+sent too soon (`_guard`); any other code is the refusal of every method the
+relay carried. A code of suspended logins there (`-40404`, `-2101`) is the
+verdict of the parent on the relay, the refusal of its methods, and never
+a suspension of the logins of the parent. Implemented, for the children of
+the SMART hubs.
 
 ### Paging: `start_index` and `sum`
 
@@ -191,12 +208,22 @@ Some methods answer long lists in pages:
   short page with the full `sum` (10 of 22 children): a client must ask
   again from the next index and must not conclude that unlisted children are
   gone.
-- `get_trigger_logs` pages with `start_id` (0 = newest) and `sum` instead,
-  newest first, with `page_size` optional; its list member is `logs`.
+- Without `sum`, a list is whole once a page comes back empty or shorter
+  than the page before it.
+- `get_trigger_logs` pages with `start_id` and `sum` instead, newest first:
+  the request names the identifier the page starts from (`0` for the newest
+  entries) and `page_size`; the answer gives the identifier of the newest
+  entry as `start_id`, the number of entries the log holds as `sum`, and the
+  entries under `logs`. Unconfirmed: whether a page asked from an
+  identifier holds the entry of that identifier, and whether every hub takes
+  `page_size` 10 (a hub answers 5 entries when the request leaves it out).
+  See [Hub trigger logs](events.md#hub-trigger-logs).
 
 Integration: `_smart_page` (`params | {"start_index": n}`) and
 `TapoKasaProtocol.async_list`; see [Lists](#lists). Implemented for direct
-and relayed lists; `start_id` paging Not implemented.
+and relayed lists. `start_id` paging: `catalog.trigger_logs(start_id,
+page_size)`, `catalog.trigger_page` and the trigger log tracker
+(`client/triggers.py`). Implemented.
 
 ## Camera dialect
 
@@ -337,30 +364,58 @@ H200, to its SMART sensors) with `controlChild` elements inside a
   child's methods in a batch of its own inside one `controlChild` avoids
   that.
 - A relay the hub refuses carries `result.err_code` instead of
-  `result.response_data`: `-50021` means the hub does not support that child
-  model; `-40210` or `40210` (positive) means the hub refused a request in
-  the wrong format for that child.
+  `result.response_data`, and the element itself may have `error_code` 0 or
+  no code: the `err_code` is the verdict on the relay. `-50021` means the hub
+  does not support that child model; `-40210` or `40210` (positive) means the
+  hub refused a request in the wrong format for that child, which is how a
+  camera hub answers a `multipleRequest` relayed to a child it only relays
+  single requests to.
 - Errors may be named `err_code` instead of `error_code` in hub answers.
+- A sub-GHz device of the SMART dialect paired with a camera hub (H200,
+  H500) takes its SMART methods in `request_data`, one method per
+  `controlChild`: `{"method":"get_device_info","params":null}`. The answer of
+  the child under `response_data` is a SMART answer
+  (`{"error_code":0,"result":{…}}`). Unconfirmed: whether a camera hub
+  relays a SMART `multipleRequest` to such a child.
 
-Integration (`_camera_relay`, `_first_response`, `_async_relay`):
+Integration (`_camera_relay`, `_relay_code`, `_async_relay`,
+`_async_spread`):
 
 - One `controlChild` per relay, inside an outer `multipleRequest` without
-  envelope members; the methods for the child travel as a `multipleRequest`
-  inside `request_data`, so their answers are matched by name. Implemented.
-- The answer of the child is `result.response_data` of the first element.
-  A non-zero outer code that tells a lost session or refused credentials
-  fails the query (see [Classification](#classification-of-codes)); any other
-  non-zero outer or element code becomes the outcome of every relayed method.
-  An element without `response_data` (for example one with `err_code`)
-  becomes `CODE_MISSING` (`-100000`) for every relayed method. Partially
-  implemented: `err_code` is not read, so `-50021` and `40210` are reported
-  as `-100000`.
+  envelope members. For a camera or doorbell paired with the hub, the
+  methods travel as a `multipleRequest` inside `request_data`, so their
+  answers are matched by name. Implemented.
+- For a SMART child of a camera hub (`child_dialect` SMART), every method
+  gets its own `controlChild`, and all of them travel in one outer
+  `multipleRequest`; their answers are paired with the relays by position,
+  only when the hub answers exactly one element per relay and no element
+  proves to answer another relay (only the answer of `get_device_info` names
+  its device, by `device_id`). Otherwise each relay is sent again alone,
+  for a read. A write is never sent twice: its relays travel once, and a
+  relay left without an answer gets `CODE_NOT_QUERIED` (`-100001`).
+  Implemented.
+- The code of a relay is `result.err_code` when the element has one,
+  otherwise the element's `error_code`; a relay without either cannot be
+  read (`TapoKasaResponseError`). A non-zero relay code becomes the outcome of
+  every method of that relay, classified with the relayed table (see
+  [Classification](#classification-of-codes)); an element without
+  `response_data` becomes `CODE_MISSING` (`-100000`). The code at the top of
+  the outer batch that tells a lost session, refused credentials or a
+  request sent too soon fails the query. Implemented.
+- `-40210` or `40210` returned for a relayed `multipleRequest` gives up the
+  inner batches of that child for a while (see
+  [Fallback and re-arm](#fallback-and-re-arm)): the methods of a read are
+  sent again in single relays at once, those of a write get the refusal as
+  their outcome. Implemented.
 - A hub lists its children with `getChildDeviceList` and their components
   with `getChildDeviceComponentList`, both `{"childControl":{"start_index":0}}`
-  and paged (`child_device_list`, `child_component_list`). Child entries of
-  category `camera` are kept; other categories (SMART sensors of an H200)
-  are left out. Implemented for cameras; SMART children of a camera hub Not
-  implemented.
+  and paged (`child_device_list`, `child_component_list`). Entries of
+  category `camera` or `ipcamera` (`CAMERA_CATEGORIES` in `client/models.py`)
+  are cameras or doorbells; entries whose category starts with `subg.` are
+  sub-GHz devices of the SMART dialect, of the kind their category tells
+  (`category_kind`), an unknown `subg.` category giving the generic
+  accessory kind; any other entry (an infrared remote, an entry without a
+  category) is left to the hub. Implemented.
 
 ### Paging on cameras
 
@@ -421,12 +476,21 @@ Integration: Not implemented. The identification refuses `IOT.*` families
 - The positive code `40108` (device-side timeout) is the only failure some
   cameras report with a positive sign; `40210` also occurs positive in hub
   relays.
+- A child of the SMART dialect that does not understand a batch relayed to
+  it may answer it without any code.
 
-Integration (`_code` in `client/protocol.py`): the code of an answer is its
-integer `error_code`; an answer without one is a success when it holds
-`result` (and always for a native request); anything else, a missing code
-or a code that is not an integer, becomes `CODE_MISSING` (`-100000`).
-`err_code` is not read. Implemented, `err_code` Not implemented.
+Integration (`_code` and `_relay_code` in `client/protocol.py`): the code of
+an answer is its `error_code`, or its `err_code` when it has no
+`error_code`. A code that is not a JSON integer (a boolean or a text
+included) makes the answer unreadable (`TapoKasaResponseError`). An answer
+without any code is a success only where it may be bare: the whole answer of
+a camera-dialect device reached directly (the H200 answers so), and the
+answer of a SMART child to a relayed batch; anywhere else it is unreadable.
+A successful read without a `result` object has nothing to show: its outcome
+is `CODE_NOT_QUERIED` (`-100001`), never an empty result. A successful write
+without `result` gives an empty result. The code of a relay is described
+under [Relay to children: `controlChild`](#relay-to-children-controlchild).
+Implemented.
 
 ## Classification of codes
 
@@ -434,28 +498,92 @@ The integration sorts codes into sets declared in `client/const.py`:
 
 | Set | Codes | Meaning |
 |---|---|---|
-| `RETRYABLE_CODES` | `9999`, `1112`, `1002`, `-1001`, `-40401`, `-40413`, `-1`, `-40421`, `-40210` | A new session and another attempt can clear the failure. |
-| `UNSUPPORTED_CODES` | `-1008`, `-1002`, `-1001`, `-40106`, `-40210` | What a device usually answers for a method or a parameter it does not have. |
-| `SESSION_CODES` | `RETRYABLE_CODES` minus `UNSUPPORTED_CODES`: `9999`, `1112`, `1002`, `-40401`, `-40413`, `-1`, `-40421` | Codes that can only mean a lost session. |
-| `AUTH_CODES` | `-1501`, `1111`, `1100`, `1003`, `-1005`, `-40412` | Credentials refused; another attempt would count towards a lockout. |
+| `RETRYABLE_CODES` | `9999`, `1112`, `1002`, `-1001`, `-40401`, `-40413`, `-1`, `-40421`, `-40210`, `-2402` | A new session and another attempt can clear the failure. |
+| `METHOD_CODES` | `-1002`, `-40106` | A method the device itself does not have. |
+| `INVALID_PARAMS_CODES` | `-1008`, `-40209`, `-40210` | Parameters the device itself refuses for a method it has; the camera dialect also tells a format it does not accept with `-40210`. |
+| `UNSUPPORTED_CODES` | `METHOD_CODES`, `INVALID_PARAMS_CODES` and `-1001` | What a device usually answers for a method or a parameter it does not have. |
+| `SESSION_CODES` | `RETRYABLE_CODES` minus `UNSUPPORTED_CODES`: `9999`, `1112`, `1002`, `-40401`, `-40413`, `-1`, `-40421`, `-2402` | Codes that can only mean a lost session. |
+| `RELAY_METHOD_CODES` | `METHOD_CODES`, `-1001`, `-50021`, `-40210`, `40210` | In an answer a hub relays: a method the paired device does not have, or a request the hub refuses to relay. |
+| `RELAY_INVALID_PARAMS_CODES` | `-1008`, `-40209` | In an answer a hub relays: parameters the paired device refuses. |
+| `FAILURE_CODES` | `-1301`, `40108` | A method that failed for this request only (a child that fails behind its hub, a device-side timeout); the next poll asks again. |
+| `RATE_CODES` | `-40109` | The same request came less than a second before; the device ran nothing. |
+| `AUTH_CODES` | `-1501`, `1111`, `1100`, `1003`, `-1005`, `-40412`, `-2203` | Credentials refused; another attempt would count towards a lockout. |
+| `LOCKOUT_CODES` | `-40404`, `-2101` | Logins suspended after too many failures (see [Camera HTTPS control channel](camera-channel.md#lockout) and [TPAP](tpap.md#lockout)). |
 | `USERNAME_CODES` | `-40411`, `-60502` | Account name refused by a camera login. |
-| `_NO_BATCH_CODES` (`client/protocol.py`) | `-1003`, `-100000` | At the top of a batch: the device could not read the batch at all. |
+| `_CODE_BATCH_FAILED` (`client/protocol.py`) | `1200` | At the top of a batch: the batch failed to run as a whole; none of its methods ran. |
+| `_NO_BATCH_CODES` (`client/protocol.py`) | `-1003` | At the top of a batch: the device could not read the batch at all. |
+| `_INNER_REFUSAL_CODES` (`client/protocol.py`) | `METHOD_CODES`, `-1003`, `1200` | The code a child answers a whole relayed batch with when it does not understand batches. |
+
+### Classes of refused methods
+
+A refused method gets an error of the class its code tells (`refusal` in
+`client/errors.py`). The table depends on whether the answer came from the
+device itself or from a device its hub relays to:
+
+| Code | Device reached directly | Answer relayed by a hub | Translation key |
+|---|---|---|---|
+| `-1002`, `-40106` | `TapoKasaMethodError` | `TapoKasaMethodError` | `unsupported_setting` |
+| `-1001` | Unspecific error; often a method the device does not have | Element, top | Refused method; through a hub, `TapoKasaMethodError`; retryable only at the top of a batch. |
+| `-50021`, `40210` | `TapoKasaDeviceError` | `TapoKasaMethodError` | `method_refused` directly, `unsupported_setting` relayed |
+| `-40210` | `TapoKasaInvalidParamsError` | `TapoKasaMethodError` | `invalid_params` directly, `unsupported_setting` relayed |
+| `-1008`, `-40209` | `TapoKasaInvalidParamsError` | `TapoKasaInvalidParamsError` | `invalid_params` (placeholder `method`) |
+| `-1301`, `40108` | `TapoKasaChildFailureError` | `TapoKasaChildFailureError` | `child_failure` (placeholder `method`) |
+| `-40109` | The same request was received twice within one second | Camera, camera hub, relays | `TapoKasaRateError`: the query is sent again once after `RETRY_PAUSE` (1 s), on the same session, a write included, since the device ran nothing; a second refusal fails the query. Inside a relayed write it is the refusal of the method, never sent again. |
+| any other | `TapoKasaDeviceError` | `TapoKasaDeviceError` | the key of the code when it has one (see [Features of cameras](#features-of-cameras)), else `method_refused` |
+
+Which table applies:
+
+- A method a device answers itself, in a single request or a batch
+  element, reads with the direct table.
+- The code the hub gives a relay (the top of a `control_child` answer, or
+  the element and `result.err_code` of a `controlChild` relay) reads with
+  the relayed table, for every method of the relay.
+- The answer of the child inside the relay reads with the relayed table for
+  a SMART child (of a SMART hub or of a camera hub), and with the direct
+  table for a camera or doorbell behind a camera hub: a camera tells a
+  method it lacks or a module it does not know the same way, relayed or
+  not. So `-40210` from a camera child is an invalid parameter, while
+  `-40210` or `40210` given to the relay itself is a refused method.
+- A native camera request reads with the direct table, relayed or not; a
+  refusal of the relay itself reads with the relayed table.
+
+The Home Assistant layer turns a write to a paired device the hub lists
+offline into `TapoKasaChildOfflineError` (translation key `child_offline`)
+before anything is sent: the hub would only refuse it after a long wait.
+
+### Where a code is read
 
 Where a code is read decides what it does (`_guard`, `_async_batch`,
-`_async_attempt`, `_async_relay`, `_async_native`):
+`_async_attempt`, `_async_spread`, `_async_relay`, `_async_native`):
 
 | Place | Code in | Effect |
 |---|---|---|
-| Top of a batch sent directly | `RETRYABLE_CODES` | `TapoKasaRetryableError`: session forgotten, pause 1 s, query attempted again. |
-| Top of a batch sent directly | `AUTH_CODES` | `TapoKasaAuthError`: query fails, reauthentication. |
-| Top of a batch sent directly | `_NO_BATCH_CODES` | SMART: batches given up (size 1) and `TapoKasaRetryableError`, so the next attempt sends each method alone. Camera: `TapoKasaDeviceError`, query fails. |
-| Top of a batch sent directly | any other non-zero code | `TapoKasaDeviceError`: query fails. |
-| Top of a single request sent directly, when the attempt sent no batch | `SESSION_CODES` / `AUTH_CODES` | As above (retryable / authentication). The narrower set keeps a method the device does not have from costing new sessions. |
-| Top of a single request otherwise, and batch elements | any non-zero code | Outcome of that method only: `TapoKasaDeviceError(code, method)`. The query and the session go on. |
-| Top of a relay (parent's code) | Camera relay: `RETRYABLE_CODES`; SMART relay: `SESSION_CODES`; both: `AUTH_CODES` | Query fails as for a direct request. |
-| Top of a relay, other code; relay element; child's own code | any non-zero code | Outcome of every method of that relay. |
-| Top of a native request sent directly | `SESSION_CODES` / `AUTH_CODES` | As for a direct request. |
-| Top of a native request, other code | any non-zero code | `TapoKasaDeviceError` raised to the caller. |
+| Top of a batch sent directly | `RATE_CODES` | `TapoKasaRateError`: the query is sent again once after `RETRY_PAUSE` (1 s), on the same session, writes included. |
+| Top of a batch sent directly | `RETRYABLE_CODES` | `TapoKasaRetryableError`: session forgotten; a read is attempted again on a new session (see [Retries](#retries)). |
+| Top of a batch sent directly | `AUTH_CODES` | `TapoKasaAuthError`: query fails and the refusal is handed to the transport, which then sends no login on that connection (see [Transports](transports.md#login-guard-and-suspended-logins)); reauthentication. |
+| Top of a batch sent directly | `LOCKOUT_CODES` | `TapoKasaLockoutError` with the seconds the answer tells (`sec_left`, `lockedMinute`): query fails; the suspension is remembered for the device and no login is sent to it while it lasts, 30 minutes when untold, and an answer that tells none raises the lockout with the seconds left of the suspension it starts or of the one already remembered (see [Transports](transports.md#login-guard-and-suspended-logins)). |
+| Top of a batch sent directly | `1200` | Both dialects: the methods of the batch are sent alone, on the same session, in the same attempt; batches are not given up. |
+| Top of a batch sent directly | `-1003` | SMART: batches given up for a while (see [Fallback and re-arm](#fallback-and-re-arm)) and the methods sent alone in the same attempt. Camera: the refusal fails the query. |
+| Top of a batch sent directly | any other non-zero code | The refusal of `multipleRequest` fails the query. |
+| No answer in time to a batch sent directly | — | SMART: batches given up for a while; the query fails with `TapoKasaTimeoutError`, and the next attempt sends each method alone. Camera: the query fails. |
+| Top of a single request sent directly, when the attempt sent no batch | `RATE_CODES` / `SESSION_CODES` / `AUTH_CODES` / `LOCKOUT_CODES` | As above (repeat once / retryable / authentication / suspension). The narrower set keeps a method the device does not have from costing new sessions. |
+| Top of a single request otherwise, and batch elements | any non-zero code | Outcome of that method only, of the class of [Classes of refused methods](#classes-of-refused-methods). The query and the session go on. |
+| Top of a relay batch of the parent (outer `multipleRequest` of relays) | `RATE_CODES` / `SESSION_CODES` / `AUTH_CODES` | Query fails as for a direct request; a `-40109` in a write is the refusal of every method instead, never sent again. |
+| Top of a relay batch of the parent, other code | any non-zero code, `LOCKOUT_CODES` included | The code of every relay it held: a code of suspended logins there is the verdict of the parent on the relays, never a suspension of its logins. |
+| Top of a `control_child` relay (parent's code) | `RATE_CODES` / `SESSION_CODES` / `AUTH_CODES` | Query fails as for a direct request. A code of `LOCKOUT_CODES` there is the refusal of every method of the relay, as any other code. |
+| Code of a relay (parent's verdict, other code) | `RATE_CODES` | The query fails and is sent again once after a pause; in a write, the refusal of the method instead. |
+| Code of a relay (parent's verdict, other code) | any other non-zero code | Outcome of every method of that relay (relayed table). |
+| Code of a relayed batch | `-40210`, `40210` from a camera hub | Inner batches of that child given up for a while; a read sends its methods again alone, a write gets the refusal. |
+| Code of a relayed batch | `-100000` (no answer from the child) for a SMART child | Read as an empty answer of the child: inner batches of that child given up, a read sends its methods alone, a write gets `-100001` for each method. |
+| Answer of a child to a relayed batch, no element paired | code in `_INNER_REFUSAL_CODES`, or no code, for a SMART child | Inner batches of that child given up for a while; a read sends its methods alone. |
+| Answer of a child to a relayed batch, no element paired | any other non-zero code | Refusal of every method of the batch. |
+| Top of a native request sent directly | `RATE_CODES` / `SESSION_CODES` / `AUTH_CODES` / `LOCKOUT_CODES` | As for a direct request. |
+| Top of a native request, other code | any non-zero code | Refusal raised to the caller. |
+
+A batch that went through with some of its methods unanswered (firmware
+that stops at the first failing method) leaves those methods to be sent
+alone in the same attempt, for a read. In a write, every unanswered method
+gets `CODE_NOT_QUERIED` (`-100001`): the device may have run it.
 
 The transports read codes of their own before the request layer: see
 [Camera HTTPS control channel](camera-channel.md#reply-decoding) (`401`,
@@ -469,10 +597,22 @@ failure of a method (element, single request, relay); the rules of
 [Classification of codes](#classification-of-codes) apply on top. Every
 refused method ends, for an entity action, as a translated
 `HomeAssistantError` (`error_translation` in `coordinator.py`): the
-translation key of the code when it has one, else `method_refused` with
-placeholders `method` and `code`, else `request_refused` with `code`. A read
-refused during a refresh is left out of the snapshot and held back (see
-[Device layer reactions](#device-layer-reactions)).
+translation key of the code when it has one, else the key of its class
+(`unsupported_setting`, `invalid_params` or `child_failure`, see
+[Classes of refused methods](#classes-of-refused-methods)), else
+`method_refused` with placeholders `method` and `code`, else
+`request_refused` with `code`. A read refused during a refresh keeps its
+previous result and is held back (see
+[Device layer reactions](#device-layer-reactions)), but for the list of the
+cameras a camera hub lists apart. A method or parameters refusal of that
+list, at any read before the hub answered it on the connection, stops it
+until the next connection, or until a read of the identity of the hub
+reports another firmware (the components of a hub are read at the
+connection alone, so a change of them is only seen at a new connection).
+A code of `RETRYABLE_CODES` at the top of the answer of its batch, such as
+`-40210` or `-1001`, is no such refusal: it is a lost session, the read is
+sent again on a new session, and a read that keeps getting it is held back
+as any other failure (see [Lists](#lists)).
 
 ### Session, transport and login
 
@@ -483,22 +623,22 @@ refused during a refresh is left out of the snapshot and held back (see
 | `1000` | No transport | SMART | Refused method. |
 | `1001` | Command cancelled | SMART | Refused method. |
 | `1002` | Transport not available | SMART | Retryable. |
-| `1003` | Credentials unknown to the transport; also what TPAP-only firmware answers to the older handshakes and to `discover` without TPAP | SMART login, handshakes | Authentication failure, reauthentication. |
+| `1003` | Credentials unknown to the transport; also what SPAKE2+-only firmware answers to the AES key exchange, and to `discover` when it offers nothing | SMART login, handshakes | At the AES key exchange: `TapoKasaUnsupportedError(scheme="tpap")`, the device is identified again (see [Discovery](discovery.md#identification-again-after-a-firmware-update)). At the AES login: the session is lost (`TapoKasaRetryableError`). Anywhere else: authentication failure, reauthentication. |
 | `1100` | Handshake failed | SMART | Authentication failure. |
 | `1111` | Login failed | SMART | Authentication failure. |
 | `1112` | HTTP transport failed | SMART | Retryable. |
-| `1200` | Multiple request failed | SMART, top of a batch | Refused method (at the top of a batch: the query fails). |
+| `1200` | Multiple request failed: the batch did not run as a whole | SMART and camera, top of a batch | The methods of the batch are sent alone in the same attempt; batches are not given up. Unconfirmed: which models answer it. |
 | `-1` | General failure; on cameras also a failed tag check (`"msg":"Check tapo tag failed"`) | Top of a camera answer | Retryable (`SESSION_CODES`). |
 | `-1005` | AES decoding failed: the request was encrypted with keys of another account | Top | Authentication failure. |
 | `-1501` | Login error, account not accepted | SMART login | Authentication failure. |
-| `-2101` | TPAP attempt limit (logins locked; `error_info.lockedMinute`, `error_info.remainAttempts`); in feature answers, account error | TPAP login, `discover` | Refused method; the lock duration is not read. See [TPAP](tpap.md#lockout). |
-| `-2201`, `-2202` | TPAP: cipher suites, passcode type not supported (in feature answers: statistics error, statistics not saved) | `pake_register` | Refused method. |
-| `-2203` | TPAP: wrong credentials | `pake_share` (SMART) | Refused method. |
-| `-2402` | TPAP session invalid | TPAP frame (SMART) | Refused method. |
-| `-40209` | Invalid arguments; invalid login credentials; `discover` refused | Camera, login | Refused method. |
-| `-40211` | Missing necessary parameters, answered to the first login request. Three causes: the request carried no `cnonce`; the account-wide Third-Party Compatibility option was not applied to this device; firmware that only accepts TPAP. Unconfirmed: the option is left unapplied when the device was offline while it was turned on, and turning it off and on while the device is online, then closing the Tapo app, cures it; a first login request before and after that remedy would confirm it. See [Camera HTTPS control channel](camera-channel.md#login-error-codes) | Camera login | `TapoKasaUnsupportedError(scheme="tpap")`, switch to TPAP. On a device that does not speak TPAP the configuration flow ends with `unsupported_device`, and at a refresh every such error schedules a reload of the entry (`async_handle_failure` in `coordinator.py`), each reload sending logins again: **Partially implemented**. |
+| `-2101` | SPAKE2+ attempt limit: logins suspended, for `lockedMinute` minutes (under `error_info`, `data`, `result` or `result.data`), with the attempts left in `remainAttempts`; in feature answers, account error | TPAP login, `discover` | At a login, and at the top of an answer of the device itself (a single request, a batch, a TPAP frame refused in clear text): `TapoKasaLockoutError` for `lockedMinute` × 60 s; when the reply tells no duration the client assumes 1800 s (`LOCKOUT_DELAY`) and logs it once at warning level. No login reaches the device until the end, whatever the connection or the identification that sends it. `remainAttempts` is not read. As the code of a method inside a batch or of a relay: refused method. See [TPAP](tpap.md#lockout). |
+| `-2201`, `-2202` | SPAKE2+: cipher suites, passcode type not supported (in feature answers: statistics error, statistics not saved) | `pake_register` | At the login: `TapoKasaUnsupportedError(scheme="tpap")`, the integration cannot finish this login. Elsewhere: refused method. |
+| `-2203` | SPAKE2+: wrong credentials | `pake_share` (SMART) | Authentication failure (`AUTH_CODES`), reauthentication. |
+| `-2402` | SPAKE2+ session invalid | TPAP frame (SMART) | Retryable (`SESSION_CODES`): the session is forgotten and a read is attempted again on a new one. |
+| `-40209` | Invalid arguments; invalid login credentials; `discover` refused | Camera, login | Method answer: `TapoKasaInvalidParamsError`, translation key `invalid_params` with the method. Login: see [Camera HTTPS control channel](camera-channel.md#login-error-codes). `discover`: no SPAKE2+ offer. |
+| `-40211` | Missing necessary parameters, answered to the first login request. Three causes: the request carried no `cnonce`; the account-wide Third-Party Compatibility option is off or was not applied to this device; firmware that only accepts SPAKE2+. Unconfirmed: the option is left unapplied when the device was offline while it was turned on, and turning it off and on while the device is online, then closing the Tapo app, cures it; a first login request before and after that remedy would confirm it. See [Camera HTTPS control channel](camera-channel.md#login-error-codes) | Camera login | The `discover` request follows at once. A device that offers SPAKE2+ there raises `TapoKasaUnsupportedError(scheme="tpap")`: the configuration flow logs in with TPAP, a loaded entry is identified again. A device that offers nothing raises `TapoKasaCompatibilityError`: the configuration flow shows `third_party_compatibility`, and a loaded entry raises the repair issue of that name and retries its setup after 30 s at least. Implemented. |
 | `-40401` | Session expired (invalid `stok`); during a login, an invitation to the plain-hash login or a refused proof | Camera, TPAP | Retryable on a session; see [Camera HTTPS control channel](camera-channel.md#login-error-codes) for logins. |
-| `-40404` | Device blocked after failed logins; the seconds left are in `sec_left`, under `data` or `error_info` on some firmware and under `result` on others. Unconfirmed: during a lockout, `pake_register` of a C120 and a C121 on 1.9.4 answers `{"error_code": -40404, "result": {"sec_left": 166}}`, and the older camera login places `sec_left` under `result` too; a login attempt during a lockout on such firmware would confirm it | Camera login, TPAP | `TapoKasaLockoutError`, nothing sent until the end; `sec_left` is looked for in `error_info`, `data`, `result` and `result.data` (`client/transport.py`). |
+| `-40404` | Device blocked after failed logins; the seconds left are in `sec_left`, under `data` or `error_info` on some firmware and under `result` on others. Unconfirmed: during a lockout, `pake_register` of a C120 and a C121 on 1.9.4 answers `{"error_code": -40404, "result": {"sec_left": 166}}`, and the older camera login places `sec_left` under `result` too; a login attempt during a lockout on such firmware would confirm it | Camera login, TPAP | `TapoKasaLockoutError`, no login sent until the end, 1800 s (`LOCKOUT_DELAY`) when no `sec_left` is told; `sec_left` is looked for in `error_info`, `data`, `result` and `result.data` (`client/transport.py`). The same at the top of an answer of the device itself; as the code of a relay, the refusal of its methods. |
 | `-40405` … `-40409` | Factory state, out of limit, other error, system blocked, nonce expired | Camera login | Refused method. |
 | `-40411`, `-60502` | Account name refused. `-60502` (unknown user name) comes inside `result.data.code` of an outer `-40401`. Unconfirmed: the secure login answers it whenever the name is not `admin` (the account e-mail address was refused by a C200 on 1.3.17, an H200 and an H500), while a D235 on 1.2.2 accepted the e-mail address and refused `admin` | Camera login | Authentication failure; the integration always logs in as `admin`. |
 | `-40412` | HomeKit login failed | Login | Authentication failure. |
@@ -515,31 +655,31 @@ refused during a refresh is left out of the snapshot and held back (see
 
 | Code | Meaning | Seen in | Reaction |
 |---|---|---|---|
-| `-1001` | Unspecific error; often a method the device does not have | Element, top | Refused method; retryable only at the top of a batch. |
-| `-1002` | Unknown method | Element | Refused method. |
-| `-1003` | JSON decoding failed; at the top of a batch, the device cannot take batches (P100) | Top of a batch | SMART: batches given up, query again; camera: query fails. |
+| `-1001` | Unspecific error; often a method the device does not have | Element, top | Refused method; through a hub, `TapoKasaMethodError`; retryable only at the top of a batch. |
+| `-1002` | Unknown method | Element | `TapoKasaMethodError` (`unsupported_setting`). |
+| `-1003` | JSON decoding failed; at the top of a batch, the device cannot take batches (P100) | Top of a batch; answer of a relayed batch | SMART: batches given up for a while and the methods sent alone in the same attempt; camera: the query fails. From a SMART child to a relayed batch: inner batches of the child given up for a while. Elsewhere: refused method. |
 | `-1004` | JSON encoding failed | SMART | Refused method. |
 | `-1006` | Wrong request length | SMART | Refused method. |
 | `-1007` | Cloud failure | SMART | Refused method. |
-| `-1008` | Wrong parameters | Element | Refused method. |
-| `-1010` | Invalid public key | AES handshake | See [Transports](transports.md). |
+| `-1008` | Wrong parameters | Element | `TapoKasaInvalidParamsError` (`invalid_params`). |
+| `-1010` | Invalid public key | AES handshake | `TapoKasaDeviceError`: the query fails; see [Transports](transports.md#aes-secure-passthrough-over-http). |
 | `-1101` | Session parameter error | SMART | Refused method. |
 | `-40101` | Parameter to set does not exist (cameras); system error (SMART) | Element | Refused method. |
 | `-40105` | Method does not exist | Camera element | Refused method. |
-| `-40106` | Method not supported | Camera element | Refused method. |
-| `-40109` | The same request was received twice within one second | Camera, camera hub | Refused method. Not handled specifically (`CODE_REPEATED_REQUEST` is declared but unused). |
-| `40108` | Device-side timeout (positive code) | Camera | Refused method (`CODE_DEVICE_TIMEOUT` declared but unused). |
-| `-40210`, `40210` | Protocol format error: unknown module or section, or a request in the wrong dialect for a hub child | Camera element, top, hub relay | Element: refused method. Top of a batch: retryable. |
-| `-50021` | Relay refused: child model not supported by the hub | Camera hub relay (`err_code`) | Read as `-100000` for every relayed method. |
-| `-100000` | Client-side: no integer code in an answer that has no `result` | Integration only | Refused method; at the top of a SMART batch, batches given up. |
-| `-100001` | Client-side: method left unanswered, or a native `get` without its module | Integration only | Refused method. |
+| `-40106` | Method not supported | Camera element | `TapoKasaMethodError` (`unsupported_setting`). |
+| `-40109` | The same request was received twice within one second | Camera, camera hub, relays | `TapoKasaRateError`: the query is sent again once after `RETRY_PAUSE` (1 s), on the same session, a write included, since the device ran nothing; a second refusal fails the query. Inside a relayed write it is the refusal of the method, never sent again. |
+| `40108` | Device-side timeout (positive code) | Camera, hub relay | `TapoKasaChildFailureError`: translation key `child_failure`; the next poll asks again. |
+| `-40210`, `40210` | Protocol format error: unknown module or section, or a request in the wrong form for a hub child | Camera element, top, hub relay | Element of a device reached directly, or of a camera behind its hub: `TapoKasaInvalidParamsError`. Code of a relay (camera hub): `TapoKasaMethodError`, and for a relayed batch, inner batches of the child given up for a while. Top of a batch of the device's own methods: retryable. |
+| `-50021` | Relay refused: child model not supported by the hub | Camera hub relay (`err_code`) | `TapoKasaMethodError` for every relayed method (`unsupported_setting`). |
+| `-100000` | Client-side (`CODE_MISSING`): a relay that brings no answer from the child | Integration only | Refused method; from a SMART child to a relayed batch, read as an answer it did not understand. |
+| `-100001` | Client-side (`CODE_NOT_QUERIED`): method left unanswered by a batch or a write, a read answered without `result`, or a native `get` without its module | Integration only | Refused method; a read is held back like any refused read. |
 
 ### Features of SMART devices
 
 | Code | Meaning | Reaction |
 |---|---|---|
 | `-1201` | Quick setup error | Refused method. |
-| `-1301` | Device error (also a child that fails behind a hub) | Refused method. |
+| `-1301` | Device error (also a child that fails behind a hub) | `TapoKasaChildFailureError` (`child_failure`); the next poll asks again. |
 | `-1302` | Device next-event error | Refused method. |
 | `-1401`, `-1402` | Firmware error, firmware version error | Refused method. |
 | `-1601`, `-1602`, `-1603` | Time error, system time error, time not saved | Refused method. |
@@ -599,9 +739,12 @@ Device facts:
 - A device handles one request at a time per session: the counters and tags
   of the camera channel and of TPAP only make sense in order, and two logins
   displace each other.
-- Cameras refuse the same request received twice within one second
-  (`-40109`).
+- Cameras and camera hubs refuse the same request received twice within one
+  second (`-40109`), and run nothing for it.
 - Large batches can take seconds: about 5.8 s for a KH100 with 15 children.
+  A hub that relays to a paired device may have to wake it before it
+  answers, and a read that asks the vendor cloud (the offer of a new
+  firmware) answers only once the cloud did.
 - Some plugs (P100) close the connection after each request.
 - A write to an offline hub child is answered only after a long delay.
 
@@ -610,14 +753,17 @@ Integration:
 | Item | Value | Where |
 |---|---|---|
 | Time limit of one HTTP exchange (connection, TLS, request, complete answer) | 10 s (`DEFAULT_TIMEOUT`) | `client/http.py` (`async_post`) |
-| Attempts of one query | 1 + `DEFAULT_RETRIES` (3) = 4 | `TapoKasaProtocol._async_run` |
-| Pause after a timeout or a retryable failure | 1 s (`RETRY_PAUSE`), none after the last attempt | `_async_run` |
-| Pause after a broken connection | None: attempted again at once on the same session | `_async_run` |
-| Queries at a time per device | One: `TapoKasaProtocol._lock` is held for the whole query, attempts and pauses included; the children of a hub share the protocol object of the hub | `client/protocol.py` |
+| Attempts of one query | A read: 1 + `DEFAULT_RETRIES` (1) = 2, plus one repeat of a request refused for coming too soon. A write: 1, plus that repeat | `TapoKasaProtocol._async_attempts` |
+| Pause before a new session | 1 s (`RETRY_PAUSE`) | `_async_renewed` |
+| Pause after a broken connection or a server error | 0.25 s (`CONNECTION_PAUSE`), same session | `_async_attempts` |
+| Pause before repeating a request refused for coming too soon | 1 s (`RETRY_PAUSE`), same session | `_async_attempts` |
+| Queries at a time per connection | One: the gate (`TapoKasaGate`) is held for the whole query, attempts and pauses included; the children of a hub share the protocol object, hence the gate, of the hub | `client/protocol.py` |
 | Exchanges at a time per transport | One: `TapoKasaTransport._lock` | `client/transport.py` |
-| Refresh interval | 30 s (`UPDATE_INTERVAL`), 600 s for battery-powered devices (`BATTERY_UPDATE_INTERVAL`) | `const.py`, `coordinator.py` |
-| Pacing between requests | None | — |
-| Overall limit of a query | None; worst case about 4 × (requests of an attempt × 10 s) + 3 s | — |
+| Time limit of a write or an action | 10 s (`DEFAULT_TIMEOUT`) from the moment the query holds the gate | `client/device.py` (`_urgency`, `_async_action`) |
+| Time limit of slow reads and of the trigger logs on the connection of a hub | 4 s (`SLOW_READ_TIMEOUT`) from the moment the query holds the gate | `client/device.py` |
+| Wait of a slow read for its turn | At most 4 s (`SLOW_READ_TIMEOUT`); past that it is dropped without traffic (`TapoKasaDroppedError`) | `TapoKasaGate` |
+| Refresh interval | 30 s (`UPDATE_INTERVAL`); 5 s for a SMART hub and for a hub with sub-GHz children (`HUB_UPDATE_INTERVAL`); 600 s for devices on battery and sub-GHz children (`BATTERY_UPDATE_INTERVAL`) | `const.py`, `coordinator.py` |
+| Trigger logs of a hub | A cycle every 1 to 5 s, see [Hub trigger logs](events.md#hub-trigger-logs) | `hub_events.py` |
 
 The config flow connects with `retries=0`, so a login is presented once
 (`_async_login` in `config_flow.py`).
@@ -631,12 +777,28 @@ The config flow connects with `retries=0`, so a login is presented once
 - `TapoKasaQuery` (`client/models.py`) is one read of the catalogue:
   `key` (name under which its result is stored in a snapshot), `method`,
   `params`, `component` (component the device must have negotiated, `None`
-  to send it anyway), `kinds` (device kinds it applies to, `None` for all),
-  `children` (sent to cameras behind a hub), `root` (sent to devices reached
-  directly). The catalogue (`client/catalog.py`) declares every read once:
-  `CAMERA_QUERIES` for cameras, doorbells and camera hubs, `CHIME_QUERIES`
-  for chimes. Several reads may share a wire method and differ by their
-  parameters.
+  to send it anyway), `alternatives` (other components that serve as well),
+  `ungated` (kinds that get the read whatever their components), `kinds`
+  (device kinds it applies to, `None` for all), `children` (sent to devices
+  behind a hub), `root` (sent to devices reached directly) and `interval`
+  (seconds between two reads, `None` for every refresh). The catalogue
+  (`client/catalog.py`) declares every read once: `CAMERA_QUERIES` for
+  cameras, doorbells and camera hubs, `SMART_QUERIES` for chimes, SMART
+  hubs and the sub-GHz devices paired with a hub. Several reads may share a
+  wire method and differ by their parameters.
+- A few reads of the catalogue are never part of a refresh.
+  `UNREFRESHED_QUERIES` (`client/catalog.py`) is the one place that tells
+  when each of them is sent instead, as a `TapoKasaReadMoment`: the
+  component negotiations `COMPONENTS` (`getAppComponentList`) and
+  `SMART_COMPONENTS` (`component_nego`) at `CONNECTION`, that is at the
+  setup of the entry and each time it is loaded again, never in between,
+  even when the device reports a new firmware; the categories a hub can
+  pair, `CHILD_CATEGORIES` (`getSupportChildDeviceCategory`) and
+  `SMART_CHILD_CATEGORIES` (`get_support_child_device_category`), at
+  `PAIRING`, when a pairing scan starts; and `CHILD_ENTRY` at `NEVER`: its
+  result is the entry the hub lists a sub-GHz device with, taken from the
+  child list of the hub. These reads carry no `interval`, which only spaces
+  the reads of a refresh.
 - `_applies` (`client/device.py`) keeps the reads that match the device
   (root or child, kind, negotiated components) when the device is built.
 - `TapoKasaDevice._variants` turns a read into its requests: one per paired
@@ -650,12 +812,50 @@ The config flow connects with `retries=0`, so a login is presented once
 
 | Operation | What it does | Returns |
 |---|---|---|
-| `async_query(requests, child_id=None, retries=3)` | Runs several methods as one query. | One outcome per request, in order: the result object (empty for a success without data) or a `TapoKasaDeviceError` for a refused method. Only a failure of the whole query is raised. |
-| `async_call(method, params, child_id=None, retries=3)` | One method. | Its result; a refusal is raised. |
-| `async_native(verb, payload, child_id=None, retries=3)` | One native camera request. | The answer without `error_code`; a refusal is raised. |
-| `async_list(method, params, key, child_id=None)` | A paged list. | The elements read. |
+| `async_query(requests, *, child_id=None, child_dialect=None, retries=DEFAULT_RETRIES, priority=STATE, timeout=None, write=None, owner=None)` | Runs several methods as one query. `write` defaults to whether the priority is `WRITE`; `owner` makes it a slow read of that device. | One outcome per request, in order: the result object (empty for a write without data) or a `TapoKasaDeviceError` for a refused method. Only a failure of the whole query is raised. |
+| `async_call(method, params=None, *, child_id=None, child_dialect=None, retries, priority, timeout, write)` | One method. | Its result; a refusal is raised. |
+| `async_native(verb, payload, *, child_id=None, retries, priority, timeout)` | One native camera request; a write when its priority is `WRITE`. | The answer without `error_code`; a refusal is raised. |
+| `async_list(method, params, key, child_id=None, *, child_dialect=None, priority=STATE)` | A paged list, read in one query. | `TapoKasaChildList(entries, complete)`. |
+| `async_query_children(requests, *, priority, retries, timeout)` | One read relayed to each of several SMART children, keyed by child identifier. | One outcome per child. |
 
-With `child_id` the methods are relayed by the parent to that child.
+With `child_id` the methods are relayed by the parent to that child, in the
+dialect of the parent unless `child_dialect` names another one (a SMART
+child of a camera hub). `children_batching` tells whether requests to
+several children share one batch (`None` before any was sent, `False` while
+given up), and `forget(child_id)` drops what was learned of a child that
+left its parent.
+
+### Priority gate
+
+`TapoKasaGate` holds the connection of a device and of the children it
+relays for for one query at a time. A query that finds it held waits in the
+class of its priority (`TapoKasaPriority`): `WRITE` (0), `EVENT` (1, the
+trigger logs of a hub), `STATE` (2, the state poll, the default) and `SLOW`
+(3, reads with an interval and the reads of a camera behind its hub). The
+lowest class is served first, in order of arrival inside a class. The query
+on the wire is never interrupted, and its own time limit, which runs from
+the moment it holds the gate, bounds how long it holds it.
+
+Slow reads that name an owner (the device whose reads they are) take turns:
+among the waiting slow reads, the one whose device was served longest ago
+goes first, a device never served before any other. Such a read waits for
+its turn `SLOW_READ_TIMEOUT` (4 s) at most; past that it leaves the queue
+and raises `TapoKasaDroppedError` without any traffic, and its reads stay
+due for the next refresh. A cancelled or dropped waiter that was handed the
+gate in the meantime hands it on. Implemented.
+
+The device layer uses the classes this way:
+
+| Request | Class | Time limit | Owner |
+|---|---|---|---|
+| Write or action of a user, read a user asks for at once (`async_read_now`) | `WRITE` | 10 s | — |
+| Read on demand whose method only reads (`get`, `read`, `search`) | `STATE` | — | — |
+| Trigger logs of the paired devices | `EVENT` | 4 s | — |
+| State poll of a device reached directly, child lists | `STATE` | — | — |
+| State read of a camera behind its hub | `SLOW` | — (it may have to be woken) | the camera, once it answered its identity read |
+| Reads with an interval on the connection of a hub, for the hub or a child | `SLOW` | 4 s | the device |
+| Reads with an interval of a chime | `SLOW` | — | — |
+| Reads that wait for the vendor cloud (`SMART_LATEST_FW`) | `SLOW`, each in a query of its own after the other slow reads | as the other slow reads | as the other slow reads |
 
 ### Batching
 
@@ -665,12 +865,16 @@ With `child_id` the methods are relayed by the parent to that child.
 |---|---|---|
 | Methods per batch (`batch_size`) | No limit | 5 |
 | A query of one method travels in a batch (`batch_single`) | Yes | No: sent alone |
-| Batches given up for a device that cannot take them (`batch_fallback`) | No | Yes (size set to 1) |
-| Relay builder | `_camera_relay` (`controlChild`) | `_smart_relay` (`control_child`) |
-| Relay stamped with `request_time_milis` and `terminal_uuid` | No | Yes |
-| Part of the parent's answer that speaks for the relay | First element of the batch (`_first_response`) | The answer itself (`_same`) |
-| Member holding the child's answer | `response_data` | `responseData` |
-| Page parameters | `start_index` inside the first module (`_camera_page`) | `start_index` next to the parameters (`_smart_page`) |
+| Batches given up for a while for a device that cannot take them (`batch_fallback`) | No | Yes |
+| A whole answer without a code is a success (`bare_success`) | Yes | No |
+| Relay method and builder | `controlChild`, `_camera_relay` | `control_child`, `_smart_relay` |
+| One relay travels in a batch of the parent (`relay_batched`) | Yes | No |
+| Relay stamped with `request_time_milis` and `terminal_uuid` (`relay_stamped`) | No | Yes |
+| Member holding the child's answer (`relay_member`) | `response_data` | `responseData` |
+| Children that get one relay per method, all in one batch of the parent (`relay_spread`) | SMART children | None |
+| Answers of children read with the relayed table (`relayed_codes`) | No (cameras answer alike, relayed or not) | Yes |
+| Relay codes that give up the inner batches of a child (`relay_unbatched`) | `-40210`, `40210` | None |
+| Page parameters (`page`) | `start_index` inside the first module (`_camera_page`) | `start_index` next to the parameters (`_smart_page`) |
 
 - A method goes to the first batch that has room and does not already hold
   the same method name, so that every answer is matched by name, whatever
@@ -679,8 +883,8 @@ With `child_id` the methods are relayed by the parent to that child.
   to different batches.
 - `connectAp`, `getConnectStatus` and `scanApList` (`_UNBATCHED`) never go in
   a batch.
-- No batch is built when the batch size is 1 or when a SMART query holds a
-  single method.
+- No batch is built while batches are given up, nor when a SMART query
+  holds a single method.
 
 ### Sending a batch
 
@@ -689,23 +893,63 @@ With `child_id` the methods are relayed by the parent to that child.
 1. Builds `{"method":"multipleRequest","params":{"requests":[…]}}` with
    `_named` elements (`params` omitted when empty), stamped when sent
    directly, relayed when a child is named.
-2. A timeout of a batch sent directly gives up batches (SMART only; the
-   size stays 1 for the life of the protocol object once a later attempt
-   succeeds) and is raised, so the query is attempted again.
-3. The top-level code of a direct batch is classified (see
-   [Classification of codes](#classification-of-codes)).
+2. A batch sent directly that gets no answer in time gives up batches
+   (SMART only) and the time-out is raised, so that the next attempt sends
+   each method alone; that give-up stays only if the query then succeeds.
+3. The code at the top of a batch sent directly, or of the relay of a
+   relayed batch, is classified (see
+   [Where a code is read](#where-a-code-is-read)). `1200` at the top of a
+   batch sent directly leaves its methods to be sent alone, in both
+   dialects, and neither gives batches up nor tells that they work.
 4. Each element of `result.responses` that names a method of the batch gives
-   that method its outcome: its `result` (an empty object when absent) or
-   `TapoKasaDeviceError(code, method)`. Elements naming no method of the
-   batch are ignored.
-5. When no element matched and the (relayed) batch answer carries a code,
-   every method of the batch gets that code.
+   that method its outcome: its `result`, or the refusal of the class its
+   code tells. Elements naming no method of the batch are ignored.
+5. When no element matched in a relayed batch, the code of the child's
+   answer decides: a code of `_INNER_REFUSAL_CODES`, or no code, from a
+   SMART child gives up its inner batches and leaves the methods of a read
+   to be sent alone; any other code refuses every method of the batch.
+6. In a write, every method left unanswered gets `CODE_NOT_QUERIED`
+   (`-100001`).
+
+`_async_batch` also tells whether the device took the batch: answered
+without a failure of the batch as a whole and without giving batches up.
+Only such a batch puts batches back in use (see
+[Fallback and re-arm](#fallback-and-re-arm)). A batch that failed to run
+(`1200`), a relay the parent refused with a code other than the ones that
+give batches up, and a batch a child answered with a code alone fail for
+reasons of their own and tell nothing about batches.
+
+### Fallback and re-arm
+
+A device, or a child behind its parent, that proves unable to take batches
+gets its methods one by one for a while (`_Fallback` in
+`client/protocol.py`). Three records exist per connection: the batches of
+the device itself (given up after `-1003` or a batch left unanswered in
+time, SMART only), the inner batches relayed to each child (given up after
+a batch the child does not understand, or that a camera hub refuses to
+relay with `-40210` or `40210`), and the batches of relays shared by several
+children (see [Several children in one query](#several-children-in-one-query)).
+
+| Rule | Value |
+|---|---|
+| Batches tried again | once `_REARM_SUCCESSES` (10) queries succeeded without batches, or `_REARM_DELAY` (3 600 s) passed, whichever comes first: the next query that may send batches sends them |
+| Each refusal in a row | doubles both, up to `_MAX_REARM_FACTOR` (24): 240 queries or 24 hours at most |
+| Batches back in use | only once the device takes a batch again (`worked`, logged at debug level as "%s taken by the device again"): the row of refusals ends, and the next refusal starts from 10 queries or 1 hour again. Trying batches again changes nothing by itself |
+| A batch tried again that fails as a whole for a reason of its own (`1200`, a relay refused with another code, a child that answers with a code alone) | Nothing changes: batches stay due and the next query sends them again |
+| Batches given up by a code: `-1003` at the top of a batch of the device, `-40210` or `40210` for a batch relayed by a camera hub, a code of `_INNER_REFUSAL_CODES` answered by a SMART child, a shared batch refused as a whole with a code or with a relay refused inside it | Kept and logged at once, whatever becomes of the query: the device answered, and the methods sent one by one take longer than one batch, which alone may make the query run out of time |
+| Batches given up for another reason: a batch sent directly left unanswered in time, a SMART child that answers a batch without any code or of which the parent brings nothing back, a shared batch whose elements cannot be paired | Kept, and logged, only once the query succeeds; taken back as they were before the query when it fails, is cancelled or runs out of time |
+| A query that fails as a whole (out of time, out of reach) | Gives no batches up beyond those refused by a code, and puts none back in use: a device out of reach fails batches and single requests alike |
+| Log of a give-up | a warning for the first refusal of a row ("%s refused by the device, given up for %s queries or %s seconds"), debug for the next ones |
+| A child that leaves its parent | what was learned of its inner batches is forgotten |
+
+Implemented.
 
 ### Methods left unanswered
 
 `_async_attempt` sends alone, after the batches, every method that got no
 outcome: the `_UNBATCHED` methods, the methods a device dropped from its
-answer, and every method when no batch was built. Such a single request is
+answer in a read, the methods of a batch refused with `1200` or `-1003`,
+and every method when no batch was built. Such a single request is
 `{"method":m,"request_time_milis":…,"terminal_uuid":"…","params":p}` sent
 directly (`params` left out when empty), or a relay of
 `{"method":m,"params":p}` (with `params: null` when none). Its top-level code
@@ -717,88 +961,285 @@ Implemented.
 ### Relays
 
 `_async_relay` builds the relay of the dialect around the request for the
-child and sends it through the parent's transport. The parent's top-level
-code is guarded (a lost session or refused credentials fail the query); any
-other failure of the relay, or a child answer missing (`CODE_MISSING`), is
-returned as the answer `{"error_code": code}`, which the caller reads as the
-refusal of every relayed method. Implemented.
+child and sends it through the parent's transport: alone for `control_child`,
+as the single element of a `multipleRequest` for `controlChild`. The
+parent's top-level code is guarded (a lost session, refused credentials or a
+request sent too soon fail the query); the code the parent gives the relay
+is read as described under
+[Relay to children: `controlChild`](#relay-to-children-controlchild), and a
+relay without an answer of the child gets `CODE_MISSING`. A non-zero relay
+code is the refusal of every relayed method, read with the relayed table. A
+relayed read that runs out of time fails the query but keeps the session of
+the parent, which was waiting for its child. Implemented.
+
+The methods of a SMART child of a camera hub go one relay per method, all
+in one outer batch (`_async_spread`); see
+[Relay to children: `controlChild`](#relay-to-children-controlchild) for
+the pairing by position and the identity check. Implemented.
+
+### Several children in one query
+
+`async_query_children` relays one read to each of several SMART children
+(the trigger logs of a hub). The relays share batches of the parent of the
+dialect's size (5 relays on a SMART hub, all of them on a camera hub),
+paired by position. A batch the parent refuses as a whole with a code that
+does not tell a lost session, an element whose relay code is a method
+refusal or `-1003` (`_ELEMENT_REFUSAL_CODES`), and an answer whose
+elements cannot be paired, give up shared batches from that batch on: the
+relays left without an answer are sent alone, one request per child, and so
+are all of them while shared batches are given up. The first two are
+refusals by a code and stay whatever becomes of the query; the third is
+taken back when the query fails. Only a query whose shared batches all had
+every element paired, none refused, puts shared batches back in use. A
+query of one child, or of several without a shared batch, counts towards
+trying again.
+Unconfirmed: that a SMART hub takes several `control_child` relays in one
+`multipleRequest` and answers them in order. Implemented.
 
 ### Lists
 
-`_async_pages` reads a paged list as one query (each page is an attempt of
-one method, batched on cameras):
+`_async_pages` reads a paged list in one query (`async_list`, under the
+gate of the caller's priority). The first page is read with the retries of
+any query and its failure is raised; a later page gets a single attempt, and
+its failure only ends the list (refused credentials are still raised).
 
-- Pages are asked from `start_index` 0, then from the number of elements
-  read so far.
-- The list ends when a page is empty, when the answer has no integer `sum`,
-  when the elements read reach `sum`, or when a page starts elsewhere than
-  asked (a device that ignores the index; the page is not used).
-- At most 50 pages (`_MAX_PAGES`) are read; the list is then returned as far
-  as it got, with the debug record "List of %s left incomplete by the
-  device".
-- A refused page ends the read with that refusal.
+- Pages are asked from `start_index` 0, then from the number of entries
+  read so far, 50 pages at most (`_MAX_PAGES`).
+- With `sum`, the list is complete once the entries read reach it and every
+  page was sound. Without `sum`, it is complete once a page comes back empty
+  or shorter than the page before it, every page being sound.
+- The list ends incomplete when a page fails after the first, starts
+  elsewhere than asked, lacks its list, repeats a device or names none
+  (unsound), announces another total than the first page or none where the
+  first one did, comes empty or short before the total, or when the page cap
+  is reached.
+- A page that takes the list, or the total it announces, beyond
+  `MAX_CHILDREN` (256) entries, or the list beyond `_MAX_LIST_SIZE` (256 ×
+  4 KiB of compact JSON), is left out and ends the list incomplete.
+- The entries of each page join those read before through
+  `collect_entries` (`client/models.py`): an entry that names a device an
+  earlier entry named is dropped, the first entry of a device listed twice
+  standing for it, and an entry that names no device by a text is kept for
+  the device layer to reject; either makes the page unsound, and so does
+  an element that is not an object, which is dropped.
+- `TapoKasaChildList(entries, complete)` returns what was read, built by
+  `answered_list` (`client/protocol.py`), which logs a list left
+  incomplete at debug level ("List of %s left incomplete by the device",
+  logger `custom_components.tapo_kasa.client.protocol`). The list of the
+  cameras a camera hub lists apart, which is not paged, is gathered and
+  logged by the same two helpers.
 
-`_async_whole_list` (`client/device.py`) re-reads a list page by page only
-when the first page, read inside the refresh batch, holds fewer elements than
-its `sum`. The children of a hub are read this way at connection and at every
-refresh (`CHILD_DEVICES`, `CHILD_COMPONENTS`). Implemented.
+The device layer reads the child list of a hub (`CHILD_DEVICES` or
+`SMART_CHILD_DEVICES`) at every refresh, and the components of its children
+(`CHILD_COMPONENTS` or `SMART_CHILD_COMPONENTS`) when a listed child has
+components not yet known or a new firmware. Only a list read in full
+changes which children the hub has: a new child is added from it, and a
+child missing from `CHILD_REMOVAL_LISTS` (3) complete lists in a row, or
+from one complete list after it was unpaired from Home Assistant, is
+removed. An incomplete list only updates the children it holds; an answer
+without the list itself is never a complete list, even from a hub with
+nothing paired, since camera hubs answer that way with devices paired too,
+while a list present and empty is complete. Nor does a refresh change the
+children while the component list a listed child waits for came without
+any list, at that read or an earlier one within the hold of the read
+(logged at debug level as "Component list of the children answered without
+the list, so the children are kept as they are"); a component read that
+fails, or that leaves a child out, lets the child come without components.
+The count of devices a camera hub announces in its identity (`child_num`)
+is used nowhere: it is never compared with the list (see
+[camera-hubs.md](../devices/camera-hubs.md#child-list-and-count)).
 
-Partially implemented: a short page with the full `sum` is followed by the
-next pages, but a list left incomplete (empty page, index mismatch, page cap)
-is used as it is and nothing marks it incomplete. The children it does not
-name are marked unreachable (`TapoKasaDevice.async_refresh`), and since the
-set of cameras it names differs from the cameras known at connection, the
-coordinator reloads the entry as for a hub whose paired cameras changed
-(`TapoKasaCoordinator._async_update_data`, `catalog.child_ids`, info record
-"Reloading %s because its paired cameras changed"). A refused or missing list
-read, on the other hand, never counts as an empty list: the children keep
-their last reachability and nothing is reloaded.
+A camera hub with the `generalCameraManage` component also reads the
+cameras it lists apart (`GENERAL_CAMERAS`, `getGeneralDeviceList`), after
+the child list, as a slow read of the hub, in one request that the camera
+dialect sends in a `multipleRequest`, as any named method. That list
+follows the same rules, with three exceptions:
+
+- An answer whose section leaves the list out is an empty list read in
+  full.
+- A refusal of the read as a request the hub does not know is a refusal
+  for good: a `TapoKasaMethodError` or a `TapoKasaInvalidParamsError`, that
+  is a code of `METHOD_CODES` or `INVALID_PARAMS_CODES`, in the answer of
+  the method or at the top of the answer of the batch that carries it, at
+  any read before the hub answered the list since the connection was made,
+  or since a read of its identity last reported another firmware. It may
+  come at the first read or at a later one, as at the refresh that follows
+  a read that timed out at setup and was held back. The read is then not
+  sent again, with no hold counted, until a new connection, or until a
+  read of the identity of the hub reports another firmware (the `info`
+  setter clears the refusal on the same connection, and the list is asked
+  again within that refresh, before the reload such a firmware brings
+  outside the setup of the entry). The components of a hub are read at the
+  connection alone, its refreshes keeping them as they were (`_renewed`),
+  so no change of them clears the refusal. The refusal is logged once
+  at debug level ("Cameras listed apart not read (%s): the hub does not
+  have the list, asked again at the next connection"), since it tells
+  nothing wrong with the hub. The cameras it listed go out of reach
+  meanwhile, without being counted missing, and none is added. A code at
+  the top of the answer of the batch that the transport reads as a lost
+  session (`RETRYABLE_CODES`, such as `-40210` or `-1001`, see
+  [Where a code is read](#where-a-code-is-read)) is no such refusal: the
+  read is sent again on a new session, and a read that keeps getting it
+  fails as a lost session.
+- Every other failure of the read is held back as a refused read and asked
+  again after the hold, where a child list that fails is read again at the
+  next refresh: a method or parameters refusal after an answer on the same
+  connection, a lost session, an answer without the section of these
+  cameras or whose list member is no list, a time-out and a lost
+  connection included. Each is logged at debug level ("Cameras listed apart
+  not read (%s): asked again in %s seconds"). Meanwhile the cameras the
+  hub listed earlier on the same connection are kept as they are, and on
+  a connection on which the hub has not answered the list in full yet, as
+  after a restart whose reads of the list all failed so far, the cameras
+  the entry recorded as listed apart keep only their registry device, with
+  their entities unavailable, until the hub answers the list in full: an
+  answer read but not in full adds none of them (see
+  [camera-hubs.md](../devices/camera-hubs.md#cameras-listed-apart-getgeneraldevicelist)).
+
+Implemented.
+
+Each entry of either list is read on its own (`_child_id`, `_usable` and
+`_relist` in `client/device.py`):
+
+- An entry whose `device_id` is not a text of 1 to 64 hexadecimal digits
+  is left out of the list, logged once at warning level without the
+  identifier ("Device listed by a hub left out, its identifier is
+  malformed"), in the child list and in the list of the cameras listed
+  apart alike; a device found by a pairing scan with such an identifier is
+  dropped the same way. An entry whose `device_id` is no text (a number,
+  `null` or no member at all) also leaves its list not read in full, and so
+  does an element of the list that is not an object, which is dropped
+  without a warning, and so does an entry that names a device an earlier
+  entry of the list named, which is dropped, the first entry of the device
+  standing for it (`collect_entries` in `client/models.py`, for both
+  lists). A list read but not in full is logged at debug level ("List of
+  %s left incomplete by the device", with the method of the list:
+  `getGeneralDeviceList` for the cameras listed apart), for both lists by
+  `answered_list` in `client/protocol.py`, under the logger
+  `custom_components.tapo_kasa.client.protocol`.
+- An entry in which a member that tells what the device is or whether it
+  is within reach (`alias`, `category`, `device_alias`, `device_model`,
+  `device_type`, `fw_ver`, `hw_ver`, `hw_version`, `mac`, `model`,
+  `nickname`, `power`, `status`, `sw_ver`, `sw_version`, `type`, all texts,
+  and `online`, a boolean) holds a value of another type is malformed; a
+  `null` value counts as a missing member. It is skipped for that list and
+  logged once at warning level with the name of the member, never its
+  value ("Entry of a paired device skipped, its member %s is malformed").
+  The device keeps the entry, identity and reach it had and is not counted
+  missing; a device not known yet is not added from it.
+- At the third list in a row (`CHILD_REMOVAL_LISTS`, 3) that gave a
+  device a malformed entry, a sub-GHz device or a camera listed apart,
+  whose state comes from its entry alone, goes out of reach; it is not
+  removed, and its next well-formed entry brings it back. A camera relayed
+  to keeps the reach of its last well-formed entry, online or offline.
+  The diagnostics of the hub list such entries under `skipped`, by category
+  and model only (see
+  [camera-hubs.md](../devices/camera-hubs.md#malformed-entries)).
+
+Implemented.
 
 ### Retries
 
-`_async_run` runs one query under the protocol lock:
+`_async_attempts` runs the attempts of one query once it holds the gate:
 
 | Failure of an attempt | Session | Pause | Next |
 |---|---|---|---|
-| `TapoKasaTimeoutError`, `TapoKasaRetryableError` | Forgotten (`transport.reset()`) | 1 s | Attempt again; after the last attempt, raise. |
-| `TapoKasaConnectionError` (other than a timeout) | Kept | None | Attempt again at once; after the last attempt, raise. |
-| Any other `TapoKasaError` (authentication, lockout, device refusal of a batch, unusable answer, unsupported scheme) | Forgotten | — | Raise at once. |
+| `TapoKasaRateError` (`-40109`) | Kept | 1 s | Sent again once, read or write; a second one is raised. |
+| `TapoKasaRetryableError` (lost session) | Forgotten | 1 s | A read with attempts left: again on a new session. A write: raised. |
+| `TapoKasaTimeoutError` of a query to the device itself | Forgotten | 1 s | As for a lost session. |
+| `TapoKasaTimeoutError` of a relayed query | Kept | — | Raised: the parent was waiting for its child. |
+| `TapoKasaConnectionError` (other than a time-out; a server error included) | Kept | 0.25 s | A read with attempts left: again on the same session. A write: raised. |
+| `TapoKasaAuthError` (refused credentials) and its subclass `TapoKasaLockoutError` | Forgotten | — | Handed to the transport first (`note_refusal`): refused credentials keep every later login of the connection from being sent, a suspension is remembered for the device while it lasts. Raised at once. |
+| Any other `TapoKasaError` (refusal of a batch, unusable answer, unsupported scheme) | Forgotten | — | Raised at once. |
 
-A query that fails restores the batch size it started with: its failure says
-nothing about batches. Implemented.
+- `DEFAULT_RETRIES` is 1: a read is attempted twice at most, the repeat of a
+  request sent too soon apart.
+- A write is never sent twice, except after `-40109`, for which the device
+  ran nothing: any other failure may come after the device ran it.
+- A new session opened to repeat a query is not opened again before a query
+  succeeds (`_renewable`): a device whose sessions keep being lost costs one
+  new session per query at most.
+- The overall time limit of a query, when the caller gives one, runs from
+  the moment it holds the gate; running out raises `TapoKasaTimeoutError`
+  and keeps the session.
+
+Implemented.
 
 ## Device layer reactions
 
 `TapoKasaDevice` (`client/device.py`):
 
-- **Refresh.** One query holds every read that applies and is not held
-  back. A refused read is left out of the snapshot and held back for
-  30 s × the number of consecutive refusals (`_BACKOFF`), and given up for
-  the life of the device object after 10 consecutive refusals
-  (`_MAX_FAILURES`, debug record "Read of %s given up after %s refusals").
-  An answer clears the count. The identity read (`DEVICE_INFO`,
-  `CHIME_INFO`) is required: its refusal fails the refresh. Implemented.
-- **Connection.** `async_connect` negotiates in one query: identity,
-  components, lenses and child lists (cameras) or identity and paired
-  doorbells (chimes); the identity and component reads (`_REQUIRED`) must be
-  answered. A hub's children are built once from the lists read then (with
-  further pages when needed) and stay the same objects until the entry is
-  reloaded. Implemented.
-- **Children of a hub.** A write (a method or native verb that does not
-  start with `get`) to a child the hub reports offline
-  (`online` is `false`, or the child is no longer listed) raises
+- **Refresh.** One query holds every read due at every refresh; the
+  identity read (`DEVICE_INFO`, `SMART_INFO`) is required: its refusal, or
+  an answer without the identity, fails the refresh. Reads with an interval
+  follow in a query of their own (see [Priority gate](#priority-gate)),
+  whose failure only counts against them. Implemented.
+- **Hold-back.** A refused read keeps its previous result and is held back
+  for 30 s × the number of refusals in a row (`_BACKOFF`). After 10
+  refusals in a row (`_MAX_FAILURES`) it is given up: its result leaves the
+  snapshot, and it is tried again after an hour (`_GIVEN_UP_HOLD`), then
+  twice as long at each new refusal, up to a day (`_MAX_HOLD`). An answer
+  clears the count; a new firmware version or a new list of components
+  starts every read over. A device reached directly reads its components
+  at the connection alone, so that on one connection only a new firmware
+  its identity read reports starts its reads over; a device paired with a
+  hub gets new components when the hub reads its components again, as
+  once it lists the device with another firmware. Implemented.
+- **Unanswered queries of sub-GHz children.** A query to a sub-GHz child
+  that fails as a whole by a lost connection, an unusable answer or a lost
+  session (`_UNANSWERED`) counts against none of its reads; a refusal with a
+  code or a time-out does. Implemented.
+- **List of the cameras a camera hub lists apart.** Its read
+  (`GENERAL_CAMERAS`) is held back the same way after a failure, a
+  time-out, a lost connection, a lost session, an answer that cannot be
+  decoded and an answer without the section of these cameras included,
+  and a new connection asks for it again at once. A method or parameters
+  refusal (`TapoKasaMethodError`, `TapoKasaInvalidParamsError`), in the
+  answer of the method or at the top of the answer of its batch, at any
+  read before the hub answered the list since the connection, or since a
+  read of its identity reported another firmware, is the one refusal that
+  is final: the read is not sent again and no hold is counted
+  (`general_refused`), until a new connection or until a read of the
+  identity of the hub reports another firmware, which also ends a hold of
+  the read on the same connection. A code
+  of `RETRYABLE_CODES` at the top of the answer of its batch is a lost
+  session, never that refusal. Refused credentials fail the refresh
+  instead, and a turn that did not come in time is no failure and leaves
+  it due (see [Lists](#lists)). Implemented.
+- **Connection.** `async_connect` negotiates in one query (`_NEGOTIATIONS`):
+  identity, components and lenses for the camera dialect; identity,
+  components and paired doorbells for the SMART dialect, a SMART hub
+  refusing the last one, which costs less than a second query. The reads
+  of `_REQUIRED` must be answered; a SMART device that refuses its
+  component list is driven with the reads that need no component. The
+  component list of a device is read there only, at the setup of its entry
+  and at each reload, never during refreshes (`UNREFRESHED_QUERIES`): a
+  refresh of the device reached directly that reports another firmware than
+  the one the setup read reloads the entry, once, which reads the
+  components again (`_async_follow_firmware` in `coordinator.py`). A hub
+  then reads its child list, and the components of a child again once it
+  lists it with another firmware. Implemented.
+- **Children of a hub.** A request whose method does not start with `get`,
+  `read` or `search` to a child the hub lists out of reach raises
   `TapoKasaChildOfflineError` without any traffic (translation key
-  `child_offline`). Reads are still sent. Implemented.
+  `child_offline`). Reads are still sent. A write makes the read of the same
+  name due at once, whether it succeeded or failed. Implemented.
 - **Motor busy.** A move (`motorMove`, `motorMoveToPreset`, `relativeMove`,
   `cruiseMove`, `manualCalibrate`, or a native `do` on module `motor`)
   refused with `-64303` is sent again once after `cruiseStop`
   (`{"motor":{"cruise_stop":{}}}`, `STOP_PATROL`). Implemented.
 - **Coordinator.** A failed refresh raises `UpdateFailed` with the translation
   of the failure (`retry_after` set for a lockout); refused credentials raise
-  `ConfigEntryAuthFailed`; an unsupported scheme schedules a reload of the
-  entry. Entity actions raise `HomeAssistantError` with the same
-  translations and start a reauthentication on refused credentials
-  (`async_execute` in `entity.py`). Implemented.
+  `ConfigEntryAuthFailed`; a device that refuses its stored login scheme
+  (`TapoKasaUnsupportedError` with a scheme, `TapoKasaCompatibilityError`)
+  schedules one reload of the entry, which identifies it again (see
+  [Discovery](discovery.md#identification-again-after-a-firmware-update)),
+  and so does a new firmware of the device reached directly, logged at info
+  level ("Reloading <entry title> because its firmware changed from <old>
+  to <new>").
+  Entity actions raise `HomeAssistantError` with the same translations and
+  start a reauthentication on refused credentials (`async_execute` in
+  `entity.py`). Implemented.
 
 ## Redaction of secrets
 
@@ -838,28 +1279,40 @@ Integration:
 |---|---|---|
 | SMART envelope (`request_time_milis`, `terminal_uuid`, `params` omission) | Implemented | `_stamp`, `_named` |
 | SMART batches of 5, matching by name, leftovers sent alone | Implemented | `_batches`, `_async_batch`, `_async_attempt` |
-| SMART batch fallback on timeout, `-1003`, missing code | Implemented (permanent for the protocol object) | `_unbatch` |
-| SMART relay `control_child` | Implemented (no SMART parent supported yet) | `_smart_relay`, `_async_relay` |
-| SMART paging (`start_index`) | Implemented | `_smart_page`, `_async_pages` |
-| Paging by `start_id` (`get_trigger_logs`) | Not implemented | — |
+| Batch failed as a whole (`1200`): methods sent alone, both dialects | Implemented | `_async_batch` |
+| SMART batch fallback after `-1003` or a batch left unanswered in time | Implemented | `_unbatch` |
+| Re-arming batches after a fallback (10 queries or 1 hour, doubling to 24); only a batch the device takes puts them back in use | Implemented | `_Fallback` |
+| Give-ups by a code kept whatever the query becomes; other give-ups taken back when the query fails | Implemented | `_give_up`, `_async_hold` |
+| SMART relay `control_child` | Implemented (SMART hubs) | `_smart_relay`, `_async_relay` |
+| Inner batches relayed to a child given up when not understood | Implemented | `_async_batch`, `_inner_fallback` |
+| SMART paging (`start_index`), completeness of lists | Implemented | `_smart_page`, `_async_pages` |
+| Paging by `start_id` (`get_trigger_logs`) | Implemented | `catalog.trigger_logs`, `client/triggers.py` |
 | Camera named methods in `multipleRequest` | Implemented | `_RULES[TapoKasaDialect.CAMERA]` |
 | Camera native `get`/`set`/`do` | Implemented | `async_native`, `_async_native` |
-| Camera relay `controlChild` with a nested batch | Implemented | `_camera_relay`, `_first_response` |
-| `err_code` of refused relays (`-50021`, `40210`) | Not implemented | Reported as `-100000`. |
-| SMART children of a camera hub | Not implemented | Only `camera` children are kept. |
+| Camera relay `controlChild` with a nested batch | Implemented | `_camera_relay`, `_async_spread` |
+| `err_code` of refused relays (`-50021`, `40210`) | Implemented | `_relay_code` |
+| SMART children of a camera hub (one relay per method) | Implemented | `relay_spread`, `_async_spread`, `_misplaced` |
+| Several children in one batch of the parent, with fallback | Implemented | `async_query_children`, `_async_children` |
 | Camera paging (`childControl.start_index`) | Implemented | `_camera_page` |
 | Multi-lens selectors (`chn_id`, `_chn` sections) | Implemented | `_variants`, `_normalise`, `lens_params` |
 | Legacy IOT dialect | Not implemented | — |
-| Classification of codes, retries, pauses, lock | Implemented | `client/const.py`, `_guard`, `_async_run` |
-| `-40109` (repeated request), `40108` (device timeout) specific handling | Not implemented | Constants declared, unused. |
-| Lockout seconds under `result`, `data`, `error_info` or `result.data` | Implemented | `client/transport.py` (`_details`) |
-| `-40211` on a device that does not speak TPAP: remedy shown, at most one reload | Not implemented: switch to TPAP, `unsupported_device` in the configuration flow, a reload at each refresh that meets it | `client/passthrough.py` (`_verdict`), `coordinator.py` (`async_handle_failure`) |
+| Classification of codes into classes of refusal | Implemented | `client/const.py`, `client/errors.py` (`refusal`) |
+| Priority gate and turns of slow reads | Implemented | `TapoKasaGate` |
+| Retries: a read repeated once at most, a write never repeated | Implemented | `_async_attempts`, `_async_renewed` |
+| `-40109` (repeated request) sent again once after 1 s | Implemented | `TapoKasaRateError`, `_async_attempts` |
+| `40108`, `-1301` as a failure of one request | Implemented | `FAILURE_CODES`, `TapoKasaChildFailureError` |
+| Lockout seconds and minutes under `result`, `data`, `error_info` or `result.data` | Implemented | `client/transport.py` (`_details`, `_seconds_left`) |
+| Lockout codes at the top of an answer of the device remembered as a suspension; at the top of a relay, the refusal of its methods | Implemented | `_guard`, `TapoKasaTransport.note_refusal` |
+| No login after refused credentials, on the whole connection | Implemented | `TapoKasaTransport._async_logged_in`, `note_refusal` |
+| Camera hub answers without a list: no child added or removed, present and empty list complete, `child_num` not used | Implemented | `TapoKasaProtocol._async_pages`, `TapoKasaDevice.async_read_children`, `_async_read_components` |
+| Cameras a camera hub lists apart (`getGeneralDeviceList`), read as a slow read, held back after a failure and asked again, a code of `RETRYABLE_CODES` at the top of its batch sending it again on a new session rather than holding it back, and a read that keeps getting that code failing as a lost session, held back; not asked again before the next connection or another firmware reported by the identity of the hub once refused as a method or parameters the hub does not have before it answered the list | Implemented | `TapoKasaDevice._async_general_list`, `general_list`, `general_refused`, `collect_entries`, `answered_list` |
+| Entries of the child list and of the list of cameras listed apart read one by one: a malformed identifier left out, an entry with a member of the wrong type skipped, logged once at warning level, the device out of reach after 3 such lists in a row when its state comes from its entry alone | Implemented | `_child_id`, `_usable`, `TapoKasaDevice._relist` |
+| `-40211` on a device that does not offer SPAKE2+: remedy named | Implemented | `client/passthrough.py` (`_async_refusal`), `__init__.py` |
 | Own texts for `-71102`, `-71112`, `-40214` | Not implemented: generic `method_refused` | `coordinator.py` (`_REFUSAL_KEYS`) |
-| Hold-back of refused reads | Implemented | `TapoKasaDevice._record` |
+| Hold-back and give-up of refused reads | Implemented | `TapoKasaDevice._record`, `_hold` |
 | Local refusal of writes to offline children | Implemented | `TapoKasaDevice._async_send` |
 | Motor busy: stop patrol and resend | Implemented | `_MOTOR_METHODS`, `STOP_PATROL` |
-| Re-arming batches after a fallback | Not implemented | — |
-| Pacing after connection failures | Not implemented | — |
+| Pacing after connection failures | Partially implemented: 0.25 s before the one repeat of a read | `CONNECTION_PAUSE` |
 | Redaction in logs and diagnostics | Implemented | `client/http.py`, `diagnostics.py` |
 
 ## Unconfirmed points
@@ -879,7 +1332,20 @@ Integration:
 - Whether devices that close the connection after each request (P100) need
   a pause between requests, and how long.
 - Whether a camera that refused a repeated request (`-40109`) takes the same
-  request again after one second, which a client would need to retry it.
+  request again after one second; the integration sends it again once after
+  one second.
+- Whether a camera hub that refuses `getGeneralDeviceList` as a method or
+  parameters it does not have answers it later on the same firmware; the
+  integration asks again only at the next connection or once a read of the
+  identity of the hub reports another firmware.
+- Which models answer `1200` to a batch, and whether cameras do.
+- Whether every SMART hub takes several `control_child` relays, one per
+  paired device, in one `multipleRequest` and answers them in order; the
+  integration tries it and falls back to one request per paired device.
+- Whether a camera hub relays a SMART `multipleRequest` to a sub-GHz device
+  paired with it; the integration sends one relay per method.
+- Whether every hub takes `get_trigger_logs` with `page_size` 10, and whether
+  a page asked from an identifier holds the entry of that identifier.
 - The meaning of `-40214` and `-71112`, and whether `-71102` always means
   that the Tapo app holds the media service.
 - The cause of a `-40211` when Third-Party Compatibility was left unapplied,

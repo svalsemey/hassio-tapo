@@ -1,0 +1,6 @@
+# Requirements of the flakiness workflow: the test requirements, plus the
+# random test order and the repetition of tests, which stay out of the pull
+# request suite so that its order and its runs never change.
+-r requirements_test.txt
+pytest-randomly==5.1.0
+pytest-repeat==0.9.4

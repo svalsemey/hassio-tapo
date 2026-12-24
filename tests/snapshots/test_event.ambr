@@ -58,6 +58,2050 @@
     'state': 'unknown',
   })
 # ---
+# name: test_entities[hub_h100-1][event.back_door_contact-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': dict({
+      <EventEntityCapabilityAttribute.EVENT_TYPES: 'event_types'>: list([
+        <TapoKasaTriggerEventType.OPENED: 'opened'>,
+        <TapoKasaTriggerEventType.CLOSED: 'closed'>,
+        <TapoKasaTriggerEventType.LEFT_OPEN: 'left_open'>,
+      ]),
+    }),
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001_37E279D0509A9E70E675512520AF02A19BC59F89')]>,
+    'disabled_by': None,
+    'domain': 'event',
+    'entity_category': None,
+    'entity_id': 'event.back_door_contact',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Contact',
+    'options': dict({
+    }),
+    'original_device_class': None,
+    'original_icon': None,
+    'original_name': 'Contact',
+    'platform': 'tapo_kasa',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'contact',
+    'unique_id': '01KTAPOKASATESTENTRY000001_37E279D0509A9E70E675512520AF02A19BC59F89_contact_event',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_entities[hub_h100-1][event.back_door_contact-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EventEntityCapabilityAttribute.EVENT_TYPES: 'event_types'>: list([
+        <TapoKasaTriggerEventType.OPENED: 'opened'>,
+        <TapoKasaTriggerEventType.CLOSED: 'closed'>,
+        <TapoKasaTriggerEventType.LEFT_OPEN: 'left_open'>,
+      ]),
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Back door Contact',
+    }),
+    'context': <ANY>,
+    'entity_id': 'event.back_door_contact',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'unavailable',
+  })
+# ---
+# name: test_entities[hub_h100-1][event.bedroom_climate_comfort-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': dict({
+      <EventEntityCapabilityAttribute.EVENT_TYPES: 'event_types'>: list([
+        <TapoKasaTriggerEventType.TOO_DRY: 'too_dry'>,
+        <TapoKasaTriggerEventType.TOO_HUMID: 'too_humid'>,
+        <TapoKasaTriggerEventType.TOO_HOT: 'too_hot'>,
+        <TapoKasaTriggerEventType.TOO_COLD: 'too_cold'>,
+      ]),
+    }),
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001_BD54AE16E4F0A5445DEDD66669665135ECA1CAA6')]>,
+    'disabled_by': None,
+    'domain': 'event',
+    'entity_category': None,
+    'entity_id': 'event.bedroom_climate_comfort',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Comfort',
+    'options': dict({
+    }),
+    'original_device_class': None,
+    'original_icon': None,
+    'original_name': 'Comfort',
+    'platform': 'tapo_kasa',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'comfort',
+    'unique_id': '01KTAPOKASATESTENTRY000001_BD54AE16E4F0A5445DEDD66669665135ECA1CAA6_comfort',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_entities[hub_h100-1][event.bedroom_climate_comfort-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EventEntityStateAttribute.EVENT_TYPE: 'event_type'>: None,
+      <EventEntityCapabilityAttribute.EVENT_TYPES: 'event_types'>: list([
+        <TapoKasaTriggerEventType.TOO_DRY: 'too_dry'>,
+        <TapoKasaTriggerEventType.TOO_HUMID: 'too_humid'>,
+        <TapoKasaTriggerEventType.TOO_HOT: 'too_hot'>,
+        <TapoKasaTriggerEventType.TOO_COLD: 'too_cold'>,
+      ]),
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Bedroom climate Comfort',
+    }),
+    'context': <ANY>,
+    'entity_id': 'event.bedroom_climate_comfort',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'unknown',
+  })
+# ---
+# name: test_entities[hub_h100-1][event.bedside_button-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': dict({
+      <EventEntityCapabilityAttribute.EVENT_TYPES: 'event_types'>: list([
+        <TapoKasaTriggerEventType.SINGLE_PRESS: 'single_press'>,
+        <TapoKasaTriggerEventType.DOUBLE_PRESS: 'double_press'>,
+      ]),
+    }),
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001_99AB37C7338780BBAC9AE2B39D1FE22D548CD2E6')]>,
+    'disabled_by': None,
+    'domain': 'event',
+    'entity_category': None,
+    'entity_id': 'event.bedside_button',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': None,
+    'options': dict({
+    }),
+    'original_device_class': <EventDeviceClass.BUTTON: 'button'>,
+    'original_icon': None,
+    'original_name': None,
+    'platform': 'tapo_kasa',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'button',
+    'unique_id': '01KTAPOKASATESTENTRY000001_99AB37C7338780BBAC9AE2B39D1FE22D548CD2E6_button',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_entities[hub_h100-1][event.bedside_button-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'button',
+      <EventEntityStateAttribute.EVENT_TYPE: 'event_type'>: None,
+      <EventEntityCapabilityAttribute.EVENT_TYPES: 'event_types'>: list([
+        <TapoKasaTriggerEventType.SINGLE_PRESS: 'single_press'>,
+        <TapoKasaTriggerEventType.DOUBLE_PRESS: 'double_press'>,
+      ]),
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Bedside button',
+    }),
+    'context': <ANY>,
+    'entity_id': 'event.bedside_button',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'unknown',
+  })
+# ---
+# name: test_entities[hub_h100-1][event.garage_climate_comfort-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': dict({
+      <EventEntityCapabilityAttribute.EVENT_TYPES: 'event_types'>: list([
+        <TapoKasaTriggerEventType.TOO_DRY: 'too_dry'>,
+        <TapoKasaTriggerEventType.TOO_HUMID: 'too_humid'>,
+        <TapoKasaTriggerEventType.TOO_HOT: 'too_hot'>,
+        <TapoKasaTriggerEventType.TOO_COLD: 'too_cold'>,
+      ]),
+    }),
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001_AA1A37E82DEA6B08E29A34136F519AD6AFEE3863')]>,
+    'disabled_by': None,
+    'domain': 'event',
+    'entity_category': None,
+    'entity_id': 'event.garage_climate_comfort',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Comfort',
+    'options': dict({
+    }),
+    'original_device_class': None,
+    'original_icon': None,
+    'original_name': 'Comfort',
+    'platform': 'tapo_kasa',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'comfort',
+    'unique_id': '01KTAPOKASATESTENTRY000001_AA1A37E82DEA6B08E29A34136F519AD6AFEE3863_comfort',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_entities[hub_h100-1][event.garage_climate_comfort-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EventEntityStateAttribute.EVENT_TYPE: 'event_type'>: None,
+      <EventEntityCapabilityAttribute.EVENT_TYPES: 'event_types'>: list([
+        <TapoKasaTriggerEventType.TOO_DRY: 'too_dry'>,
+        <TapoKasaTriggerEventType.TOO_HUMID: 'too_humid'>,
+        <TapoKasaTriggerEventType.TOO_HOT: 'too_hot'>,
+        <TapoKasaTriggerEventType.TOO_COLD: 'too_cold'>,
+      ]),
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Garage climate Comfort',
+    }),
+    'context': <ANY>,
+    'entity_id': 'event.garage_climate_comfort',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'unknown',
+  })
+# ---
+# name: test_entities[hub_h100-1][event.hallway_motion_motion-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': dict({
+      <EventEntityCapabilityAttribute.EVENT_TYPES: 'event_types'>: list([
+        <TapoKasaTriggerEventType.MOTION: 'motion'>,
+      ]),
+    }),
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001_499F30543B78E71EFBB8DF3EF846EC961FA1034F')]>,
+    'disabled_by': None,
+    'domain': 'event',
+    'entity_category': None,
+    'entity_id': 'event.hallway_motion_motion',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Motion',
+    'options': dict({
+    }),
+    'original_device_class': <EventDeviceClass.MOTION: 'motion'>,
+    'original_icon': None,
+    'original_name': 'Motion',
+    'platform': 'tapo_kasa',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'motion',
+    'unique_id': '01KTAPOKASATESTENTRY000001_499F30543B78E71EFBB8DF3EF846EC961FA1034F_motion_event',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_entities[hub_h100-1][event.hallway_motion_motion-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'motion',
+      <EventEntityStateAttribute.EVENT_TYPE: 'event_type'>: None,
+      <EventEntityCapabilityAttribute.EVENT_TYPES: 'event_types'>: list([
+        <TapoKasaTriggerEventType.MOTION: 'motion'>,
+      ]),
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Hallway motion Motion',
+    }),
+    'context': <ANY>,
+    'entity_id': 'event.hallway_motion_motion',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'unknown',
+  })
+# ---
+# name: test_entities[hub_h100-1][event.landing_light_press-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': dict({
+      <EventEntityCapabilityAttribute.EVENT_TYPES: 'event_types'>: list([
+        <TapoKasaTriggerEventType.TURNED_ON: 'turned_on'>,
+        <TapoKasaTriggerEventType.TURNED_OFF: 'turned_off'>,
+      ]),
+    }),
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001_CD065E93DDA5430A151F97CD95187FC3BE3C78CC')]>,
+    'disabled_by': None,
+    'domain': 'event',
+    'entity_category': None,
+    'entity_id': 'event.landing_light_press',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Press',
+    'options': dict({
+    }),
+    'original_device_class': None,
+    'original_icon': None,
+    'original_name': 'Press',
+    'platform': 'tapo_kasa',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'press',
+    'unique_id': '01KTAPOKASATESTENTRY000001_CD065E93DDA5430A151F97CD95187FC3BE3C78CC_press',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_entities[hub_h100-1][event.landing_light_press-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EventEntityStateAttribute.EVENT_TYPE: 'event_type'>: None,
+      <EventEntityCapabilityAttribute.EVENT_TYPES: 'event_types'>: list([
+        <TapoKasaTriggerEventType.TURNED_ON: 'turned_on'>,
+        <TapoKasaTriggerEventType.TURNED_OFF: 'turned_off'>,
+      ]),
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Landing light Press',
+    }),
+    'context': <ANY>,
+    'entity_id': 'event.landing_light_press',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'unknown',
+  })
+# ---
+# name: test_entities[hub_h100-1][event.laundry_leak_leak-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': dict({
+      <EventEntityCapabilityAttribute.EVENT_TYPES: 'event_types'>: list([
+        <TapoKasaTriggerEventType.LEAK_DETECTED: 'leak_detected'>,
+        <TapoKasaTriggerEventType.LEAK_CLEARED: 'leak_cleared'>,
+      ]),
+    }),
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001_BCFCF0EF317E5AB8A6F764F73A37338A5E1D01A1')]>,
+    'disabled_by': None,
+    'domain': 'event',
+    'entity_category': None,
+    'entity_id': 'event.laundry_leak_leak',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Leak',
+    'options': dict({
+    }),
+    'original_device_class': None,
+    'original_icon': None,
+    'original_name': 'Leak',
+    'platform': 'tapo_kasa',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'leak',
+    'unique_id': '01KTAPOKASATESTENTRY000001_BCFCF0EF317E5AB8A6F764F73A37338A5E1D01A1_leak',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_entities[hub_h100-1][event.laundry_leak_leak-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EventEntityStateAttribute.EVENT_TYPE: 'event_type'>: None,
+      <EventEntityCapabilityAttribute.EVENT_TYPES: 'event_types'>: list([
+        <TapoKasaTriggerEventType.LEAK_DETECTED: 'leak_detected'>,
+        <TapoKasaTriggerEventType.LEAK_CLEARED: 'leak_cleared'>,
+      ]),
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Laundry leak Leak',
+    }),
+    'context': <ANY>,
+    'entity_id': 'event.laundry_leak_leak',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'unknown',
+  })
+# ---
+# name: test_entities[hub_h100-1][event.lounge_dial-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': dict({
+      <EventEntityCapabilityAttribute.EVENT_TYPES: 'event_types'>: list([
+        <TapoKasaTriggerEventType.SINGLE_PRESS: 'single_press'>,
+        <TapoKasaTriggerEventType.DOUBLE_PRESS: 'double_press'>,
+        <TapoKasaTriggerEventType.ROTATE_CLOCKWISE: 'rotate_clockwise'>,
+        <TapoKasaTriggerEventType.ROTATE_COUNTERCLOCKWISE: 'rotate_counterclockwise'>,
+      ]),
+    }),
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001_2565656D96605F5C8BED4449851F7E7922BAEE91')]>,
+    'disabled_by': None,
+    'domain': 'event',
+    'entity_category': None,
+    'entity_id': 'event.lounge_dial',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': None,
+    'options': dict({
+    }),
+    'original_device_class': <EventDeviceClass.BUTTON: 'button'>,
+    'original_icon': None,
+    'original_name': None,
+    'platform': 'tapo_kasa',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'button',
+    'unique_id': '01KTAPOKASATESTENTRY000001_2565656D96605F5C8BED4449851F7E7922BAEE91_button',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_entities[hub_h100-1][event.lounge_dial-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'button',
+      <EventEntityStateAttribute.EVENT_TYPE: 'event_type'>: None,
+      <EventEntityCapabilityAttribute.EVENT_TYPES: 'event_types'>: list([
+        <TapoKasaTriggerEventType.SINGLE_PRESS: 'single_press'>,
+        <TapoKasaTriggerEventType.DOUBLE_PRESS: 'double_press'>,
+        <TapoKasaTriggerEventType.ROTATE_CLOCKWISE: 'rotate_clockwise'>,
+        <TapoKasaTriggerEventType.ROTATE_COUNTERCLOCKWISE: 'rotate_counterclockwise'>,
+      ]),
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Lounge dial',
+    }),
+    'context': <ANY>,
+    'entity_id': 'event.lounge_dial',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'unknown',
+  })
+# ---
+# name: test_entities[hub_h100-1][event.porch_light_press-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': dict({
+      <EventEntityCapabilityAttribute.EVENT_TYPES: 'event_types'>: list([
+        <TapoKasaTriggerEventType.TURNED_ON: 'turned_on'>,
+        <TapoKasaTriggerEventType.TURNED_OFF: 'turned_off'>,
+      ]),
+    }),
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001_4D7A0CD210C36156AFC8A69287AEEC8EA76F1AE4')]>,
+    'disabled_by': None,
+    'domain': 'event',
+    'entity_category': None,
+    'entity_id': 'event.porch_light_press',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Press',
+    'options': dict({
+    }),
+    'original_device_class': None,
+    'original_icon': None,
+    'original_name': 'Press',
+    'platform': 'tapo_kasa',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'press',
+    'unique_id': '01KTAPOKASATESTENTRY000001_4D7A0CD210C36156AFC8A69287AEEC8EA76F1AE4_press',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_entities[hub_h100-1][event.porch_light_press-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EventEntityStateAttribute.EVENT_TYPE: 'event_type'>: None,
+      <EventEntityCapabilityAttribute.EVENT_TYPES: 'event_types'>: list([
+        <TapoKasaTriggerEventType.TURNED_ON: 'turned_on'>,
+        <TapoKasaTriggerEventType.TURNED_OFF: 'turned_off'>,
+      ]),
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Porch light Press',
+    }),
+    'context': <ANY>,
+    'entity_id': 'event.porch_light_press',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'unknown',
+  })
+# ---
+# name: test_entities[hub_h100-1][event.stairs_light_press-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': dict({
+      <EventEntityCapabilityAttribute.EVENT_TYPES: 'event_types'>: list([
+        <TapoKasaTriggerEventType.TURNED_ON: 'turned_on'>,
+        <TapoKasaTriggerEventType.TURNED_OFF: 'turned_off'>,
+      ]),
+    }),
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001_F7CDC472E9E85D1F608098618EE9772EBF7FD6B2')]>,
+    'disabled_by': None,
+    'domain': 'event',
+    'entity_category': None,
+    'entity_id': 'event.stairs_light_press',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Press',
+    'options': dict({
+    }),
+    'original_device_class': None,
+    'original_icon': None,
+    'original_name': 'Press',
+    'platform': 'tapo_kasa',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'press',
+    'unique_id': '01KTAPOKASATESTENTRY000001_F7CDC472E9E85D1F608098618EE9772EBF7FD6B2_press',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_entities[hub_h100-1][event.stairs_light_press-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EventEntityStateAttribute.EVENT_TYPE: 'event_type'>: None,
+      <EventEntityCapabilityAttribute.EVENT_TYPES: 'event_types'>: list([
+        <TapoKasaTriggerEventType.TURNED_ON: 'turned_on'>,
+        <TapoKasaTriggerEventType.TURNED_OFF: 'turned_off'>,
+      ]),
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Stairs light Press',
+    }),
+    'context': <ANY>,
+    'entity_id': 'event.stairs_light_press',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'unknown',
+  })
+# ---
+# name: test_entities[hub_h100_klap-1][event.kitchen_climate_comfort-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': dict({
+      <EventEntityCapabilityAttribute.EVENT_TYPES: 'event_types'>: list([
+        <TapoKasaTriggerEventType.TOO_DRY: 'too_dry'>,
+        <TapoKasaTriggerEventType.TOO_HUMID: 'too_humid'>,
+        <TapoKasaTriggerEventType.TOO_HOT: 'too_hot'>,
+        <TapoKasaTriggerEventType.TOO_COLD: 'too_cold'>,
+      ]),
+    }),
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001_1B67CA029492BCC4B53E56ABDCE0F8D4E1C6D2E1')]>,
+    'disabled_by': None,
+    'domain': 'event',
+    'entity_category': None,
+    'entity_id': 'event.kitchen_climate_comfort',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Comfort',
+    'options': dict({
+    }),
+    'original_device_class': None,
+    'original_icon': None,
+    'original_name': 'Comfort',
+    'platform': 'tapo_kasa',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'comfort',
+    'unique_id': '01KTAPOKASATESTENTRY000001_1B67CA029492BCC4B53E56ABDCE0F8D4E1C6D2E1_comfort',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_entities[hub_h100_klap-1][event.kitchen_climate_comfort-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EventEntityStateAttribute.EVENT_TYPE: 'event_type'>: None,
+      <EventEntityCapabilityAttribute.EVENT_TYPES: 'event_types'>: list([
+        <TapoKasaTriggerEventType.TOO_DRY: 'too_dry'>,
+        <TapoKasaTriggerEventType.TOO_HUMID: 'too_humid'>,
+        <TapoKasaTriggerEventType.TOO_HOT: 'too_hot'>,
+        <TapoKasaTriggerEventType.TOO_COLD: 'too_cold'>,
+      ]),
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Kitchen climate Comfort',
+    }),
+    'context': <ANY>,
+    'entity_id': 'event.kitchen_climate_comfort',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'unknown',
+  })
+# ---
+# name: test_entities[hub_h100_klap-1][event.stairs_motion_motion-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': dict({
+      <EventEntityCapabilityAttribute.EVENT_TYPES: 'event_types'>: list([
+        <TapoKasaTriggerEventType.MOTION: 'motion'>,
+      ]),
+    }),
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001_14BA76C78E2237B20844BA3DF4F8C59BB5D413C2')]>,
+    'disabled_by': None,
+    'domain': 'event',
+    'entity_category': None,
+    'entity_id': 'event.stairs_motion_motion',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Motion',
+    'options': dict({
+    }),
+    'original_device_class': <EventDeviceClass.MOTION: 'motion'>,
+    'original_icon': None,
+    'original_name': 'Motion',
+    'platform': 'tapo_kasa',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'motion',
+    'unique_id': '01KTAPOKASATESTENTRY000001_14BA76C78E2237B20844BA3DF4F8C59BB5D413C2_motion_event',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_entities[hub_h100_klap-1][event.stairs_motion_motion-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'motion',
+      <EventEntityStateAttribute.EVENT_TYPE: 'event_type'>: None,
+      <EventEntityCapabilityAttribute.EVENT_TYPES: 'event_types'>: list([
+        <TapoKasaTriggerEventType.MOTION: 'motion'>,
+      ]),
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Stairs motion Motion',
+    }),
+    'context': <ANY>,
+    'entity_id': 'event.stairs_motion_motion',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'unknown',
+  })
+# ---
+# name: test_entities[hub_h100_legacy-1][event.garden_gate_contact-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': dict({
+      <EventEntityCapabilityAttribute.EVENT_TYPES: 'event_types'>: list([
+        <TapoKasaTriggerEventType.OPENED: 'opened'>,
+        <TapoKasaTriggerEventType.CLOSED: 'closed'>,
+        <TapoKasaTriggerEventType.LEFT_OPEN: 'left_open'>,
+      ]),
+    }),
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001_28ED5E6D3E0907553D4C046509DDD9596C2D490D')]>,
+    'disabled_by': None,
+    'domain': 'event',
+    'entity_category': None,
+    'entity_id': 'event.garden_gate_contact',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Contact',
+    'options': dict({
+    }),
+    'original_device_class': None,
+    'original_icon': None,
+    'original_name': 'Contact',
+    'platform': 'tapo_kasa',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'contact',
+    'unique_id': '01KTAPOKASATESTENTRY000001_28ED5E6D3E0907553D4C046509DDD9596C2D490D_contact_event',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_entities[hub_h100_legacy-1][event.garden_gate_contact-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EventEntityStateAttribute.EVENT_TYPE: 'event_type'>: None,
+      <EventEntityCapabilityAttribute.EVENT_TYPES: 'event_types'>: list([
+        <TapoKasaTriggerEventType.OPENED: 'opened'>,
+        <TapoKasaTriggerEventType.CLOSED: 'closed'>,
+        <TapoKasaTriggerEventType.LEFT_OPEN: 'left_open'>,
+      ]),
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Garden gate Contact',
+    }),
+    'context': <ANY>,
+    'entity_id': 'event.garden_gate_contact',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'unknown',
+  })
+# ---
+# name: test_entities[hub_h100_paged-1][event.bathroom_leak_leak-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': dict({
+      <EventEntityCapabilityAttribute.EVENT_TYPES: 'event_types'>: list([
+        <TapoKasaTriggerEventType.LEAK_DETECTED: 'leak_detected'>,
+        <TapoKasaTriggerEventType.LEAK_CLEARED: 'leak_cleared'>,
+      ]),
+    }),
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001_3FC94A5F5274B9716F23E45DDCE62FE1417A9D8C')]>,
+    'disabled_by': None,
+    'domain': 'event',
+    'entity_category': None,
+    'entity_id': 'event.bathroom_leak_leak',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Leak',
+    'options': dict({
+    }),
+    'original_device_class': None,
+    'original_icon': None,
+    'original_name': 'Leak',
+    'platform': 'tapo_kasa',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'leak',
+    'unique_id': '01KTAPOKASATESTENTRY000001_3FC94A5F5274B9716F23E45DDCE62FE1417A9D8C_leak',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_entities[hub_h100_paged-1][event.bathroom_leak_leak-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EventEntityStateAttribute.EVENT_TYPE: 'event_type'>: None,
+      <EventEntityCapabilityAttribute.EVENT_TYPES: 'event_types'>: list([
+        <TapoKasaTriggerEventType.LEAK_DETECTED: 'leak_detected'>,
+        <TapoKasaTriggerEventType.LEAK_CLEARED: 'leak_cleared'>,
+      ]),
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Bathroom leak Leak',
+    }),
+    'context': <ANY>,
+    'entity_id': 'event.bathroom_leak_leak',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'unknown',
+  })
+# ---
+# name: test_entities[hub_h100_paged-1][event.bed_button-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': dict({
+      <EventEntityCapabilityAttribute.EVENT_TYPES: 'event_types'>: list([
+        <TapoKasaTriggerEventType.SINGLE_PRESS: 'single_press'>,
+        <TapoKasaTriggerEventType.DOUBLE_PRESS: 'double_press'>,
+      ]),
+    }),
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001_1FE84FFCED99E0C3C20F774CBFF9E49747ABDB67')]>,
+    'disabled_by': None,
+    'domain': 'event',
+    'entity_category': None,
+    'entity_id': 'event.bed_button',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': None,
+    'options': dict({
+    }),
+    'original_device_class': <EventDeviceClass.BUTTON: 'button'>,
+    'original_icon': None,
+    'original_name': None,
+    'platform': 'tapo_kasa',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'button',
+    'unique_id': '01KTAPOKASATESTENTRY000001_1FE84FFCED99E0C3C20F774CBFF9E49747ABDB67_button',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_entities[hub_h100_paged-1][event.bed_button-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'button',
+      <EventEntityStateAttribute.EVENT_TYPE: 'event_type'>: None,
+      <EventEntityCapabilityAttribute.EVENT_TYPES: 'event_types'>: list([
+        <TapoKasaTriggerEventType.SINGLE_PRESS: 'single_press'>,
+        <TapoKasaTriggerEventType.DOUBLE_PRESS: 'double_press'>,
+      ]),
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Bed button',
+    }),
+    'context': <ANY>,
+    'entity_id': 'event.bed_button',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'unknown',
+  })
+# ---
+# name: test_entities[hub_h100_paged-1][event.cellar_door_contact-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': dict({
+      <EventEntityCapabilityAttribute.EVENT_TYPES: 'event_types'>: list([
+        <TapoKasaTriggerEventType.OPENED: 'opened'>,
+        <TapoKasaTriggerEventType.CLOSED: 'closed'>,
+        <TapoKasaTriggerEventType.LEFT_OPEN: 'left_open'>,
+      ]),
+    }),
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001_9F88190B03AE00805EBD363B3190B914036960E3')]>,
+    'disabled_by': None,
+    'domain': 'event',
+    'entity_category': None,
+    'entity_id': 'event.cellar_door_contact',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Contact',
+    'options': dict({
+    }),
+    'original_device_class': None,
+    'original_icon': None,
+    'original_name': 'Contact',
+    'platform': 'tapo_kasa',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'contact',
+    'unique_id': '01KTAPOKASATESTENTRY000001_9F88190B03AE00805EBD363B3190B914036960E3_contact_event',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_entities[hub_h100_paged-1][event.cellar_door_contact-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EventEntityStateAttribute.EVENT_TYPE: 'event_type'>: None,
+      <EventEntityCapabilityAttribute.EVENT_TYPES: 'event_types'>: list([
+        <TapoKasaTriggerEventType.OPENED: 'opened'>,
+        <TapoKasaTriggerEventType.CLOSED: 'closed'>,
+        <TapoKasaTriggerEventType.LEFT_OPEN: 'left_open'>,
+      ]),
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Cellar door Contact',
+    }),
+    'context': <ANY>,
+    'entity_id': 'event.cellar_door_contact',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'unknown',
+  })
+# ---
+# name: test_entities[hub_h100_paged-1][event.desk_button-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': dict({
+      <EventEntityCapabilityAttribute.EVENT_TYPES: 'event_types'>: list([
+        <TapoKasaTriggerEventType.SINGLE_PRESS: 'single_press'>,
+        <TapoKasaTriggerEventType.DOUBLE_PRESS: 'double_press'>,
+      ]),
+    }),
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001_82E66EBBC673FF228EFC96DE9BEA8603F340C245')]>,
+    'disabled_by': None,
+    'domain': 'event',
+    'entity_category': None,
+    'entity_id': 'event.desk_button',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': None,
+    'options': dict({
+    }),
+    'original_device_class': <EventDeviceClass.BUTTON: 'button'>,
+    'original_icon': None,
+    'original_name': None,
+    'platform': 'tapo_kasa',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'button',
+    'unique_id': '01KTAPOKASATESTENTRY000001_82E66EBBC673FF228EFC96DE9BEA8603F340C245_button',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_entities[hub_h100_paged-1][event.desk_button-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'button',
+      <EventEntityStateAttribute.EVENT_TYPE: 'event_type'>: None,
+      <EventEntityCapabilityAttribute.EVENT_TYPES: 'event_types'>: list([
+        <TapoKasaTriggerEventType.SINGLE_PRESS: 'single_press'>,
+        <TapoKasaTriggerEventType.DOUBLE_PRESS: 'double_press'>,
+      ]),
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Desk button',
+    }),
+    'context': <ANY>,
+    'entity_id': 'event.desk_button',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'unknown',
+  })
+# ---
+# name: test_entities[hub_h100_paged-1][event.front_door_contact-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': dict({
+      <EventEntityCapabilityAttribute.EVENT_TYPES: 'event_types'>: list([
+        <TapoKasaTriggerEventType.OPENED: 'opened'>,
+        <TapoKasaTriggerEventType.CLOSED: 'closed'>,
+        <TapoKasaTriggerEventType.LEFT_OPEN: 'left_open'>,
+      ]),
+    }),
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001_2AAD551801F4EC536554ED10DD1E0C7FEA1A2C1F')]>,
+    'disabled_by': None,
+    'domain': 'event',
+    'entity_category': None,
+    'entity_id': 'event.front_door_contact',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Contact',
+    'options': dict({
+    }),
+    'original_device_class': None,
+    'original_icon': None,
+    'original_name': 'Contact',
+    'platform': 'tapo_kasa',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'contact',
+    'unique_id': '01KTAPOKASATESTENTRY000001_2AAD551801F4EC536554ED10DD1E0C7FEA1A2C1F_contact_event',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_entities[hub_h100_paged-1][event.front_door_contact-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EventEntityStateAttribute.EVENT_TYPE: 'event_type'>: None,
+      <EventEntityCapabilityAttribute.EVENT_TYPES: 'event_types'>: list([
+        <TapoKasaTriggerEventType.OPENED: 'opened'>,
+        <TapoKasaTriggerEventType.CLOSED: 'closed'>,
+        <TapoKasaTriggerEventType.LEFT_OPEN: 'left_open'>,
+      ]),
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Front door Contact',
+    }),
+    'context': <ANY>,
+    'entity_id': 'event.front_door_contact',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'unknown',
+  })
+# ---
+# name: test_entities[hub_h100_paged-1][event.garage_motion_motion-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': dict({
+      <EventEntityCapabilityAttribute.EVENT_TYPES: 'event_types'>: list([
+        <TapoKasaTriggerEventType.MOTION: 'motion'>,
+      ]),
+    }),
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001_B2912820F4D4E5479B6091A7A87C60943F656B71')]>,
+    'disabled_by': None,
+    'domain': 'event',
+    'entity_category': None,
+    'entity_id': 'event.garage_motion_motion',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Motion',
+    'options': dict({
+    }),
+    'original_device_class': <EventDeviceClass.MOTION: 'motion'>,
+    'original_icon': None,
+    'original_name': 'Motion',
+    'platform': 'tapo_kasa',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'motion',
+    'unique_id': '01KTAPOKASATESTENTRY000001_B2912820F4D4E5479B6091A7A87C60943F656B71_motion_event',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_entities[hub_h100_paged-1][event.garage_motion_motion-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'motion',
+      <EventEntityStateAttribute.EVENT_TYPE: 'event_type'>: None,
+      <EventEntityCapabilityAttribute.EVENT_TYPES: 'event_types'>: list([
+        <TapoKasaTriggerEventType.MOTION: 'motion'>,
+      ]),
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Garage motion Motion',
+    }),
+    'context': <ANY>,
+    'entity_id': 'event.garage_motion_motion',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'unknown',
+  })
+# ---
+# name: test_entities[hub_h100_paged-1][event.hallway_climate_comfort-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': dict({
+      <EventEntityCapabilityAttribute.EVENT_TYPES: 'event_types'>: list([
+        <TapoKasaTriggerEventType.TOO_DRY: 'too_dry'>,
+        <TapoKasaTriggerEventType.TOO_HUMID: 'too_humid'>,
+        <TapoKasaTriggerEventType.TOO_HOT: 'too_hot'>,
+        <TapoKasaTriggerEventType.TOO_COLD: 'too_cold'>,
+      ]),
+    }),
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001_11C452A322AF511787B3C81D52A5E0A30C675B3E')]>,
+    'disabled_by': None,
+    'domain': 'event',
+    'entity_category': None,
+    'entity_id': 'event.hallway_climate_comfort',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Comfort',
+    'options': dict({
+    }),
+    'original_device_class': None,
+    'original_icon': None,
+    'original_name': 'Comfort',
+    'platform': 'tapo_kasa',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'comfort',
+    'unique_id': '01KTAPOKASATESTENTRY000001_11C452A322AF511787B3C81D52A5E0A30C675B3E_comfort',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_entities[hub_h100_paged-1][event.hallway_climate_comfort-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EventEntityStateAttribute.EVENT_TYPE: 'event_type'>: None,
+      <EventEntityCapabilityAttribute.EVENT_TYPES: 'event_types'>: list([
+        <TapoKasaTriggerEventType.TOO_DRY: 'too_dry'>,
+        <TapoKasaTriggerEventType.TOO_HUMID: 'too_humid'>,
+        <TapoKasaTriggerEventType.TOO_HOT: 'too_hot'>,
+        <TapoKasaTriggerEventType.TOO_COLD: 'too_cold'>,
+      ]),
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Hallway climate Comfort',
+    }),
+    'context': <ANY>,
+    'entity_id': 'event.hallway_climate_comfort',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'unknown',
+  })
+# ---
+# name: test_entities[hub_h100_paged-1][event.kitchen_dial-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': dict({
+      <EventEntityCapabilityAttribute.EVENT_TYPES: 'event_types'>: list([
+        <TapoKasaTriggerEventType.SINGLE_PRESS: 'single_press'>,
+        <TapoKasaTriggerEventType.DOUBLE_PRESS: 'double_press'>,
+        <TapoKasaTriggerEventType.ROTATE_CLOCKWISE: 'rotate_clockwise'>,
+        <TapoKasaTriggerEventType.ROTATE_COUNTERCLOCKWISE: 'rotate_counterclockwise'>,
+      ]),
+    }),
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001_85118AC81321870F7D70F663D21B0DA548810761')]>,
+    'disabled_by': None,
+    'domain': 'event',
+    'entity_category': None,
+    'entity_id': 'event.kitchen_dial',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': None,
+    'options': dict({
+    }),
+    'original_device_class': <EventDeviceClass.BUTTON: 'button'>,
+    'original_icon': None,
+    'original_name': None,
+    'platform': 'tapo_kasa',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'button',
+    'unique_id': '01KTAPOKASATESTENTRY000001_85118AC81321870F7D70F663D21B0DA548810761_button',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_entities[hub_h100_paged-1][event.kitchen_dial-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'button',
+      <EventEntityStateAttribute.EVENT_TYPE: 'event_type'>: None,
+      <EventEntityCapabilityAttribute.EVENT_TYPES: 'event_types'>: list([
+        <TapoKasaTriggerEventType.SINGLE_PRESS: 'single_press'>,
+        <TapoKasaTriggerEventType.DOUBLE_PRESS: 'double_press'>,
+        <TapoKasaTriggerEventType.ROTATE_CLOCKWISE: 'rotate_clockwise'>,
+        <TapoKasaTriggerEventType.ROTATE_COUNTERCLOCKWISE: 'rotate_counterclockwise'>,
+      ]),
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Kitchen dial',
+    }),
+    'context': <ANY>,
+    'entity_id': 'event.kitchen_dial',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'unknown',
+  })
+# ---
+# name: test_entities[hub_h100_paged-1][event.kitchen_leak_leak-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': dict({
+      <EventEntityCapabilityAttribute.EVENT_TYPES: 'event_types'>: list([
+        <TapoKasaTriggerEventType.LEAK_DETECTED: 'leak_detected'>,
+        <TapoKasaTriggerEventType.LEAK_CLEARED: 'leak_cleared'>,
+      ]),
+    }),
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001_D2C7A7244D9F68575EAE61D61920BD8D46C80E1D')]>,
+    'disabled_by': None,
+    'domain': 'event',
+    'entity_category': None,
+    'entity_id': 'event.kitchen_leak_leak',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Leak',
+    'options': dict({
+    }),
+    'original_device_class': None,
+    'original_icon': None,
+    'original_name': 'Leak',
+    'platform': 'tapo_kasa',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'leak',
+    'unique_id': '01KTAPOKASATESTENTRY000001_D2C7A7244D9F68575EAE61D61920BD8D46C80E1D_leak',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_entities[hub_h100_paged-1][event.kitchen_leak_leak-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EventEntityStateAttribute.EVENT_TYPE: 'event_type'>: None,
+      <EventEntityCapabilityAttribute.EVENT_TYPES: 'event_types'>: list([
+        <TapoKasaTriggerEventType.LEAK_DETECTED: 'leak_detected'>,
+        <TapoKasaTriggerEventType.LEAK_CLEARED: 'leak_cleared'>,
+      ]),
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Kitchen leak Leak',
+    }),
+    'context': <ANY>,
+    'entity_id': 'event.kitchen_leak_leak',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'unknown',
+  })
+# ---
+# name: test_entities[hub_h100_paged-1][event.nursery_climate_comfort-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': dict({
+      <EventEntityCapabilityAttribute.EVENT_TYPES: 'event_types'>: list([
+        <TapoKasaTriggerEventType.TOO_DRY: 'too_dry'>,
+        <TapoKasaTriggerEventType.TOO_HUMID: 'too_humid'>,
+        <TapoKasaTriggerEventType.TOO_HOT: 'too_hot'>,
+        <TapoKasaTriggerEventType.TOO_COLD: 'too_cold'>,
+      ]),
+    }),
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001_2388608D5568AE1BE74174431A2A89E1C9880330')]>,
+    'disabled_by': None,
+    'domain': 'event',
+    'entity_category': None,
+    'entity_id': 'event.nursery_climate_comfort',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Comfort',
+    'options': dict({
+    }),
+    'original_device_class': None,
+    'original_icon': None,
+    'original_name': 'Comfort',
+    'platform': 'tapo_kasa',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'comfort',
+    'unique_id': '01KTAPOKASATESTENTRY000001_2388608D5568AE1BE74174431A2A89E1C9880330_comfort',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_entities[hub_h100_paged-1][event.nursery_climate_comfort-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EventEntityStateAttribute.EVENT_TYPE: 'event_type'>: None,
+      <EventEntityCapabilityAttribute.EVENT_TYPES: 'event_types'>: list([
+        <TapoKasaTriggerEventType.TOO_DRY: 'too_dry'>,
+        <TapoKasaTriggerEventType.TOO_HUMID: 'too_humid'>,
+        <TapoKasaTriggerEventType.TOO_HOT: 'too_hot'>,
+        <TapoKasaTriggerEventType.TOO_COLD: 'too_cold'>,
+      ]),
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Nursery climate Comfort',
+    }),
+    'context': <ANY>,
+    'entity_id': 'event.nursery_climate_comfort',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'unknown',
+  })
+# ---
+# name: test_entities[hub_h100_paged-1][event.pantry_climate_comfort-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': dict({
+      <EventEntityCapabilityAttribute.EVENT_TYPES: 'event_types'>: list([
+        <TapoKasaTriggerEventType.TOO_DRY: 'too_dry'>,
+        <TapoKasaTriggerEventType.TOO_HUMID: 'too_humid'>,
+        <TapoKasaTriggerEventType.TOO_HOT: 'too_hot'>,
+        <TapoKasaTriggerEventType.TOO_COLD: 'too_cold'>,
+      ]),
+    }),
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001_D8DAFCD46E7FB6A057E4C58363D068CDCC56F5D4')]>,
+    'disabled_by': None,
+    'domain': 'event',
+    'entity_category': None,
+    'entity_id': 'event.pantry_climate_comfort',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Comfort',
+    'options': dict({
+    }),
+    'original_device_class': None,
+    'original_icon': None,
+    'original_name': 'Comfort',
+    'platform': 'tapo_kasa',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'comfort',
+    'unique_id': '01KTAPOKASATESTENTRY000001_D8DAFCD46E7FB6A057E4C58363D068CDCC56F5D4_comfort',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_entities[hub_h100_paged-1][event.pantry_climate_comfort-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EventEntityStateAttribute.EVENT_TYPE: 'event_type'>: None,
+      <EventEntityCapabilityAttribute.EVENT_TYPES: 'event_types'>: list([
+        <TapoKasaTriggerEventType.TOO_DRY: 'too_dry'>,
+        <TapoKasaTriggerEventType.TOO_HUMID: 'too_humid'>,
+        <TapoKasaTriggerEventType.TOO_HOT: 'too_hot'>,
+        <TapoKasaTriggerEventType.TOO_COLD: 'too_cold'>,
+      ]),
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Pantry climate Comfort',
+    }),
+    'context': <ANY>,
+    'entity_id': 'event.pantry_climate_comfort',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'unknown',
+  })
+# ---
+# name: test_entities[hub_h100_paged-1][event.patio_door_contact-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': dict({
+      <EventEntityCapabilityAttribute.EVENT_TYPES: 'event_types'>: list([
+        <TapoKasaTriggerEventType.OPENED: 'opened'>,
+        <TapoKasaTriggerEventType.CLOSED: 'closed'>,
+        <TapoKasaTriggerEventType.LEFT_OPEN: 'left_open'>,
+      ]),
+    }),
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001_DCAE074B45D6AC53F15220BAF5D69B90D218ACF4')]>,
+    'disabled_by': None,
+    'domain': 'event',
+    'entity_category': None,
+    'entity_id': 'event.patio_door_contact',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Contact',
+    'options': dict({
+    }),
+    'original_device_class': None,
+    'original_icon': None,
+    'original_name': 'Contact',
+    'platform': 'tapo_kasa',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'contact',
+    'unique_id': '01KTAPOKASATESTENTRY000001_DCAE074B45D6AC53F15220BAF5D69B90D218ACF4_contact_event',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_entities[hub_h100_paged-1][event.patio_door_contact-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EventEntityStateAttribute.EVENT_TYPE: 'event_type'>: None,
+      <EventEntityCapabilityAttribute.EVENT_TYPES: 'event_types'>: list([
+        <TapoKasaTriggerEventType.OPENED: 'opened'>,
+        <TapoKasaTriggerEventType.CLOSED: 'closed'>,
+        <TapoKasaTriggerEventType.LEFT_OPEN: 'left_open'>,
+      ]),
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Patio door Contact',
+    }),
+    'context': <ANY>,
+    'entity_id': 'event.patio_door_contact',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'unknown',
+  })
+# ---
+# name: test_entities[hub_h100_paged-1][event.porch_motion_motion-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': dict({
+      <EventEntityCapabilityAttribute.EVENT_TYPES: 'event_types'>: list([
+        <TapoKasaTriggerEventType.MOTION: 'motion'>,
+      ]),
+    }),
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001_BD8D7F08895DB7C782D8461983522F15820B10FC')]>,
+    'disabled_by': None,
+    'domain': 'event',
+    'entity_category': None,
+    'entity_id': 'event.porch_motion_motion',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Motion',
+    'options': dict({
+    }),
+    'original_device_class': <EventDeviceClass.MOTION: 'motion'>,
+    'original_icon': None,
+    'original_name': 'Motion',
+    'platform': 'tapo_kasa',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'motion',
+    'unique_id': '01KTAPOKASATESTENTRY000001_BD8D7F08895DB7C782D8461983522F15820B10FC_motion_event',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_entities[hub_h100_paged-1][event.porch_motion_motion-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'motion',
+      <EventEntityStateAttribute.EVENT_TYPE: 'event_type'>: None,
+      <EventEntityCapabilityAttribute.EVENT_TYPES: 'event_types'>: list([
+        <TapoKasaTriggerEventType.MOTION: 'motion'>,
+      ]),
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Porch motion Motion',
+    }),
+    'context': <ANY>,
+    'entity_id': 'event.porch_motion_motion',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'unknown',
+  })
+# ---
+# name: test_entities[hub_h100_paged-1][event.side_door_contact-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': dict({
+      <EventEntityCapabilityAttribute.EVENT_TYPES: 'event_types'>: list([
+        <TapoKasaTriggerEventType.OPENED: 'opened'>,
+        <TapoKasaTriggerEventType.CLOSED: 'closed'>,
+        <TapoKasaTriggerEventType.LEFT_OPEN: 'left_open'>,
+      ]),
+    }),
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001_07E94C7515954EBD33C758B4F6BF6C709B7E86B1')]>,
+    'disabled_by': None,
+    'domain': 'event',
+    'entity_category': None,
+    'entity_id': 'event.side_door_contact',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Contact',
+    'options': dict({
+    }),
+    'original_device_class': None,
+    'original_icon': None,
+    'original_name': 'Contact',
+    'platform': 'tapo_kasa',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'contact',
+    'unique_id': '01KTAPOKASATESTENTRY000001_07E94C7515954EBD33C758B4F6BF6C709B7E86B1_contact_event',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_entities[hub_h100_paged-1][event.side_door_contact-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EventEntityStateAttribute.EVENT_TYPE: 'event_type'>: None,
+      <EventEntityCapabilityAttribute.EVENT_TYPES: 'event_types'>: list([
+        <TapoKasaTriggerEventType.OPENED: 'opened'>,
+        <TapoKasaTriggerEventType.CLOSED: 'closed'>,
+        <TapoKasaTriggerEventType.LEFT_OPEN: 'left_open'>,
+      ]),
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Side door Contact',
+    }),
+    'context': <ANY>,
+    'entity_id': 'event.side_door_contact',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'unknown',
+  })
+# ---
+# name: test_entities[hub_h100_paged-1][event.study_climate_comfort-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': dict({
+      <EventEntityCapabilityAttribute.EVENT_TYPES: 'event_types'>: list([
+        <TapoKasaTriggerEventType.TOO_DRY: 'too_dry'>,
+        <TapoKasaTriggerEventType.TOO_HUMID: 'too_humid'>,
+        <TapoKasaTriggerEventType.TOO_HOT: 'too_hot'>,
+        <TapoKasaTriggerEventType.TOO_COLD: 'too_cold'>,
+      ]),
+    }),
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001_4690445381BFA0352E6C7CE492A75B8C4DB10F68')]>,
+    'disabled_by': None,
+    'domain': 'event',
+    'entity_category': None,
+    'entity_id': 'event.study_climate_comfort',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Comfort',
+    'options': dict({
+    }),
+    'original_device_class': None,
+    'original_icon': None,
+    'original_name': 'Comfort',
+    'platform': 'tapo_kasa',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'comfort',
+    'unique_id': '01KTAPOKASATESTENTRY000001_4690445381BFA0352E6C7CE492A75B8C4DB10F68_comfort',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_entities[hub_h100_paged-1][event.study_climate_comfort-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EventEntityStateAttribute.EVENT_TYPE: 'event_type'>: None,
+      <EventEntityCapabilityAttribute.EVENT_TYPES: 'event_types'>: list([
+        <TapoKasaTriggerEventType.TOO_DRY: 'too_dry'>,
+        <TapoKasaTriggerEventType.TOO_HUMID: 'too_humid'>,
+        <TapoKasaTriggerEventType.TOO_HOT: 'too_hot'>,
+        <TapoKasaTriggerEventType.TOO_COLD: 'too_cold'>,
+      ]),
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Study climate Comfort',
+    }),
+    'context': <ANY>,
+    'entity_id': 'event.study_climate_comfort',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'unknown',
+  })
+# ---
+# name: test_entities[hub_h100_tpap-1][event.shed_door_contact-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': dict({
+      <EventEntityCapabilityAttribute.EVENT_TYPES: 'event_types'>: list([
+        <TapoKasaTriggerEventType.OPENED: 'opened'>,
+        <TapoKasaTriggerEventType.CLOSED: 'closed'>,
+        <TapoKasaTriggerEventType.LEFT_OPEN: 'left_open'>,
+      ]),
+    }),
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001_F467B6134F41D906A057B16D6C1BF22367862485')]>,
+    'disabled_by': None,
+    'domain': 'event',
+    'entity_category': None,
+    'entity_id': 'event.shed_door_contact',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Contact',
+    'options': dict({
+    }),
+    'original_device_class': None,
+    'original_icon': None,
+    'original_name': 'Contact',
+    'platform': 'tapo_kasa',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'contact',
+    'unique_id': '01KTAPOKASATESTENTRY000001_F467B6134F41D906A057B16D6C1BF22367862485_contact_event',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_entities[hub_h100_tpap-1][event.shed_door_contact-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EventEntityStateAttribute.EVENT_TYPE: 'event_type'>: None,
+      <EventEntityCapabilityAttribute.EVENT_TYPES: 'event_types'>: list([
+        <TapoKasaTriggerEventType.OPENED: 'opened'>,
+        <TapoKasaTriggerEventType.CLOSED: 'closed'>,
+        <TapoKasaTriggerEventType.LEFT_OPEN: 'left_open'>,
+      ]),
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Shed door Contact',
+    }),
+    'context': <ANY>,
+    'entity_id': 'event.shed_door_contact',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'unknown',
+  })
+# ---
+# name: test_entities[hub_h110-1][event.lounge_climate_comfort-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': dict({
+      <EventEntityCapabilityAttribute.EVENT_TYPES: 'event_types'>: list([
+        <TapoKasaTriggerEventType.TOO_DRY: 'too_dry'>,
+        <TapoKasaTriggerEventType.TOO_HUMID: 'too_humid'>,
+        <TapoKasaTriggerEventType.TOO_HOT: 'too_hot'>,
+        <TapoKasaTriggerEventType.TOO_COLD: 'too_cold'>,
+      ]),
+    }),
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001_8F12781DA588367D4C253567844325E5373DD938')]>,
+    'disabled_by': None,
+    'domain': 'event',
+    'entity_category': None,
+    'entity_id': 'event.lounge_climate_comfort',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Comfort',
+    'options': dict({
+    }),
+    'original_device_class': None,
+    'original_icon': None,
+    'original_name': 'Comfort',
+    'platform': 'tapo_kasa',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'comfort',
+    'unique_id': '01KTAPOKASATESTENTRY000001_8F12781DA588367D4C253567844325E5373DD938_comfort',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_entities[hub_h110-1][event.lounge_climate_comfort-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EventEntityStateAttribute.EVENT_TYPE: 'event_type'>: None,
+      <EventEntityCapabilityAttribute.EVENT_TYPES: 'event_types'>: list([
+        <TapoKasaTriggerEventType.TOO_DRY: 'too_dry'>,
+        <TapoKasaTriggerEventType.TOO_HUMID: 'too_humid'>,
+        <TapoKasaTriggerEventType.TOO_HOT: 'too_hot'>,
+        <TapoKasaTriggerEventType.TOO_COLD: 'too_cold'>,
+      ]),
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Lounge climate Comfort',
+    }),
+    'context': <ANY>,
+    'entity_id': 'event.lounge_climate_comfort',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'unknown',
+  })
+# ---
+# name: test_entities[hub_h110-1][event.lounge_window_contact-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': dict({
+      <EventEntityCapabilityAttribute.EVENT_TYPES: 'event_types'>: list([
+        <TapoKasaTriggerEventType.OPENED: 'opened'>,
+        <TapoKasaTriggerEventType.CLOSED: 'closed'>,
+        <TapoKasaTriggerEventType.LEFT_OPEN: 'left_open'>,
+      ]),
+    }),
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001_094941DA98C9914CD4A3BE69558D5DF33F2FD303')]>,
+    'disabled_by': None,
+    'domain': 'event',
+    'entity_category': None,
+    'entity_id': 'event.lounge_window_contact',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Contact',
+    'options': dict({
+    }),
+    'original_device_class': None,
+    'original_icon': None,
+    'original_name': 'Contact',
+    'platform': 'tapo_kasa',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'contact',
+    'unique_id': '01KTAPOKASATESTENTRY000001_094941DA98C9914CD4A3BE69558D5DF33F2FD303_contact_event',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_entities[hub_h110-1][event.lounge_window_contact-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EventEntityStateAttribute.EVENT_TYPE: 'event_type'>: None,
+      <EventEntityCapabilityAttribute.EVENT_TYPES: 'event_types'>: list([
+        <TapoKasaTriggerEventType.OPENED: 'opened'>,
+        <TapoKasaTriggerEventType.CLOSED: 'closed'>,
+        <TapoKasaTriggerEventType.LEFT_OPEN: 'left_open'>,
+      ]),
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Lounge window Contact',
+    }),
+    'context': <ANY>,
+    'entity_id': 'event.lounge_window_contact',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'unknown',
+  })
+# ---
+# name: test_entities[hub_h200-0][event.cellar_sensor_comfort-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': dict({
+      <EventEntityCapabilityAttribute.EVENT_TYPES: 'event_types'>: list([
+        <TapoKasaTriggerEventType.TOO_DRY: 'too_dry'>,
+        <TapoKasaTriggerEventType.TOO_HUMID: 'too_humid'>,
+        <TapoKasaTriggerEventType.TOO_HOT: 'too_hot'>,
+        <TapoKasaTriggerEventType.TOO_COLD: 'too_cold'>,
+      ]),
+    }),
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001_802EA55F6592B323B0EB979D4AF24FCC71C1B443')]>,
+    'disabled_by': None,
+    'domain': 'event',
+    'entity_category': None,
+    'entity_id': 'event.cellar_sensor_comfort',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Comfort',
+    'options': dict({
+    }),
+    'original_device_class': None,
+    'original_icon': None,
+    'original_name': 'Comfort',
+    'platform': 'tapo_kasa',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'comfort',
+    'unique_id': '01KTAPOKASATESTENTRY000001_802EA55F6592B323B0EB979D4AF24FCC71C1B443_comfort',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_entities[hub_h200-0][event.cellar_sensor_comfort-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EventEntityStateAttribute.EVENT_TYPE: 'event_type'>: None,
+      <EventEntityCapabilityAttribute.EVENT_TYPES: 'event_types'>: list([
+        <TapoKasaTriggerEventType.TOO_DRY: 'too_dry'>,
+        <TapoKasaTriggerEventType.TOO_HUMID: 'too_humid'>,
+        <TapoKasaTriggerEventType.TOO_HOT: 'too_hot'>,
+        <TapoKasaTriggerEventType.TOO_COLD: 'too_cold'>,
+      ]),
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Cellar sensor Comfort',
+    }),
+    'context': <ANY>,
+    'entity_id': 'event.cellar_sensor_comfort',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'unknown',
+  })
+# ---
+# name: test_entities[hub_h200-1][event.cellar_sensor_comfort-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': dict({
+      <EventEntityCapabilityAttribute.EVENT_TYPES: 'event_types'>: list([
+        <TapoKasaTriggerEventType.TOO_DRY: 'too_dry'>,
+        <TapoKasaTriggerEventType.TOO_HUMID: 'too_humid'>,
+        <TapoKasaTriggerEventType.TOO_HOT: 'too_hot'>,
+        <TapoKasaTriggerEventType.TOO_COLD: 'too_cold'>,
+      ]),
+    }),
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001_802EA55F6592B323B0EB979D4AF24FCC71C1B443')]>,
+    'disabled_by': None,
+    'domain': 'event',
+    'entity_category': None,
+    'entity_id': 'event.cellar_sensor_comfort',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Comfort',
+    'options': dict({
+    }),
+    'original_device_class': None,
+    'original_icon': None,
+    'original_name': 'Comfort',
+    'platform': 'tapo_kasa',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'comfort',
+    'unique_id': '01KTAPOKASATESTENTRY000001_802EA55F6592B323B0EB979D4AF24FCC71C1B443_comfort',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_entities[hub_h200-1][event.cellar_sensor_comfort-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EventEntityStateAttribute.EVENT_TYPE: 'event_type'>: None,
+      <EventEntityCapabilityAttribute.EVENT_TYPES: 'event_types'>: list([
+        <TapoKasaTriggerEventType.TOO_DRY: 'too_dry'>,
+        <TapoKasaTriggerEventType.TOO_HUMID: 'too_humid'>,
+        <TapoKasaTriggerEventType.TOO_HOT: 'too_hot'>,
+        <TapoKasaTriggerEventType.TOO_COLD: 'too_cold'>,
+      ]),
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Cellar sensor Comfort',
+    }),
+    'context': <ANY>,
+    'entity_id': 'event.cellar_sensor_comfort',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'unknown',
+  })
+# ---
 # name: test_entities[hub_h200-1][event.porch_doorbell-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
@@ -176,6 +2220,70 @@
     'state': 'unknown',
   })
 # ---
+# name: test_entities[hub_h200-2][event.cellar_sensor_comfort-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': dict({
+      <EventEntityCapabilityAttribute.EVENT_TYPES: 'event_types'>: list([
+        <TapoKasaTriggerEventType.TOO_DRY: 'too_dry'>,
+        <TapoKasaTriggerEventType.TOO_HUMID: 'too_humid'>,
+        <TapoKasaTriggerEventType.TOO_HOT: 'too_hot'>,
+        <TapoKasaTriggerEventType.TOO_COLD: 'too_cold'>,
+      ]),
+    }),
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001_802EA55F6592B323B0EB979D4AF24FCC71C1B443')]>,
+    'disabled_by': None,
+    'domain': 'event',
+    'entity_category': None,
+    'entity_id': 'event.cellar_sensor_comfort',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Comfort',
+    'options': dict({
+    }),
+    'original_device_class': None,
+    'original_icon': None,
+    'original_name': 'Comfort',
+    'platform': 'tapo_kasa',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'comfort',
+    'unique_id': '01KTAPOKASATESTENTRY000001_802EA55F6592B323B0EB979D4AF24FCC71C1B443_comfort',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_entities[hub_h200-2][event.cellar_sensor_comfort-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EventEntityStateAttribute.EVENT_TYPE: 'event_type'>: None,
+      <EventEntityCapabilityAttribute.EVENT_TYPES: 'event_types'>: list([
+        <TapoKasaTriggerEventType.TOO_DRY: 'too_dry'>,
+        <TapoKasaTriggerEventType.TOO_HUMID: 'too_humid'>,
+        <TapoKasaTriggerEventType.TOO_HOT: 'too_hot'>,
+        <TapoKasaTriggerEventType.TOO_COLD: 'too_cold'>,
+      ]),
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Cellar sensor Comfort',
+    }),
+    'context': <ANY>,
+    'entity_id': 'event.cellar_sensor_comfort',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'unknown',
+  })
+# ---
 # name: test_entities[hub_h200-2][event.porch_doorbell-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
@@ -229,6 +2337,564 @@
     }),
     'context': <ANY>,
     'entity_id': 'event.porch_doorbell',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'unknown',
+  })
+# ---
+# name: test_entities[hub_h200_doorbell-1][event.main_doorbell_doorbell-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': dict({
+      <EventEntityCapabilityAttribute.EVENT_TYPES: 'event_types'>: list([
+        <DoorbellEventType.RING: 'ring'>,
+      ]),
+    }),
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001_0DE9DAC255BD0E7D85BA4B2A927A9BF44EA71843')]>,
+    'disabled_by': None,
+    'domain': 'event',
+    'entity_category': None,
+    'entity_id': 'event.main_doorbell_doorbell',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Doorbell',
+    'options': dict({
+    }),
+    'original_device_class': <EventDeviceClass.DOORBELL: 'doorbell'>,
+    'original_icon': None,
+    'original_name': 'Doorbell',
+    'platform': 'tapo_kasa',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'doorbell',
+    'unique_id': '01KTAPOKASATESTENTRY000001_0DE9DAC255BD0E7D85BA4B2A927A9BF44EA71843_doorbell',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_entities[hub_h200_doorbell-1][event.main_doorbell_doorbell-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'doorbell',
+      <EventEntityStateAttribute.EVENT_TYPE: 'event_type'>: None,
+      <EventEntityCapabilityAttribute.EVENT_TYPES: 'event_types'>: list([
+        <DoorbellEventType.RING: 'ring'>,
+      ]),
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Main doorbell Doorbell',
+    }),
+    'context': <ANY>,
+    'entity_id': 'event.main_doorbell_doorbell',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'unknown',
+  })
+# ---
+# name: test_entities[hub_h200_sensors-1][event.hall_button-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': dict({
+      <EventEntityCapabilityAttribute.EVENT_TYPES: 'event_types'>: list([
+        <TapoKasaTriggerEventType.SINGLE_PRESS: 'single_press'>,
+        <TapoKasaTriggerEventType.DOUBLE_PRESS: 'double_press'>,
+      ]),
+    }),
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001_E86752815339F88FF3920AF7A7BD5A5E563DC5A1')]>,
+    'disabled_by': None,
+    'domain': 'event',
+    'entity_category': None,
+    'entity_id': 'event.hall_button',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': None,
+    'options': dict({
+    }),
+    'original_device_class': <EventDeviceClass.BUTTON: 'button'>,
+    'original_icon': None,
+    'original_name': None,
+    'platform': 'tapo_kasa',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'button',
+    'unique_id': '01KTAPOKASATESTENTRY000001_E86752815339F88FF3920AF7A7BD5A5E563DC5A1_button',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_entities[hub_h200_sensors-1][event.hall_button-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'button',
+      <EventEntityStateAttribute.EVENT_TYPE: 'event_type'>: None,
+      <EventEntityCapabilityAttribute.EVENT_TYPES: 'event_types'>: list([
+        <TapoKasaTriggerEventType.SINGLE_PRESS: 'single_press'>,
+        <TapoKasaTriggerEventType.DOUBLE_PRESS: 'double_press'>,
+      ]),
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Hall button',
+    }),
+    'context': <ANY>,
+    'entity_id': 'event.hall_button',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'unknown',
+  })
+# ---
+# name: test_entities[hub_h200_sensors-1][event.office_button-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': dict({
+      <EventEntityCapabilityAttribute.EVENT_TYPES: 'event_types'>: list([
+        <TapoKasaTriggerEventType.SINGLE_PRESS: 'single_press'>,
+        <TapoKasaTriggerEventType.DOUBLE_PRESS: 'double_press'>,
+      ]),
+    }),
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001_322A778783754900749A44B4BF1CC44B42753F4F')]>,
+    'disabled_by': None,
+    'domain': 'event',
+    'entity_category': None,
+    'entity_id': 'event.office_button',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': None,
+    'options': dict({
+    }),
+    'original_device_class': <EventDeviceClass.BUTTON: 'button'>,
+    'original_icon': None,
+    'original_name': None,
+    'platform': 'tapo_kasa',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'button',
+    'unique_id': '01KTAPOKASATESTENTRY000001_322A778783754900749A44B4BF1CC44B42753F4F_button',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_entities[hub_h200_sensors-1][event.office_button-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'button',
+      <EventEntityStateAttribute.EVENT_TYPE: 'event_type'>: None,
+      <EventEntityCapabilityAttribute.EVENT_TYPES: 'event_types'>: list([
+        <TapoKasaTriggerEventType.SINGLE_PRESS: 'single_press'>,
+        <TapoKasaTriggerEventType.DOUBLE_PRESS: 'double_press'>,
+      ]),
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Office button',
+    }),
+    'context': <ANY>,
+    'entity_id': 'event.office_button',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'unknown',
+  })
+# ---
+# name: test_entities[hub_h200_sensors-1][event.office_climate_comfort-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': dict({
+      <EventEntityCapabilityAttribute.EVENT_TYPES: 'event_types'>: list([
+        <TapoKasaTriggerEventType.TOO_DRY: 'too_dry'>,
+        <TapoKasaTriggerEventType.TOO_HUMID: 'too_humid'>,
+        <TapoKasaTriggerEventType.TOO_HOT: 'too_hot'>,
+        <TapoKasaTriggerEventType.TOO_COLD: 'too_cold'>,
+      ]),
+    }),
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001_ECAC1CAFC0E0E6F68BFF9029CC702C96697ABE9F')]>,
+    'disabled_by': None,
+    'domain': 'event',
+    'entity_category': None,
+    'entity_id': 'event.office_climate_comfort',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Comfort',
+    'options': dict({
+    }),
+    'original_device_class': None,
+    'original_icon': None,
+    'original_name': 'Comfort',
+    'platform': 'tapo_kasa',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'comfort',
+    'unique_id': '01KTAPOKASATESTENTRY000001_ECAC1CAFC0E0E6F68BFF9029CC702C96697ABE9F_comfort',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_entities[hub_h200_sensors-1][event.office_climate_comfort-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EventEntityStateAttribute.EVENT_TYPE: 'event_type'>: None,
+      <EventEntityCapabilityAttribute.EVENT_TYPES: 'event_types'>: list([
+        <TapoKasaTriggerEventType.TOO_DRY: 'too_dry'>,
+        <TapoKasaTriggerEventType.TOO_HUMID: 'too_humid'>,
+        <TapoKasaTriggerEventType.TOO_HOT: 'too_hot'>,
+        <TapoKasaTriggerEventType.TOO_COLD: 'too_cold'>,
+      ]),
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Office climate Comfort',
+    }),
+    'context': <ANY>,
+    'entity_id': 'event.office_climate_comfort',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'unknown',
+  })
+# ---
+# name: test_entities[hub_h200_sensors-1][event.office_door_contact-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': dict({
+      <EventEntityCapabilityAttribute.EVENT_TYPES: 'event_types'>: list([
+        <TapoKasaTriggerEventType.OPENED: 'opened'>,
+        <TapoKasaTriggerEventType.CLOSED: 'closed'>,
+        <TapoKasaTriggerEventType.LEFT_OPEN: 'left_open'>,
+      ]),
+    }),
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001_78E3B5050892E9B859AB76936510F1380C35FA13')]>,
+    'disabled_by': None,
+    'domain': 'event',
+    'entity_category': None,
+    'entity_id': 'event.office_door_contact',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Contact',
+    'options': dict({
+    }),
+    'original_device_class': None,
+    'original_icon': None,
+    'original_name': 'Contact',
+    'platform': 'tapo_kasa',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'contact',
+    'unique_id': '01KTAPOKASATESTENTRY000001_78E3B5050892E9B859AB76936510F1380C35FA13_contact_event',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_entities[hub_h200_sensors-1][event.office_door_contact-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EventEntityStateAttribute.EVENT_TYPE: 'event_type'>: None,
+      <EventEntityCapabilityAttribute.EVENT_TYPES: 'event_types'>: list([
+        <TapoKasaTriggerEventType.OPENED: 'opened'>,
+        <TapoKasaTriggerEventType.CLOSED: 'closed'>,
+        <TapoKasaTriggerEventType.LEFT_OPEN: 'left_open'>,
+      ]),
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Office door Contact',
+    }),
+    'context': <ANY>,
+    'entity_id': 'event.office_door_contact',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'unknown',
+  })
+# ---
+# name: test_entities[hub_h200_sensors-1][event.side_doorbell_doorbell-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': dict({
+      <EventEntityCapabilityAttribute.EVENT_TYPES: 'event_types'>: list([
+        <DoorbellEventType.RING: 'ring'>,
+      ]),
+    }),
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001_9F532FFAAFFB3538081AA8898BDA37D0AC5764D5')]>,
+    'disabled_by': None,
+    'domain': 'event',
+    'entity_category': None,
+    'entity_id': 'event.side_doorbell_doorbell',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Doorbell',
+    'options': dict({
+    }),
+    'original_device_class': <EventDeviceClass.DOORBELL: 'doorbell'>,
+    'original_icon': None,
+    'original_name': 'Doorbell',
+    'platform': 'tapo_kasa',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'doorbell',
+    'unique_id': '01KTAPOKASATESTENTRY000001_9F532FFAAFFB3538081AA8898BDA37D0AC5764D5_doorbell',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_entities[hub_h200_sensors-1][event.side_doorbell_doorbell-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'doorbell',
+      <EventEntityStateAttribute.EVENT_TYPE: 'event_type'>: None,
+      <EventEntityCapabilityAttribute.EVENT_TYPES: 'event_types'>: list([
+        <DoorbellEventType.RING: 'ring'>,
+      ]),
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Side doorbell Doorbell',
+    }),
+    'context': <ANY>,
+    'entity_id': 'event.side_doorbell_doorbell',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'unknown',
+  })
+# ---
+# name: test_entities[hub_h200_sensors-1][event.wine_climate_comfort-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': dict({
+      <EventEntityCapabilityAttribute.EVENT_TYPES: 'event_types'>: list([
+        <TapoKasaTriggerEventType.TOO_DRY: 'too_dry'>,
+        <TapoKasaTriggerEventType.TOO_HUMID: 'too_humid'>,
+        <TapoKasaTriggerEventType.TOO_HOT: 'too_hot'>,
+        <TapoKasaTriggerEventType.TOO_COLD: 'too_cold'>,
+      ]),
+    }),
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001_73AD78CBA47F76A6402AD16B85C1F98284F342C3')]>,
+    'disabled_by': None,
+    'domain': 'event',
+    'entity_category': None,
+    'entity_id': 'event.wine_climate_comfort',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Comfort',
+    'options': dict({
+    }),
+    'original_device_class': None,
+    'original_icon': None,
+    'original_name': 'Comfort',
+    'platform': 'tapo_kasa',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'comfort',
+    'unique_id': '01KTAPOKASATESTENTRY000001_73AD78CBA47F76A6402AD16B85C1F98284F342C3_comfort',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_entities[hub_h200_sensors-1][event.wine_climate_comfort-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EventEntityStateAttribute.EVENT_TYPE: 'event_type'>: None,
+      <EventEntityCapabilityAttribute.EVENT_TYPES: 'event_types'>: list([
+        <TapoKasaTriggerEventType.TOO_DRY: 'too_dry'>,
+        <TapoKasaTriggerEventType.TOO_HUMID: 'too_humid'>,
+        <TapoKasaTriggerEventType.TOO_HOT: 'too_hot'>,
+        <TapoKasaTriggerEventType.TOO_COLD: 'too_cold'>,
+      ]),
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Wine climate Comfort',
+    }),
+    'context': <ANY>,
+    'entity_id': 'event.wine_climate_comfort',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'unknown',
+  })
+# ---
+# name: test_entities[hub_h500-1][event.studio_climate_comfort-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': dict({
+      <EventEntityCapabilityAttribute.EVENT_TYPES: 'event_types'>: list([
+        <TapoKasaTriggerEventType.TOO_DRY: 'too_dry'>,
+        <TapoKasaTriggerEventType.TOO_HUMID: 'too_humid'>,
+        <TapoKasaTriggerEventType.TOO_HOT: 'too_hot'>,
+        <TapoKasaTriggerEventType.TOO_COLD: 'too_cold'>,
+      ]),
+    }),
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001_6FA7F723D580C0B3BECDE8A1084E577C2A571C88')]>,
+    'disabled_by': None,
+    'domain': 'event',
+    'entity_category': None,
+    'entity_id': 'event.studio_climate_comfort',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Comfort',
+    'options': dict({
+    }),
+    'original_device_class': None,
+    'original_icon': None,
+    'original_name': 'Comfort',
+    'platform': 'tapo_kasa',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'comfort',
+    'unique_id': '01KTAPOKASATESTENTRY000001_6FA7F723D580C0B3BECDE8A1084E577C2A571C88_comfort',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_entities[hub_h500-1][event.studio_climate_comfort-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EventEntityStateAttribute.EVENT_TYPE: 'event_type'>: None,
+      <EventEntityCapabilityAttribute.EVENT_TYPES: 'event_types'>: list([
+        <TapoKasaTriggerEventType.TOO_DRY: 'too_dry'>,
+        <TapoKasaTriggerEventType.TOO_HUMID: 'too_humid'>,
+        <TapoKasaTriggerEventType.TOO_HOT: 'too_hot'>,
+        <TapoKasaTriggerEventType.TOO_COLD: 'too_cold'>,
+      ]),
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Studio climate Comfort',
+    }),
+    'context': <ANY>,
+    'entity_id': 'event.studio_climate_comfort',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'unknown',
+  })
+# ---
+# name: test_entities[hub_kh100_sensors-1][event.loft_climate_comfort-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': dict({
+      <EventEntityCapabilityAttribute.EVENT_TYPES: 'event_types'>: list([
+        <TapoKasaTriggerEventType.TOO_DRY: 'too_dry'>,
+        <TapoKasaTriggerEventType.TOO_HUMID: 'too_humid'>,
+        <TapoKasaTriggerEventType.TOO_HOT: 'too_hot'>,
+        <TapoKasaTriggerEventType.TOO_COLD: 'too_cold'>,
+      ]),
+    }),
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001_AAD246A8A238F2D4B6C1BB3297E0C076BC2A929A')]>,
+    'disabled_by': None,
+    'domain': 'event',
+    'entity_category': None,
+    'entity_id': 'event.loft_climate_comfort',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Comfort',
+    'options': dict({
+    }),
+    'original_device_class': None,
+    'original_icon': None,
+    'original_name': 'Comfort',
+    'platform': 'tapo_kasa',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'comfort',
+    'unique_id': '01KTAPOKASATESTENTRY000001_AAD246A8A238F2D4B6C1BB3297E0C076BC2A929A_comfort',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_entities[hub_kh100_sensors-1][event.loft_climate_comfort-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EventEntityStateAttribute.EVENT_TYPE: 'event_type'>: None,
+      <EventEntityCapabilityAttribute.EVENT_TYPES: 'event_types'>: list([
+        <TapoKasaTriggerEventType.TOO_DRY: 'too_dry'>,
+        <TapoKasaTriggerEventType.TOO_HUMID: 'too_humid'>,
+        <TapoKasaTriggerEventType.TOO_HOT: 'too_hot'>,
+        <TapoKasaTriggerEventType.TOO_COLD: 'too_cold'>,
+      ]),
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Loft climate Comfort',
+    }),
+    'context': <ANY>,
+    'entity_id': 'event.loft_climate_comfort',
     'last_changed': <ANY>,
     'last_reported': <ANY>,
     'last_updated': <ANY>,

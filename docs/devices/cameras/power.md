@@ -380,14 +380,18 @@ password costs a single login attempt of the device.
   between two reads. A refresh is one wake-up of the device: in the camera
   dialect the reads of a refresh travel together in one `multipleRequest`
   (see [../../protocols/requests.md](../../protocols/requests.md)).
-- A query that times out, or whose session is lost, is tried up to 3 more
-  times (`DEFAULT_RETRIES`) on a new session, after a pause of 1 second
-  (`RETRY_PAUSE`), within the same refresh. A refresh that still fails
-  makes the device unavailable until the next one, 10 minutes later: there
-  is no faster retry. A device that suspended logins is not asked again
+- A read that times out, or whose session is lost, is tried once more
+  (`DEFAULT_RETRIES` 1) on a new session, after a pause of 1 second
+  (`RETRY_PAUSE`), within the same refresh; a write is never sent twice. A
+  first failure within two intervals of the last success keeps the last
+  readings; a refresh that still fails makes the device unavailable until
+  the next one, 10 minutes later: there is no faster retry. A battery
+  device raises no `device_unreachable` repair issue, since it sleeps by
+  design. A device that suspended logins is not asked again
   before the end of the suspension (1800 seconds when it does not tell).
 - A read the device refuses is held back for 30 seconds times the number
-  of refusals in a row, and dropped after 10 (see
+  of refusals in a row, and given up after 10, then tried again after an
+  hour, doubling up to a day (see
   [../../integration/architecture.md](../../integration/architecture.md)).
 - A child of an H200 hub has its own coordinator at the battery pace, and
   follows the state the hub reports at each refresh of the hub: it is shown

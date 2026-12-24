@@ -111,6 +111,9 @@
       },
       "alarm_trigger_person": {
         "name": "Alarm przy wykryciu osoby"
+      },
+      "child_lock": {
+        "name": "Blokada rodzicielska"
       }
     },
     "siren": {
@@ -156,6 +159,89 @@
       },
       "last_alert": {
         "name": "Ostatni alert"
+      },
+      "alarm_source": {
+        "name": "Źródło alarmu"
+      },
+      "clock_offset": {
+        "name": "Odchylenie zegara"
+      },
+      "memory_usage": {
+        "name": "Wykorzystanie pamięci"
+      },
+      "jamming_signal_strength": {
+        "name": "Poziom szumu radiowego"
+      },
+      "report_interval": {
+        "name": "Interwał raportowania"
+      },
+      "leak_status": {
+        "name": "Stan wycieku",
+        "state": {
+          "normal": "normalny",
+          "water_leak": "wyciek wody",
+          "water_dry": "wyschnięty"
+        }
+      },
+      "last_leak": {
+        "name": "Ostatni wyciek"
+      },
+      "temperature_comfort": {
+        "name": "Komfort temperatury",
+        "state": {
+          "too_cold": "za zimno",
+          "comfortable": "komfortowo",
+          "too_hot": "za gorąco"
+        }
+      },
+      "humidity_comfort": {
+        "name": "Komfort wilgotności",
+        "state": {
+          "too_dry": "za sucho",
+          "comfortable": "komfortowo",
+          "too_humid": "za wilgotno"
+        }
+      },
+      "temperature_comfort_deviation": {
+        "name": "Odchylenie od komfortu temperatury"
+      },
+      "usage_today": {
+        "name": "Użycie dzisiaj"
+      },
+      "usage_past_7_days": {
+        "name": "Użycie w ciągu ostatnich 7 dni"
+      },
+      "usage_past_30_days": {
+        "name": "Użycie w ciągu ostatnich 30 dni"
+      },
+      "valve_state": {
+        "name": "Stan zaworu",
+        "state": {
+          "error": "błąd",
+          "calibrating": "kalibracja",
+          "summer_mode": "tryb letni",
+          "hold": "utrzymywanie nastawy",
+          "heating": "grzanie",
+          "idle": "bezczynny"
+        }
+      },
+      "next_schedule": {
+        "name": "Następny harmonogram"
+      },
+      "humidity_offset": {
+        "name": "Korekta wilgotności"
+      },
+      "boost_end": {
+        "name": "Koniec trybu turbo"
+      },
+      "hold_end": {
+        "name": "Koniec utrzymywania nastawy"
+      },
+      "device_time": {
+        "name": "Czas urządzenia"
+      },
+      "ip_address": {
+        "name": "Adres IP"
       }
     },
     "light": {
@@ -196,6 +282,12 @@
       },
       "sync_clock": {
         "name": "Synchronizuj zegar"
+      },
+      "pair": {
+        "name": "Sparuj nowe urządzenie"
+      },
+      "unpair": {
+        "name": "Rozparuj urządzenie"
       }
     },
     "number": {
@@ -231,6 +323,15 @@
       },
       "ring_duration": {
         "name": "Czas dzwonienia"
+      },
+      "temperature_offset": {
+        "name": "Korekta temperatury"
+      },
+      "minimum_temperature": {
+        "name": "Temperatura minimalna"
+      },
+      "maximum_temperature": {
+        "name": "Temperatura maksymalna"
       }
     },
     "select": {
@@ -393,6 +494,30 @@
           "15_minutes": "15 minut",
           "30_minutes": "30 minut"
         }
+      },
+      "siren_volume": {
+        "name": "Głośność syreny",
+        "state": {
+          "mute": "wyciszona",
+          "low": "niska",
+          "normal": "normalna",
+          "high": "wysoka"
+        }
+      },
+      "led_mode": {
+        "name": "Tryb diody LED",
+        "state": {
+          "always": "zawsze włączona",
+          "never": "zawsze wyłączona",
+          "night_mode": "wyłączona w nocy"
+        }
+      },
+      "temperature_unit": {
+        "name": "Jednostka temperatury",
+        "state": {
+          "celsius": "stopnie Celsjusza",
+          "fahrenheit": "stopnie Fahrenheita"
+        }
       }
     },
     "event": {
@@ -402,6 +527,78 @@
           "event_type": {
             "state": {
               "ring": "dzwonienie"
+            }
+          }
+        }
+      },
+      "motion": {
+        "name": "Ruch",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "motion": "ruch"
+            }
+          }
+        }
+      },
+      "contact": {
+        "name": "Kontakt",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "opened": "otwarto",
+              "closed": "zamknięto",
+              "left_open": "pozostawiono otwarte"
+            }
+          }
+        }
+      },
+      "leak": {
+        "name": "Wyciek",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "leak_detected": "wykryto wyciek",
+              "leak_cleared": "wyciek ustał"
+            }
+          }
+        }
+      },
+      "comfort": {
+        "name": "Komfort",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "too_dry": "za sucho",
+              "too_humid": "za wilgotno",
+              "too_hot": "za gorąco",
+              "too_cold": "za zimno"
+            }
+          }
+        }
+      },
+      "button": {
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "single_press": "pojedyncze naciśnięcie",
+              "double_press": "podwójne naciśnięcie",
+              "rotate_clockwise": "obrót w prawo",
+              "rotate_counterclockwise": "obrót w lewo"
+            }
+          },
+          "degrees": {
+            "name": "Stopnie"
+          }
+        }
+      },
+      "press": {
+        "name": "Naciśnięcie",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "turned_on": "włączono",
+              "turned_off": "wyłączono"
             }
           }
         }
@@ -442,6 +639,51 @@
           "off": "brak",
           "on": "wykryto"
         }
+      },
+      "overheated": {
+        "name": "Przegrzanie"
+      },
+      "cloud_connection": {
+        "name": "Połączenie z chmurą"
+      },
+      "battery_low": {
+        "name": "Niski poziom baterii"
+      },
+      "leak_alarm": {
+        "name": "Alarm wycieku"
+      },
+      "temperature_warning": {
+        "name": "Ostrzeżenie o temperaturze"
+      },
+      "humidity_warning": {
+        "name": "Ostrzeżenie o wilgotności"
+      },
+      "double_press": {
+        "name": "Wykrywanie podwójnego naciśnięcia"
+      },
+      "valve_error": {
+        "name": "Błąd zaworu"
+      },
+      "summer_mode": {
+        "name": "Tryb letni"
+      },
+      "external_sensor": {
+        "name": "Zewnętrzny czujnik temperatury"
+      },
+      "boost": {
+        "name": "Tryb turbo"
+      },
+      "hold": {
+        "name": "Utrzymywanie nastawy"
+      },
+      "hub_recording": {
+        "name": "Nagrywanie w pamięci huba"
+      },
+      "continuous_recording": {
+        "name": "Nagrywanie ciągłe"
+      },
+      "backup_wifi": {
+        "name": "Zapasowe Wi-Fi"
       }
     },
     "media_player": {
@@ -470,6 +712,9 @@
     },
     "child_offline": {
       "message": "Hub zgłasza, że urządzenie jest offline"
+    },
+    "child_removed": {
+      "message": "Urządzenie nie jest już sparowane ze swoim hubem i można je usunąć na stronie urządzenia"
     },
     "invalid_auth": {
       "message": "Urządzenie odrzuciło dane uwierzytelniające"
@@ -521,6 +766,9 @@
     },
     "update_install_interrupted": {
       "message": "Encja oprogramowania sprzętowego została usunięta przed zakończeniem aktualizacji"
+    },
+    "update_check_installing": {
+      "message": "Urządzenie instaluje aktualizację oprogramowania sprzętowego, sprawdź dostępność nowego oprogramowania po jej zakończeniu"
     },
     "motor_busy": {
       "message": "Silnik kamery jest zajęty, spróbuj ponownie, gdy się zatrzyma"
@@ -602,6 +850,57 @@
     },
     "camera_account_refused": {
       "message": "Urządzenie odrzuciło konto kamery, sprawdź je w aplikacji Tapo i ponownie skonfiguruj wpis"
+    },
+    "unsupported_setting": {
+      "message": "Urządzenie nie obsługuje tego ustawienia"
+    },
+    "invalid_params": {
+      "message": "Urządzenie odrzuciło wartości wysłane z żądaniem {method}"
+    },
+    "child_failure": {
+      "message": "Urządzenie nie wykonało żądania {method} przekazanego przez jego hub"
+    },
+    "third_party_compatibility": {
+      "message": "Urządzenie odrzuca logowanie, dopóki w aplikacji Tapo nie zostanie włączona zgodność z usługami innych firm"
+    },
+    "summer_mode_active": {
+      "message": "Zawór jest w trybie letnim i nie grzeje, dopóki tryb letni nie zostanie wyłączony w aplikacji Tapo"
+    },
+    "unknown_tone": {
+      "message": "Syrena nie ma dźwięku o nazwie {tone}"
+    },
+    "siren_duration_range": {
+      "message": "Czas działania syreny musi wynosić od {min} do {max} sekund"
+    },
+    "siren_volume_zero": {
+      "message": "Głośność syreny w tym urządzeniu musi być większa od 0"
+    },
+    "pairing_in_progress": {
+      "message": "Hub już wyszukuje urządzenia do sparowania"
+    },
+    "firmware_download_failed": {
+      "message": "Urządzenie nie mogło pobrać nowego oprogramowania sprzętowego"
+    },
+    "firmware_check_failed": {
+      "message": "Nowe oprogramowanie sprzętowe nie przeszło kontroli instalacji urządzenia"
+    },
+    "firmware_transfer_failed": {
+      "message": "Hub nie mógł przesłać nowego oprogramowania sprzętowego do urządzenia"
+    },
+    "firmware_failed": {
+      "message": "Aktualizacja oprogramowania sprzętowego nie powiodła się, kod błędu: {code}"
+    },
+    "remove_root_device": {
+      "message": "Urządzenie {device} reprezentuje swój wpis konfiguracji i nie można go usunąć osobno: zamiast tego usuń wpis konfiguracji"
+    },
+    "remove_paired_device": {
+      "message": "Urządzenie {device} jest nadal sparowane z hubem {hub}: rozparuj je przyciskiem Rozparuj urządzenie lub w aplikacji Tapo, a następnie samo zniknie z Home Assistant lub będzie można je usunąć"
+    },
+    "remove_paired_camera": {
+      "message": "Urządzenie {device} jest nadal sparowane z hubem {hub}: rozparuj je z hubem w aplikacji Tapo, a następnie samo zniknie z Home Assistant lub będzie można je usunąć"
+    },
+    "remove_listed_camera": {
+      "message": "Hub {hub} nadal ma na liście urządzenie {device}: usuń je z huba w aplikacji Tapo, a następnie samo zniknie z Home Assistant lub będzie można je usunąć"
     }
   },
   "config": {
@@ -609,7 +908,7 @@
     "step": {
       "user": {
         "title": "Dodaj urządzenie TP-Link",
-        "description": "Wprowadź adres kamery, dzwonka do drzwi, huba kamer lub gongu Tapo. Urządzenie zostanie następnie zidentyfikowane, bez żadnych danych uwierzytelniających, aby ustalić, w jaki sposób się loguje.",
+        "description": "Wprowadź adres kamery, dzwonka do drzwi, gongu lub huba Tapo albo huba Kasa. Urządzenie zostanie następnie zidentyfikowane, bez żadnych danych uwierzytelniających, aby ustalić, w jaki sposób się loguje.",
         "data": {
           "host": "Host",
           "port": "Port"
@@ -656,6 +955,14 @@
       "discovery_confirm": {
         "title": "Wykryto urządzenie TP-Link",
         "description": "Czy chcesz skonfigurować {name} ({host})? Następnie wprowadzisz dane uwierzytelniające, za pomocą których loguje się urządzenie."
+      },
+      "discovery_confirm_hub": {
+        "title": "Wykryto urządzenie TP-Link",
+        "description": "Czy chcesz skonfigurować {name} ({host}) osobno? Urządzenie jest dostępne również przez {hub}: po dodaniu go tutaj będzie obsługiwane bezpośrednio, ze wszystkimi swoimi funkcjami, a {hub} przestanie je pokazywać. Następnie wprowadzisz dane uwierzytelniające, za pomocą których loguje się urządzenie."
+      },
+      "hub_confirm": {
+        "title": "Wykryto urządzenie TP-Link",
+        "description": "Czy chcesz skonfigurować {name} ({host}) osobno? Urządzenie jest dostępne również przez {hub}: po dodaniu go tutaj będzie obsługiwane bezpośrednio, ze wszystkimi swoimi funkcjami, a {hub} przestanie je pokazywać."
       },
       "reauth_confirm": {
         "title": "Ponowne uwierzytelnianie",
@@ -713,11 +1020,16 @@
       "invalid_auth": "Urządzenie odrzuciło dane uwierzytelniające. Sprawdź je, a w przypadku kamery, dzwonka do drzwi lub huba także to, czy w aplikacji Tapo jest włączona zgodność z usługami innych firm",
       "invalid_host": "Wprowadź prawidłowy adres IP lub nazwę hosta",
       "invalid_stream_auth": "Urządzenie odrzuciło konto kamery, sprawdź jego nazwę użytkownika i hasło",
+      "login_scheme": "Urządzenie przeszło na inny sposób logowania, na przykład po aktualizacji oprogramowania sprzętowego, i odrzuciło logowanie również w ten sposób. Upewnij się, że integracja jest aktualna, a następnie wprowadź ponownie adres urządzenia, aby zostało zidentyfikowane od nowa",
+      "third_party_compatibility": "Urządzenie odrzuca aplikacje lokalne. W aplikacji Tapo, gdy urządzenie jest online, włącz zgodność z usługami innych firm w sekcji Ja > Usługi innych firm lub, jeśli jest już włączona, wyłącz ją i włącz ponownie, a następnie spróbuj jeszcze raz. Uruchom ponownie urządzenie, jeśli nadal odmawia",
       "unsupported_device": "Urządzenie lub jego sposób logowania nie jest obsługiwany"
     },
     "abort": {
+      "account_locked": "Urządzenie zawiesiło logowanie po zbyt wielu nieudanych próbach, spróbuj ponownie za {minutes} min",
       "already_configured": "Urządzenie jest już skonfigurowane",
       "cannot_connect": "Urządzenie jest nieosiągalne lub nie odpowiedziało na czas",
+      "invalid_auth": "Urządzenie odrzuciło dane uwierzytelniające. Sprawdź je, a w przypadku kamery, dzwonka do drzwi lub huba także to, czy w aplikacji Tapo jest włączona zgodność z usługami innych firm",
+      "third_party_compatibility": "Urządzenie odrzuca aplikacje lokalne. W aplikacji Tapo, gdy urządzenie jest online, włącz zgodność z usługami innych firm w sekcji Ja > Usługi innych firm lub, jeśli jest już włączona, wyłącz ją i włącz ponownie, a następnie spróbuj jeszcze raz. Uruchom ponownie urządzenie, jeśli nadal odmawia",
       "unique_id_mismatch": "Urządzenie pod tym adresem nie jest urządzeniem tego wpisu",
       "unsupported_device": "Urządzenie lub jego sposób logowania nie jest obsługiwany"
     }
@@ -732,9 +1044,12 @@
         },
         "data_description": {
           "rtsp_transport": "Sposób przesyłania strumieni wideo z urządzenia. TCP działa w każdej sieci: zmieniaj to ustawienie tylko wtedy, gdy strumienie nie są odtwarzane.",
-          "time_sync": "Utrzymuje zegar urządzenia zgodny z Home Assistantem, w przypadku urządzenia odciętego od internetu, które nie może połączyć się z serwerem czasu. Zegar jest ustawiany przez ONVIF, dlatego ta opcja wymaga konta kamery."
+          "time_sync": "Utrzymuje zegar urządzenia zgodny z Home Assistantem, w przypadku urządzenia odciętego od internetu, które nie może połączyć się z serwerem czasu. Kamera lub dzwonek do drzwi otrzymuje czas przez ONVIF, dlatego wymaga konta kamery; hub Tapo H100 lub H110 oraz hub Kasa KH100 otrzymują go bezpośrednio."
         }
       }
+    },
+    "abort": {
+      "camera_account_required": "Opcje kamery lub dzwonka do drzwi, transport strumienia i synchronizacja zegara, wymagają konta kamery. Dodaj konto, ponownie konfigurując urządzenie. Kamera lub dzwonek zasilane z baterii nie obsługują konta kamery, dlatego nie mają opcji"
     }
   },
   "selector": {
@@ -782,6 +1097,26 @@
     "onvif_failed": {
       "title": "Zdarzenia wykrywania z urządzenia {name} nie są odbierane",
       "description": "Urządzenie {name} wciąż odrzuca subskrypcję swoich zdarzeń wykrywania. Uruchom ponownie urządzenie. Home Assistant ponawia próby, a ten problem zniknie, gdy zdarzenia wykrywania znów zaczną docierać."
+    },
+    "login_scheme": {
+      "title": "Urządzenie {name} zmieniło sposób logowania",
+      "description": "Urządzenie {name} zmieniło sposób przyjmowania logowań, na przykład po aktualizacji oprogramowania sprzętowego, i Home Assistant nie mógł się zalogować w nowy sposób. Zaktualizuj integrację, skonfiguruj ją ponownie, aby upewnić się, że adres urządzenia jest nadal prawidłowy, i sprawdź konto w aplikacji Tapo. Ten problem zniknie przy następnym udanym logowaniu."
+    },
+    "third_party_compatibility": {
+      "title": "Urządzenie {name} odrzuca logowanie Home Assistanta",
+      "description": "Urządzenie {name} odrzuca logowanie aplikacji lokalnych. W aplikacji Tapo otwórz stronę Usługi innych firm i włącz zgodność z usługami innych firm; jeśli jest już włączona, wyłącz ją i włącz ponownie. Ten problem zniknie przy następnym udanym logowaniu."
+    },
+    "sd_card": {
+      "title": "Karta SD urządzenia {name} wymaga uwagi",
+      "description": "Urządzenie {name} zgłasza problem z kartą SD, więc jego nagrania mogą nie być zapisywane. Sprawdź kartę w aplikacji Tapo, a następnie ją sformatuj lub wymień. Ten problem zniknie, gdy tylko karta znów będzie działać prawidłowo."
+    },
+    "device_locked": {
+      "title": "Urządzenie {name} zawiesiło logowanie",
+      "description": "Urządzenie {name} odrzuca logowania przez {minutes} min po zbyt wielu nieudanych próbach, a Home Assistant czeka do tego czasu przed ponownym zalogowaniem. Upewnij się, że żadna inna aplikacja nie próbuje logować się do urządzenia przy użyciu błędnych danych uwierzytelniających. Ten problem zniknie, gdy tylko logowanie zostanie zaakceptowane."
+    },
+    "device_unreachable": {
+      "title": "Urządzenie {name} jest nieosiągalne",
+      "description": "Urządzenie {name} nie odpowiada od kilku godzin. Upewnij się, że jest włączone i podłączone do sieci oraz że jego adres się nie zmienił; jeśli się zmienił, skonfiguruj ponownie integrację z nowym adresem. Ten problem zniknie, gdy tylko urządzenie znów odpowie."
     }
   },
   "services": {

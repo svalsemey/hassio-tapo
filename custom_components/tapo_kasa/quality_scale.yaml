@@ -1,7 +1,9 @@
 rules:
   # Bronze
   action-setup: done
-  appropriate-polling: done
+  appropriate-polling:
+    status: done
+    comment: Devices on mains power are read every 30 seconds and battery devices every 10 minutes. A hub that relays for sub-GHz devices is read every 5 seconds, since it alone reports their state, which they send it every 8 to 60 seconds; the readings that change slowly are read hourly or daily, each device, reached directly or through its hub, is only asked again for the reads its enabled entities show and those the integration itself uses, and the trigger logs are only read for enabled event entities, at a pace of 1 to 5 seconds bounded by the time each cycle takes.
   brands: done
   common-modules: done
   config-flow-test-coverage: done
@@ -10,13 +12,13 @@ rules:
   docs-actions: done
   docs-conditions:
     status: exempt
-    comment: The integration provides no automation conditions.
+    comment: The integration provides no automation conditions; the states of its entities serve the conditions of Home Assistant.
   docs-high-level-description: done
   docs-installation-instructions: done
   docs-removal-instructions: done
   docs-triggers:
     status: exempt
-    comment: The integration provides no automation triggers.
+    comment: The integration provides no automation triggers; presses, turns and alerts are event entities, which the state trigger of Home Assistant follows.
   entity-event-setup: done
   entity-unique-id: done
   has-entity-name: done
@@ -32,7 +34,9 @@ rules:
   docs-installation-parameters: done
   entity-unavailable: done
   integration-owner: done
-  log-when-unavailable: done
+  log-when-unavailable:
+    status: done
+    comment: The coordinators log once when a device stops answering and once when it answers again, and a device paired with a hub is logged once at info level when the hub lists it out of reach and once when it is back.
   parallel-updates: done
   reauthentication-flow: done
   test-coverage: done
@@ -41,7 +45,9 @@ rules:
   devices: done
   diagnostics: done
   discovery-update-info: done
-  discovery: done
+  discovery:
+    status: done
+    comment: DHCP host names of the cameras, doorbells, chimes and camera hubs, the host names of the smart hubs paired with the TP-Link MAC address range of their line, and the devices already registered, followed by their MAC address.
   docs-data-update: done
   docs-examples: done
   docs-known-limitations: done
@@ -51,7 +57,7 @@ rules:
   docs-use-cases: done
   dynamic-devices:
     status: done
-    comment: A camera paired with a hub after setup reloads the entry, and a doorbell paired with a chime gets its entities at the next refresh.
+    comment: A device paired with a hub after setup, a camera or a sub-GHz device, gets its device and entities at the next read of the hub without a reload, and a doorbell paired with a chime gets its entities at the next refresh. A camera paired with a hub moves between the hub entry and an entry of its own as that entry is added, disabled, enabled or removed, without a reload.
   entity-category: done
   entity-device-class: done
   entity-disabled-by-default: done
@@ -59,10 +65,12 @@ rules:
   exception-translations: done
   icon-translations: done
   reconfiguration-flow: done
-  repair-issues: done
+  repair-issues:
+    status: done
+    comment: Issues for undelivered detections, a device that turns local applications away, a changed login scheme, suspended logins, a device unreachable for hours and a memory card that needs attention, each deleted once the problem is gone, and with the device it concerns, however that device leaves the entry.
   stale-devices:
     status: done
-    comment: A camera unpaired from its hub is removed at the reload its refresh triggers, and any device the entry no longer reports can be removed from its page.
+    comment: A device missing from three complete child lists of its hub in a row, or unpaired from Home Assistant, is removed at once with its entities, and so is a camera a hub lists apart from its child list once three complete lists of these cameras missed it, even after a restart, since the entry keeps a record of them; a list cut short removes nothing, and a device the latest complete list left out, or whose list the latest read of the hub did not get in full, can be removed from its page, with its repair issues, and comes back only once a complete list holds it again. Any other removal is refused with a translated error that tells why and what to do instead: the device of the entry itself, a device the latest list of the hub, read in full, holds, to unpair from its Unpair device button or in the Tapo app, and a camera the hub lists apart, to remove from the hub in the Tapo app. A camera another entry of the integration sets up on its own loses its device in the hub entry at once.
 
   # Platinum
   async-dependency: done

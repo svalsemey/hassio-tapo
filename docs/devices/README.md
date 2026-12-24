@@ -64,22 +64,22 @@ transport decide how it is spoken to, and are described in the
 |---|---|---|---|---|---|---|
 | Plug (`plug`) | Smart plug with one outlet, some with an energy meter, outdoor plugs | `IOT.SMARTPLUGSWITCH`, `SMART.KASAPLUG`, `SMART.TAPOPLUG` | IOT, SMART | standalone | [plugs-and-switches.md](plugs-and-switches.md) | Not supported |
 | Power strip (`power_strip`) | Several outlets, each a child of the strip; in-wall and outdoor multi-outlet plugs | `IOT.SMARTPLUGSWITCH`, `SMART.KASAPLUG`, `SMART.TAPOPLUG` | IOT, SMART | standalone parent of its outlets | [plugs-and-switches.md](plugs-and-switches.md) | Not supported |
-| Wall switch (`wall_switch`) | In-wall on/off switch, 3-way switch, switch with motion sensor; battery-free sub-GHz switches paired with a hub | `IOT.SMARTPLUGSWITCH`, `SMART.KASASWITCH`, `SMART.TAPOSWITCH` | IOT, SMART | standalone, or hub child (S210, S220) | [plugs-and-switches.md](plugs-and-switches.md), [hub-children.md](hub-children.md) | Not supported |
+| Wall switch (`wall_switch`) | In-wall on/off switch, 3-way switch, switch with motion sensor; battery-free sub-GHz switches paired with a hub | `IOT.SMARTPLUGSWITCH`, `SMART.KASASWITCH`, `SMART.TAPOSWITCH` | IOT, SMART | standalone, or hub child (S210, S220) | [plugs-and-switches.md](plugs-and-switches.md), [hub-children.md](hub-children.md) | Supported for the sub-GHz switches paired with a hub (S210, S220); Not supported for the switches reached directly |
 | Dimmer (`dimmer`) | In-wall dimmer, 3-way dimmer kit, plug-in dimmer | `IOT.SMARTPLUGSWITCH`, `SMART.KASASWITCH`, `SMART.TAPOSWITCH`, `SMART.TAPOPLUG` | IOT, SMART | standalone | [plugs-and-switches.md](plugs-and-switches.md) | Not supported |
 | Fan control (`fan`) | Wall control of a ceiling fan and its light | `SMART.KASASWITCH` | SMART | standalone parent of a fan child and a dimmer child | [plugs-and-switches.md](plugs-and-switches.md) | Not supported |
 | Bulb (`bulb`) | Dimmable, tunable white and colour bulbs and spots | `IOT.SMARTBULB`, `SMART.TAPOBULB` | IOT, SMART | standalone | [lighting.md](lighting.md) | Not supported |
 | Light strip (`light_strip`) | LED strips, one colour for the whole strip or addressable segments | `IOT.SMARTBULB`, `SMART.TAPOBULB` | IOT, SMART | standalone | [lighting.md](lighting.md) | Not supported |
-| Smart hub (`hub`) | Hub of sub-GHz sensors, buttons, switches and radiator valves, with a siren | `SMART.TAPOHUB` (H100), `SMART.KASAHUB` | SMART | standalone parent of its children | [hubs.md](hubs.md) | Not supported |
-| Hub child sensor (`hub_child_sensor`) | Motion, contact, water leak, temperature and humidity sensors | `SMART.TAPOSENSOR` | SMART, through the hub | hub child | [hub-children.md](hub-children.md) | Not supported |
-| Button (`button`) | Button and remote dimmer | `SMART.TAPOSENSOR` | SMART, through the hub | hub child | [hub-children.md](hub-children.md) | Not supported |
-| Thermostatic valve (`thermostatic_valve`) | Radiator valve | `SMART.KASAENERGY` | SMART, through the hub | hub child | [hub-children.md](hub-children.md) | Not supported |
+| Smart hub (`hub`) | Hub of sub-GHz sensors, buttons, switches and radiator valves, with a siren | `SMART.TAPOHUB` (H100), `SMART.KASAHUB` | SMART | standalone parent of its children | [hubs.md](hubs.md) | Supported |
+| Hub child sensor (`hub_child_sensor`) | Motion, contact, water leak, temperature and humidity sensors | `SMART.TAPOSENSOR` | SMART, through the hub | hub child | [hub-children.md](hub-children.md) | Supported |
+| Button (`button`) | Button and remote dimmer | `SMART.TAPOSENSOR` | SMART, through the hub | hub child | [hub-children.md](hub-children.md) | Supported |
+| Thermostatic valve (`thermostatic_valve`) | Radiator valve | `SMART.KASAENERGY` | SMART, through the hub | hub child | [hub-children.md](hub-children.md) | Supported |
 | Camera (`camera`) | Indoor and outdoor cameras: fixed, pan and tilt, dual lens, with spotlight or floodlight, on mains or battery | `SMART.IPCAMERA`; `IOT.IPCAMERA` for the first-generation Kasa cameras; unknown for the KC300 | camera; IOT for the first-generation Kasa cameras | standalone, or hub child of a camera hub | [cameras/README.md](cameras/README.md) | Supported, except the Kasa cameras ([first generation](cameras/README.md#kasa-cameras-of-the-first-generation), KC300) |
 | Doorbell (`doorbell`) | Video doorbells, wired, on battery or hybrid | `SMART.TAPODOORBELL`; unknown for the Kasa KD110 | camera; unknown for the KD110 | standalone, or hub child of a camera hub | [doorbells.md](doorbells.md) | Supported, except the KD110 |
 | Chime (`chime`) | Plug-in chime that rings for its paired doorbells | `SMART.TAPOCHIME` | SMART | standalone | [chimes.md](chimes.md) | Supported |
 | Camera hub (`camera_hub`) | Hub of battery cameras and doorbells, with a memory card or a built-in disk and a siren, that also pairs sub-GHz sensors and buttons | `SMART.TAPOHUB` (H200, H500); unknown for the Kasa KH300 | camera; unknown for the KH300 | standalone parent of its children | [camera-hubs.md](camera-hubs.md) | Supported, except the KH300 |
 | Robot vacuum (`robot_vacuum`) | Robot vacuums and mops | `SMART.TAPOROBOVAC` | SMART | standalone | [robot-vacuums.md](robot-vacuums.md) | Not supported |
 | Lock (`lock`) | Wi-Fi door locks | `SMART.TAPOLOCK` (DL110); unknown for the DL100 and DL130 | SMART (DL110); unknown for the DL100 and DL130 | standalone | [locks.md](locks.md) | Not supported |
-| IR hub (`ir_hub`) and IR remote (`ir_remote`) | Hub with an infrared blaster, and the remote profiles it stores | `SMART.TAPOHUB` (H110; expected for the H110C), `SMART.TAPOREMOTE` | SMART | standalone parent; the profiles are virtual children | [ir-hubs.md](ir-hubs.md) | Not supported |
+| IR hub (`ir_hub`) and IR remote (`ir_remote`) | Hub with an infrared blaster, and the remote profiles it stores | `SMART.TAPOHUB` (H110; expected for the H110C), `SMART.TAPOREMOTE` | SMART | standalone parent; the profiles are virtual children | [ir-hubs.md](ir-hubs.md) | IR hub: Supported as a sensor hub, its infrared functions Not implemented; IR remote: Not supported (left to the hub) |
 | Unknown (`unknown`) | Product seen as a hub child whose kind is not established (S110E) | unknown | SMART, through the hub | hub child | [hub-children.md](hub-children.md#other-categories) | Not supported |
 
 Two families share the type string `SMART.TAPOHUB` and have nothing else in
@@ -167,13 +167,23 @@ IR hubs, chime and robot vacuums, and by the current Kasa line (type strings
 
 Integration: Partially implemented. The request layer
 (`custom_components/tapo_kasa/client/protocol.py`, `TapoKasaDialect.SMART`)
-speaks the dialect, batches included, and builds the `control_child` relay,
-but only the chime is driven: its reads are the `CHIME_*` queries of
-`custom_components/tapo_kasa/client/catalog.py` (`get_device_info`,
-`get_pair_list`, `get_support_alarm_type_list`, `get_device_time`,
-`get_latest_fw`, `get_fw_download_state`, `get_chime_alarm_configure`).
-Missing: the component negotiation, the child lists and every request of
-the other families.
+speaks the dialect, batches and paging included, and builds the
+`control_child` relay. The chime and the smart hubs are driven, with the
+sub-GHz devices paired with a hub: their reads are the `SMART_QUERIES` of
+`custom_components/tapo_kasa/client/catalog.py`: the identity
+(`SMART_INFO`), the child lists (`SMART_CHILD_DEVICES`,
+`SMART_CHILD_COMPONENTS`, read in pages apart from the refresh query), the
+siren, LED, cloud, clock, firmware, usage and child reads, and the chime
+reads `CHIME_PAIRS`, `CHIME_TIME`, `CHIME_FW_DOWNLOAD` and `CHIME_ALARMS`.
+The component list (`SMART_COMPONENTS`) is read at the connection only
+(`TapoKasaReadMoment.CONNECTION` in `UNREFRESHED_QUERIES`): at the setup of
+the entry and at each reload, never during refreshes: a refresh of the device
+reached directly that reports another firmware than the setup read reloads
+the entry once, which reads the list again, while a device paired with a hub
+has its components read again by the hub once it is listed with another
+firmware. They are described in [hubs.md](hubs.md#refresh-strategy) and
+[chimes.md](chimes.md). Missing: every request of the other families
+(plugs, strips, switches, bulbs, light strips, robot vacuums).
 
 ### Camera dialect
 
@@ -220,15 +230,15 @@ on the P110 and the EP25).
 |---|---|---|---|---|---|
 | XOR (`xor`) | Raw TCP 9999; each message is the XOR "autokey" obfuscation of the JSON (first key 171, each key the previous ciphertext byte) behind a 4-byte big-endian length | None: no authentication | First-generation Kasa devices (IOT dialect), including the system information of the EC70 and EC71 cameras | Not implemented | [protocols/transports.md](../protocols/transports.md) |
 | KLAP version 1 (`klap_v1`) | HTTP 80; `/app/handshake1`, `/app/handshake2`, then `/app/request?seq=<n>` | Two-exchange handshake proving knowledge of the account hash MD5(MD5(e-mail) + MD5(password)); `lv` absent or 1 | Kasa IOT devices moved to authenticated firmware (HS100 hardware 4.1) | Implemented in `custom_components/tapo_kasa/client/klap.py`, but never used: an IOT device is refused before (see [How the integration classifies a device](#how-the-integration-classifies-a-device)) | [protocols/transports.md](../protocols/transports.md) |
-| KLAP version 2 (`klap_v2`) | HTTP 80, or HTTPS 4433 when the device announces HTTPS; same paths | Same handshake on SHA-256(SHA-1(e-mail) + SHA-1(password)); `lv` 2, or `new_klap` 1 | Every SMART device announcing KLAP; the KS230 hardware 2.0 in the IOT dialect | Implemented (`TapoKasaEncryption.KLAP`, `custom_components/tapo_kasa/client/klap.py`); used for the chime | [protocols/transports.md](../protocols/transports.md) |
-| AES secure passthrough (`aes_passthrough`) | HTTP 80; `/app`, then `/app?token=<token>` | RSA key exchange, then the login and every request inside AES-CBC `securePassthrough` envelopes; the login carries `username` (Base64 of the hexadecimal SHA-1 of the e-mail address) and, with `lv` absent, `password` (Base64 of the password) or, with `lv` 2, `password2` (Base64 of the hexadecimal SHA-1 of the password) | Older SMART firmware: plugs, strips, switches, bulbs, light strips, the H100 EU and the KH100 | Not implemented | [protocols/transports.md](../protocols/transports.md) |
-| TPAP (`tpap`) | HTTP 80 (`tls` 0) on plugs and switches, HTTPS 443 (`tls` 1) on cameras, TLS 4433 (`tls` 2) on robot vacuums | SPAKE2+ login (key exchange suites listed in `pake`: 2, sometimes 5), then AES-CCM frames | Newest firmware of every line: P110, P110M, EP25, KP125M, HS200, S505D, C101, RV20 Max Plus | Partially implemented: `TapoKasaEncryption.TPAP`, `custom_components/tapo_kasa/client/tpap.py`, only in the camera dialect over HTTPS; refused for SMART devices | [protocols/tpap.md](../protocols/tpap.md) |
+| KLAP version 2 (`klap_v2`) | HTTP 80, or HTTPS 4433 when the device announces HTTPS; same paths | Same handshake on SHA-256(SHA-1(e-mail) + SHA-1(password)); `lv` 2, or `new_klap` 1 | Every SMART device announcing KLAP; the KS230 hardware 2.0 in the IOT dialect | Implemented (`TapoKasaEncryption.KLAP`, `custom_components/tapo_kasa/client/klap.py`); used for the chime and the smart hubs | [protocols/transports.md](../protocols/transports.md) |
+| AES secure passthrough (`aes_passthrough`) | HTTP 80; `/app`, then `/app?token=<token>` | RSA key exchange, then the login and every request inside AES-CBC `securePassthrough` envelopes; the login carries `username` (Base64 of the hexadecimal SHA-1 of the e-mail address) and, with `lv` absent, `password` (Base64 of the password) or, with `lv` 2, `password2` (Base64 of the hexadecimal SHA-1 of the password) | Older SMART firmware: plugs, strips, switches, bulbs, light strips, the H100 EU and the KH100 | Implemented (`TapoKasaEncryption.AES`, `custom_components/tapo_kasa/client/aes.py`): `password2` from `lv` 2, `password` below; used for the smart hubs and the chime | [protocols/transports.md](../protocols/transports.md) |
+| TPAP (`tpap`) | HTTP 80 (`tls` 0) on plugs and switches, HTTPS 443 (`tls` 1) on cameras, TLS 4433 (`tls` 2) on robot vacuums | SPAKE2+ login (key exchange suites listed in `pake`: 2, sometimes 5), then AES-CCM frames | Newest firmware of every line: P110, P110M, EP25, KP125M, HS200, S505D, C101, RV20 Max Plus | Partially implemented: `TapoKasaEncryption.TPAP`, `custom_components/tapo_kasa/client/tpap.py`, in the camera dialect over HTTPS and for the smart hubs and the chime over plain HTTP (`tls` 0) or TLS (`tls` 1), with the suite 2 only | [protocols/tpap.md](../protocols/tpap.md) |
 | Camera HTTPS (`camera_https`) | HTTPS 443; login at `/`, requests at `/stok=<token>/ds` | Login as `admin` with the password of the TP-Link account: challenge and digest from login generation 3 (secure login, AES envelope on the requests), MD5 form of the password below it; generations announced in the `encrypt_type` list of discovery (`["3"]`, `["4"]` with TPAP) | Cameras, doorbells, camera hubs | Implemented: `TapoKasaEncryption.PASSTHROUGH`, `custom_components/tapo_kasa/client/passthrough.py` | [protocols/camera-channel.md](../protocols/camera-channel.md) |
 | TLS token (`tls_token`) | HTTPS 4433; `/app`, then `/app?token=<token>` | Plain JSON over TLS, login returning a token | Older robot vacuum firmware (RV20 Max Plus 1.0.7) | Not implemented | [robot-vacuums.md](robot-vacuums.md) |
 | LINKIE (`linkie`) | HTTPS 10443; `/data/LINKIE.json` or `/data/LINKIE2.json` | Form post `content=<...>` of the XOR-obfuscated, Base64 JSON, with Basic authentication: the Kasa account e-mail and the hexadecimal MD5 of its password on `/data/LINKIE.json`, `admin` and the hexadecimal MD5 of `admin` on `/data/LINKIE2.json` | Settings of the first-generation Kasa cameras EC60, KC100, KC110, KC200 | Not implemented | [cameras/README.md](cameras/README.md#kasa-cameras-of-the-first-generation), [protocols/transports.md](../protocols/transports.md#kasa-camera-endpoint) |
 | Kasa stream (`kasa_stream`) | HTTPS 19443; `/https/stream/mixed` | Basic authentication with the Kasa account e-mail and its password (form of the password Unconfirmed); the answer is a multipart stream of audio and video parts, each with an `X-Timestamp` header; no control requests | Video of the first-generation Kasa cameras; the port is also open on the KC300 and the KD110 | Not implemented | [cameras/README.md](cameras/README.md#kasa-cameras-of-the-first-generation), [protocols/transports.md](../protocols/transports.md#kasa-camera-video-endpoint) |
 | Cloud key (`cloud_key`) | HTTP 80; `/app/handshake0`, then `/app/request` | Key obtained from the TP-Link cloud. Unconfirmed: no capture of the lock; a capture of the app would confirm it | DL100 lock | Not implemented | [locks.md](locks.md) |
-| Through the parent (`via_parent`) | None: the child has no address | The session of the parent | Hub children, strip outlets, devices paired with a camera hub | Implemented for the cameras and doorbells paired with a camera hub | [camera-hubs.md](camera-hubs.md), [hub-children.md](hub-children.md) |
+| Through the parent (`via_parent`) | None: the child has no address | The session of the parent | Hub children, strip outlets, devices paired with a camera hub | Implemented for the sub-GHz devices paired with a smart hub or a camera hub and for the cameras and doorbells paired with a camera hub; Not implemented for strip outlets | [camera-hubs.md](camera-hubs.md), [hub-children.md](hub-children.md) |
 
 Every HTTPS port of these devices serves a self-signed certificate: a client
 does not verify it (the integration opens its HTTP session with
@@ -445,6 +455,9 @@ the reliable way to tell what the child is:
   and [hub-children.md](hub-children.md)).
 - A camera hub lists sensors and buttons next to its cameras: the H200 lists
   S200B, T110, T310 and T315 next to a D230.
+- The H500 names the camera category `ipcamera` in the list of categories it
+  can pair. Unconfirmed: whether its child list names its cameras `camera`
+  or `ipcamera`; the integration takes either.
 
 ## Matter
 
@@ -495,25 +508,25 @@ component nor talks Matter.
 |---|---|---|---|---|---|---|
 | `plug` | 22 | 12 | 10 | iot, smart | 0 | 22 |
 | `power_strip` | 15 | 7 | 8 | iot, smart | 0 | 15 |
-| `wall_switch` | 10 | 5 | 5 | iot, smart | 0 | 10 |
+| `wall_switch` | 10 | 5 | 5 | iot, smart | 2 | 8 |
 | `dimmer` | 11 | 7 | 4 | iot, smart | 0 | 11 |
 | `fan` | 1 | 1 | 0 | smart | 0 | 1 |
 | `bulb` | 23 | 13 | 10 | iot, smart | 0 | 23 |
 | `light_strip` | 7 | 4 | 3 | iot, smart | 0 | 7 |
-| `hub` | 2 | 1 | 1 | smart | 0 | 2 |
-| `hub_child_sensor` | 5 | 0 | 5 | smart | 0 | 5 |
-| `button` | 2 | 0 | 2 | smart | 0 | 2 |
-| `thermostatic_valve` | 2 | 2 | 0 | smart | 0 | 2 |
+| `hub` | 2 | 1 | 1 | smart | 2 | 0 |
+| `hub_child_sensor` | 5 | 0 | 5 | smart | 5 | 0 |
+| `button` | 2 | 0 | 2 | smart | 2 | 0 |
+| `thermostatic_valve` | 2 | 2 | 0 | smart | 2 | 0 |
 | `camera` | 64 | 7 | 57 | camera, iot | 57 | 7 |
 | `doorbell` | 10 | 1 | 9 | camera | 9 | 1 |
 | `chime` | 1 | 0 | 1 | smart | 1 | 0 |
 | `camera_hub` | 3 | 1 | 2 | camera | 2 | 1 |
 | `robot_vacuum` | 5 | 0 | 5 | smart | 0 | 5 |
 | `lock` | 3 | 0 | 3 | smart | 0 | 3 |
-| `ir_hub` | 2 | 0 | 2 | smart | 0 | 2 |
+| `ir_hub` | 2 | 0 | 2 | smart | 2 | 0 |
 | `ir_remote` | 1 | 0 | 1 | smart | 0 | 1 |
 | `unknown` | 1 | 0 | 1 | smart | 0 | 1 |
-| **Total** | **190** | 61 | 129 | | 69 | 121 |
+| **Total** | **190** | 61 | 129 | | 84 | 106 |
 
 | Dialects spoken | Models |
 |---|---|
@@ -526,18 +539,25 @@ component nor talks Matter.
 | Refusal | Models concerned |
 |---|---|
 | `legacy_iot` | 50 |
-| `smart_scheme` | 25 |
-| `smart_dialect_kind` | 45 |
+| `smart_scheme` | 3 |
+| `smart_dialect_kind` | 46 |
 | `undriven_family` | 5 |
-| `hub_child_category` | 4 |
-| `parent_not_supported` | 14 |
+| `hub_child_category` | 2 |
+| `parent_not_supported` | 1 |
 | `unknown_channel` | 6 |
 
 A model counts once in its family even when its hardware revisions span two
 dialects (EP25, HS200, HS220 moved from IOT to SMART). A model refused for
 several reasons counts once under each, one per firmware path (for example
-the P110 is refused as `smart_scheme` on its AES and TPAP firmware and as
-`smart_dialect_kind` on its KLAP firmware).
+the EP25 is refused as `legacy_iot` on its IOT firmware and as
+`smart_dialect_kind` on its SMART firmware, whichever of AES, KLAP and TPAP
+it announces). The KP125M 1.4.1, P110M FR 1.4.1 and S505D 1.4.0 offer TPAP
+with `dac` 1, which the identification refuses before their family is
+looked at, so they carry `smart_scheme` for that firmware and
+`smart_dialect_kind` for the others. The robot vacuums also announce a SMART
+scheme the integration cannot take (a TPAP offer with `tls` 2, a token login
+over TLS), but their family is refused whatever it announces, which
+`undriven_family` alone records.
 
 ### Reading the tables
 
@@ -558,7 +578,14 @@ the P110 is refused as `smart_scheme` on its AES and TPAP firmware and as
 - **Matter**: firmware versions whose component list holds `matter`.
 - **Status**: *Supported* with the kind the integration gives the model
   (`TapoKasaDeviceKind`), or *Not supported* with the reasons, explained in
-  [Why a model is not supported](#why-a-model-is-not-supported).
+  [Why a model is not supported](#why-a-model-is-not-supported). The
+  integration decides on what a device announces (its family, its scheme
+  and, for a hub child, its category), never on its model name, so a model
+  whose transports are all "(expected)" carries the status those expected
+  announcements get, Unconfirmed until a discovery answer of the model shows
+  them. The H110C, known by name only, is thus *Supported* as a hub: any
+  `SMART.TAPOHUB` announcing KLAP is driven as a smart hub, whatever its
+  model.
 - Below each table, the notes give the product facts that place a model, and
   the points still to confirm.
 
@@ -573,7 +600,7 @@ The first-generation Kasa plugs announce the energy meter by the token
 | Model | Brand | Variants | Regions | Hardware | Type strings | Dialect | Transports, ports, login (firmware seen) | Attachment | Matter | Document | Status |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | **EP10** | Kasa |  | US | 1.0 | `IOT.SMARTPLUGSWITCH` | iot | XOR 9999 (1.0.2) | standalone |  | [plugs-and-switches.md](plugs-and-switches.md) | Not supported (`legacy_iot`) |
-| **EP25** | Kasa |  | US | 1.0, 2.6 | `IOT.SMARTPLUGSWITCH`, `SMART.KASAPLUG` | iot, smart | XOR 9999 (1.0.14); KLAP v2 80 lv2 (1.0.3); AES 80 lv2 (1.0.1, 1.0.2); TPAP 80 lv2 tls0 pake2 (1.4.1) | standalone |  | [plugs-and-switches.md](plugs-and-switches.md) | Not supported (`legacy_iot`, `smart_scheme`, `smart_dialect_kind`) |
+| **EP25** | Kasa |  | US | 1.0, 2.6 | `IOT.SMARTPLUGSWITCH`, `SMART.KASAPLUG` | iot, smart | XOR 9999 (1.0.14); KLAP v2 80 lv2 (1.0.3); AES 80 lv2 (1.0.1, 1.0.2); TPAP 80 lv2 tls0 pake2 (1.4.1) | standalone |  | [plugs-and-switches.md](plugs-and-switches.md) | Not supported (`legacy_iot`, `smart_dialect_kind`) |
 | **HS100** | Kasa |  | UK, US | 1.0, 2.0, 4.1 | `IOT.SMARTPLUGSWITCH` | iot | XOR 9999 (1.2.5, 1.2.6, 1.5.6); KLAP v1 80 (1.1.0) | standalone |  | [plugs-and-switches.md](plugs-and-switches.md) | Not supported (`legacy_iot`) |
 | **HS103** | Kasa |  | US | 1.0, 2.1, 5.0 | `IOT.SMARTPLUGSWITCH` | iot | XOR 9999 (1.0.3, 1.1.2, 1.1.4, 1.5.7) | standalone |  | [plugs-and-switches.md](plugs-and-switches.md) | Not supported (`legacy_iot`) |
 | **HS105** | Kasa |  | US | 1.0 | `IOT.SMARTPLUGSWITCH` | iot | XOR 9999 (1.5.6) | standalone |  | [plugs-and-switches.md](plugs-and-switches.md) | Not supported (`legacy_iot`) |
@@ -584,28 +611,28 @@ The first-generation Kasa plugs announce the energy meter by the token
 | **KP125** | Kasa |  | US | 1.0 | `IOT.SMARTPLUGSWITCH` | iot | XOR 9999 (1.0.6) | standalone |  | [plugs-and-switches.md](plugs-and-switches.md) | Not supported (`legacy_iot`) |
 | **KP125M** | Kasa |  | US | 1.0 | `SMART.KASAPLUG` | smart | KLAP v2 80 lv2 (1.2.3); AES 80 lv2 (1.1.3); TPAP 80 lv2 tls0 pake2 (1.4.1) | standalone | yes (1.1.3, 1.2.3, 1.4.1) | [plugs-and-switches.md](plugs-and-switches.md) | Not supported (`smart_scheme`, `smart_dialect_kind`) |
 | **KP401** | Kasa |  | US | 1.0 | `IOT.SMARTPLUGSWITCH` | iot | XOR 9999 (1.0.0) | standalone |  | [plugs-and-switches.md](plugs-and-switches.md) | Not supported (`legacy_iot`) |
-| **P100** | Tapo |  | US | 1.0.0 | `SMART.TAPOPLUG` | smart | KLAP v2 80 lv2 (1.4.0); AES 80 (1.1.3); AES 80 lv2 (1.3.7) | standalone |  | [plugs-and-switches.md](plugs-and-switches.md) | Not supported (`smart_scheme`, `smart_dialect_kind`) |
+| **P100** | Tapo |  | US | 1.0.0 | `SMART.TAPOPLUG` | smart | KLAP v2 80 lv2 (1.4.0); AES 80 (1.1.3); AES 80 lv2 (1.3.7) | standalone |  | [plugs-and-switches.md](plugs-and-switches.md) | Not supported (`smart_dialect_kind`) |
 | **P105** | Tapo |  | US | 1.0 | `SMART.TAPOPLUG` | smart | KLAP v2 80 lv2 (1.2.5) | standalone |  | [plugs-and-switches.md](plugs-and-switches.md) | Not supported (`smart_dialect_kind`) |
-| **P110** | Tapo |  | AU, EU, UK | 1.0 | `SMART.TAPOPLUG` | smart | KLAP v2 80 lv2 (1.3.0, 1.3.1); AES 80 (1.0.7); AES 80 lv2 (1.2.3); TPAP 80 lv2 tls0 pake2 (1.4.0) | standalone |  | [plugs-and-switches.md](plugs-and-switches.md) | Not supported (`smart_scheme`, `smart_dialect_kind`) |
+| **P110** | Tapo |  | AU, EU, UK | 1.0 | `SMART.TAPOPLUG` | smart | KLAP v2 80 lv2 (1.3.0, 1.3.1); AES 80 (1.0.7); AES 80 lv2 (1.2.3); TPAP 80 lv2 tls0 pake2 (1.4.0) | standalone |  | [plugs-and-switches.md](plugs-and-switches.md) | Not supported (`smart_dialect_kind`) |
 | **P110M** | Tapo |  | AU, EU, FR | 1.0 | `SMART.TAPOPLUG` | smart | KLAP v2 80 lv2 (1.2.3); TPAP 80 lv2 tls0 pake2/5 (1.4.1) | standalone | yes (1.2.3, 1.4.1) | [plugs-and-switches.md](plugs-and-switches.md) | Not supported (`smart_scheme`, `smart_dialect_kind`) |
-| **P115** | Tapo |  | EU, US | 1.0 | `SMART.TAPOPLUG` | smart | KLAP v2 80 lv2 (1.1.3); AES 80 lv2 (1.2.3) | standalone |  | [plugs-and-switches.md](plugs-and-switches.md) | Not supported (`smart_scheme`, `smart_dialect_kind`) |
+| **P115** | Tapo |  | EU, US | 1.0 | `SMART.TAPOPLUG` | smart | KLAP v2 80 lv2 (1.1.3); AES 80 lv2 (1.2.3) | standalone |  | [plugs-and-switches.md](plugs-and-switches.md) | Not supported (`smart_dialect_kind`) |
 | **P116M** | Tapo |  | IN | 1.0 | `SMART.TAPOPLUG` | smart | KLAP v2 80 lv2 (1.4.4) | standalone | yes (1.4.4) | [plugs-and-switches.md](plugs-and-switches.md) | Not supported (`smart_dialect_kind`) |
 | **P125** | Tapo |  |  |  | `SMART.TAPOPLUG` | smart | KLAP v2 80 (expected) | standalone |  | [plugs-and-switches.md](plugs-and-switches.md) | Not supported (`smart_dialect_kind`) |
 | **P125M** | Tapo |  | US | 1.0 | `SMART.TAPOPLUG` | smart | KLAP v2 80 lv2 (1.1.0, 1.4.4) | standalone | yes (1.1.0, 1.4.4) | [plugs-and-switches.md](plugs-and-switches.md) | Not supported (`smart_dialect_kind`) |
 | **TP10** | Tapo |  | IT | 1.0 | `SMART.TAPOPLUG` | smart | KLAP v2 80 lv2 (1.2.5) | standalone |  | [plugs-and-switches.md](plugs-and-switches.md) | Not supported (`smart_dialect_kind`) |
-| **TP15** | Tapo |  | US | 1.0 | `SMART.TAPOPLUG` | smart | AES 80 lv2 (1.0.3) | standalone | yes (1.0.3) | [plugs-and-switches.md](plugs-and-switches.md) | Not supported (`smart_scheme`) |
+| **TP15** | Tapo |  | US | 1.0 | `SMART.TAPOPLUG` | smart | AES 80 lv2 (1.0.3) | standalone | yes (1.0.3) | [plugs-and-switches.md](plugs-and-switches.md) | Not supported (`smart_dialect_kind`) |
 
 - **EP25**: Energy meter, HomeKit setup information. Hardware 1.0 speaks the IOT dialect over XOR; hardware 2.6 is a SMART.KASAPLUG that announced AES (1.0.1, 1.0.2), then KLAP (1.0.3), then TPAP (1.4.1).
 - **HS100**: Hardware 4.1 (UK) firmware 1.1.0 announces KLAP without a login version (first-generation hashes) on HTTP 80 while keeping the IOT dialect.
 - **HS110**: Energy meter (emeter module, feature TIM:ENE).
 - **KP115**: Energy meter (emeter module, feature TIM:ENE).
 - **KP125**: Energy meter (emeter module, feature TIM:ENE).
-- **KP125M**: Energy meter. AES (1.1.3), KLAP (1.2.3), TPAP (1.4.1).
+- **KP125M**: Energy meter. AES (1.1.3), KLAP (1.2.3), TPAP (1.4.1) with dac 1 and noc 1 in its offer, which client/probe.py refuses.
 - **KP401**: Outdoor plug.
 - **P100**: Basic plug. AES without login version (1.1.3), AES login version 2 (1.3.7), KLAP (1.4.0).
 - **P105**: Automatic switch-off (component auto_off).
 - **P110**: Energy meter. AES (1.0.7 without login version, 1.2.3), KLAP (1.3.0, 1.3.1), TPAP (EU 1.4.0).
-- **P110M**: Energy meter. TPAP with key exchange suites 2 and 5 on FR 1.4.1.
+- **P110M**: Energy meter. TPAP with key exchange suites 2 and 5 and with dac 1 and noc 1 on FR 1.4.1, an offer client/probe.py refuses.
 - **P115**: Energy meter.
 - **P116M**: Energy meter (components realtime_emeter, energy_unit).
 
@@ -624,13 +651,13 @@ Multi-outlet devices whose outlets are children of the strip (see
 | **KP303** | Kasa |  | UK, US | 1.0, 2.0 | `IOT.SMARTPLUGSWITCH` | iot | XOR 9999 (1.0.3, 1.0.9) | standalone parent; children 3 × outlets |  | [plugs-and-switches.md](plugs-and-switches.md) | Not supported (`legacy_iot`) |
 | **KP400** | Kasa |  | US | 1.0, 2.0, 3.0 | `IOT.SMARTPLUGSWITCH` | iot | XOR 9999 (1.0.3, 1.0.4, 1.0.6, 1.0.10) | standalone parent; children 2 × outlets |  | [plugs-and-switches.md](plugs-and-switches.md) | Not supported (`legacy_iot`) |
 | **P210M** | Tapo |  | US | 1.0 | `SMART.TAPOPLUG` | smart | KLAP v2 80 lv2 (1.0.3) | standalone parent; children 2 × `plug.powerstrip.sub-plug` | yes (1.0.3) | [plugs-and-switches.md](plugs-and-switches.md) | Not supported (`smart_dialect_kind`) |
-| **P300** | Tapo |  | EU | 1.0 | `SMART.TAPOPLUG` | smart | KLAP v2 80 lv2 (1.0.13, 1.0.15); AES 80 lv2 (1.0.7) | standalone parent; children 3 × `plug.powerstrip.sub-plug` |  | [plugs-and-switches.md](plugs-and-switches.md) | Not supported (`smart_scheme`, `smart_dialect_kind`) |
+| **P300** | Tapo |  | EU | 1.0 | `SMART.TAPOPLUG` | smart | KLAP v2 80 lv2 (1.0.13, 1.0.15); AES 80 lv2 (1.0.7) | standalone parent; children 3 × `plug.powerstrip.sub-plug` |  | [plugs-and-switches.md](plugs-and-switches.md) | Not supported (`smart_dialect_kind`) |
 | **P304** | Tapo |  |  |  | `SMART.TAPOPLUG` | smart | KLAP v2 80 (expected) | standalone parent |  | [plugs-and-switches.md](plugs-and-switches.md) | Not supported (`smart_dialect_kind`) |
 | **P304M** | Tapo |  | UK | 1.0 | `SMART.TAPOPLUG` | smart | KLAP v2 80 lv2 (1.0.3) | standalone parent; children 4 × `plug.powerstrip.sub-plug` | yes (1.0.3) | [plugs-and-switches.md](plugs-and-switches.md) | Not supported (`smart_dialect_kind`) |
 | **P306** | Tapo |  | US | 1.0 | `SMART.TAPOPLUG` | smart | KLAP v2 80 lv2 (1.1.2) | standalone parent; children 4 × `plug.powerstrip.sub-plug`; 1 × `plug.powerstrip.sub-bulb` |  | [plugs-and-switches.md](plugs-and-switches.md) | Not supported (`smart_dialect_kind`) |
 | **P316** | Tapo |  |  |  | `SMART.TAPOPLUG` | smart | KLAP v2 80 (expected) | standalone parent |  | [plugs-and-switches.md](plugs-and-switches.md) | Not supported (`smart_dialect_kind`) |
 | **P316M** | Tapo |  | US | 1.6 | `SMART.TAPOPLUG` | smart | KLAP v2 80 lv2 (1.0.5) | standalone parent; children 6 × `plug.powerstrip.sub-plug` | yes (1.0.5) | [plugs-and-switches.md](plugs-and-switches.md) | Not supported (`smart_dialect_kind`) |
-| **TP25** | Tapo |  | US | 1.0 | `SMART.TAPOPLUG` | smart | AES 80 lv2 (1.0.2) | standalone parent; children 2 × `plug.powerstrip.sub-plug` | yes (1.0.2) | [plugs-and-switches.md](plugs-and-switches.md) | Not supported (`smart_scheme`) |
+| **TP25** | Tapo |  | US | 1.0 | `SMART.TAPOPLUG` | smart | AES 80 lv2 (1.0.2) | standalone parent; children 2 × `plug.powerstrip.sub-plug` | yes (1.0.2) | [plugs-and-switches.md](plugs-and-switches.md) | Not supported (`smart_dialect_kind`) |
 
 - **EP40**: Outdoor, 2 outlets.
 - **EP40M**: Outdoor, 2 outlets as children of category plug.powerstrip.sub-plug.
@@ -660,15 +687,15 @@ and S220 reached through a smart hub (see
 
 | Model | Brand | Variants | Regions | Hardware | Type strings | Dialect | Transports, ports, login (firmware seen) | Attachment | Matter | Document | Status |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| **HS200** | Kasa |  | US | 1.0, 2.0, 3.0, 5.0, 5.26 | `IOT.SMARTPLUGSWITCH`, `SMART.KASASWITCH` | iot, smart | XOR 9999 (1.0.2, 1.0.11, 1.1.2, 1.1.4, 1.1.5, 1.2.6, 1.5.7); KLAP v2 80 lv2 (1.0.3); TPAP 80 lv2 tls0 pake2 (1.4.0) | standalone |  | [plugs-and-switches.md](plugs-and-switches.md) | Not supported (`legacy_iot`, `smart_scheme`, `smart_dialect_kind`) |
+| **HS200** | Kasa |  | US | 1.0, 2.0, 3.0, 5.0, 5.26 | `IOT.SMARTPLUGSWITCH`, `SMART.KASASWITCH` | iot, smart | XOR 9999 (1.0.2, 1.0.11, 1.1.2, 1.1.4, 1.1.5, 1.2.6, 1.5.7); KLAP v2 80 lv2 (1.0.3); TPAP 80 lv2 tls0 pake2 (1.4.0) | standalone |  | [plugs-and-switches.md](plugs-and-switches.md) | Not supported (`legacy_iot`, `smart_dialect_kind`) |
 | **HS210** | Kasa |  | US | 1.0, 2.0, 3.0 | `IOT.SMARTPLUGSWITCH` | iot | XOR 9999 (1.0.10, 1.1.0, 1.1.5, 1.5.8) | standalone |  | [plugs-and-switches.md](plugs-and-switches.md) | Not supported (`legacy_iot`) |
 | **KS200** | Kasa |  | US | 1.0 | `IOT.SMARTPLUGSWITCH` | iot | XOR 9999 (1.0.8) | standalone |  | [plugs-and-switches.md](plugs-and-switches.md) | Not supported (`legacy_iot`) |
 | **KS200M** | Kasa |  | US | 1.0 | `IOT.SMARTPLUGSWITCH` | iot | XOR 9999 (1.0.8, 1.0.10, 1.0.11, 1.0.12) | standalone |  | [plugs-and-switches.md](plugs-and-switches.md) | Not supported (`legacy_iot`) |
-| **KS205** | Kasa |  | US | 1.0 | `SMART.KASASWITCH` | smart | KLAP v2 80 lv2 (1.1.0); AES 80 lv2 (1.0.2) | standalone | yes (1.0.2, 1.1.0) | [plugs-and-switches.md](plugs-and-switches.md) | Not supported (`smart_scheme`, `smart_dialect_kind`) |
-| **S210** | Tapo |  | EU | 1.0 | `SMART.TAPOSWITCH` | smart | via parent (1.9.0) | hub child of H100 (`subg.plugswitch.switch`) |  | [hub-children.md](hub-children.md), [plugs-and-switches.md](plugs-and-switches.md) | Not supported (`parent_not_supported`) |
-| **S220** | Tapo |  | EU | 1.0 | `SMART.TAPOSWITCH` | smart | via parent (1.9.0) | hub child of H100 (`subg.plugswitch.switch`) |  | [hub-children.md](hub-children.md), [plugs-and-switches.md](plugs-and-switches.md) | Not supported (`parent_not_supported`) |
+| **KS205** | Kasa |  | US | 1.0 | `SMART.KASASWITCH` | smart | KLAP v2 80 lv2 (1.1.0); AES 80 lv2 (1.0.2) | standalone | yes (1.0.2, 1.1.0) | [plugs-and-switches.md](plugs-and-switches.md) | Not supported (`smart_dialect_kind`) |
+| **S210** | Tapo |  | EU | 1.0 | `SMART.TAPOSWITCH` | smart | via parent (1.9.0) | hub child of H100 (`subg.plugswitch.switch`) |  | [hub-children.md](hub-children.md), [plugs-and-switches.md](plugs-and-switches.md) | Supported (`switch`) |
+| **S220** | Tapo |  | EU | 1.0 | `SMART.TAPOSWITCH` | smart | via parent (1.9.0) | hub child of H100 (`subg.plugswitch.switch`) |  | [hub-children.md](hub-children.md), [plugs-and-switches.md](plugs-and-switches.md) | Supported (`switch`) |
 | **S500** | Tapo |  | US | 1.0 | `SMART.TAPOSWITCH` | smart | KLAP v2 80 lv2 (1.2.0) | standalone |  | [plugs-and-switches.md](plugs-and-switches.md) | Not supported (`smart_dialect_kind`) |
-| **S505** | Tapo |  | US | 1.0 | `SMART.TAPOSWITCH` | smart | AES 80 lv2 (1.0.2) | standalone | yes (1.0.2) | [plugs-and-switches.md](plugs-and-switches.md) | Not supported (`smart_scheme`) |
+| **S505** | Tapo |  | US | 1.0 | `SMART.TAPOSWITCH` | smart | AES 80 lv2 (1.0.2) | standalone | yes (1.0.2) | [plugs-and-switches.md](plugs-and-switches.md) | Not supported (`smart_dialect_kind`) |
 | **TS15** | Tapo |  | US | 1.0 | `SMART.TAPOSWITCH` | smart | KLAP v2 80 lv2 (1.2.2) | standalone | yes (1.2.2) | [plugs-and-switches.md](plugs-and-switches.md) | Not supported (`smart_dialect_kind`) |
 
 - **HS200**: Hardware 1.0 to 5.0 speak the IOT dialect; hardware 5.26 is a SMART.KASASWITCH: KLAP (1.0.3), TPAP (1.4.0).
@@ -688,14 +715,14 @@ In-wall dimmers, a 3-way dimmer kit and plug-in dimmers (see
 | Model | Brand | Variants | Regions | Hardware | Type strings | Dialect | Transports, ports, login (firmware seen) | Attachment | Matter | Document | Status |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | **ES20M** | Kasa |  | US | 1.0 | `IOT.SMARTPLUGSWITCH` | iot | XOR 9999 (1.0.8, 1.0.11) | standalone |  | [plugs-and-switches.md](plugs-and-switches.md) | Not supported (`legacy_iot`) |
-| **HS220** | Kasa |  | US | 1.0, 2.0, 3.26 | `IOT.SMARTPLUGSWITCH`, `SMART.KASASWITCH` | iot, smart | XOR 9999 (1.0.3, 1.5.7); AES 80 lv2 (1.0.1) | standalone |  | [plugs-and-switches.md](plugs-and-switches.md) | Not supported (`legacy_iot`, `smart_scheme`) |
+| **HS220** | Kasa |  | US | 1.0, 2.0, 3.26 | `IOT.SMARTPLUGSWITCH`, `SMART.KASASWITCH` | iot, smart | XOR 9999 (1.0.3, 1.5.7); AES 80 lv2 (1.0.1) | standalone |  | [plugs-and-switches.md](plugs-and-switches.md) | Not supported (`legacy_iot`, `smart_dialect_kind`) |
 | **KP405** | Kasa |  | US | 1.0 | `IOT.SMARTPLUGSWITCH` | iot | XOR 9999 (1.0.5, 1.0.6) | standalone |  | [plugs-and-switches.md](plugs-and-switches.md) | Not supported (`legacy_iot`) |
 | **KS220** | Kasa |  | US | 1.0 | `IOT.SMARTPLUGSWITCH` | iot | XOR 9999 (1.0.13) | standalone |  | [plugs-and-switches.md](plugs-and-switches.md) | Not supported (`legacy_iot`) |
 | **KS220M** | Kasa |  | US | 1.0 | `IOT.SMARTPLUGSWITCH` | iot | XOR 9999 (1.0.4) | standalone |  | [plugs-and-switches.md](plugs-and-switches.md) | Not supported (`legacy_iot`) |
-| **KS225** | Kasa |  | US | 1.0 | `SMART.KASASWITCH` | smart | KLAP v2 80 lv2 (1.1.0, 1.1.1); AES 80 lv2 (1.0.2) | standalone | yes (1.0.2, 1.1.0, 1.1.1) | [plugs-and-switches.md](plugs-and-switches.md) | Not supported (`smart_scheme`, `smart_dialect_kind`) |
+| **KS225** | Kasa |  | US | 1.0 | `SMART.KASASWITCH` | smart | KLAP v2 80 lv2 (1.1.0, 1.1.1); AES 80 lv2 (1.0.2) | standalone | yes (1.0.2, 1.1.0, 1.1.1) | [plugs-and-switches.md](plugs-and-switches.md) | Not supported (`smart_dialect_kind`) |
 | **KS230** | Kasa |  | US | 1.0, 2.0 | `IOT.SMARTPLUGSWITCH` | iot | XOR 9999 (1.0.11, 1.0.14); KLAP v2 80 lv2 new_klap (1.1.4) | standalone |  | [plugs-and-switches.md](plugs-and-switches.md) | Not supported (`legacy_iot`) |
-| **P135** | Tapo |  | US | 1.0 | `SMART.TAPOPLUG` | smart | KLAP v2 80 lv2 (1.2.0); AES 80 lv2 (1.0.5) | standalone | yes (1.0.5, 1.2.0) | [plugs-and-switches.md](plugs-and-switches.md) | Not supported (`smart_scheme`, `smart_dialect_kind`) |
-| **S500D** | Tapo |  | US | 1.0 | `SMART.TAPOSWITCH` | smart | AES 80 lv2 (1.0.5) | standalone |  | [plugs-and-switches.md](plugs-and-switches.md) | Not supported (`smart_scheme`) |
+| **P135** | Tapo |  | US | 1.0 | `SMART.TAPOPLUG` | smart | KLAP v2 80 lv2 (1.2.0); AES 80 lv2 (1.0.5) | standalone | yes (1.0.5, 1.2.0) | [plugs-and-switches.md](plugs-and-switches.md) | Not supported (`smart_dialect_kind`) |
+| **S500D** | Tapo |  | US | 1.0 | `SMART.TAPOSWITCH` | smart | AES 80 lv2 (1.0.5) | standalone |  | [plugs-and-switches.md](plugs-and-switches.md) | Not supported (`smart_dialect_kind`) |
 | **S505D** | Tapo |  | US | 1.0 | `SMART.TAPOSWITCH` | smart | KLAP v2 80 lv2 (1.1.0); TPAP 80 lv2 tls0 pake2 (1.4.0) | standalone | yes (1.1.0, 1.4.0) | [plugs-and-switches.md](plugs-and-switches.md) | Not supported (`smart_scheme`, `smart_dialect_kind`) |
 | **S515D** | Tapo |  | US | 1.6 | `SMART.TAPOSWITCH` | smart | KLAP v2 80 lv2 (1.0.4) | standalone | yes (1.0.4) | [plugs-and-switches.md](plugs-and-switches.md) | Not supported (`smart_dialect_kind`) |
 
@@ -707,7 +734,7 @@ In-wall dimmers, a 3-way dimmer kit and plug-in dimmers (see
 - **KS225**: Components dimmer_calibration, preset, on_off_gradually. AES (1.0.2), KLAP (1.1.0, 1.1.1).
 - **KS230**: 3-way dimmer kit. Hardware 2.0 firmware 1.1.4 announces KLAP login version 2 with new_klap 1 while keeping the IOT dialect.
 - **P135**: Plug-in dimmer (component dimmer_calibration).
-- **S505D**: TPAP on 1.4.0.
+- **S505D**: TPAP on 1.4.0 with dac 1 and noc 1 in its offer, which client/probe.py refuses.
 - **S515D**: Dimmer with energy meter and a satellite_check component.
 - **S515D**: Unconfirmed: whether satellite_check pairs a companion switch: a device with one would confirm it.
 
@@ -718,7 +745,7 @@ light (see [plugs-and-switches.md](plugs-and-switches.md)).
 
 | Model | Brand | Variants | Regions | Hardware | Type strings | Dialect | Transports, ports, login (firmware seen) | Attachment | Matter | Document | Status |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| **KS240** | Kasa |  | US | 1.0 | `SMART.KASASWITCH` | smart | KLAP v2 80 lv2 (1.0.7); AES 80 lv2 (1.0.4, 1.0.5) | standalone parent; children 1 × `kasa.switch.outlet.sub-fan`; 1 × `kasa.switch.outlet.sub-dimmer` |  | [plugs-and-switches.md](plugs-and-switches.md) | Not supported (`smart_scheme`, `smart_dialect_kind`) |
+| **KS240** | Kasa |  | US | 1.0 | `SMART.KASASWITCH` | smart | KLAP v2 80 lv2 (1.0.7); AES 80 lv2 (1.0.4, 1.0.5) | standalone parent; children 1 × `kasa.switch.outlet.sub-fan`; 1 × `kasa.switch.outlet.sub-dimmer` |  | [plugs-and-switches.md](plugs-and-switches.md) | Not supported (`smart_dialect_kind`) |
 
 - **KS240**: Wall control of a ceiling fan and its light, hosting two children: kasa.switch.outlet.sub-fan (fan speed) and kasa.switch.outlet.sub-dimmer (light). AES (1.0.4, 1.0.5), KLAP (1.0.7).
 
@@ -746,9 +773,9 @@ capabilities by `is_dimmable`, `is_color` and `is_variable_color_temp` in
 | **LB230** | Kasa |  |  |  | `IOT.SMARTBULB` | iot | XOR 9999 (expected) | standalone |  | [lighting.md](lighting.md) | Not supported (`legacy_iot`) |
 | **L430C** | Tapo |  | EU | 1.0 | `SMART.TAPOBULB` | smart | KLAP v2 80 lv2 (1.0.4) | standalone |  | [lighting.md](lighting.md) | Not supported (`smart_dialect_kind`) |
 | **L430P** | Tapo |  | EU | 1.0 | `SMART.TAPOBULB` | smart | KLAP v2 80 lv2 (1.0.9) | standalone |  | [lighting.md](lighting.md) | Not supported (`smart_dialect_kind`) |
-| **L510** | Tapo | L510B, L510E | EU, US | 3.0 | `SMART.TAPOBULB` | smart | KLAP v2 80 lv2 (1.1.2); AES 80 lv2 (1.0.5) | standalone |  | [lighting.md](lighting.md) | Not supported (`smart_scheme`, `smart_dialect_kind`) |
+| **L510** | Tapo | L510B, L510E | EU, US | 3.0 | `SMART.TAPOBULB` | smart | KLAP v2 80 lv2 (1.1.2); AES 80 lv2 (1.0.5) | standalone |  | [lighting.md](lighting.md) | Not supported (`smart_dialect_kind`) |
 | **L520** | Tapo |  |  |  | `SMART.TAPOBULB` | smart | KLAP v2 80 (expected) | standalone |  | [lighting.md](lighting.md) | Not supported (`smart_dialect_kind`) |
-| **L530** | Tapo | L530B, L530E | EU, TW, US | 2.0, 3.0 | `SMART.TAPOBULB` | smart | KLAP v2 80 lv2 (1.1.0, 1.1.1, 1.1.6, 1.1.9); AES 80 lv2 (1.0.6) | standalone |  | [lighting.md](lighting.md) | Not supported (`smart_scheme`, `smart_dialect_kind`) |
+| **L530** | Tapo | L530B, L530E | EU, TW, US | 2.0, 3.0 | `SMART.TAPOBULB` | smart | KLAP v2 80 lv2 (1.1.0, 1.1.1, 1.1.6, 1.1.9); AES 80 lv2 (1.0.6) | standalone |  | [lighting.md](lighting.md) | Not supported (`smart_dialect_kind`) |
 | **L530EA** | Tapo |  | EU | 1.0 | `SMART.TAPOBULB` | smart | KLAP v2 80 lv2 (1.4.2) | standalone |  | [lighting.md](lighting.md) | Not supported (`smart_dialect_kind`) |
 | **L531** | Tapo |  |  |  | `SMART.TAPOBULB` | smart | KLAP v2 80 (expected) | standalone |  | [lighting.md](lighting.md) | Not supported (`smart_dialect_kind`) |
 | **L535** | Tapo | L535B, L535E | EU | 3.0 | `SMART.TAPOBULB` | smart | KLAP v2 80 lv2 (1.1.8) | standalone | yes (1.1.8) | [lighting.md](lighting.md) | Not supported (`smart_dialect_kind`) |
@@ -791,8 +818,8 @@ LED strips, one colour for the whole strip or with addressable segments (see
 | **KL400L5** | Kasa |  | US | 1.0 | `IOT.SMARTBULB` | iot | XOR 9999 (1.0.5, 1.0.8, 1.0.11) | standalone |  | [lighting.md](lighting.md) | Not supported (`legacy_iot`) |
 | **KL420L5** | Kasa |  | US | 1.0 | `IOT.SMARTBULB` | iot | XOR 9999 (1.0.2, 1.0.7) | standalone |  | [lighting.md](lighting.md) | Not supported (`legacy_iot`) |
 | **KL430** | Kasa |  | UN, US | 1.0, 2.0 | `IOT.SMARTBULB` | iot | XOR 9999 (1.0.8, 1.0.9, 1.0.10, 1.0.11) | standalone |  | [lighting.md](lighting.md) | Not supported (`legacy_iot`) |
-| **L900** | Tapo | L900-10, L900-5 | EU, US | 1.0 | `SMART.TAPOBULB` | smart | KLAP v2 80 lv2 (1.1.0); AES 80 (1.0.11); AES 80 lv2 (1.0.17) | standalone |  | [lighting.md](lighting.md) | Not supported (`smart_scheme`, `smart_dialect_kind`) |
-| **L920** | Tapo | L920-5 | EU, US | 1.0 | `SMART.TAPOBULB` | smart | KLAP v2 80 lv2 (1.1.0, 1.1.3); AES 80 (1.0.7) | standalone |  | [lighting.md](lighting.md) | Not supported (`smart_scheme`, `smart_dialect_kind`) |
+| **L900** | Tapo | L900-10, L900-5 | EU, US | 1.0 | `SMART.TAPOBULB` | smart | KLAP v2 80 lv2 (1.1.0); AES 80 (1.0.11); AES 80 lv2 (1.0.17) | standalone |  | [lighting.md](lighting.md) | Not supported (`smart_dialect_kind`) |
+| **L920** | Tapo | L920-5 | EU, US | 1.0 | `SMART.TAPOBULB` | smart | KLAP v2 80 lv2 (1.1.0, 1.1.3); AES 80 (1.0.7) | standalone |  | [lighting.md](lighting.md) | Not supported (`smart_dialect_kind`) |
 | **L930** | Tapo | L930-5 | EU, US | 1.0 | `SMART.TAPOBULB` | smart | KLAP v2 80 lv2 (1.1.2, 1.2.5) | standalone |  | [lighting.md](lighting.md) | Not supported (`smart_dialect_kind`) |
 
 - **KL400L10**: Light strip: IOT.SMARTBULB with a length member.
@@ -816,12 +843,14 @@ firmware reads.
 
 | Model | Brand | Variants | Regions | Hardware | Type strings | Dialect | Transports, ports, login (firmware seen) | Attachment | Matter | Document | Status |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| **KH100** | Kasa |  | EU, UK | 1.0 | `SMART.KASAHUB` | smart | KLAP v2 80 lv2 (1.5.12, 1.7.5); AES 80 lv2 (1.2.3, 1.5.6) | standalone parent; children `subg.trigger.temp-hmdt-sensor`: T310; `subg.trv`: KE100, KE110 | yes (1.7.5) | [hubs.md](hubs.md) | Not supported (`smart_scheme`, `smart_dialect_kind`) |
-| **H100** | Tapo |  | AU, EU | 1.0 | `SMART.TAPOHUB` | smart | KLAP v2 80 lv2 (1.5.23); AES 80 lv2 (1.2.3, 1.5.5, 1.5.10) | standalone parent; children `subg.plugswitch.switch`: S210, S220; `subg.trigger.motion-sensor`: T100; `subg.trigger.contact-sensor`: T110; `subg.trigger.water-leak-sensor`: T300; `subg.trigger.temp-hmdt-sensor`: T310, T315; `subg.trigger.button`: S200B, S200D; `subg.trv`: KE100 | yes (1.5.5, 1.5.10, 1.5.23) | [hubs.md](hubs.md) | Not supported (`smart_scheme`, `smart_dialect_kind`) |
+| **KH100** | Kasa |  | EU, UK | 1.0 | `SMART.KASAHUB` | smart | KLAP v2 80 lv2 (1.5.12, 1.7.5); AES 80 lv2 (1.2.3, 1.5.6) | standalone parent; children `subg.trigger.temp-hmdt-sensor`: T310; `subg.trv`: KE100, KE110 | yes (1.7.5) | [hubs.md](hubs.md) | Supported (`hub`) |
+| **H100** | Tapo |  | AU, EU | 1.0 | `SMART.TAPOHUB` | smart | KLAP v2 80 lv2 (1.5.23); AES 80 lv2 (1.2.3, 1.5.5, 1.5.10); TPAP 80 (expected) | standalone parent; children `subg.plugswitch.switch`: S210, S220; `subg.trigger.motion-sensor`: T100; `subg.trigger.contact-sensor`: T110; `subg.trigger.water-leak-sensor`: T300; `subg.trigger.temp-hmdt-sensor`: T310, T315; `subg.trigger.button`: S200B, S200D; `subg.trv`: KE100 | yes (1.5.5, 1.5.10, 1.5.23) | [hubs.md](hubs.md) | Supported (`hub`) |
 
 - **KH100**: Kasa sensor hub, SMART dialect on HTTP 80; accepts children of categories subg.trv, subg.trigger, subg.plugswitch; lists the components tpap, noc, migrate and support_presence_sensor on 1.7.5 while still announcing KLAP.
+- **KH100**: Unconfirmed: host names starting with kh1 from MAC addresses starting with F0:A7:31, which the DHCP matcher of the integration expects: a DHCP request of the hub would confirm it.
 - **H100**: Sensor hub, SMART dialect on HTTP 80; siren with alarm types; accepts children of categories subg.trigger, subg.trv, subg.plugswitch. EU firmware 1.2.3, 1.5.5 and 1.5.10 announce AES, AU 1.5.23 announces KLAP.
 - **H100**: Unconfirmed: TPAP on firmware 1.7.10, which then answers the KLAP handshake with HTTP 403 while Third-Party Compatibility is off: a discovery answer of that firmware would confirm it.
+- **H100**: Unconfirmed: host names starting with h1 from MAC addresses starting with 3C:52:A1, which the DHCP matcher of the integration expects: a DHCP request of the hub would confirm it.
 
 Unconfirmed: whether an H100 or KH100 that announces AES also accepts KLAP;
 a KLAP handshake sent to such a hub would confirm it. Unconfirmed: what
@@ -832,17 +861,17 @@ been seen.
 
 Battery sensors paired with a smart hub or a camera hub; they have no address
 and are reached through their hub (see [hub-children.md](hub-children.md),
-and [camera-hubs.md](camera-hubs.md) for those paired with an H200). They
+and [camera-hubs.md](camera-hubs.md) for those paired with a camera hub). They
 share the components `battery_detect`, `trigger_log`, `firmware` and
 `localSmart`.
 
 | Model | Brand | Variants | Regions | Hardware | Type strings | Dialect | Transports, ports, login (firmware seen) | Attachment | Matter | Document | Status |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| **T100** | Tapo |  | EU, US | 1.0 | `SMART.TAPOSENSOR` | smart | via parent (1.12.0) | hub child of H100 (`subg.trigger.motion-sensor`) |  | [hub-children.md](hub-children.md) | Not supported (`parent_not_supported`) |
-| **T110** | Tapo |  | EU, US | 1.0 | `SMART.TAPOSENSOR` | smart | via parent (1.8.0, 1.9.0) | hub child of H100, H200 (`subg.trigger.contact-sensor`) |  | [hub-children.md](hub-children.md), [camera-hubs.md](camera-hubs.md) | Not supported (`hub_child_category`, `parent_not_supported`) |
-| **T300** | Tapo |  | EU | 1.0 | `SMART.TAPOSENSOR` | smart | via parent (1.7.0) | hub child of H100 (`subg.trigger.water-leak-sensor`) |  | [hub-children.md](hub-children.md) | Not supported (`parent_not_supported`) |
-| **T310** | Tapo |  | EU, US | 1.0 | `SMART.TAPOSENSOR` | smart | via parent (1.5.0) | hub child of H100, H200, KH100 (`subg.trigger.temp-hmdt-sensor`) |  | [hub-children.md](hub-children.md), [camera-hubs.md](camera-hubs.md) | Not supported (`hub_child_category`, `parent_not_supported`) |
-| **T315** | Tapo |  | EU, US | 1.0 | `SMART.TAPOSENSOR` | smart | via parent (1.7.0, 1.8.0) | hub child of H100, H200 (`subg.trigger.temp-hmdt-sensor`) |  | [hub-children.md](hub-children.md), [camera-hubs.md](camera-hubs.md) | Not supported (`hub_child_category`, `parent_not_supported`) |
+| **T100** | Tapo |  | EU, US | 1.0 | `SMART.TAPOSENSOR` | smart | via parent (1.12.0) | hub child of H100 (`subg.trigger.motion-sensor`) |  | [hub-children.md](hub-children.md) | Supported (`motion_sensor`) |
+| **T110** | Tapo |  | EU, US | 1.0 | `SMART.TAPOSENSOR` | smart | via parent (1.8.0, 1.9.0) | hub child of H100, H200 (`subg.trigger.contact-sensor`) |  | [hub-children.md](hub-children.md), [camera-hubs.md](camera-hubs.md) | Supported (`contact_sensor`) |
+| **T300** | Tapo |  | EU | 1.0 | `SMART.TAPOSENSOR` | smart | via parent (1.7.0) | hub child of H100 (`subg.trigger.water-leak-sensor`) |  | [hub-children.md](hub-children.md) | Supported (`leak_sensor`) |
+| **T310** | Tapo |  | EU, US | 1.0 | `SMART.TAPOSENSOR` | smart | via parent (1.5.0) | hub child of H100, H200, KH100 (`subg.trigger.temp-hmdt-sensor`) |  | [hub-children.md](hub-children.md), [camera-hubs.md](camera-hubs.md) | Supported (`climate_sensor`) |
+| **T315** | Tapo |  | EU, US | 1.0 | `SMART.TAPOSENSOR` | smart | via parent (1.7.0, 1.8.0) | hub child of H100, H200 (`subg.trigger.temp-hmdt-sensor`) |  | [hub-children.md](hub-children.md), [camera-hubs.md](camera-hubs.md) | Supported (`climate_sensor`) |
 
 - **T100**: Motion sensor (component sensitivity).
 - **T110**: Contact sensor.
@@ -858,14 +887,14 @@ their presses and rotations are only found in the trigger log of the child.
 
 | Model | Brand | Variants | Regions | Hardware | Type strings | Dialect | Transports, ports, login (firmware seen) | Attachment | Matter | Document | Status |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| **S200B** | Tapo |  | EU, US | 1.0 | `SMART.TAPOSENSOR` | smart | via parent (1.11.0, 1.12.0) | hub child of H100, H200 (`subg.trigger.button`) |  | [hub-children.md](hub-children.md), [camera-hubs.md](camera-hubs.md) | Not supported (`hub_child_category`, `parent_not_supported`) |
-| **S200D** | Tapo |  | EU | 1.0 | `SMART.TAPOSENSOR` | smart | via parent (1.11.0, 1.12.0) | hub child of H100 (`subg.trigger.button`) |  | [hub-children.md](hub-children.md) | Not supported (`parent_not_supported`) |
+| **S200B** | Tapo |  | EU, US | 1.0 | `SMART.TAPOSENSOR` | smart | via parent (1.11.0, 1.12.0) | hub child of H100, H200 (`subg.trigger.button`) |  | [hub-children.md](hub-children.md), [camera-hubs.md](camera-hubs.md) | Supported (`button`) |
+| **S200D** | Tapo |  | EU | 1.0 | `SMART.TAPOSENSOR` | smart | via parent (1.11.0, 1.12.0) | hub child of H100 (`subg.trigger.button`) |  | [hub-children.md](hub-children.md) | Supported (`button`) |
 
 - **S200B**: Button: presses are only readable in the trigger log of the child (get_trigger_logs); component double_click.
 - **S200D**: Remote dimmer: rotations and presses in the trigger log of the child; component double_click.
 
 Unconfirmed: whether the trigger log of an S200B paired with an H200 is
-readable on current firmware (it was reported empty on one unit); a read of
+readable on current firmware (it was seen empty on one unit); a read of
 `get_trigger_logs` through an H200 would confirm it.
 
 ### Thermostatic valves
@@ -876,8 +905,8 @@ as well as with the Kasa KH100.
 
 | Model | Brand | Variants | Regions | Hardware | Type strings | Dialect | Transports, ports, login (firmware seen) | Attachment | Matter | Document | Status |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| **KE100** | Kasa |  | EU, UK | 1.0 | `SMART.KASAENERGY` | smart | via parent (2.4.0, 2.6.0, 2.8.0, 2.15.0) | hub child of H100, KH100 (`subg.trv`) |  | [hub-children.md](hub-children.md) | Not supported (`parent_not_supported`) |
-| **KE110** | Kasa |  | EU | 1.0 | `SMART.KASAENERGY` | smart | via parent (1.4.0) | hub child of KH100 (`subg.trv`) |  | [hub-children.md](hub-children.md) | Not supported (`parent_not_supported`) |
+| **KE100** | Kasa |  | EU, UK | 1.0 | `SMART.KASAENERGY` | smart | via parent (2.4.0, 2.6.0, 2.8.0, 2.15.0) | hub child of H100, KH100 (`subg.trv`) |  | [hub-children.md](hub-children.md) | Supported (`thermostat`) |
+| **KE110** | Kasa |  | EU | 1.0 | `SMART.KASAENERGY` | smart | via parent (1.4.0) | hub child of KH100 (`subg.trv`) |  | [hub-children.md](hub-children.md) | Supported (`thermostat`) |
 
 - **KE100**: Radiator valve (category subg.trv, type SMART.KASAENERGY), paired with a KH100 or an H100.
 - **KE110**: Radiator valve with humidity and boost mode (category subg.trv, type SMART.KASAENERGY).
@@ -1074,7 +1103,7 @@ port 19443 (see [Kasa cameras of the first generation](cameras/README.md#kasa-ca
 - **D210**: Battery doorbell.
 - **D210**: Unconfirmed: not tested on this model; a diagnostics file would confirm it.
 - **D210**: Unconfirmed: no ONVIF, and the last alarm updated neither by getLastAlarmInfo nor in its answer on UDP 20004: a diagnostics file taken after a press would confirm it.
-- **D225**: Unconfirmed: power source: the test data of the integration (tests/fixtures/doorbell_d225.json) models it on mains power, without a battery component; the component list of a device would confirm it.
+- **D225**: Unconfirmed: power source: the test data of this repository models it on mains power, without a battery component; the component list of a device would confirm it.
 - **D230**: Battery doorbell seen paired with an H200 (category camera, type SMART.TAPODOORBELL).
 - **D235**: Hybrid doorbell: battery, or doorbell wiring.
 - **D235**: Unconfirmed: audio in Opus in a private stream of the media session: a capture of its stream would confirm it.
@@ -1084,19 +1113,22 @@ port 19443 (see [Kasa cameras of the first generation](cameras/README.md#kasa-ca
 - **D260**: Unconfirmed: on the doorbell wiring and kept awake it reports power or power_mode wired_always_on; firmware 1.6.8 sent no ring datagram until a hub was paired: its getDeviceInfo answer and a capture of a ring would confirm them.
 - **TD20**: Variant of the D225 doorbell range.
 - **TD20**: Unconfirmed: not tested on this model; a diagnostics file would confirm it.
-- **TD20**: Unconfirmed: firmware 1.2.6, its power source, and a DHCP host name starting with td, which no DHCP matcher of the manifest catches: its getDeviceInfo answer and a DHCP log would confirm them.
+- **TD20**: Unconfirmed: firmware 1.2.6, its power source, and a DHCP host name starting with td, two digits and an underscore, which the DHCP matcher of the integration expects: its getDeviceInfo answer and a DHCP request would confirm them.
 - **TD21**: Battery doorbell (component wakeUp). Discovery carries encrypt_type ["3"] without encrypt_info.
+- **TD21**: Unconfirmed: a host name starting with td, two digits and an underscore, which the DHCP matcher of the integration expects: a DHCP request of the doorbell would confirm it.
 
 ### Chimes
 
-The chime is the only device of the SMART dialect the integration drives
-(see [chimes.md](chimes.md)).
+The chime is, with the smart hubs and the sub-GHz devices paired with them,
+a device of the SMART dialect the integration drives (see
+[chimes.md](chimes.md)).
 
 | Model | Brand | Variants | Regions | Hardware | Type strings | Dialect | Transports, ports, login (firmware seen) | Attachment | Matter | Document | Status |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| **D100C** | Tapo |  | US | 1.0 | `SMART.TAPOCHIME` | smart | KLAP v2 80 lv2 (1.1.3) | standalone |  | [chimes.md](chimes.md) | Supported (`chime`) |
+| **D100C** | Tapo |  | US | 1.0 | `SMART.TAPOCHIME` | smart | KLAP v2 80 lv2 (1.1.3); TPAP 80 lv2 (expected) | standalone |  | [chimes.md](chimes.md) | Supported (`chime`) |
 
 - **D100C**: Chime of the doorbells, SMART dialect over KLAP on HTTP 80; ringtone settings per paired doorbell.
+- **D100C**: Unconfirmed: TPAP on HTTP port 80 with lv 2 on firmware 1.3.1, or after some time of use, while the KLAP handshake answers HTTP 403: a discovery answer and a handshake1 of such a chime would confirm it.
 
 ### Camera hubs
 
@@ -1117,10 +1149,13 @@ cameras, speaks no known dialect (see
 
 - **KH300**: Kasa hub of the KC300 cameras.
 - **KH300**: Unconfirmed: type string, dialect and transport: a discovery answer would confirm them.
-- **H200**: Camera hub, camera dialect on HTTPS 443; pairs battery cameras and doorbells (category camera) and sub-GHz sensors and buttons; memory card for its cameras; siren. Firmware 1.6.5 and later also store the recordings of up to 4 Wi-Fi cameras (getGeneralDeviceList); firmware 1.7.5 serves its recordings on TCP 8800 with a SHA-256 digest.
+- **H200**: Camera hub, camera dialect on HTTPS 443; pairs battery cameras and doorbells (category camera) and sub-GHz sensors and buttons; memory card for its cameras; siren. Firmware 1.6 and later also store the recordings of up to 4 Wi-Fi cameras (getGeneralDeviceList); firmware 1.7.5 serves its recordings on TCP 8800 with a SHA-256 digest.
 - **H200**: Unconfirmed: TPAP on port 443 on recent firmware, as for the cameras: a discovery answer of a recent firmware would confirm it.
-- **H500**: Camera hub (Smart HomeBase) with a built-in disk (component hardDisk) in place of a memory card; accepts the child category ipcamera; answers its child lists empty, or without their list member, while child_num is not 0; siren volume as a numeric text.
+- **H200**: Unconfirmed: whether some firmware (1.3.6, EU) lists a camera with the MAC address of the hub instead of its own, and whether a camera is listed under the device_id it reports in its own identity, which alone then tells it apart: the child list of such a hub next to the identity of its cameras would confirm it.
+- **H500**: Camera hub (Smart HomeBase) with a built-in disk (component hardDisk) in place of a memory card; accepts the child category ipcamera; answers both child lists with start_index 0 and sum 0 and no list member, whatever is attached and whatever child_num says; lists its cameras and doorbells apart from its child list, with getGeneralDeviceList; siren volume as a numeric text.
 - **H500**: Unconfirmed: TPAP on port 443 on later firmware, as for the cameras: a discovery answer announcing it would confirm it.
+- **H500**: Unconfirmed: which devices child_num counts (cameras and doorbells only, as five hubs suggest), whether its child list ever holds a device, and whether it lists sub-GHz devices there: a child list of an H500 with sensors paired would confirm it.
+- **H500**: Unconfirmed: the list of its cameras apart from its child list (getGeneralDeviceList), seen on 1.3.20 only and possibly refused on 1.3.18, with its 16 members per camera: the answer of an H500 on other firmware would confirm them.
 
 ### Robot vacuums
 
@@ -1171,13 +1206,14 @@ profiles it stores are listed among its children (see
 
 | Model | Brand | Variants | Regions | Hardware | Type strings | Dialect | Transports, ports, login (firmware seen) | Attachment | Matter | Document | Status |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| **H110** | Tapo |  |  |  | `SMART.TAPOHUB` | smart | KLAP v2 80 (expected); TPAP 80 (expected) | standalone parent; children `ir.remote`: IR remote |  | [ir-hubs.md](ir-hubs.md) | Not supported (`smart_scheme`, `smart_dialect_kind`) |
-| **H110C** | Tapo |  |  |  | `SMART.TAPOHUB` | smart | KLAP v2 80 (expected) | standalone parent |  | [ir-hubs.md](ir-hubs.md) | Not supported (`smart_dialect_kind`) |
-| **IR remote** | Tapo |  |  |  | `SMART.TAPOREMOTE` | smart | via parent | virtual child of H110 (`ir.remote`) |  | [ir-hubs.md](ir-hubs.md) | Not supported (`parent_not_supported`) |
+| **H110** | Tapo |  |  |  | `SMART.TAPOHUB` | smart | KLAP v2 80 (expected); TPAP 80 (expected) | standalone parent; children `ir.remote`: IR remote |  | [ir-hubs.md](ir-hubs.md) | Supported (`hub`) |
+| **H110C** | Tapo |  |  |  | `SMART.TAPOHUB` | smart | KLAP v2 80 (expected) | standalone parent |  | [ir-hubs.md](ir-hubs.md) | Supported (`hub`) |
+| **IR remote** | Tapo |  |  |  | `SMART.TAPOREMOTE` | smart | via parent | virtual child of H110 (`ir.remote`) |  | [ir-hubs.md](ir-hubs.md) | Not supported (`hub_child_category`) |
 
 - **H110**: H1-series hub with an infrared blaster; stores IR remote profiles as children of type SMART.TAPOREMOTE and category ir.remote.
 - **H110**: Unconfirmed: whether it also hosts sub-GHz sensors on every firmware: its child list would confirm it.
 - **H110**: Unconfirmed: TPAP on port 80 from firmware 1.5.4, with the password sent unchanged (passwd_id 4): a discovery answer and a login capture would confirm it.
+- **H110**: Unconfirmed: host names starting with h1 from MAC addresses starting with 3C:52:A1, which the DHCP matcher of the integration expects: a DHCP request of the hub would confirm it.
 - **H110C**: IR hub of the H110 line, known by name only.
 - **H110C**: Unconfirmed: type string SMART.TAPOHUB, SMART dialect and KLAP on HTTP 80, all given by the H110: a discovery answer would confirm them.
 - **IR remote**: Remote profile stored on an IR hub, not a radio device: its keys are sent by name or by identifier; a profile whose model is AC is an air-conditioner profile.
@@ -1189,17 +1225,21 @@ not known (see [hub-children.md](hub-children.md#other-categories)).
 
 | Model | Brand | Variants | Regions | Hardware | Type strings | Dialect | Transports, ports, login (firmware seen) | Attachment | Matter | Document | Status |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| **S110E** | Tapo |  |  |  |  | smart | via parent | hub child |  | [hub-children.md](hub-children.md#other-categories) | Not supported (`parent_not_supported`) |
+| **S110E** | Tapo |  |  |  |  | smart | via parent | hub child |  | [hub-children.md](hub-children.md#other-categories) | Not supported (`hub_child_category`) |
 
 - **S110E**: Unconfirmed: pairs with a hub as one of its children with no control known, not even on and off; its kind, category, type string, members and the hubs it pairs with are not known: the hub's child list entry for an S110E would establish them.
 
 ## How the integration classifies a device
 
 The integration drives the devices of the camera dialect (cameras, doorbells,
-camera hubs and the cameras and doorbells paired with a camera hub) and the
-chime. It classifies a device in two steps: an identification without
-credentials, which chooses the transport and the dialect and can already turn
-the device down, then the login, whose identity read gives the kind. The wire
+camera hubs and the cameras and doorbells paired with a camera hub), and in
+the SMART dialect the chime and the smart hubs (H100, KH100, H110); the
+sub-GHz sensors, buttons, switches and valves paired with a smart hub or a
+camera hub are driven through their hub. It classifies a device in two
+steps: an identification without credentials, which chooses the transport
+and the dialect and can already turn the device down, then the login, whose
+identity read gives the kind; the children of a hub take their kind from
+the child list. The wire
 details are in [protocols/discovery.md](../protocols/discovery.md); the code
 is described in [integration/architecture.md](../integration/architecture.md).
 
@@ -1216,7 +1256,13 @@ without region and the type string when discovery revealed them.
    host, to UDP 20002 and 20004 (`_DISCOVERY_PORTS`), every 0.7 s
    (`_DISCOVERY_INTERVAL`) for at most 2 s (`_DISCOVERY_WINDOW`). The first
    answer holding a `result` object is kept; the header of the answer is not
-   checked. The legacy discovery on UDP 9999 is never sent.
+   checked. The legacy datagram (`{"system":{"get_sysinfo":{}}}` obfuscated
+   with the autokey XOR, first key `0xAB`, `_LEGACY_QUERY`, `_LEGACY_KEY`)
+   goes at the same intervals to UDP 9999 (`_LEGACY_PORT`); a host that
+   answered it and has still given no current answer at the end of an
+   interval is refused with `TapoKasaUnsupportedError(scheme="xor")`
+   (`_LEGACY_SCHEME`). A device that answers both is taken from its current
+   answer.
 2. **Rules on the answer** (`_identify`):
    - an answer without a `device_type` text or without a `mgt_encrypt_schm`
      object is refused (`TapoKasaUnsupportedError`);
@@ -1235,31 +1281,64 @@ without region and the type string when discovery revealed them.
      over HTTP);
    - the device is refused, with the scheme it announced, when its family
      does not start with `SMART` (`_FAMILY_PREFIX`: every `IOT.*` family), is
-     `SMART.TAPOROBOVAC` (`_UNDRIVEN_FAMILIES`), or is neither of the camera
-     dialect nor announcing `KLAP`;
-   - the encryption is `TapoKasaEncryption.KLAP` outside the camera dialect,
-     `TapoKasaEncryption.TPAP` in the camera dialect when SPAKE2+ is offered or
-     `TPAP` announced, `TapoKasaEncryption.PASSTHROUGH` (the camera HTTPS
-     channel) otherwise;
-   - the port is the one typed by the user, else `tpap.port` for TPAP, else
-     `mgt_encrypt_schm.http_port`, else 80 (`KLAP_PORT`), 443 (`CAMERA_PORT`)
-     for the camera dialect, or 4433 (`KLAP_HTTPS_PORT`) for KLAP over HTTPS;
-   - outside the camera dialect a known login version is raised to 2 at
-     least: every SMART device speaks the second version of KLAP.
+     `SMART.TAPOROBOVAC` (`_UNDRIVEN_FAMILIES`), announces outside the camera
+     dialect a scheme other than `AES`, `KLAP` or `TPAP` (`_SMART_SCHEMES`),
+     or offers outside the camera dialect a TPAP login the client cannot take
+     (`offered_channel` in `custom_components/tapo_kasa/client/tpap.py`: a
+     `pake` list without the suite 2 or with the suite 0 of setup mode, a
+     `tls` other than 0 or 1, `dac` 1, or no usable port);
+   - the encryption is, in the camera dialect, `TapoKasaEncryption.TPAP` when
+     SPAKE2+ is offered or `TPAP` announced and
+     `TapoKasaEncryption.PASSTHROUGH` (the camera HTTPS channel) otherwise;
+     outside it, `TapoKasaEncryption.AES`, `KLAP` or `TPAP` as announced;
+   - the port is the one typed by the user, else the announced one
+     (`tpap.port` for a camera on TPAP, the port of the TPAP offer for a
+     SMART device on TPAP, `mgt_encrypt_schm.http_port` otherwise), else 80
+     (`KLAP_PORT`) over plain HTTP, 443 (`CAMERA_PORT`) for the camera
+     dialect over HTTPS, or 4433 (`KLAP_HTTPS_PORT`) for a SMART device over
+     HTTPS;
+   - a device on KLAP has its known login version raised to 2 at least:
+     every SMART device speaks the second version of KLAP.
 3. **HTTP fallback** (`_async_probe_http`), when the host stays silent over
-   UDP (across routed networks, for example). First the opening request of a
-   camera login (`_async_probe_camera`): `{"method": "login", "params":
-   {"cnonce": <16 upper-case hexadecimal digits>, "encrypt_type": "3",
-   "username": "admin"}}` to `https://<host>:443/`. The error code -40211
-   (`CODE_MISSING_PARAMS`) or a `tpap.pake` listing the suite 2 means the
-   camera dialect over TPAP; -40413 (`CODE_INVALID_NONCE`, the challenge) or
-   -40401 (`CODE_SESSION_EXPIRED`, older firmware) means the camera HTTPS
-   channel, with the generations listed in `result.data.encrypt_type`. Then
-   the first exchange of a KLAP handshake (`_async_probe_klap`): 16 random
-   bytes posted to `http://<host>:80/app/handshake1`; an answer of status 200
-   and 48 bytes means the SMART dialect over KLAP, its version left open until
-   the login. Neither answer reveals the type string, the model or the MAC
-   address. A host that none of the requests reaches is unreachable
+   UDP (across routed networks, for example). Four requests are tried in
+   turn (`_HTTP_PROBES`), on the port typed by the user or the usual one,
+   and the first one answered by a device of its scheme decides:
+   - the discover request of the SPAKE2+ login (`_async_probe_tpap`), on
+     plain HTTP port 80: an offer, or `tpap_preferred` true without an
+     offer, means the SMART dialect over TPAP with the offered settings or
+     the usual ones (plain HTTP, port 80, the account password); an offer
+     the client cannot take is unsupported;
+   - the first exchange of a KLAP handshake (`_async_probe_klap`): 16 random
+     bytes posted to `http://<host>:80/app/handshake1`; an answer of status
+     200 and 48 bytes means the SMART dialect over KLAP, its version left
+     open until the login;
+   - the RSA key exchange of the AES passthrough (`_async_probe_aes`),
+     without logging in: a key handed out means the SMART dialect over AES,
+     taken with login version 2 (Unconfirmed: that every AES firmware found
+     this way expects it); a refusal with `1003` is taken as a firmware that
+     moved to TPAP while it still announces AES, with the usual TPAP
+     settings (Unconfirmed: that such firmware answers so); any other
+     refusal leads to the next request;
+   - the opening request of a camera login (`_async_probe_camera`):
+     `{"method": "login", "params": {"cnonce": <16 upper-case hexadecimal
+     digits>, "encrypt_type": "3", "username": "admin"}}` to
+     `https://<host>:443/`. The error code -40211 (`CODE_MISSING_PARAMS`) or
+     a `tpap.pake` listing the suite 2 means the camera dialect over TPAP;
+     -40413 (`CODE_INVALID_NONCE`, the challenge) or -40401
+     (`CODE_SESSION_EXPIRED`, older firmware) means the camera HTTPS
+     channel, with the generations listed in `result.data.encrypt_type`.
+
+   None of these answers reveals the type string, the model or the MAC
+   address. A device whose logins are suspended ends the identification
+   with `TapoKasaLockoutError` (error `account_locked`): the `discover`
+   requests, the AES key exchange and the camera login request share the
+   memory of suspended logins of the transports, so none of them is sent
+   while a suspension is known, a camera that suspended its logins is not
+   identified as a camera meanwhile, and a device that does not tell for
+   how long is left alone for 30 minutes. One whose
+   Third-Party Compatibility setting turns the client away with
+   `TapoKasaCompatibilityError` (error `third_party_compatibility`). A host
+   that none of the requests reaches is unreachable
    (`TapoKasaConnectionError`); a host that answers something else is
    unsupported.
 
@@ -1267,8 +1346,8 @@ A first-generation Kasa device answers neither discovery the integration
 sends, so it reaches the HTTP fallback. Unconfirmed: whether such a device
 listens on TCP 80 or 443; if it does not, the flow reports it as unreachable
 (`cannot_connect`) rather than unsupported. Trying the flow with one would
-confirm it. A port typed in the address form changes the port of both
-requests, not the requests: neither is understood by the LINKIE port
+confirm it. A port typed in the address form changes the port of every
+request, not the requests: neither is understood by the LINKIE port
 (10443) or the video port (19443) of a Kasa camera, so the flow ends with
 `cannot_connect` or `unsupported_device` there too (see
 [Kasa cameras of the first generation](cameras/README.md#kasa-cameras-of-the-first-generation)).
@@ -1284,8 +1363,26 @@ the type string and the dialect:
 | camera | ends with `HUB` | `hub` |
 | camera | contains `DOORBELL` | `doorbell` |
 | camera | anything else | `camera` |
+| SMART | ends with `HUB` | `hub` |
 | SMART | contains `CHIME` | `chime` |
 | SMART | anything else | refused (`TapoKasaUnsupportedError`) |
+
+A device a hub lists has no identity read of its own: `_child_kind` in the
+same file gives it a kind from the `category` of its entry
+(`category_kind` in `custom_components/tapo_kasa/client/models.py`):
+
+| Category | Kind |
+|---|---|
+| `subg.trigger.motion-sensor` | `motion_sensor` |
+| `subg.trigger.contact-sensor` | `contact_sensor` |
+| `subg.trigger.water-leak-sensor` | `leak_sensor` |
+| `subg.trigger.temp-hmdt-sensor` | `climate_sensor` |
+| `subg.trigger.button` | `button` |
+| `subg.plugswitch.switch` | `switch` |
+| `subg.trv` | `thermostat` |
+| any other category starting with `subg.` | `accessory` (the entities common to every child) |
+| `camera` or `ipcamera`, on a camera hub only | the kind of its `device_type` in the camera dialect |
+| anything else (`ir.remote`, an entry without category) | none: left to the hub |
 
 The kind decides what is read and offered: the reads of
 `custom_components/tapo_kasa/client/catalog.py` carry the kinds they apply to,
@@ -1297,25 +1394,49 @@ identity read also decides whether a device is battery powered
 doorbell gets no stream and no ONVIF (`TapoKasaDeviceInfo.streams`) and is
 refreshed every 600 s (`BATTERY_UPDATE_INTERVAL` in
 `custom_components/tapo_kasa/const.py`) instead of every 30 s
-(`UPDATE_INTERVAL`).
+(`UPDATE_INTERVAL`). A smart hub, and a camera hub with sub-GHz children,
+is read every 5 s (`HUB_UPDATE_INTERVAL`), so that the states of its
+children follow; each sub-GHz child has its own coordinator, refreshed every
+600 s for its slower reads (see [hubs.md](hubs.md#refresh-strategy)).
 
-### Devices paired with a camera hub
+### Devices paired with a hub
 
 `async_connect` in `custom_components/tapo_kasa/client/device.py` asks a
-device of the camera dialect, in one query, for its identity, its components,
-its lenses and its child lists (`_NEGOTIATIONS`); only the identity and the
-components are required. For a hub, `_async_child_lists` reads the whole
-child lists page by page when `sum` announces more entries than the first
-page holds, and `_camera_children` keeps the entries whose `category` is
-`camera` and that also appear in the component list (the known children stand
-in when the hub gave no component list). Each kept child becomes a
-`TapoKasaDevice` that shares the connection of the hub, its requests relayed
-by `controlChild`, its kind given by its own `device_type`, its reachability
-by `online`; a write to a child the hub reports unreachable is refused at once
-(`TapoKasaChildOfflineError`). Every other category, the sensors and buttons
-an H200 pairs included, is left to the hub: no entity. When the cameras a hub
-lists change, the coordinator reloads the entry (`child_ids` in
-`custom_components/tapo_kasa/client/catalog.py`).
+device, in one query, for its identity and its components (`_NEGOTIATIONS`;
+the lenses of a camera, the paired doorbells of a chime); only the identity
+and, in the camera dialect, the components are required. A hub then reads
+its child list and the components of its children (`_CHILD_LISTS`), page by
+page. Each entry that gets a kind (see [Kind of device](#kind-of-device))
+becomes a `TapoKasaDevice` that shares the connection of the hub, its
+requests relayed by `control_child` (SMART) or `controlChild` (camera
+dialect), its reachability given by the `online` or `status` member of its
+entry; a write to a child the hub reports out of reach is refused at once
+(`TapoKasaChildOfflineError`). The children are added and removed while the
+entry runs, without a reload: a child appears with the first list read in
+full that holds it (at most 64 new devices a day per entry, the others waiting), and
+is removed once missing from three complete lists in a row,
+or at once after an unpair from Home Assistant. A list that ends short, or
+that a hub answers without the list itself, is not complete and adds or
+removes nothing, whatever count of devices a camera hub announces in its
+identity (`child_num`, which is used nowhere), while a list present and
+empty is complete. A camera hub can also list cameras and doorbells apart
+from its child list (`getGeneralDeviceList`, every camera of an H500), each a
+device of the hub's entry with a few settings, and a camera or doorbell that
+has a config entry of its own is left to that entry (see
+[camera-hubs.md](camera-hubs.md#one-device-per-product)). The entries left to the hub
+are logged once at debug level and listed, by category and model, under
+`skipped` in the diagnostics. An entry with a malformed identifier, or with
+a member of the wrong type, is skipped for that list, in the child list and
+in the list of cameras listed apart alike, logged once at warning level and
+listed there too when the list was read in full; an entry whose identifier
+is not a text, an element that is not an object and an entry that names a
+device an earlier entry of the list named, the first entry standing for
+the device, also leave the list not read in full, which is logged at debug
+level. A device whose state
+comes from its entry alone goes out of reach after three such lists in a
+row (see [camera-hubs.md](camera-hubs.md#malformed-entries)). The details are in
+[hubs.md](hubs.md#paging), [hub-children.md](hub-children.md) and
+[camera-hubs.md](camera-hubs.md#one-entry-for-the-hub-and-its-children).
 
 ### Why a model is not supported
 
@@ -1324,12 +1445,12 @@ code used in [catalogue.json](catalogue.json):
 
 | Code | Reason | Where it is decided | What the user sees |
 |---|---|---|---|
-| `legacy_iot` | Family of the IOT dialect | Refused by `_identify` (`_FAMILY_PREFIX`) when the device answers the current discovery (IOT devices on KLAP firmware); a device that only answers the legacy discovery is not identified | Error `unsupported_device` on the address form, or `cannot_connect` when nothing answers over HTTP |
-| `smart_scheme` | SMART-dialect family announcing AES or TPAP over plain HTTP | Refused by `_identify`: only KLAP is accepted outside the camera dialect | Error `unsupported_device` on the address form |
-| `smart_dialect_kind` | SMART-dialect family announcing KLAP that is not a chime | Refused by `device_kind`: in `_async_identify` of `custom_components/tapo_kasa/config_flow.py` before any account is asked when discovery revealed the family, at login otherwise | Error `unsupported_device`, on the address form or on the account form |
+| `legacy_iot` | Family of the IOT dialect | Refused by `_identify` (`_FAMILY_PREFIX`) when the device answers the current discovery (IOT devices on KLAP firmware); a device that only answers the legacy datagram on UDP 9999 is refused by `_async_discover` with the scheme `xor` | Error `unsupported_device` on the address form; `cannot_connect` when the datagrams get no answer (another network, for example) and nothing answers over HTTP |
+| `smart_scheme` | SMART-dialect family announcing a scheme other than AES, KLAP or TPAP, or a TPAP login the client cannot take (setup mode, no account password, device attestation, a `tls` mode other than 0 and 1, no usable port): the KP125M 1.4.1, P110M FR 1.4.1 and S505D 1.4.0 (`dac` 1); the robot vacuums do so as well but carry `undriven_family` instead | Refused by `_identify` (`_SMART_SCHEMES`, `offered_channel`) | Error `unsupported_device` on the address form |
+| `smart_dialect_kind` | SMART-dialect family that is neither a hub nor a chime (plugs, strips, switches, bulbs and the other families reached directly) | Refused by `device_kind`: in `_async_identify` of `custom_components/tapo_kasa/config_flow.py` before any account is asked when discovery revealed the family, at login otherwise | Error `unsupported_device`, on the address form or on the account form |
 | `undriven_family` | Robot vacuum | Refused by `_identify` (`_UNDRIVEN_FAMILIES`), whatever it announces | Error `unsupported_device` on the address form |
-| `hub_child_category` | Paired with a camera hub under a category other than `camera` | Left to the hub by `_camera_children` | Nothing: no device, no entity |
-| `parent_not_supported` | Paired with a hub the integration does not drive | The hub itself is refused | Nothing |
+| `hub_child_category` | Paired with a hub under a category the integration leaves to the hub (`ir.remote`), or whose category is not known (S110E) | Left to the hub by `_child_kind` | No device and no entity; the entry is listed under `skipped` in the diagnostics |
+| `parent_not_supported` | Paired only with a hub the integration does not drive (the KC300 of the Kasa KH300) | The hub itself is refused | Nothing |
 | `unknown_channel` | Transport the client does not have, or not known | No transport registered for it (`create_transport` in `custom_components/tapo_kasa/client/transport.py`) | Depends on what the device answers; Unconfirmed for the locks and for the Kasa KC300, KD110 and KH300 |
 
 ### What happens to an unsupported device
@@ -1342,33 +1463,52 @@ code used in [catalogue.json](catalogue.json):
   identified over HTTP) shows the same error on the account form, after one
   login attempt.
 - **DHCP discovery.** The flow identifies the announced device the same way
-  and aborts with the reason `unsupported_device`: nothing is offered. The
-  manifest only listens for host names of cameras, doorbells, the chime and
-  the camera hubs (`c[0-9][0-9][0-9]*_*`, `d[0-9][0-9][0-9]*_*`,
-  `tc[0-9][0-9]*_*`, `h[2-9][0-9][0-9]*_*`) and for devices already
-  registered, so the other families are seldom announced to it.
-  Unconfirmed: that every model names itself `<model>_<end of MAC address>`
-  on DHCP, as the flow assumes; the `dhcp_hostname_match` member of
-  [catalogue.json](catalogue.json) is computed from that form, and by it the
-  TD20 and TD21 doorbells (`td20_...`, `td21_...`) and the C51A camera
-  (`c51a_...`, whose third character is a letter) match no matcher. A DHCP
-  log of the device would confirm it.
+  and aborts with the reason `unsupported_device`: nothing is offered; a
+  device whose logins are suspended, or whose Third-Party Compatibility
+  setting turns the client away, aborts the flow as well. The manifest only
+  listens for host names of cameras, doorbells, the chime and the hubs
+  (`c[0-9][0-9][0-9]*_*`, `d[0-9][0-9][0-9]*_*`, `tc[0-9][0-9]*_*`,
+  `td[0-9][0-9]*_*`, `h[2-9][0-9][0-9]*_*`, `h1*` from MAC addresses
+  starting with `3C:52:A1`, `kh1*` from MAC addresses starting with
+  `F0:A7:31`) and for devices already registered, so the other families are
+  seldom announced to it. Unconfirmed: that every model names itself
+  `<model>_<end of MAC address>` on DHCP, as the flow assumes; the
+  `dhcp_hostname_match` member of [catalogue.json](catalogue.json) is
+  computed from that form, without the MAC ranges, and by it the C51A camera
+  (`c51a_...`, whose third character is a letter) matches no matcher.
+  Unconfirmed: the host names and MAC ranges of the H100, KH100 and H110. A
+  DHCP log of the device would confirm them.
 - **A device without a usable MAC address** at login, when discovery did not
   give one either, is refused with `unsupported_device`: the MAC address is
   the unique id of an entry.
 - **A configured device that changes its login scheme** (a firmware update
-  from the camera HTTPS channel to TPAP, for example): the login raises
-  `TapoKasaUnsupportedError` with the scheme the device now announces. In the
-  config flow the login is tried once more with that scheme
-  (`_announced_scheme`); at setup `_async_connect` in
-  `custom_components/tapo_kasa/__init__.py` identifies the device again once
-  and stores the new parameters, never lowering the login generation already
-  known (`renewed_connection` in `custom_components/tapo_kasa/coordinator.py`);
-  during a refresh the coordinator reloads the entry
-  (`async_handle_failure`), which does the same. A device that becomes
-  unsupported without announcing a scheme fails its setup with
-  `ConfigEntryNotReady`, translated as `unsupported_device`, and is retried
-  later.
+  from AES to KLAP or TPAP, or from the camera HTTPS channel to TPAP, for
+  example): the login raises `TapoKasaUnsupportedError` with the scheme the
+  device now announces, or `TapoKasaCompatibilityError` when it turns the
+  logins of local applications away. In the config flow the login is tried
+  once more with the announced scheme (`_announced_scheme`). At setup
+  `_async_connect` in `custom_components/tapo_kasa/__init__.py` identifies
+  the device again (the TPAP login alone first when the device names it or
+  turns local logins away), opens it with the parameters found and stores
+  them once the login succeeded; `renewed_connection` in
+  `custom_components/tapo_kasa/coordinator.py` refuses another dialect or a
+  weaker scheme (AES, then KLAP, then TPAP) and never lowers the login
+  generation already known. During a refresh the coordinator reloads the
+  entry (`async_handle_failure`), which does the same. A device that turns
+  local logins away raises the `third_party_compatibility` repair issue at
+  once. The `login_scheme` repair issue counts instead: each setup attempt
+  whose identification again ends without a scheme the client can use
+  (`TapoKasaUnsupportedError`) adds one to a count of the entry
+  (`_SCHEME_REFUSALS`), and the issue is raised once the count reaches 2
+  (`_SCHEME_FAILURES`). Setup attempts that fail for another reason (a
+  device out of reach, refused credentials, a lockout, a compatibility
+  refusal) neither add to the count nor clear it, so the two attempts need
+  not follow each other. The count lives in the memory of Home Assistant:
+  a restart starts it over, and a successful setup or the removal of the
+  entry clears it. A successful login deletes both issues.
+  A device that becomes unsupported without announcing a scheme fails its
+  setup with `ConfigEntryNotReady`, translated as `unsupported_device`, and
+  is retried later.
 
 ## Machine-readable catalogue
 
@@ -1398,11 +1538,11 @@ of this document.
 | `unconfirmed` | array of strings | Points to confirm, each with what would confirm it |
 | `documents` | array of strings | Documents under `docs/` that describe the model, the main one first |
 | `integration.status` | string | `Supported` or `Not supported` |
-| `integration.kind` | string or null | `TapoKasaDeviceKind` value: `camera`, `doorbell`, `hub`, `chime` |
+| `integration.kind` | string or null | `TapoKasaDeviceKind` value: `camera`, `doorbell`, `hub`, `chime`, and for a sub-GHz child `motion_sensor`, `contact_sensor`, `leak_sensor`, `climate_sensor`, `button`, `switch`, `thermostat` or `accessory` |
 | `integration.dialect` | string or null | `TapoKasaDialect` value selected: `camera`, `smart` |
-| `integration.encryption` | array of strings | `TapoKasaEncryption` values selected for the transports seen: `passthrough`, `tpap`, `klap`; empty for a child, reached through its hub |
+| `integration.encryption` | array of strings | `TapoKasaEncryption` values selected for the transports listed: `passthrough`, `tpap`, `klap`, `aes`; empty for a child, reached through its hub |
 | `integration.refusals` | array of strings | Reason codes of [Why a model is not supported](#why-a-model-is-not-supported) |
-| `integration.dhcp_hostname_match` | boolean or null | Whether the host name `<model>_<end of MAC address>` matches a DHCP matcher of the manifest; null for children |
+| `integration.dhcp_hostname_match` | boolean or null | Whether the host name `<model>_<end of MAC address>` matches a DHCP host name matcher of the manifest, without checking the MAC ranges the `h1*` and `kh1*` matchers are bound to; null for children |
 
 A change of the integration that changes what it accepts or refuses updates
 the `integration` members and the status columns of this document in the
@@ -1433,12 +1573,15 @@ and in its `unconfirmed` member in [catalogue.json](catalogue.json).
   decides whether the integration reports it unreachable or unsupported:
   setting one up.
 - Whether every model names itself `<model>_<end of MAC address>` on DHCP
-  (the TD20, TD21 and C51A would then never be offered): a DHCP log of the
-  device.
+  (the C51A would then never be offered), and the MAC ranges of the H100,
+  KH100 and H110, which the DHCP matchers of the hubs expect: a DHCP log of
+  the device.
 - Whether an H100 or KH100 that announces AES also accepts KLAP: a KLAP
   handshake sent to such a hub.
 - TPAP on the H100 firmware 1.7.10, whose KLAP handshake is then answered
   with HTTP 403: a discovery answer of that firmware.
+- TPAP on the D100C firmware 1.3.1, whose KLAP handshake is then answered
+  with HTTP 403: a discovery answer and a handshake of that firmware.
 - What `support_presence_sensor` on the KH100 1.7.5 enables.
 - Whether the H110 hosts sub-GHz sensors on every firmware, and whether its
   firmware 1.5.4 logs in over TPAP on port 80 with the password unchanged;
@@ -1448,13 +1591,13 @@ and in its `unconfirmed` member in [catalogue.json](catalogue.json).
 - TPAP on later firmware of the H500.
 - TPAP on the C200 hardware 5.0 (1.4.6) and the C510W (1.3.4).
 - The power source of the C401, C402, C403, C410, C411, C420, C425, C610,
-  C615F and TC82 (battery by their product line) and of the D225 (mains power in the test data of the
-  integration).
+  C615F and TC82 (battery by their product line) and of the D225 (mains
+  power in the test data of this repository).
 - Matter on the RV30 Max Plus, and the transports of the RV30 Max Plus,
   RV30C and RV50 Pro Omni.
 - The models not tested with the integration (C121, C230, C235WB, C400,
   C411, C51A, C530W, C545D, C615F, TC46, TC71, TC90, D210, D260, TD20) and
   the facts noted under their table: a diagnostics file of each.
-- Every transport marked "(expected)" in the tables (73 models have at
+- Every transport marked "(expected)" in the tables (75 models have at
   least one): a discovery answer of the model, which places it by more
   than its family.

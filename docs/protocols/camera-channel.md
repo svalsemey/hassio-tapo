@@ -85,16 +85,26 @@ answer the UDP datagram):
 - The port is, in this order: the port the user typed, `tpap.port` for TPAP,
   `mgt_encrypt_schm.http_port`, then 443 (`CAMERA_PORT` in `client/const.py`).
   Ports chosen automatically (443, 80, 4433) are listed in
-  `AUTOMATIC_PORTS` of `const.py`; any other stored port is the user's.
+  `AUTOMATIC_PORTS` of `client/const.py`; any other stored port is the
+  user's.
 
 The HTTP fallback sends the first request of a login (see
 [First login request](#first-login-request)) with the account `admin`, a fresh
 client nonce and no password, to `https://<host>:<port>` (port 443 unless the
-user typed one). Reply `error_code` `-40211`, or a `result.tpap.pake` list
-holding `2`, selects TPAP; `-40413` or `-40401` select this channel, with the
-generation read from `result.data.encrypt_type`; anything else means "not a
-camera" and the probe goes on with KLAP. That request counts towards the
-login lockout of the device like any other login request.
+user typed one). It is the last request of the HTTP identification, after
+the TPAP `discover` request, the KLAP `handshake1` and the AES key exchange
+on the plain HTTP port (see
+[discovery.md](discovery.md#http-part-_async_probe_http)), since it counts
+towards the login lockout of the device like any other login request. A
+`result.tpap.pake` list holding `2` selects TPAP. Reply `error_code`
+`-40211` sends the `discover` request to the same port: an offer selects
+TPAP, none raises `TapoKasaCompatibilityError`. `-40413` or `-40401` select
+this channel, with the generation read from `result.data.encrypt_type`;
+anything else means "not a camera". Both requests are sent through
+`async_login_request`, like every login request: a camera whose logins are
+suspended is not asked anything while the suspension is known, and one that
+announces a suspension in its reply raises `TapoKasaLockoutError` instead of
+being identified (see [Lockout](#lockout)).
 
 ## Endpoint and URLs
 
@@ -261,21 +271,30 @@ challenge-and-digest login once the switch is on, how long the device takes to
 apply the switch, and whether the switch changes anything for the SPAKE2+
 login itself.
 
-Integration: the switch is named in the description of the `cloud_password`
-and `reauth_confirm` steps and in the `invalid_auth` error of the config flow
-(`strings.json`). A `-40211` reply raises
-`TapoKasaUnsupportedError(scheme="tpap")` (`_verdict`), after which the flow
-logs in once more with TPAP (`_announced_scheme`, `_async_login` in
-`config_flow.py`), and a loaded entry is reloaded and identified again
+Integration: a `-40211` reply to any login request is followed by the
+`discover` request on the same HTTPS port (`_async_refusal` in
+`client/passthrough.py`). A device that offers the SPAKE2+ login there raises
+`TapoKasaUnsupportedError(scheme="tpap")`, after which the flow logs in once
+more with TPAP (`_announced_scheme`, `_async_login` in `config_flow.py`), and
+a loaded entry is reloaded and identified again, the SPAKE2+ login first
 (`TapoKasaCoordinator.async_handle_failure`, `_async_connect` in
-`__init__.py`). The first request of the integration always carries a
-`cnonce` (`_async_login` in `client/passthrough.py`, `_async_probe_camera`
-in `client/probe.py`). Partially implemented: on a device that does not
-speak TPAP (the switch left unapplied), the flow ends with
-`unsupported_device` ("The device or its login scheme is not supported"),
-which does not name the remedy, and a loaded entry is reloaded at every
-refresh that meets the code, each reload sending login requests that count
-towards the lockout.
+`__init__.py`; see
+[Identification again after a firmware update](discovery.md#identification-again-after-a-firmware-update)).
+A device that offers nothing raises `TapoKasaCompatibilityError`: the flow
+shows the `third_party_compatibility` error, which names the switch, and a
+loaded entry gets the `third_party_compatibility` repair issue, its setup
+being tried again after 30 s at the earliest (`_COMPATIBILITY_RETRY`), then
+at the growing pace of Home Assistant. The identification of a device
+without UDP does the same (`_async_probe_camera` in `client/probe.py`). The
+first request of the integration always carries a `cnonce`
+(`_async_login` in `client/passthrough.py`, `_async_probe_camera` in
+`client/probe.py`). The switch is also named in the description of the
+`cloud_password` and `reauth_confirm` steps and in the `invalid_auth` error
+of the config flow (`strings.json`). Implemented.
+
+Unconfirmed: what a camera whose firmware has no SPAKE2+ login answers to
+the `discover` request; `-40210` is expected, and any refusal is read as the
+switch being off.
 
 ## Login at a glance
 
@@ -358,9 +377,13 @@ then `_verdict`, `_async_login` and `_failure` in `client/passthrough.py`):
    (`sec_left` greater than 0 in `error_info`, root `data`, `result` or
    `result.data`, the largest value counting, capped at 86 400 s by
    `_MAX_LOCKOUT`) or carries code `-40404` anywhere raises
-   `TapoKasaLockoutError(seconds=…)`. Case (e).
-2. **Scheme withdrawn.** Top-level `error_code` `-40211` raises
-   `TapoKasaUnsupportedError(scheme="tpap")`. Case (f).
+   `TapoKasaLockoutError(seconds=…)`, 0 when no duration is told, and the
+   suspension is remembered (see [Lockout](#lockout)). Case (e).
+2. **Scheme withdrawn or client turned away.** Top-level `error_code`
+   `-40211` sends the `discover` request (`_async_refusal`): an offer of the
+   SPAKE2+ login raises `TapoKasaUnsupportedError(scheme="tpap")`, no offer
+   raises `TapoKasaCompatibilityError`, and a lockout announced in that
+   reply raises `TapoKasaLockoutError`. Case (f).
 3. **Name refused.** Any code of the reply (detail codes first, then the top
    code; `login_codes`) in `USERNAME_CODES` (`-40411`, `-60502`) raises
    `TapoKasaAuthError` with that code. Cases (b) and (d), whatever the HTTP
@@ -517,9 +540,11 @@ hold:
 
 Otherwise the reply is a failure (`TapoKasaAuthError` for `-40401`). The known
 generation never goes down on its own: when a device is identified again
-(after a `TapoKasaUnsupportedError` with a scheme), `renewed_connection` in
-`coordinator.py` keeps the highest of the stored generation, the generation
-found, and 3 when the stored scheme was TPAP. Implemented.
+(after a `TapoKasaUnsupportedError` with a scheme or a
+`TapoKasaCompatibilityError`), `renewed_connection` in `coordinator.py`
+keeps the higher of the stored generation and the generation found, and
+refuses parameters that would move a device known on TPAP back to this
+channel, a weaker scheme. Implemented.
 
 ## Login generations and password forms
 
@@ -613,7 +638,7 @@ Normal reply:
 1. HTTP status 401 or 500: the session is lost (see
    [Session token, expiry and renewal](#session-token-expiry-and-renewal)).
 2. A top-level `error_code` of `SESSION_CODES` (`9999`, `1112`, `1002`,
-   `-40401`, `-40413`, `-1`, `-40421`): the session is lost.
+   `-40401`, `-40413`, `-1`, `-40421`, `-2402`): the session is lost.
 3. `result.response` present and a string: Base64-decode it, decrypt it with
    `lsk` and `ivb`, remove the PKCS#7 padding, decode UTF-8, parse JSON. That
    object is the answer to `inner`. Some firmware puts the clear JSON answer
@@ -629,7 +654,8 @@ Integration: `async_send` and `_Cipher.open` in `client/passthrough.py`.
 A lost session is forgotten (`reset`) and reported as
 `TapoKasaRetryableError` carrying the code (0 for a status or an unreadable
 answer) and the method of the request; the request layer then logs in again
-and repeats the query (see [Request dialects](requests.md)). The answer is
+and repeats a read once, never a write (see
+[Retries](requests.md#retries)). The answer is
 otherwise returned untouched: its `error_code` and the codes of the batch
 elements are the business of the request layer. Implemented.
 
@@ -653,7 +679,7 @@ Integration: `async_send` with `_Channel.cipher` `None`. Implemented.
     or a tag the device rejects);
   - a top-level `error_code` of `SESSION_CODES` in the outer reply: `-40401`
     (invalid `stok`), `-40413`, `-1` (for example a failed tag check),
-    `-40421`, `9999`, `1112`, `1002`;
+    `-40421`, `-2402`, `9999`, `1112`, `1002`;
   - an encrypted answer that neither decrypts nor parses.
 - **A login replaces the previous session of the device.** Two clients that
   log in to the same device in turn displace each other's sessions: each sees
@@ -669,13 +695,19 @@ Integration:
 - One transport, hence one session, per device; the transport of a hub serves
   the cameras paired with it (`client/device.py`). Implemented.
 - On a lost session the transport forgets it (`reset`) and raises
-  `TapoKasaRetryableError`. The request layer (`TapoKasaProtocol._async_run`
+  `TapoKasaRetryableError`. The request layer (`TapoKasaProtocol._async_attempts`
   in `client/protocol.py`) waits `RETRY_PAUSE` (1 s), which lets the device
-  drop the old session, and repeats the whole query on a new session, up to
-  `DEFAULT_RETRIES` (3) more times; the next request logs in again. A
-  timeout is treated the same way. A broken connection is retried at once on
-  the same session, with the next `Seq`. Any other failure forgets the
-  session and ends the query. Implemented.
+  drop the old session, and repeats a read once on a new session
+  (`DEFAULT_RETRIES` = 1), unless a session opened to repeat an earlier
+  query has not served one yet; the next request logs in again. A write is
+  never repeated, since the device may have run it. A read that ran out of
+  time is handled the same way, except a read relayed to a paired device,
+  whose hub was only waiting for it: it fails on the session it used, which
+  is kept. A broken connection is retried once for a read, after
+  `CONNECTION_PAUSE` (0.25 s), on the same session with the next `Seq`. A
+  request refused with `-40109` (the same request less than a second after
+  it) is sent once more after 1 s, read or write. Any other failure forgets
+  the session and ends the query. Implemented.
 - `_async_warn_shared_device` in `__init__.py` logs a warning at setup when
   another config entry of Home Assistant with its own client manages the same
   host or MAC address, since the two would keep displacing each other's
@@ -719,22 +751,44 @@ Integration (`_async_login_step`, `_seconds_left` in `client/transport.py`):
 - A reply that is not a success and announces seconds left in any of
   `error_info`, root `data`, `result` or `result.data`, or carries `-40404`
   anywhere, raises `TapoKasaLockoutError` with the largest announced value
-  (capped at 86 400 s, `_MAX_LOCKOUT`; 0 when only the code is present), and
-  the transport remembers the end of the suspension on the monotonic clock.
-  Until then it sends no login request at all and raises the same error with
-  the seconds left. Implemented.
+  (capped at 86 400 s, `_MAX_LOCKOUT`). The suspension is remembered for
+  the device, by the origin its logins are posted to, for every transport
+  and identification that share the HTTP session of the client, the
+  configuration flow included, until the announced end, or for
+  `LOCKOUT_DELAY` (1800 s) when the device told no duration, which the log
+  tells once at warning level; a reply that carries only the code raises
+  the lockout with those 1800 seconds, or with the seconds left of a
+  suspension already remembered, which it leaves as it is. Until then no login
+  request is sent at all, and the same error is raised with the seconds
+  left (see
+  [Transports](transports.md#login-guard-and-suspended-logins)).
+  `-40404` at the top of the answer to a request of a session is
+  remembered the same way. Implemented.
+- The identification of a camera sends its first login request the same
+  way (`_async_probe_camera` in `client/probe.py`): a camera whose logins
+  are suspended raises `TapoKasaLockoutError` during the identification,
+  without any request while the suspension is known, instead of being
+  identified. Implemented.
 - `TapoKasaLockoutError` derives from `TapoKasaAuthError` but does not call
   for new credentials (`credentials_refused` in `coordinator.py`): the
   coordinator raises `UpdateFailed` and the setup raises
   `ConfigEntryNotReady`, both with translation key `login_suspended`
   (placeholder `minutes`) and `retry_after` set to the announced seconds, or
-  `DEFAULT_LOCKOUT_DELAY` (1800 s) when the device gave none (`lockout_delay`).
+  `LOCKOUT_DELAY` (1800 s, `custom_components/tapo_kasa/client/const.py`)
+  when the device gave none (`lockout_delay`).
   An entity action raises `HomeAssistantError` with the same key. The config
-  flow shows the form error `account_locked` with the minutes. Implemented.
-- The request layer never repeats a query after an authentication failure, so
-  one refused password costs one login request (or two on plain-hash
+  flow shows the form error `account_locked` with the minutes (30 when the
+  device told no duration); a form sent again while the suspension is known
+  sends no login and shows the minutes left, and a login goes out once the
+  suspension ended. Implemented.
+- The request layer never repeats a query after an authentication failure,
+  and the transport lets no other login out once the credentials were
+  refused, whichever device, relay or poller of the entry asks (see
+  [Transports](transports.md#login-guard-and-suspended-logins)): one
+  refused password costs one login request (or two on plain-hash
   firmware), and the coordinator starts a reauthentication flow instead of
-  trying again every 30 s. Implemented.
+  trying again every 30 s. A new login goes out only from the transport of
+  a reloaded entry. Implemented.
 
 ## Login error codes
 
@@ -744,11 +798,11 @@ Integration (`_async_login_step`, `_seconds_left` in `client/transport.py`):
 | `-40413` | Top level, digest reply or reply without challenge | Digest or nonce refused. | `TapoKasaAuthError`: translation key `invalid_auth`, reauthentication. |
 | `-40401` | Top level, first reply | Invitation to the plain-hash login (generations 1 and 2 listed). | Plain-hash login when allowed by [downgrade protection](#downgrade-protection), else `TapoKasaAuthError`. |
 | `-40401` | Top level, session request | Invalid `stok`: session expired. | Session forgotten, `TapoKasaRetryableError`, new login. |
-| `-40404` | Root `data.code`, `result.data.code`, or top level with `result.sec_left` | Logins suspended; `sec_left` seconds left. | `TapoKasaLockoutError`, nothing sent until the end. |
+| `-40404` | Root `data.code`, `result.data.code`, or top level with `result.sec_left` | Logins suspended; `sec_left` seconds left. | `TapoKasaLockoutError`, no login sent until the end (1800 s when no `sec_left` is told). |
 | `-40411` | `result.data.code` (HTTP 200 or 401) | Account name or credentials refused (plain-hash firmware). | `TapoKasaAuthError`. |
 | `-60502` | `result.data.code` | Account name not accepted for the secure login (an e-mail address given instead of `admin`). | `TapoKasaAuthError`. |
-| `-40211` | Top level | Missing necessary parameters: the firmware only offers the SPAKE2+ login, Third-Party Compatibility is off or was not applied to the device, or the request carried no `cnonce`. | `TapoKasaUnsupportedError(scheme="tpap")`: the config flow logs in again with TPAP, a loaded entry is reloaded and its device identified again; a device that does not speak TPAP ends with `unsupported_device`, and its entry is reloaded at every refresh. |
-| `-40209` | Top level | Login refused ("invalid login credentials"); also how some SPAKE2+ firmware refuses the discover request. | `TapoKasaDeviceError`: translation key `method_refused`. |
+| `-40211` | Top level | Missing necessary parameters: the firmware only offers the SPAKE2+ login, Third-Party Compatibility is off or was not applied to the device, or the request carried no `cnonce`. | The `discover` request is sent. An offer raises `TapoKasaUnsupportedError(scheme="tpap")`: the config flow logs in again with TPAP, a loaded entry is reloaded and its device identified again. No offer raises `TapoKasaCompatibilityError`: translation key `third_party_compatibility`, as a form error or a repair issue. |
+| `-40209` | Top level | Login refused ("invalid login credentials"); also how some SPAKE2+ firmware refuses the discover request. | `TapoKasaDeviceError` during a login: translation key `method_refused`. Answered to the `discover` request that follows a `-40211`, it is read as an absence of offer: `TapoKasaCompatibilityError`. |
 | `-40405` | Detail code | Device in factory state (not set up). | `TapoKasaDeviceError`. Not handled specifically. |
 | `-40406` | Detail code | Out of limit. | `TapoKasaDeviceError`. Not handled specifically. |
 | `-40407` | Detail code | Other error. | `TapoKasaDeviceError`. Not handled specifically. |
@@ -761,15 +815,20 @@ Integration (`_async_login_step`, `_seconds_left` in `client/transport.py`):
 | `-1501`, `1111`, `1100`, `1003`, `-1005` | Top level | Credentials refused (codes shared with the other transports). | `TapoKasaAuthError`. |
 | `9999`, `1112`, `1002`, `-1`, `-40421`, `-1001`, `-40210` | Top level | Transient or session failure. | `TapoKasaRetryableError` during a login; see [Request dialects](requests.md) for session requests. |
 
-How the reactions reach the user: in the config flow (`_login_error` in
+How the reactions reach the user: in the config flow (`_error` in
 `config_flow.py`) a lockout shows the form error `account_locked`, a
-`TapoKasaAuthError` `invalid_auth`, a `TapoKasaUnsupportedError` that the
-second attempt with the announced scheme does not clear `unsupported_device`,
-anything else `cannot_connect`. On a loaded entry the coordinator and the
-entity actions use the translation keys of `error_translation` in
-`coordinator.py`: `login_suspended`, `invalid_auth` (and a reauthentication
-flow), `method_refused` with the method `login` and the code, `cannot_connect`,
-`invalid_response`, `unsupported_device`.
+`TapoKasaAuthError` `invalid_auth`, a `TapoKasaCompatibilityError`
+`third_party_compatibility`, a `TapoKasaUnsupportedError` naming a scheme
+that the second attempt with that scheme does not clear `login_scheme`,
+another `TapoKasaUnsupportedError` `unsupported_device`, anything else
+`cannot_connect`. On a loaded entry the coordinator and the entity actions
+use the translation keys of `error_translation` in `coordinator.py`:
+`login_suspended`, `invalid_auth` (and a reauthentication flow),
+`method_refused` with the method `login` and the code, `cannot_connect`,
+`invalid_response`, `third_party_compatibility`, `unsupported_device`; the
+setup raises the repair issues `device_locked`, `third_party_compatibility`
+and `login_scheme` (see
+[discovery.md](discovery.md#identification-again-after-a-firmware-update)).
 
 The detail codes `-40405` to `-40409`, `-40414`, `-60506`, `-90000` and
 `-90001` are known product codes whose replies were not examined. Unconfirmed:
@@ -793,17 +852,25 @@ posted to the login URL without credentials. Replies:
 | `{"error_code":0,"result":{"tpap":{"pake":[2],…}}}` | The SPAKE2+ login is offered (see [TPAP](tpap.md)). |
 | `{"error_code":-40209}` | Discover refused; seen on a C510W with firmware 1.3.4, which answers the first request of this channel's login with `-40211`. |
 
-Integration: the passthrough transport never sends it. The TPAP transport
-sends it once before its first login (see [TPAP](tpap.md)), and the probe of
-`client/probe.py` uses the first request of the login instead (see
+Integration: the passthrough transport sends it only after a `-40211` reply,
+to tell a firmware of the SPAKE2+ login from a camera that turns the client
+away (`_async_refusal`). The TPAP transport sends it once before its first
+login (see [TPAP](tpap.md)). The probe of `client/probe.py` sends it after a
+`-40211` reply to the first request of the login (`_async_probe_camera`),
+and `async_probe_spake` sends it alone when a known camera refuses its
+stored login (see
 [How the integration chooses this channel](#how-the-integration-chooses-this-channel)).
+Unconfirmed: what a camera without the SPAKE2+ login answers to it; `-40210`
+is expected.
 
 ## Concurrency and connection reuse
 
 - One request at a time per device. The transport holds `_lock` around
-  login, numbering, sending and decoding; the request layer holds its own
-  lock around a whole query and its retries, and the cameras paired with a
-  hub share the protocol object, hence the lock, of the hub. Implemented.
+  login, numbering, sending and decoding; the request layer passes each
+  query, with its retries, through the priority gate of the device, which
+  lets one query through at a time, writes first (see
+  [Priority gate](requests.md#priority-gate)), and the cameras paired with a
+  hub share the protocol object, hence the gate, of the hub. Implemented.
 - Connections are kept alive and pooled by the shared HTTP session of Home
   Assistant; a new login does not need a new TCP or TLS connection. A session
   is bound to its token, not to a connection. Implemented.
@@ -983,10 +1050,11 @@ The plain-hash login of password `secret pw` therefore sends
 | `Seq` and `Tapo_tag` | Implemented | `_Cipher.sign` |
 | Clear answers inside and outside the envelope | Implemented | `async_send`, `_Cipher.open` |
 | Unencrypted session | Implemented | `async_send` |
-| Lost session detection (401, 500, session codes, unreadable answer) and new login | Implemented | `async_send`, `_lost`, `TapoKasaProtocol._async_run` |
-| Lockout reading, memory and back-off | Implemented | `client/transport.py` (`_async_login_step`, `_seconds_left`), `lockout_delay` in `coordinator.py` |
-| `-40211` switch to TPAP | Implemented | `_verdict`, `config_flow.py` (`_announced_scheme`), `__init__.py` (`_async_connect`) |
-| `-40211` on a device that does not speak TPAP: remedy named, no repeated reloads | Not implemented | `unsupported_device`, then a reload at each refresh (`async_handle_failure` in `coordinator.py`) |
+| Lost session detection (401, 500, session codes, unreadable answer) and new login | Implemented | `async_send`, `_lost`, `TapoKasaProtocol._async_attempts` |
+| Lockout reading, memory and back-off | Implemented | `client/transport.py` (`lockout_of`, `_seconds_left`, `suspend`, `suspension`), `lockout_delay` in `coordinator.py` |
+| No login after refused credentials | Implemented | `TapoKasaTransport._async_logged_in`, `note_refusal` |
+| `-40211` switch to TPAP, told by the `discover` offer | Implemented | `_async_refusal`, `config_flow.py` (`_announced_scheme`), `__init__.py` (`_async_connect`) |
+| `-40211` on a device that offers nothing: remedy named, logins spaced | Implemented | `TapoKasaCompatibilityError`, `third_party_compatibility` form error and repair issue, `_COMPATIBILITY_RETRY` in `__init__.py` |
 | Factory credentials, account name fallback | Not implemented | On purpose: only a device bound to an account is supported. |
 | Specific handling of `-40405` to `-40409`, `-40414`, `-60506`, `-90000`, `-90001` | Not implemented | Reported as a refused request. |
 | Logout | Not implemented | No logout request is known to be in use. |
@@ -1004,6 +1072,9 @@ The plain-hash login of password `secret pw` therefore sends
   once *Third-Party Compatibility* is on, and how long the change takes;
   whether the switch stays unapplied on a device that was offline, and the
   off-and-on remedy.
+- What a camera without the SPAKE2+ login answers to the `discover` request
+  (`-40210` expected), and whether a refusal of that request (such as the
+  `-40209` of a C510W on firmware 1.3.4) always means the switch is off.
 - The certificate subject and key size, and the TLS versions and suites of
   recent firmware (TLS 1.2 with ECDHE only, no TLS 1.3).
 - The `third_account` session of the camera account, the D235 1.2.2 that

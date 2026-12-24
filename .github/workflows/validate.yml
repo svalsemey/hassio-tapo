@@ -49,8 +49,79 @@ jobs:
         run: pip install -r requirements_test.txt
       - name: Check typing
         run: mypy
+      # The ci profile of Hypothesis draws the same examples at every run and
+      # keeps no database, so that a change never fails at random.
       - name: Run tests
-        run: pytest --cov --cov-report=term-missing
+        env:
+          HYPOTHESIS_PROFILE: ci
+        run: pytest -n auto --cov --cov-report=term-missing
+      # Branch coverage of each module: every module of the integration is
+      # covered in full, so that a branch left untested fails the job even
+      # when the total stays high.
+      - name: Check the coverage of each module
+        run: |
+          coverage json -q -o coverage.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          import sys
+
+          files = json.loads(Path("coverage.json").read_text(encoding="utf-8"))["files"]
+          low = [
+              f"{name}: {percent:.2f} % covered, 100 % required"
+              for name, data in sorted(files.items())
+              if (percent := data["summary"]["percent_covered"]) < 100
+          ]
+          print("\n".join(low) or f"{len(files)} modules fully covered")
+          sys.exit(1 if low else 0)
+          PY
+      # Nothing taken from third-party device dumps is committed: neither the
+      # masking tokens of their recorder (listed on purpose by the meta-test
+      # of the fixtures), nor their licence text, nor their fixture tree, and
+      # the conformance replay neither caches nor uploads them.
+      - name: Check compliance
+        run: |
+          status=0
+          if git grep -n -I -E '#MASKED_(NAME|SSID)#|I01BU0tFRF9(OQU1F|TU0lE)Iw==|SCRUBBED_(CHILD_DEVICE_ID_|MAPDATA#)' -- . ':(exclude)tests/test_fixtures.py'; then
+            echo "::error::Masking tokens of third-party device dumps found"
+            status=1
+          fi
+          if git grep -n -I -E 'GNU General Public Licen[s]e'; then
+            echo "::error::Licence text of the GPL found"
+            status=1
+          fi
+          if git ls-files | grep -E '^tests/fixtures/(smart|smartcam|iot)/'; then
+            echo "::error::Fixture tree of third-party device dumps found"
+            status=1
+          fi
+          if grep -n -E 'actions/(cache|upload-artifact)' .github/workflows/conformance.yml; then
+            echo "::error::The conformance replay caches or uploads files"
+            status=1
+          fi
+          exit "$status"
+
+  # Every fault of the fault plan at every step it applies to, which takes
+  # too long for each push and pull request: the nightly run and a manual
+  # run select it.
+  faults:
+    name: Exhaustive fault plan
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.15"
+          cache: pip
+          cache-dependency-path: requirements_test.txt
+      - name: Install test requirements
+        run: pip install -r requirements_test.txt
+      - name: Run the exhaustive fault plan
+        env:
+          HYPOTHESIS_PROFILE: ci
+        run: pytest -n auto -m exhaustive tests/test_faults.py
 
   json-validate:
     name: Validate translation JSON

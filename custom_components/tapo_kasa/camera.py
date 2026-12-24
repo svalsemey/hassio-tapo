@@ -30,8 +30,11 @@ device that failed to take one is not asked again for a while.
 The camera is on while privacy mode leaves its lens unmasked, and switching
 the camera on or off switches privacy mode. Motion detection is the setting
 of the device. Both are written the way the switches of the same settings
-write them. The camera entities also carry the actions of the integration,
-whose requests the services module builds.
+write them, and read with the reads of those switches, which the camera
+listens to besides its own, so that the device is asked for them while the
+camera is enabled, whatever other entity of the settings is disabled. The
+camera entities also carry the actions of the integration, whose requests
+the services module builds.
 """
 
 import asyncio
@@ -49,7 +52,7 @@ from homeassistant.components.camera import (
 )
 from homeassistant.components.camera.helper import async_get_stream_image
 from homeassistant.const import CONF_HOST
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.util import dt as dt_util
@@ -90,6 +93,15 @@ PARALLEL_UPDATES = 1
 # Keys of the switch descriptions whose settings the camera shows and writes.
 _PRIVACY_MODE: Final = "privacy_mode"
 _MOTION_DETECTION: Final = "motion_detection"
+
+# Reads of those settings, which the camera listens to besides its own read:
+# a read that answered once is only sent again while an enabled entity
+# listens to it, and the camera shows both settings.
+_SETTING_READS: Final = frozenset(
+    description.query
+    for description in SWITCHES
+    if description.key in {_PRIVACY_MODE, _MOTION_DETECTION}
+)
 
 # Shortest time between two stills of a battery powered device. Each still
 # wakes the device up, while the frontend asks a shown camera for a still
@@ -221,6 +233,11 @@ def _setting(
     )
 
 
+@callback
+def _async_applied_elsewhere() -> None:
+    """Leave an update to the listener of the camera, which applies every update."""
+
+
 async def _async_take_still(media: TapoKasaDeviceMedia) -> bytes:
     """Take a still with the media service of a device."""
     return await media.session.async_snapshot(
@@ -273,6 +290,19 @@ class TapoKasaCamera(TapoKasaEntity, Camera):
     def available(self) -> bool:
         """Return False when the device or the stream of the camera is out of reach."""
         return super().available and (self.stream is None or self.stream.available)
+
+    @override
+    async def async_added_to_hass(self) -> None:
+        """Listen to the reads of the settings the camera shows as well.
+
+        These listeners only tell the coordinator which reads the camera
+        needs: every update reaches the camera through its own listener.
+        """
+        await super().async_added_to_hass()
+        for query in _SETTING_READS:
+            self.async_on_remove(
+                self.coordinator.async_add_listener(_async_applied_elsewhere, query)
+            )
 
     @override
     def _apply(self, snapshot: TapoKasaSnapshot) -> None:

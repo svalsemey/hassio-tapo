@@ -6,28 +6,33 @@ client under test opens its sockets on the fake and no datagram leaves the
 machine. Each endpoint the client opens is logged with the options it asked
 for, and whatever it sends reaches the simulated device.
 
-The device listens on one UDP port of one host. A probe sent there is checked
-the way a device depends on it: header fields, payload length, checksum and
-an RSA public key the device can load. A probe that fails a check fails the
-test at once, since a real device would only stay silent and hide the
-mistake. The device then answers from that port with its description, framed
-like a real answer. When the device has a secret document, it encrypts it
-for the key of the probe as cameras do, which proves the key usable.
+The device listens on one UDP port of one host for the current discovery, and
+on the port of the first Kasa generation for the legacy one. A probe sent to
+either is checked the way a device depends on it: header fields, payload
+length, checksum and an RSA public key the device can load for the current
+one, the obfuscated request of the system information for the legacy one. A
+probe that fails a check fails the test at once, since a real device would
+only stay silent and hide the mistake. The device then answers from that port
+with its description, framed like a real answer, or with its obfuscated
+system information. When the device has a secret document, it encrypts it for
+the key of the probe as cameras do, which proves the key usable.
 
 The attributes describe the device and can be changed at any time:
 
 - result: the description announced, None for a device that stays silent;
 - host, port: where the device listens; probes sent elsewhere are lost;
 - secret: the document cameras encrypt next to their description;
+- legacy: the answer to the legacy probe, None for a device that ignores it;
 - lost: number of probes that never reach the device, counted down;
 - noise: datagrams the device sends before each answer, as they are;
 - errors: by port, the error raised instead of opening an endpoint there.
 
 probes holds every datagram sent, with its destination, and endpoints every
 endpoint opened; closed tells whether the client closed all of them, and
-sealed counts the answers that carried an encrypted document. The
-framing helpers and the descriptions of a few typical devices are exported
-for the tests that need them apart from the fake.
+sealed counts the answers that carried an encrypted document. announcing()
+builds the device a fixture describes. The framing and obfuscation helpers
+and the descriptions of a few typical devices are exported for the tests
+that need them apart from the fake.
 """
 
 import asyncio
@@ -60,6 +65,12 @@ CHECKSUM_SEED: Final = bytes.fromhex("5a6b7c8d")
 
 # Flags of a probe that carries a key.
 PROBE_FLAGS: Final = 0x11
+
+# UDP port of the legacy discovery of the first Kasa generation, the request
+# its probe carries in clear, and the first key of the obfuscation.
+LEGACY_PORT: Final = 9999
+LEGACY_QUERY: Final = b'{"system":{"get_sysinfo":{}}}'
+LEGACY_KEY: Final = 0xAB
 
 
 def description(family: str, model: str, **members: object) -> JsonObject:
@@ -115,6 +126,59 @@ CHIME: Final = description(
     },
 )
 
+# Doorbell chime whose firmware expects the SPAKE2+ login over plain HTTP.
+CHIME_SPAKE: Final = CHIME | {
+    "mgt_encrypt_schm": CHIME["mgt_encrypt_schm"] | {"encrypt_type": "TPAP"},
+    "protocol_version": 1,
+    "tpap": {"dac": 0, "noc": 0, "pake": [2], "port": 80, "tls": 0},
+    "tpap_preferred": True,
+}
+
+# Doorbell chime on the RSA key exchange of older firmware.
+CHIME_KEY_EXCHANGE: Final = CHIME | {
+    "mgt_encrypt_schm": CHIME["mgt_encrypt_schm"] | {"encrypt_type": "AES"}
+}
+
+# Sensor hub on the RSA key exchange of older firmware.
+HUB: Final = description(
+    "SMART.TAPOHUB",
+    "H100(EU)",
+    owner="ffeeddccbbaa99887766554433221100",
+    mgt_encrypt_schm={
+        "encrypt_type": "AES",
+        "http_port": 80,
+        "is_support_https": False,
+        "lv": 2,
+    },
+)
+
+# Sensor hub on KLAP.
+HUB_KLAP: Final = HUB | {
+    "mgt_encrypt_schm": HUB["mgt_encrypt_schm"] | {"encrypt_type": "KLAP"},
+    "protocol_version": 1,
+}
+
+# Sensor hub whose firmware expects the SPAKE2+ login over plain HTTP.
+HUB_SPAKE: Final = HUB_KLAP | {
+    "mgt_encrypt_schm": HUB["mgt_encrypt_schm"] | {"encrypt_type": "TPAP"},
+    "tpap": {"dac": 0, "noc": 0, "pake": [2], "port": 80, "tls": 0},
+    "tpap_preferred": True,
+}
+
+# Sensor hub of the Kasa line on KLAP, whose firmware knows the SPAKE2+ login
+# but keeps KLAP.
+KASA_HUB: Final = HUB_KLAP | {
+    "device_type": "SMART.KASAHUB",
+    "device_model": "KH100(UK)",
+    "tpap_preferred": False,
+}
+
+# Sensor hub with an infrared transmitter, on KLAP.
+IR_HUB: Final = HUB_KLAP | {"device_model": "H110(EU)"}
+
+# Camera hub of the generation that records on its own storage.
+STORAGE_HUB: Final = CAMERA_HUB | {"device_model": "H500"}
+
 # Document cameras encrypt next to their description.
 SECRET: Final = {
     "device_id": "00112233445566778899aabbccddeeff00112233",
@@ -140,6 +204,33 @@ def frame(payload: bytes, *, flags: int = 0, serial: int = 0) -> bytes:
 def answer(document: JsonObject) -> bytes:
     """Return the datagram that carries a JSON document as a device frames it."""
     return frame(dumps(document, separators=(",", ":")).encode())
+
+
+def obfuscate(plain: bytes) -> bytes:
+    """Return bytes obfuscated as the first Kasa generation does.
+
+    Each byte is combined with the previous obfuscated byte, the first one
+    with a fixed key.
+    """
+    key, out = LEGACY_KEY, bytearray()
+    for byte in plain:
+        key ^= byte
+        out.append(key)
+    return bytes(out)
+
+
+def clarify(data: bytes) -> bytes:
+    """Return the plain text of bytes obfuscated as the first Kasa generation does."""
+    key, out = LEGACY_KEY, bytearray()
+    for byte in data:
+        out.append(byte ^ key)
+        key = byte
+    return bytes(out)
+
+
+def sysinfo(**members: object) -> JsonObject:
+    """Return the answer of a device of the first Kasa generation to the legacy probe."""
+    return {"system": {"get_sysinfo": {"err_code": 0, **members}}}
 
 
 def read_probe(datagram: bytes) -> RSAPublicKey:
@@ -219,12 +310,14 @@ class DiscoveryWire:
         host: str = HOST,
         port: int = PORT,
         secret: JsonObject | None = None,
+        legacy: JsonObject | None = None,
     ) -> None:
         """Describe the device; without a description it stays silent."""
         self.result = result
         self.host = host
         self.port = port
         self.secret = secret
+        self.legacy = legacy
         self.lost = 0
         self.noise: list[bytes] = []
         self.errors: dict[int, OSError] = {}
@@ -233,6 +326,19 @@ class DiscoveryWire:
         self.endpoints: list[DiscoveryEndpoint] = []
         self._patch = patch.object(
             asyncio.BaseEventLoop, "create_datagram_endpoint", self._create
+        )
+
+    @classmethod
+    def announcing(cls, discovery: JsonObject | None, *, host: str = HOST) -> Self:
+        """Return the device a fixture describes, silent when it announces nothing.
+
+        The discovery member of a fixture holds the announced result and, for
+        a device that encrypts one, the secret document.
+        """
+        return (
+            cls(host=host)
+            if discovery is None
+            else cls(discovery["result"], host=host, secret=discovery.get("secret"))
         )
 
     def __enter__(self) -> Self:
@@ -257,19 +363,32 @@ class DiscoveryWire:
     def receive(self, endpoint: DiscoveryEndpoint, datagram: bytes) -> None:
         """Log a datagram of the client and let the device answer it.
 
-        The answers are delivered by the event loop, after the sender gave
-        the control back, as those of a real socket are.
+        A probe that reaches a port of the device is checked even when the
+        device stays silent. The answers are delivered by the event loop,
+        after the sender gave the control back, as those of a real socket are.
         """
         self.probes.append(DiscoveryProbe(*endpoint.remote, datagram))
-        if endpoint.remote != (self.host, self.port) or self.result is None:
+        match endpoint.remote:
+            case (self.host, self.port):
+                key = read_probe(datagram)
+                reply = None if self.result is None else answer(self._document(key))
+            case (self.host, port) if port == LEGACY_PORT:
+                assert clarify(datagram) == LEGACY_QUERY
+                reply = (
+                    None
+                    if self.legacy is None
+                    else obfuscate(dumps(self.legacy, separators=(",", ":")).encode())
+                )
+            case _:
+                return
+        if reply is None:
             return
-        key = read_probe(datagram)
         if self.lost:
             self.lost -= 1
             return
         loop = asyncio.get_running_loop()
-        for reply in (*self.noise, answer(self._document(key))):
-            loop.call_soon(endpoint.deliver, reply)
+        for sent in (*self.noise, reply):
+            loop.call_soon(endpoint.deliver, sent)
 
     def _document(self, key: RSAPublicKey) -> JsonObject:
         """Return the answer of the device, with its secret encrypted for a key."""

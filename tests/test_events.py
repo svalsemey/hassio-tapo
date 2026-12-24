@@ -17,6 +17,7 @@ from typing import Final
 from unittest.mock import patch
 
 from aiohttp import ClientConnectionError
+from custom_components.tapo_kasa.binary_sensor import DETECTIONS
 from custom_components.tapo_kasa.const import CONF_STREAM_PASSWORD, DOMAIN
 from custom_components.tapo_kasa.events import async_delete_issue
 from freezegun.api import FrozenDateTimeFactory
@@ -29,7 +30,8 @@ from homeassistant.core import Event, EventStateChangedData, HomeAssistant, call
 from homeassistant.helpers import entity_registry as er, issue_registry as ir
 from homeassistant.helpers.event import async_track_state_change_event
 
-from .conftest import ENTRY_ID, HUB_FIXTURE, setup_integration
+from .conftest import ENTRY_ID, fixtures_to_set_up, setup_integration
+from .fake_device import CAMERA_FIXTURES, HUB_FIXTURES
 from .wire_onvif import PASSWORD, OnvifWire, notification
 
 # Motion sensor of the simulated camera.
@@ -50,6 +52,14 @@ ISSUE_ID: Final = f"onvif_unavailable_{ENTRY_ID}"
 
 # Delays in seconds before the attempts that follow a failure, in order.
 RETRY_DELAYS: Final = (10, 20, 40, 80)
+
+# Fixtures of the devices that serve no ONVIF event: the devices of the SMART
+# dialect and the hubs, which relay no stream of their cameras.
+WITHOUT_EVENTS: Final = sorted(
+    set(fixtures_to_set_up())
+    .difference(CAMERA_FIXTURES)
+    .union(fixtures_to_set_up(HUB_FIXTURES))
+)
 
 pytestmark = pytest.mark.usefixtures("no_idle_pause")
 
@@ -464,7 +474,7 @@ async def test_unload_with_silent_camera(
     assert init_integration.state is ConfigEntryState.NOT_LOADED
 
 
-@pytest.mark.parametrize("fixture_name", [HUB_FIXTURE])
+@pytest.mark.parametrize("fixture_name", WITHOUT_EVENTS)
 async def test_device_without_events(
     hass: HomeAssistant,
     issue_registry: ir.IssueRegistry,
@@ -488,7 +498,11 @@ async def test_device_without_events(
     await setup_integration(hass, mock_config_entry)
 
     assert not onvif.calls
-    assert not er.async_entries_for_config_entry(entity_registry, ENTRY_ID)
+    assert not [
+        entry
+        for entry in er.async_entries_for_config_entry(entity_registry, ENTRY_ID)
+        if entry.translation_key in {description.key for description in DETECTIONS}
+    ]
     assert issue_registry.async_get_issue(DOMAIN, ISSUE_ID) is None
 
 

@@ -58,14 +58,14 @@ repository.
 | [devices/cameras/power.md](devices/cameras/power.md) | Battery and solar devices, power saving and reachability |
 | [devices/doorbells.md](devices/doorbells.md) | Doorbells: button press, ring, chime pairing, messages |
 | [devices/chimes.md](devices/chimes.md) | Chimes: tones, volume, paired doorbells |
-| [devices/camera-hubs.md](devices/camera-hubs.md) | Camera hubs (H200, H500) and the cameras and doorbells paired with them |
-| [devices/hubs.md](devices/hubs.md) | Smart hubs (H100, KH100 and others): alarm, child list, child relay, trigger logs |
-| [devices/hub-children.md](devices/hub-children.md) | Every hub child type: sensors, buttons, thermostatic valves |
+| [devices/camera-hubs.md](devices/camera-hubs.md) | Camera hubs (H200, H500), the cameras, doorbells and sub-GHz devices paired with them or listed apart by them, and how a product reached both directly and through a hub stays one device |
+| [devices/hubs.md](devices/hubs.md) | Smart hubs (H100, H110, KH100): siren, status LED, clock, child list, child relay, pairing, trigger logs, repairs |
+| [devices/hub-children.md](devices/hub-children.md) | Every sub-GHz hub child type: motion, contact, leak, temperature and humidity sensors, buttons and dials, battery switches, thermostatic valves |
 | [devices/plugs-and-switches.md](devices/plugs-and-switches.md) | Plugs, power strips, wall switches, dimmers, fan controllers |
 | [devices/lighting.md](devices/lighting.md) | Bulbs, light strips and lamps |
 | [devices/robot-vacuums.md](devices/robot-vacuums.md) | Robot vacuums and mops: cleaning modes, maps and rooms, consumables, dock |
 | [devices/locks.md](devices/locks.md) | Smart locks: identification, lock state, battery, local channels |
-| [devices/ir-hubs.md](devices/ir-hubs.md) | Infrared hubs: learned remotes and their buttons |
+| [devices/ir-hubs.md](devices/ir-hubs.md) | Infrared functions of the H110 hub: learned remotes and their buttons |
 
 ### Protocols
 
@@ -77,20 +77,20 @@ repository.
 | [protocols/tpap.md](protocols/tpap.md) | TPAP transport (SPAKE2+) |
 | [protocols/requests.md](protocols/requests.md) | Request dialects, batches, child relay, error codes |
 | [protocols/media.md](protocols/media.md) | RTSP, media session on TCP 8800: live view, playback, download, talk |
-| [protocols/events.md](protocols/events.md) | ONVIF events, doorbell ring notifications, polled detection states |
+| [protocols/events.md](protocols/events.md) | ONVIF events, doorbell ring notifications, polled detection states, trigger logs of hub children |
 
 ### Reference
 
 | Document | Content |
 |---|---|
-| [reference/smart-components.md](reference/smart-components.md) | Components of the smart dialect, their versions and methods |
+| [reference/smart-components.md](reference/smart-components.md) | Components of the smart dialect, their versions and methods, and which of them the integration reads |
 | [reference/smart-api-schema.json](reference/smart-api-schema.json) | Observed request and answer schemas per model, hardware and firmware version |
 
 ### Integration
 
 | Document | Content |
 |---|---|
-| [integration/architecture.md](integration/architecture.md) | Code organisation, data flow, extension guide, entity map |
+| [integration/architecture.md](integration/architecture.md) | Code organisation (client package, priority gate, coordinators per device and per paired device, trigger log poller, repairs, config flow, diagnostics), data flow, test harness, extension guide, entity map |
 
 ## Keeping it accurate
 

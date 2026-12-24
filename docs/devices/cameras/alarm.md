@@ -263,10 +263,12 @@ coded `"0"`, then `"3"` and up (`_ALARM_SOUND_SHIFT`), or the two sounds
 camera lists none, followed by the user sounds under their own identifiers.
 A reading of `"1"` on a camera that lists its sounds stands for `"3"`
 (`_ALARM_SOUND_ALIASES`). A name shared by two sounds is followed by its
-identifier so that both can be chosen (`_labelled`). The sound is written
-with the whole section like the mode. Status: **Implemented**. The preview of
-a sound (`testUsrDefAudio`) and the upload of user sounds are **Not
-implemented**.
+identifier so that both can be chosen (`_labelled`). Since the list comes
+from the device, at most the first 64 sounds are offered, and any label longer than 255 characters (the longest state Home Assistant keeps) is left out; a list cut either way is logged once at debug level (`_offered` in `custom_components/tapo_kasa/entity.py`). The sound is written
+with the whole section like the mode. Status: **Implemented**. The `siren`
+entity sends the preview as its last order (see
+[Manual start and stop](#manual-start-and-stop)); a preview of a chosen
+sound and the upload of user sounds are **Not implemented**.
 
 ## Volume
 
@@ -391,23 +393,44 @@ Known refusals:
 | C320WS | Some firmware | Unconfirmed: refuses the manual order, the status write and the sound preview (-40106, -40210), and the Tapo app has no manual siren for it; a diagnostics file and a capture of the Tapo app would confirm it |
 | Cameras with a privacy mode | All | With the privacy mode on, the alarm is refused with -64324 |
 
-**Integration.** The `siren` entity (`SIRENS` and `TapoKasaSiren` in
-`custom_components/tapo_kasa/siren.py`) turns the alarm on and off:
+**Integration.** The `siren` entity (camera description of `CAMERA_SIRENS`
+and `TapoKasaCameraSiren` in `custom_components/tapo_kasa/siren.py`) turns
+the alarm on and off (`_async_sound`):
 
 1. When the device reports the status of its alarm, or is a camera paired
    with a hub, it writes the status (`setSirenStatus`, `{"msg_alarm":
-   {"status": "on" | "off"}}`).
-2. Otherwise it sends the manual `do` order (`_async_manual_alarm`). When the
-   camera refuses it (a plain device error, not a connection or credential
-   failure), it writes the status instead; when that is refused too, the
-   refusal of the manual order is raised.
-3. The device is read again after the order.
+   {"status": "on" | "off"}}`) and reads the device again.
+2. Otherwise it tries the orders of `_ORDERS` in turn (`_async_order`) and
+   stops at the first one the camera takes: the manual `do` order in the
+   form `manual_alarm`, then in the form `manual_msg_alarm` (`_MANUAL_FORMS`,
+   both sent outside any batch through `async_native`), then the status
+   write, then the preview of the stored alarm sound (`testUsrDefAudio`,
+   `{"force": "1", "id": <code>}` to start and `{"action": "stop"}` to stop).
+   The code of the preview is the `alarm_type` of the alarm section
+   (`_alarm_sound`), or `"0"` (`_FIRST_SOUND`) when the camera stores a name
+   or nothing.
+3. Only a plain refusal (`_REFUSALS`: `TapoKasaDeviceError` itself,
+   `TapoKasaMethodError` or `TapoKasaInvalidParamsError`) leads to the next
+   order. A failure of the connection, of the credentials or of the hub that
+   relays the order is raised at once, since the next order would fail the
+   same way.
+4. An order refused as unsupported (`TapoKasaMethodError` or
+   `TapoKasaInvalidParamsError`, `_UNSUPPORTED`) is remembered by the
+   entity, in memory, and not sent again until the firmware version of the
+   device changes or the entry is reloaded, which builds the entity again
+   with nothing remembered. When every order
+   is refused, the first refusal is raised; when every order was refused as
+   unsupported before, nothing is sent and the action fails with
+   `unsupported_setting`.
+5. The device is read again after the order.
 
-The siren takes no tone, volume or duration parameter (features `TURN_ON`
-and `TURN_OFF` only): they are settings of the device, which it would store
-as new values; they are shown by the `alarm_sound` select and the
-`siren_volume` and `siren_duration` numbers. Status: **Implemented**. The
-`manual_alarm` form of the TC46 is **Not implemented**.
+The siren of a camera or a doorbell takes no tone, volume or duration
+parameter (features `TURN_ON` and `TURN_OFF` only): they are settings of the
+device, which it would store as new values; they are shown by the
+`alarm_sound` select and the `siren_volume` and `siren_duration` numbers.
+Status: **Implemented**. Unconfirmed: the shape of the `manual_alarm` form,
+and whether a camera that does not know it answers with a refusal rather
+than taking it without sounding.
 
 ## Status
 
@@ -440,12 +463,24 @@ The camera hubs (H200, H500) have a siren of their own, with the module
 `siren` instead of `msg_alarm`: `getSirenStatus`, `getSirenConfig` and
 `getSirenTypeList` with `{"siren": {}}`, `setSirenStatus` with
 `{"siren": {"status": "on" | "off"}}` and `setSirenConfig` with
-`{"siren": {"siren_type", "volume", "duration"}}`. The volume accepts 0 to
-10, the duration 0 to 6000 seconds; the H200 lists 19 sounds. It is
+`{"siren": {"siren_type", "volume", "duration"}}`. Unconfirmed: the volume
+accepts 0 to 10 and the duration 0 to 6000 seconds. The H200 lists 19
+sounds. It is
 described in [../camera-hubs.md](../camera-hubs.md). The integration gives it
-the same `siren` entity (hub description of `SIRENS`), the `siren_sound`
-select and the `siren_volume` (1 to 10) and `siren_duration` (1 to 6000 s)
-numbers. A hub gives nothing usable to the camera alarm reads (it answers
+the same `siren` entity (hub description of `CAMERA_SIRENS`), the
+`siren_sound` select and the `siren_volume` (1 to 10) and `siren_duration`
+(1 to 6000 s) numbers. The siren of a hub takes a tone among the sounds of
+`getSirenTypeList`, a volume and a duration: those given become the stored
+settings of the hub, written with `setSirenConfig` in a request of their own
+before `setSirenStatus` starts the siren (`_settings`). The volume level 0 to
+1 maps to the steps 1 to 10, each step standing for a tenth of the levels
+(`hub_volume`); a level of 0 is refused (`siren_volume_zero`), as is a
+duration outside 1 to 6000 seconds (`siren_duration_range`), and a sound the
+hub refuses is reported as `unknown_tone`. The tones offered are at most the
+first 64 names of `getSirenTypeList`, without any name longer than 255
+characters, as for the `siren_sound` select (`_offered` in
+`custom_components/tapo_kasa/entity.py`). The volume is written as a
+number when the hub reports it as one, otherwise as a text. A hub gives nothing usable to the camera alarm reads (it answers
 `getAlertConfig` with an empty object) and no camera answers the hub reads,
 so the two never meet on one device.
 
@@ -479,7 +514,7 @@ entities have the `config` entity category; the platforms set
 
 | Entity | Platform | Translation key (English name) | Symbol | Status |
 |---|---|---|---|---|
-| Alarm on and off, manual start and stop | `siren` | `siren` (Siren) | Camera description of `SIRENS`, `TapoKasaSiren`, `_async_manual_alarm` in `custom_components/tapo_kasa/siren.py` | Implemented; assumed state on devices that do not report their status; no tone, volume or duration parameter |
+| Alarm on and off, manual start and stop | `siren` | `siren` (Siren) | Camera description of `CAMERA_SIRENS`, `TapoKasaCameraSiren`, `_async_order`, `_ORDERS` in `custom_components/tapo_kasa/siren.py` | Implemented; assumed state on devices that do not report their status; no tone, volume or duration parameter |
 | Mode of the automatic alarm | `select` | `alarm_mode` (Alarm mode: Off, Sound, Light, Sound and light) | `alarm_mode` of `SELECTS`, `_alarm_mode_option`, `_alarm_mode_changes`, `_alarm_mode_choices` in `custom_components/tapo_kasa/select.py` | Implemented |
 | Sound | `select` | `alarm_sound` (Alarm sound; the options are the names the device lists, or Siren and Tone) | `alarm_sound` of `SELECTS`, `_alarm_sounds`, `_alarm_sound_option`, `_alarm_sound_choices` | Implemented |
 | Volume | `number` | `siren_volume` (Siren volume), slider 1 to 10 | Camera descriptions of `siren_volume` built by `_alarm_numbers` in `custom_components/tapo_kasa/number.py` | Implemented |
@@ -489,7 +524,6 @@ entities have the `config` entity category; the platforms set
 | Schedule | none | none | none | Not implemented |
 | User sounds: upload and preview | none | none | none | Not implemented (the user sounds already on the device can be chosen) |
 | Remaining time of a sounding alarm | none | none | none | Not implemented (used only to plan a refresh) |
-| `manual_alarm` form of the TC46 | none | none | none | Not implemented |
 | Second lens of a multi-lens camera | none | none | none | Not implemented (its existence is Unconfirmed) |
 
 The select and number entities write the settings through the source that

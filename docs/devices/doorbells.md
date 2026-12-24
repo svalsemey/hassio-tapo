@@ -15,12 +15,12 @@ doorbell adds to a camera:
 - the chimes a doorbell rings, and its own chime settings;
 - the doorbell night vision mode, the LED with its automatic state;
 - the wake-up setting of battery doorbells;
-- battery doorbells paired with a camera hub (H200).
+- battery doorbells paired with a camera hub (H200, H500).
 
 The chime as a device of its own (D100C) is described in
 [chimes.md](chimes.md), the battery and power behaviour shared with battery
-cameras in [cameras/power.md](cameras/power.md), and the H200 hub in
-[camera-hubs.md](camera-hubs.md).
+cameras in [cameras/power.md](cameras/power.md), and the camera hubs (H200,
+H500) in [camera-hubs.md](camera-hubs.md).
 
 ## Models
 
@@ -37,7 +37,7 @@ status is the one of the integration at version 0.0.1.
 | D210 | Battery | Directly | No | Supported, as a battery doorbell |
 | TD21 | Battery | Directly (it works without a hub) | No | Supported, as a battery doorbell |
 | TD20 | Unconfirmed (a variant of the D225 range, seen on firmware 1.2.6) | Directly | Unconfirmed | Supported (same family) |
-| D230 | Battery | Through an H200 camera hub | No | Supported, as a child of the hub |
+| D230 | Battery | Through an H200 or H500 camera hub | No | Supported, as a child of the hub |
 | KD110 (Kasa doorbell) | Unconfirmed | Directly. Unconfirmed: on TCP port 19443, with a protocol other than the camera dialect (see [cameras/README.md](cameras/README.md#related-kasa-devices-on-port-19443)) | Not known | Not supported |
 
 "Supported" means that the integration identifies the device as a doorbell
@@ -83,11 +83,13 @@ family would be handled as a camera and get no press event.
 
 The integration finds new devices through DHCP only, by host name
 (`dhcp` in `custom_components/tapo_kasa/manifest.json`: `c###…_…`,
-`d###…_…`, `tc##…_…`, `h[2-9]##…_…`, and devices already registered). No
-pattern covers the TD series. Unconfirmed: a TD20 or TD21 announces a host
-name that starts with `td` and two digits, which none of these patterns
-matches, so such a doorbell is only added by hand; a DHCP request of such a
-doorbell would confirm the host name.
+`d###…_…`, `tc##…_…`, `td##…_…`, `h[2-9]##…_…`, `h1…` and `kh1…` with
+their MAC ranges, and devices already registered). The `td##…_…` pattern
+covers the TD series. Unconfirmed: a TD20 or TD21 announces a host name
+that starts with `td`, two digits and an underscore; a DHCP request of such
+a doorbell would confirm it. A doorbell announced over DHCP that suspended
+its logins, turns local applications away or is not supported ends the
+flow at once.
 
 ## Components specific to doorbells
 
@@ -134,13 +136,13 @@ network, so that the chimes paired with the doorbell can ring. Its facts:
 | Fact | Value |
 |---|---|
 | Transport | UDP, IPv4, destination port 20005 |
-| Sender | The doorbell itself when it is reached directly; the H200 hub for a doorbell paired with the hub (the datagram then comes from the address of the hub) |
+| Sender | Unconfirmed: the doorbell itself when it is reached directly, and the H200 hub for a doorbell paired with the hub (the datagram then comes from the address of the hub); whether an H500 announces the rings of its doorbells the same way; a capture of a press would confirm the source |
 | Content | Undocumented; it is not needed to tell that a ring happened, since the source address and the arrival are enough |
-| Condition | Observed only when a chime (D100C) or a hub (H100, H200) is paired with the doorbell |
-| Repetitions | One press can produce several datagrams within a short time |
+| Condition | Unconfirmed: sent only when a chime (D100C) or a hub (H100, H200) is paired with the doorbell |
+| Repetitions | Unconfirmed: one press can produce several datagrams within a short time |
 
-The condition matters: a doorbell that drives no chime may send nothing on
-port 20005 at all. The Tapo app still gets every press, through the vendor
+The condition matters (Unconfirmed): a doorbell that drives no chime may
+send nothing on port 20005 at all. The Tapo app still gets every press, through the vendor
 cloud, whatever is paired. Unconfirmed: a D260 on firmware 1.6.8, on the
 doorbell wiring, sent no datagram until an H100 hub was paired with it, and
 a D205 on firmware 1.2.8 stopped sending after a firmware update and sent
@@ -205,12 +207,21 @@ once, as soon as possible, whatever reached Home Assistant first.
 - a host name is resolved to an IPv4 address once, at registration.
 
 `custom_components/tapo_kasa/rings.py` registers the host of a config entry
-when that entry has doorbells: a doorbell reached directly, or an H200 hub
-with doorbell children. When the port cannot be bound (another program
-holds it) or the host cannot be resolved, the setup does not fail: a
-warning is logged once ("Doorbell rings cannot be received on UDP port
-20005, they are only learned when the doorbells are read") and rings are
-then learned from the last alarm only. The listener stops when Home
+while that entry holds doorbells: a doorbell reached directly, or a camera
+hub (H200, H500) with doorbell children. A doorbell a hub lists apart from
+its child list does not count, since the hub relays nothing to it, and
+neither does a doorbell that has a config entry of its own, which the entry
+of the hub leaves to it (see
+[camera-hubs.md](camera-hubs.md#one-device-per-product)). Since a hub pairs
+and unpairs doorbells, and leaves them to their own entries or takes them
+back, while the entry runs, the registration follows them: it is made when
+the first doorbell comes and withdrawn when the last one leaves or the entry
+unloads. When the port cannot be bound (another program holds it) or
+the host cannot be resolved, the setup does not fail: a warning is logged
+once, however many entries meet the same failure ("Doorbell rings cannot be
+received on UDP port 20005, they are only learned when the doorbells are
+read"), rings are then learned from the last alarm only, and the next
+change of the devices of the entry tries again. The listener stops when Home
 Assistant stops, and rings that arrive while the entry is not loaded are
 dropped.
 
@@ -219,8 +230,8 @@ What a ring announcement does depends on where it comes from:
 | Source | Action |
 |---|---|
 | A doorbell reached directly | The ring is reported on that doorbell at once |
-| A hub with one doorbell child | The ring is reported on that doorbell at once |
-| A hub with several doorbell children | The datagram does not tell which doorbell rang: the integration reads each doorbell of the hub, one after the other, and the ring is reported on the doorbell whose last alarm shows a new press |
+| A hub that pairs one doorbell, which the entry of the hub holds | The ring is reported on that doorbell at once |
+| A hub that pairs several doorbells, whichever entry holds each | The datagram does not tell which doorbell rang: the integration reads each doorbell the entry of the hub holds, one after the other, and the ring is reported on the doorbell whose last alarm shows a new press; the ring of a doorbell another entry holds fires none of them, and that entry learns it from the last alarm of its doorbell at its next refresh, unless the doorbell announces it itself |
 
 The ring is passed on through the dispatcher signal
 `f"{DOMAIN}_ring_{{}}"` formatted with the identifier of the doorbell.
@@ -228,7 +239,7 @@ The ring is passed on through the dispatcher signal
 ### Event entity
 
 `custom_components/tapo_kasa/event.py` describes one entity per doorbell
-(`EVENTS`):
+(`RINGS`, entity class `TapoKasaRingEvent`):
 
 | Key | Translation key | Name | Device class | Event types | Created when |
 |---|---|---|---|---|---|
@@ -251,7 +262,7 @@ listens to the ring signal. Its rules (`_apply`):
 Limitations:
 
 - A doorbell whose firmware does not report presses in its last alarm, and
-  that shares an H200 hub with another doorbell, loses its presses: the
+  that shares a camera hub with another doorbell, loses its presses: the
   integration cannot tell which doorbell rang.
 - A doorbell that sends no announcement (nothing paired, see above) is only
   followed through its last alarm, so a press is reported at the next
@@ -306,6 +317,7 @@ of `custom_components/tapo_kasa/client/catalog.py`:
 - its options are the names of the messages; a message without a name is
   offered under its identifier, and names shared by several messages are
   followed by the identifier of each (`_labelled`);
+- since the list comes from the doorbell, at most the first 64 messages are offered, and any label longer than 255 characters (the longest state Home Assistant keeps) is left out; a list cut either way is logged once at debug level (`_offered` in `custom_components/tapo_kasa/entity.py`);
 - picking an option sends `playQuickResp` with `{"id":<id>,"force":"force"}`
   (`_quick_response_play`);
 - it acts rather than sets: it shows no current option (`_no_option`) and is
@@ -323,7 +335,7 @@ A doorbell can ring three kinds of chimes:
 |---|---|---|
 | A mechanical or digital chime wired to the doorbell terminals (wired doorbells) | The doorbell closes the chime circuit on a press | A setting of the doorbell in the Tapo app (chime type) |
 | A Tapo chime (D100C) | Paired in the Tapo app; it rings on the ring announcement, with its own tone, volume and duration per doorbell | `chimeCtrl` reads below; on the chime itself, its pair list (see [chimes.md](chimes.md)) |
-| A Tapo hub that can ring (H100, KH100, H200; the H110 infrared hub) | Paired in the Tapo app; the hub plays the ring through its siren | Hub settings (see [hubs.md](hubs.md) and [camera-hubs.md](camera-hubs.md)) |
+| A Tapo hub that can ring (H100, KH100, H200, H500; the H110 infrared hub) | Paired in the Tapo app. Unconfirmed: the hub plays the ring through its siren, with a tone of its doorbell tones | Hub settings (see [hubs.md](hubs.md) and [camera-hubs.md](camera-hubs.md)) |
 
 Unconfirmed: the request and the values of the chime type setting
 (mechanical, digital, no chime) of a wired doorbell. No local request is
@@ -463,11 +475,23 @@ The D230 is sold with an H200 camera hub and is reached through it (see
   `siren` rather than `sound`, see [cameras/alarm.md](cameras/alarm.md)).
 
 Implemented. The integration creates a device for each doorbell child of
-an H200, with its own coordinator that follows the `online` state the hub
-reports. A write to a child the hub reports offline is refused locally
+an H200 or H500 (category `camera` or `ipcamera`), with its own coordinator
+that follows the `online` state the hub reports; the children are added and
+removed while the entry runs, without a reload (see
+[camera-hubs.md](camera-hubs.md#one-entry-for-the-hub-and-its-children)). A write to a child the hub reports offline is refused locally
 (`TapoKasaChildOfflineError`), without waking anything. The press of a
 child doorbell is reported as described in
 [How the integration reports a press](#how-the-integration-reports-a-press).
+
+A doorbell an H500 attaches, such as a TD21, is not in its child list: the
+hub lists it apart, with `getGeneralDeviceList`, and it keeps its own
+address on the LAN (Unconfirmed: H500 on firmware 1.3.20). The
+integration makes it a device of the hub's entry with three settings as
+binary sensors and no ring, still or control, since the hub relays nothing
+to it; a doorbell that has a config entry of its own, reached directly, is
+shown by that entry alone, which reads it and fires its rings (see
+[camera-hubs.md](camera-hubs.md#cameras-listed-apart-getgeneraldevicelist)
+and [camera-hubs.md](camera-hubs.md#one-device-per-product)).
 
 ### Hybrid doorbells
 

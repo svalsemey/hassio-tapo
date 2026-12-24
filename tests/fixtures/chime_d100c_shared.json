@@ -1,0 +1,79 @@
+{
+  "dialect": "smart",
+  "responses": {
+    "get_device_info": {
+      "device_id": "bf629eb425345543f933569b8c78c402a47a544e",
+      "type": "SMART.TAPOCHIME",
+      "model": "D100C",
+      "nickname": "S2l0Y2hlbiBjaGltZQ==",
+      "avatar": "chime",
+      "mac": "02-00-00-00-D1-0D",
+      "hw_ver": "1.0",
+      "fw_ver": "1.1.3 Build 240520 Rel.123456",
+      "hw_id": "5db93035b2f35fb02b36a7d76b9a62eb",
+      "fw_id": "2fe1ddb8f6300b47252a16ef37378246",
+      "oem_id": "5c563d776f27e8f181c33736ac66a488",
+      "ip": "192.0.2.69",
+      "ssid": "RXhhbXBsZU5ldA==",
+      "rssi": -48,
+      "signal_level": 3,
+      "led_off": 0,
+      "specs": "EU",
+      "lang": "",
+      "region": "Europe/Paris",
+      "time_diff": 60,
+      "has_set_location_info": false
+    },
+    "get_pair_list": {
+      "mac_list": [
+        "02-00-00-00-D2-25"
+      ]
+    },
+    "get_support_alarm_type_list": {
+      "alarm_type_list": [
+        "Doorbell Ring 1",
+        "Doorbell Ring 2",
+        "Doorbell Ring 3",
+        "Phone Ring",
+        "Alarm 1",
+        "Dripping Tap"
+      ]
+    },
+    "get_device_time": {
+      "timestamp": 1766239255,
+      "time_diff": 60,
+      "region": "Europe/Paris"
+    },
+    "get_chime_alarm_configure": {
+      "by_params": [
+        {
+          "params": {
+            "mac": "02-00-00-00-D2-25"
+          },
+          "response": {
+            "type": "Doorbell Ring 1",
+            "volume": "5",
+            "duration": 10,
+            "on_off": 1
+          }
+        }
+      ]
+    },
+    "set_chime_alarm_configure": 0,
+    "play_alarm": 0,
+    "set_led_off": 0,
+    "device_reboot": 0,
+    "get_latest_fw": {
+      "fw_ver": "1.1.3 Build 240520 Rel.123456",
+      "need_to_upgrade": false,
+      "release_date": "",
+      "release_note": ""
+    },
+    "get_fw_download_state": {
+      "download_progress": 0,
+      "status": 0,
+      "upgrade_time": 5,
+      "reboot_time": 5
+    }
+  }
+}

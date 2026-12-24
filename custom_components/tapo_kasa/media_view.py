@@ -86,12 +86,7 @@ from .client import (
     catalog,
 )
 from .const import DOMAIN
-from .coordinator import (
-    TapoKasaConfigEntry,
-    TapoKasaCoordinator,
-    TapoKasaDeviceMedia,
-    device_identifier,
-)
+from .coordinator import TapoKasaConfigEntry, TapoKasaCoordinator, TapoKasaDeviceMedia
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -276,16 +271,6 @@ def loaded_entry(hass: HomeAssistant, entry_id: str) -> TapoKasaConfigEntry | No
 
 
 @callback
-def registered_device(
-    hass: HomeAssistant, entry_id: str, coordinator: TapoKasaCoordinator
-) -> dr.DeviceEntry | None:
-    """Return the registry entry of the device of a coordinator, None without one."""
-    return dr.async_get(hass).async_get_device_by_identifier(
-        (DOMAIN, device_identifier(entry_id, coordinator.device.info)), entry_id
-    )
-
-
-@callback
 def locate_device(
     hass: HomeAssistant, entry_id: str, device_id: str
 ) -> tuple[TapoKasaConfigEntry, TapoKasaCoordinator] | None:
@@ -311,8 +296,7 @@ def locate_device(
                 (
                     coordinator
                     for coordinator in entry.runtime_data.coordinators.values()
-                    if (DOMAIN, device_identifier(entry_id, coordinator.device.info))
-                    in device.identifiers
+                    if (DOMAIN, coordinator.identifier) in device.identifiers
                 ),
                 None,
             )
@@ -579,7 +563,7 @@ async def _async_wait(job: asyncio.Task[None]) -> None:
     job.result()
 
 
-@dataclass(slots=True)
+@dataclass(slots=True, kw_only=True)
 class _DeviceState:
     """Turns of one device for its media service, and the listing it searched last."""
 

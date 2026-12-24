@@ -1,0 +1,556 @@
+{
+  "dialect": "camera",
+  "encryption": "passthrough",
+  "responses": {
+    "getDeviceInfo": {
+      "device_info": {
+        "basic_info": {
+          "device_type": "SMART.TAPOHUB",
+          "device_model": "H500",
+          "device_info": "H500 1.0",
+          "device_name": "Studio base",
+          "device_alias": "Studio base",
+          "hw_version": "1.0",
+          "sw_version": "1.3.20 Build 250416 Rel.62004n",
+          "mac": "02-00-00-00-A5-00",
+          "dev_id": "bb7d965303e6c64b4d460963454a40c5c196a6f3",
+          "oem_id": "022a4b4b6ce45db0cefd9f4bae55b49f",
+          "hw_id": "23ddbc4eaa42e578de60b3ec1de27bb5",
+          "avatar": "hub_h500",
+          "has_set_location_info": 0,
+          "latitude": 0,
+          "longitude": 0,
+          "region": "EU",
+          "product_name": "Smart HomeBase",
+          "status": "configured",
+          "bind_status": true,
+          "child_num": 1,
+          "need_sync_sha1_password": 0,
+          "local_ip": "192.0.2.66",
+          "matter_controller_occupation": "leader",
+          "matter_controller_leader_dev_id": "bb7d965303e6c64b4d460963454a40c5c196a6f3",
+          "subg_phyid": "5c1d0e7"
+        },
+        "info": {
+          "device_type": "SMART.TAPOHUB",
+          "device_model": "H500",
+          "device_info": "H500 1.0",
+          "device_name": "Studio base",
+          "device_alias": "Studio base",
+          "hw_version": "1.0",
+          "sw_version": "1.3.20 Build 250416 Rel.62004n",
+          "mac": "02-00-00-00-A5-00",
+          "dev_id": "bb7d965303e6c64b4d460963454a40c5c196a6f3",
+          "oem_id": "022a4b4b6ce45db0cefd9f4bae55b49f",
+          "hw_id": "23ddbc4eaa42e578de60b3ec1de27bb5",
+          "avatar": "hub_h500",
+          "has_set_location_info": 0,
+          "latitude": 0,
+          "longitude": 0,
+          "region": "EU",
+          "product_name": "Smart HomeBase",
+          "status": "configured",
+          "bind_status": true,
+          "child_num": 1,
+          "need_sync_sha1_password": 0,
+          "local_ip": "192.0.2.66",
+          "matter_controller_occupation": "leader",
+          "matter_controller_leader_dev_id": "bb7d965303e6c64b4d460963454a40c5c196a6f3",
+          "subg_phyid": "5c1d0e7"
+        }
+      }
+    },
+    "getAppComponentList": {
+      "app_component": {
+        "app_component_list": [
+          {
+            "name": "account",
+            "version": 1
+          },
+          {
+            "name": "childControl",
+            "version": 1
+          },
+          {
+            "name": "childInherit",
+            "version": 1
+          },
+          {
+            "name": "childQuickSetup",
+            "version": 1
+          },
+          {
+            "name": "dataDownload",
+            "version": 1
+          },
+          {
+            "name": "dateTime",
+            "version": 1
+          },
+          {
+            "name": "deviceLoad",
+            "version": 1
+          },
+          {
+            "name": "deviceShare",
+            "version": 1
+          },
+          {
+            "name": "diagnose",
+            "version": 1
+          },
+          {
+            "name": "firmware",
+            "version": 2
+          },
+          {
+            "name": "generalCameraManage",
+            "version": 1
+          },
+          {
+            "name": "hubPlayback",
+            "version": 1
+          },
+          {
+            "name": "hubRecord",
+            "version": 1
+          },
+          {
+            "name": "iotCloud",
+            "version": 1
+          },
+          {
+            "name": "led",
+            "version": 1
+          },
+          {
+            "name": "localSmart",
+            "version": 1
+          },
+          {
+            "name": "matter",
+            "version": 1
+          },
+          {
+            "name": "playback",
+            "version": 6
+          },
+          {
+            "name": "preWakeUp",
+            "version": 1
+          },
+          {
+            "name": "quickSetup",
+            "version": 1
+          },
+          {
+            "name": "ringLog",
+            "version": 1
+          },
+          {
+            "name": "hardDisk",
+            "version": 1
+          },
+          {
+            "name": "siren",
+            "version": 2
+          },
+          {
+            "name": "subg",
+            "version": 2
+          },
+          {
+            "name": "supportRE",
+            "version": 1
+          },
+          {
+            "name": "system",
+            "version": 4
+          },
+          {
+            "name": "testChildSignal",
+            "version": 1
+          },
+          {
+            "name": "testSignal",
+            "version": 1
+          }
+        ]
+      }
+    },
+    "getConnectionType": {
+      "link_type": "ethernet"
+    },
+    "getDeviceIpAddress": {
+      "network": {
+        "wan": {
+          "ipaddr": "192.0.2.66",
+          "netmask": "255.255.255.0",
+          "gateway": "192.0.2.1",
+          "proto": "dhcp"
+        }
+      }
+    },
+    "getTimezone": {
+      "system": {
+        "basic": {
+          "timezone": "UTC+01:00",
+          "zone_id": "Europe/Paris"
+        }
+      }
+    },
+    "getClockStatus": {
+      "system": {
+        "clock_status": {
+          "seconds_from_1970": 1766239255,
+          "local_time": "2025-12-20 15:00:55"
+        }
+      }
+    },
+    "getDstRule": {
+      "system": {
+        "dst": {
+          "enabled": "1",
+          "synced": "1",
+          "has_rule": "1",
+          "dst_offset": "60",
+          "start": "M3.5.0/1",
+          "end": "M10.5.0/1"
+        }
+      }
+    },
+    "getDiagnoseMode": {
+      "system": {
+        "sys": {
+          "diagnose_mode": "off"
+        }
+      }
+    },
+    "getFirmwareUpdateStatus": {
+      "cloud_config": {
+        "upgrade_status": {
+          "state": "normal",
+          "lastUpgradingSuccess": true
+        }
+      }
+    },
+    "getFirmwareAutoUpgradeConfig": {
+      "auto_upgrade": {
+        "common": {
+          "enabled": "on",
+          "time": "03:00",
+          "random_range": 120
+        }
+      }
+    },
+    "getCloudConfig": {
+      "cloud_config": {
+        "upgrade_info": {
+          "type": 0,
+          "version": "",
+          "release_date": "",
+          "release_log": ""
+        }
+      }
+    },
+    "getReboot": {
+      "timing_reboot": {
+        "reboot": {
+          "enabled": "off",
+          "day": "7",
+          "time": "03:00:00",
+          "random_range": "30",
+          "last_reboot_time": "0"
+        }
+      }
+    },
+    "getLedStatus": {
+      "led": {
+        "config": {
+          ".name": "config",
+          ".type": "led",
+          "enabled": "on"
+        }
+      }
+    },
+    "getSdCardStatus": {
+      "harddisk_manage": {
+        "hd_info": [
+          {
+            "hd_info_1": {
+              "detect_status": "normal",
+              "disk_name": "1",
+              "free_space": "812.40 GB",
+              "loop_record_status": "1",
+              "percent": "13",
+              "rw_attr": "rw",
+              "status": "normal",
+              "total_space": "931.51 GB",
+              "type": "local",
+              "video_free_space": "790.02 GB",
+              "video_total_space": "905.00 GB",
+              "write_protect": "0"
+            }
+          }
+        ]
+      }
+    },
+    "getCircularRecordingConfig": {
+      "harddisk_manage": {
+        "harddisk": {
+          "loop": "on"
+        }
+      }
+    },
+    "getAlertConfig": {},
+    "getSirenStatus": {
+      "status": "off",
+      "time_left": 0
+    },
+    "getSirenConfig": {
+      "siren_type": "Doorbell Ring 1",
+      "volume": "6",
+      "duration": 300
+    },
+    "getSirenTypeList": {
+      "siren_type_list": [
+        "Doorbell Ring 1",
+        "Doorbell Ring 2",
+        "Doorbell Ring 3",
+        "Doorbell Ring 4",
+        "Doorbell Ring 5",
+        "Doorbell Ring 6",
+        "Doorbell Ring 7",
+        "Doorbell Ring 8",
+        "Doorbell Ring 9",
+        "Doorbell Ring 10",
+        "Phone Ring",
+        "Alarm 1",
+        "Alarm 2",
+        "Alarm 3",
+        "Alarm 4",
+        "Dripping Tap",
+        "Alarm 5",
+        "Connection 1",
+        "Connection 2"
+      ]
+    },
+    "getMatterSetupInfo": {
+      "setup_code": "00000000000",
+      "setup_payload": "MT:0000000000000000000"
+    },
+    "getUserID": {
+      "user_id": 1
+    },
+    "do": {},
+    "setDeviceAlias": {},
+    "setLedStatus": {},
+    "setSirenConfig": {},
+    "setSirenStatus": {},
+    "setTimezone": {},
+    "setDstRule": {},
+    "rebootDevice": {},
+    "setReboot": {},
+    "setDiagnoseMode": {},
+    "setFirmwareAutoUpgradeConfig": {},
+    "checkFirmwareVersionByCloud": {},
+    "formatSdCard": -52409,
+    "getChildDeviceList": [
+      {
+        "start_index": 0,
+        "child_device_list": [
+          {
+            "device_id": "6FA7F723D580C0B3BECDE8A1084E577C2A571C88",
+            "parent_device_id": "bb7d965303e6c64b4d460963454a40c5c196a6f3",
+            "type": "SMART.TAPOSENSOR",
+            "category": "subg.trigger.temp-hmdt-sensor",
+            "model": "T310",
+            "nickname": "U3R1ZGlvIGNsaW1hdGU=",
+            "avatar": "sensor_t310",
+            "mac": "020000003107",
+            "hw_ver": "1.0",
+            "fw_ver": "1.5.0 Build 230105 Rel.150707",
+            "hw_id": "569C4F27B49D5314BED58FC5796E8DCD",
+            "oem_id": "19BA55681D1571B270FED9BA88B105CB",
+            "specs": "EU",
+            "region": "Europe/Paris",
+            "status": "online",
+            "status_follow_edge": false,
+            "rssi": -52,
+            "signal_level": 3,
+            "jamming_rssi": -114,
+            "jamming_signal_level": 1,
+            "at_low_battery": false,
+            "bind_count": 1,
+            "lastOnboardingTimestamp": 1755871255,
+            "report_interval": 16,
+            "current_temp": 21.3,
+            "current_humidity": 48,
+            "temp_unit": "celsius",
+            "current_temp_exception": 0,
+            "current_humidity_exception": 0
+          }
+        ],
+        "sum": 1
+      },
+      {
+        "start_index": 0,
+        "sum": 0
+      }
+    ],
+    "getChildDeviceComponentList": [
+      {
+        "start_index": 0,
+        "child_component_list": [
+          {
+            "device_id": "6FA7F723D580C0B3BECDE8A1084E577C2A571C88",
+            "component_list": [
+              {
+                "id": "device",
+                "ver_code": 2
+              },
+              {
+                "id": "quick_setup",
+                "ver_code": 3
+              },
+              {
+                "id": "trigger_log",
+                "ver_code": 1
+              },
+              {
+                "id": "time",
+                "ver_code": 1
+              },
+              {
+                "id": "device_local_time",
+                "ver_code": 1
+              },
+              {
+                "id": "account",
+                "ver_code": 1
+              },
+              {
+                "id": "synchronize",
+                "ver_code": 1
+              },
+              {
+                "id": "cloud_connect",
+                "ver_code": 1
+              },
+              {
+                "id": "iot_cloud",
+                "ver_code": 1
+              },
+              {
+                "id": "firmware",
+                "ver_code": 1
+              },
+              {
+                "id": "localSmart",
+                "ver_code": 1
+              },
+              {
+                "id": "battery_detect",
+                "ver_code": 1
+              },
+              {
+                "id": "temperature",
+                "ver_code": 1
+              },
+              {
+                "id": "humidity",
+                "ver_code": 1
+              },
+              {
+                "id": "temp_humidity_record",
+                "ver_code": 1
+              },
+              {
+                "id": "comfort_temperature",
+                "ver_code": 1
+              },
+              {
+                "id": "comfort_humidity",
+                "ver_code": 1
+              },
+              {
+                "id": "report_mode",
+                "ver_code": 1
+              }
+            ]
+          }
+        ],
+        "sum": 1
+      },
+      {
+        "start_index": 0,
+        "sum": 0
+      }
+    ],
+    "getSupportChildDeviceCategory": {
+      "device_category_list": [
+        {
+          "category": "subg.trigger"
+        },
+        {
+          "category": "subg.plugswitch"
+        },
+        {
+          "category": "subg.trv"
+        },
+        {
+          "category": "camera"
+        },
+        {
+          "category": "ipcamera"
+        }
+      ]
+    },
+    "startScanChildDevice": {},
+    "addScanChildDeviceList": {},
+    "removeChildDeviceList": {},
+    "getConnectStatus": {
+      "onboarding": {
+        "get_connect_status": {
+          "current_ssid": "",
+          "err_code": 0,
+          "status": 0
+        }
+      }
+    }
+  },
+  "children": {
+    "6FA7F723D580C0B3BECDE8A1084E577C2A571C88": {
+      "dialect": "smart",
+      "responses": {
+        "get_connect_cloud_state": {
+          "status": 0
+        },
+        "get_latest_fw": {
+          "fw_size": 0,
+          "fw_ver": "1.5.0 Build 230105 Rel.150707",
+          "hw_id": "",
+          "need_to_upgrade": false,
+          "oem_id": "",
+          "release_date": "",
+          "release_note": "",
+          "type": 0
+        },
+        "fw_download": 0,
+        "get_fw_download_state": {
+          "cloud_cache_seconds": 1,
+          "download_progress": 0,
+          "status": 0,
+          "reboot_time": 5,
+          "upgrade_time": 5
+        },
+        "set_temperature_unit": 0,
+        "get_device_time": -1001,
+        "get_auto_update_info": -1001,
+        "qs_component_nego": -1001,
+        "get_device_usage": -1001
+      },
+      "trigger_logs": []
+    }
+  }
+}

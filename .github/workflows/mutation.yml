@@ -1,0 +1,137 @@
+name: Mutation
+
+# Weekly mutation testing of the client with mutmut, configured under
+# [tool.mutmut] in pyproject.toml. It runs on a copy of the checkout, since
+# mutmut writes its mutants next to the sources, and never on pull requests.
+# The score of each module goes to the job summary; a score that drops by
+# more than two points from the previous run opens or updates the issue
+# labelled mutation.
+
+on:
+  schedule:
+    - cron: "0 3 * * 0"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  mutation:
+    name: Mutation testing of the client
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    permissions:
+      contents: read
+    outputs:
+      dropped: ${{ steps.score.outputs.dropped }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.15"
+          cache: pip
+          cache-dependency-path: requirements_mutation.txt
+      - name: Install mutation requirements
+        run: pip install -r requirements_mutation.txt
+      - name: Copy the checkout
+        run: cp -a "$GITHUB_WORKSPACE" "$RUNNER_TEMP/mutation"
+      - name: Restore the scores of the previous run
+        uses: actions/cache/restore@v5
+        with:
+          path: ${{ runner.temp }}/scores.json
+          key: mutation-scores-${{ github.run_id }}
+          restore-keys: mutation-scores-
+      - name: Run mutmut
+        working-directory: ${{ runner.temp }}/mutation
+        run: mutmut run --max-children "$(nproc)"
+      - name: Score each module
+        id: score
+        working-directory: ${{ runner.temp }}/mutation
+        env:
+          SCORES: ${{ runner.temp }}/scores.json
+        run: |
+          mutmut results --all true > "$RUNNER_TEMP/results.txt"
+          python - "$RUNNER_TEMP/results.txt" <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json
+          import os
+          import sys
+          from collections import Counter, defaultdict
+          from pathlib import Path
+
+          # Statuses that count as a mutant the tests detected, and statuses
+          # left out of the score: mutants strict typing rejects, skipped or
+          # never checked ones.
+          detected = {"killed", "timeout", "segfault"}
+          excluded = {"caught by type check", "skipped", "not checked"}
+          # Points a module may lose before the run reports a drop.
+          tolerance = 2.0
+
+          counts = defaultdict(Counter)
+          for line in Path(sys.argv[1]).read_text(encoding="utf-8").splitlines():
+              name, separator, status = line.strip().rpartition(": ")
+              if not separator:
+                  continue
+              parts = name.split(".")
+              module = ".".join(
+                  parts[: next(i for i, part in enumerate(parts) if part.startswith("x"))]
+              )
+              counts[module][status] += 1
+
+          scores = {}
+          print("## Mutation score of the client", "", sep="\n")
+          print("| Module | Score | Detected | Survived | No tests | Suspicious | Excluded |")
+          print("|---|---|---|---|---|---|---|")
+          for module, found in sorted(counts.items()):
+              scored = sum(n for status, n in found.items() if status not in excluded)
+              hits = sum(found[status] for status in detected)
+              scores[module] = round(100 * hits / scored, 1) if scored else 100.0
+              print(
+                  f"| {module} | {scores[module]} % | {hits} | {found['survived']} "
+                  f"| {found['no tests']} | {found['suspicious']} "
+                  f"| {sum(found[status] for status in excluded)} |"
+              )
+
+          path = Path(os.environ["SCORES"])
+          previous = json.loads(path.read_text()) if path.is_file() else {}
+          dropped = [
+              f"{module}: {previous[module]} % to {score} %"
+              for module, score in sorted(scores.items())
+              if module in previous and previous[module] - score > tolerance
+          ]
+          path.write_text(json.dumps(scores))
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              output.write(f"dropped={'; '.join(dropped)}\n")
+          PY
+      - name: Save the scores of this run
+        uses: actions/cache/save@v5
+        with:
+          path: ${{ runner.temp }}/scores.json
+          key: mutation-scores-${{ github.run_id }}
+
+  report:
+    name: Report a drop of the score
+    needs: mutation
+    if: needs.mutation.outputs.dropped != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Open or update the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          DROPPED: ${{ needs.mutation.outputs.dropped }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          body="$(printf 'The mutation score dropped: %s\n\n[Workflow run](%s)\n' "$DROPPED" "$RUN")"
+          number="$(gh issue list --label mutation --state open --json number --jq '.[0].number // empty')"
+          if [ -n "$number" ]; then
+            gh issue comment "$number" --body "$body"
+          else
+            gh label create mutation --color 5319e7 --description "Drop of the mutation score of the client" --force
+            gh issue create --title "Mutation score dropped" --label mutation --body "$body"
+          fi

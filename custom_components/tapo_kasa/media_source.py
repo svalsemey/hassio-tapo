@@ -25,9 +25,10 @@ for the same device, and the recordings helper of the media service the
 config entry shares, which keeps the playback client identifier of the
 device. Playing a recording resolves to the relative URL of the view of the
 recordings, which Home Assistant signs for the player; the view downloads,
-converts and caches the recording on demand. A recording that may still be written is not resolved, and a
-device without memory card, without playback service or without any
-recording gives a translated error instead of an empty listing.
+converts and caches the recording on demand. A recording that may still be
+written is not resolved, and a device without memory card, without playback
+service or without any recording gives a translated error instead of an
+empty listing.
 """
 
 from collections.abc import Iterable, Iterator
@@ -50,7 +51,12 @@ from homeassistant.util import dt as dt_util
 
 from .client import TapoKasaError, TapoKasaRecording, TapoKasaUnsupportedError
 from .const import DOMAIN
-from .coordinator import TapoKasaConfigEntry, TapoKasaCoordinator, error_translation
+from .coordinator import (
+    TapoKasaConfigEntry,
+    TapoKasaCoordinator,
+    error_translation,
+    shown_name,
+)
 from .media_view import (
     DAY_PATTERN,
     DEVICE_ID_PATTERN,
@@ -66,7 +72,6 @@ from .media_view import (
     parse_day,
     recording_in_progress,
     recording_key,
-    registered_device,
 )
 
 # Identifier of a node below the root: a config entry, optionally followed
@@ -158,6 +163,14 @@ def _failure(error: type[HomeAssistantError], key: str) -> HomeAssistantError:
     return error(translation_domain=DOMAIN, translation_key=key)
 
 
+def _title(coordinator: TapoKasaCoordinator) -> str:
+    """Return the name of the folder of a device, the one its registry device shows.
+
+    A device without a registry device shows the name it reports.
+    """
+    return shown_name(coordinator.async_device_entry(), coordinator.device.info.name)
+
+
 class TapoKasaMediaSource(MediaSource):
     """Recordings of the memory cards of the Tapo / Kasa devices."""
 
@@ -214,7 +227,7 @@ class TapoKasaMediaSource(MediaSource):
             raise _failure(BrowseError, "recordings_unavailable")
         if day is None:
             return await self._async_browse_days(
-                *located, device_id, self._title(*located)
+                *located, device_id, _title(located[1])
             )
         if (parsed := parse_day(day)) is None or (
             end is not None and recording_key(*match.groups()) is None
@@ -223,15 +236,6 @@ class TapoKasaMediaSource(MediaSource):
         return await self._async_browse_day(
             *located, device_id, parsed, None if end is None else (int(start), int(end))
         )
-
-    def _title(
-        self, entry: TapoKasaConfigEntry, coordinator: TapoKasaCoordinator
-    ) -> str:
-        """Return the name of a device, as the user named it in the registry."""
-        device = registered_device(self.hass, entry.entry_id, coordinator)
-        return (
-            device and (device.name_by_user or device.name)
-        ) or coordinator.device.info.name
 
     async def _async_browse_entry(
         self, entry: TapoKasaConfigEntry
@@ -243,7 +247,7 @@ class TapoKasaMediaSource(MediaSource):
         """
         root, *children = entry.runtime_data.coordinators.values()
         if has_recordings(root.device.info):
-            if (device := registered_device(self.hass, entry.entry_id, root)) is None:
+            if (device := root.async_device_entry()) is None:
                 raise _failure(BrowseError, "recordings_unavailable")
             return await self._async_browse_days(entry, root, device.id, entry.title)
         return _directory(
@@ -252,13 +256,12 @@ class TapoKasaMediaSource(MediaSource):
             (
                 _directory(
                     _identifier(entry.entry_id, device.id),
-                    self._title(entry, child),
+                    _title(child),
                     (),
                 )
                 for child in children
                 if has_recordings(child.device.info)
-                and (device := registered_device(self.hass, entry.entry_id, child))
-                is not None
+                and (device := child.async_device_entry()) is not None
             ),
         )
 

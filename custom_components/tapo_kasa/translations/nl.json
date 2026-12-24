@@ -111,6 +111,9 @@
       },
       "alarm_trigger_person": {
         "name": "Alarm bij persoonsdetectie"
+      },
+      "child_lock": {
+        "name": "Kinderslot"
       }
     },
     "siren": {
@@ -156,6 +159,89 @@
       },
       "last_alert": {
         "name": "Laatste melding"
+      },
+      "alarm_source": {
+        "name": "Alarmbron"
+      },
+      "clock_offset": {
+        "name": "Klokafwijking"
+      },
+      "memory_usage": {
+        "name": "Geheugengebruik"
+      },
+      "jamming_signal_strength": {
+        "name": "Radioruisniveau"
+      },
+      "report_interval": {
+        "name": "Rapportage-interval"
+      },
+      "leak_status": {
+        "name": "Lekstatus",
+        "state": {
+          "normal": "Normaal",
+          "water_leak": "Waterlek",
+          "water_dry": "Opgedroogd"
+        }
+      },
+      "last_leak": {
+        "name": "Laatste lek"
+      },
+      "temperature_comfort": {
+        "name": "Temperatuurcomfort",
+        "state": {
+          "too_cold": "Te koud",
+          "comfortable": "Comfortabel",
+          "too_hot": "Te warm"
+        }
+      },
+      "humidity_comfort": {
+        "name": "Vochtigheidscomfort",
+        "state": {
+          "too_dry": "Te droog",
+          "comfortable": "Comfortabel",
+          "too_humid": "Te vochtig"
+        }
+      },
+      "temperature_comfort_deviation": {
+        "name": "Afwijking van het temperatuurcomfort"
+      },
+      "usage_today": {
+        "name": "Gebruik vandaag"
+      },
+      "usage_past_7_days": {
+        "name": "Gebruik afgelopen 7 dagen"
+      },
+      "usage_past_30_days": {
+        "name": "Gebruik afgelopen 30 dagen"
+      },
+      "valve_state": {
+        "name": "Klepstatus",
+        "state": {
+          "error": "Fout",
+          "calibrating": "Kalibreren",
+          "summer_mode": "Zomermodus",
+          "hold": "Instelpunt vastgehouden",
+          "heating": "Verwarmen",
+          "idle": "Inactief"
+        }
+      },
+      "next_schedule": {
+        "name": "Volgende planning"
+      },
+      "humidity_offset": {
+        "name": "Vochtigheidscorrectie"
+      },
+      "boost_end": {
+        "name": "Einde van boostmodus"
+      },
+      "hold_end": {
+        "name": "Einde van vastgehouden instelpunt"
+      },
+      "device_time": {
+        "name": "Apparaattijd"
+      },
+      "ip_address": {
+        "name": "IP-adres"
       }
     },
     "light": {
@@ -196,6 +282,12 @@
       },
       "sync_clock": {
         "name": "Klok synchroniseren"
+      },
+      "pair": {
+        "name": "Nieuw apparaat koppelen"
+      },
+      "unpair": {
+        "name": "Apparaat ontkoppelen"
       }
     },
     "number": {
@@ -231,6 +323,15 @@
       },
       "ring_duration": {
         "name": "Belduur"
+      },
+      "temperature_offset": {
+        "name": "Temperatuurcorrectie"
+      },
+      "minimum_temperature": {
+        "name": "Minimumtemperatuur"
+      },
+      "maximum_temperature": {
+        "name": "Maximumtemperatuur"
       }
     },
     "select": {
@@ -393,6 +494,30 @@
           "15_minutes": "15 minuten",
           "30_minutes": "30 minuten"
         }
+      },
+      "siren_volume": {
+        "name": "Sirenevolume",
+        "state": {
+          "mute": "Gedempt",
+          "low": "Laag",
+          "normal": "Normaal",
+          "high": "Hoog"
+        }
+      },
+      "led_mode": {
+        "name": "Led-modus",
+        "state": {
+          "always": "Altijd aan",
+          "never": "Altijd uit",
+          "night_mode": "'s Nachts uit"
+        }
+      },
+      "temperature_unit": {
+        "name": "Temperatuureenheid",
+        "state": {
+          "celsius": "Celsius",
+          "fahrenheit": "Fahrenheit"
+        }
       }
     },
     "event": {
@@ -402,6 +527,78 @@
           "event_type": {
             "state": {
               "ring": "Aanbellen"
+            }
+          }
+        }
+      },
+      "motion": {
+        "name": "Beweging",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "motion": "Beweging"
+            }
+          }
+        }
+      },
+      "contact": {
+        "name": "Contact",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "opened": "Geopend",
+              "closed": "Gesloten",
+              "left_open": "Open gelaten"
+            }
+          }
+        }
+      },
+      "leak": {
+        "name": "Lek",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "leak_detected": "Lek gedetecteerd",
+              "leak_cleared": "Lek verholpen"
+            }
+          }
+        }
+      },
+      "comfort": {
+        "name": "Comfort",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "too_dry": "Te droog",
+              "too_humid": "Te vochtig",
+              "too_hot": "Te warm",
+              "too_cold": "Te koud"
+            }
+          }
+        }
+      },
+      "button": {
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "single_press": "Enkele druk",
+              "double_press": "Dubbele druk",
+              "rotate_clockwise": "Rechtsom gedraaid",
+              "rotate_counterclockwise": "Linksom gedraaid"
+            }
+          },
+          "degrees": {
+            "name": "Graden"
+          }
+        }
+      },
+      "press": {
+        "name": "Druk",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "turned_on": "Ingeschakeld",
+              "turned_off": "Uitgeschakeld"
             }
           }
         }
@@ -442,6 +639,51 @@
           "off": "Niet gedetecteerd",
           "on": "Gedetecteerd"
         }
+      },
+      "overheated": {
+        "name": "Oververhit"
+      },
+      "cloud_connection": {
+        "name": "Cloudverbinding"
+      },
+      "battery_low": {
+        "name": "Batterij bijna leeg"
+      },
+      "leak_alarm": {
+        "name": "Lekalarm"
+      },
+      "temperature_warning": {
+        "name": "Temperatuurwaarschuwing"
+      },
+      "humidity_warning": {
+        "name": "Vochtigheidswaarschuwing"
+      },
+      "double_press": {
+        "name": "Detectie van dubbele druk"
+      },
+      "valve_error": {
+        "name": "Klepfout"
+      },
+      "summer_mode": {
+        "name": "Zomermodus"
+      },
+      "external_sensor": {
+        "name": "Externe temperatuursensor"
+      },
+      "boost": {
+        "name": "Boostmodus"
+      },
+      "hold": {
+        "name": "Vastgehouden instelpunt"
+      },
+      "hub_recording": {
+        "name": "Opname naar hubopslag"
+      },
+      "continuous_recording": {
+        "name": "Continue opname"
+      },
+      "backup_wifi": {
+        "name": "Back-up-wifi"
       }
     },
     "media_player": {
@@ -470,6 +712,9 @@
     },
     "child_offline": {
       "message": "De hub meldt dat het apparaat offline is"
+    },
+    "child_removed": {
+      "message": "Het apparaat is niet meer gekoppeld aan zijn hub en kan worden verwijderd via de apparaatpagina"
     },
     "invalid_auth": {
       "message": "Het apparaat heeft de inloggegevens geweigerd"
@@ -521,6 +766,9 @@
     },
     "update_install_interrupted": {
       "message": "De firmware-entiteit is verwijderd voordat de firmware-update klaar was"
+    },
+    "update_check_installing": {
+      "message": "Het apparaat installeert een firmware-update, zoek naar nieuwe firmware zodra die klaar is"
     },
     "motor_busy": {
       "message": "De motor van de camera is bezig, probeer het opnieuw zodra hij stilstaat"
@@ -602,6 +850,57 @@
     },
     "camera_account_refused": {
       "message": "Het apparaat heeft het camera-account geweigerd, controleer het in de Tapo-app en configureer de vermelding opnieuw"
+    },
+    "unsupported_setting": {
+      "message": "Het apparaat ondersteunt deze instelling niet"
+    },
+    "invalid_params": {
+      "message": "Het apparaat heeft de waarden geweigerd die met het verzoek {method} zijn verzonden"
+    },
+    "child_failure": {
+      "message": "Het apparaat heeft het verzoek {method} dat zijn hub heeft doorgegeven niet uitgevoerd"
+    },
+    "third_party_compatibility": {
+      "message": "Het apparaat weigert het inloggen totdat Compatibiliteit met derden is ingeschakeld in de Tapo-app"
+    },
+    "summer_mode_active": {
+      "message": "De klep staat in zomermodus en verwarmt niet totdat de zomermodus is uitgeschakeld in de Tapo-app"
+    },
+    "unknown_tone": {
+      "message": "De sirene heeft geen geluid met de naam {tone}"
+    },
+    "siren_duration_range": {
+      "message": "De duur van de sirene moet tussen {min} en {max} seconden liggen"
+    },
+    "siren_volume_zero": {
+      "message": "Het volume van de sirene moet op dit apparaat hoger zijn dan 0"
+    },
+    "pairing_in_progress": {
+      "message": "De hub zoekt al naar apparaten om te koppelen"
+    },
+    "firmware_download_failed": {
+      "message": "Het apparaat kon de nieuwe firmware niet downloaden"
+    },
+    "firmware_check_failed": {
+      "message": "De nieuwe firmware is niet geslaagd voor de installatiecontrole van het apparaat"
+    },
+    "firmware_transfer_failed": {
+      "message": "De hub kon de nieuwe firmware niet naar het apparaat overzetten"
+    },
+    "firmware_failed": {
+      "message": "De firmware-update is mislukt met foutcode {code}"
+    },
+    "remove_root_device": {
+      "message": "Het apparaat {device} staat voor zijn configuratievermelding en kan niet afzonderlijk worden verwijderd: verwijder in plaats daarvan de configuratievermelding"
+    },
+    "remove_paired_device": {
+      "message": "Het apparaat {device} is nog gekoppeld aan de hub {hub}: ontkoppel het met de knop Apparaat ontkoppelen of in de Tapo-app, daarna verdwijnt het vanzelf uit Home Assistant of kan het worden verwijderd"
+    },
+    "remove_paired_camera": {
+      "message": "Het apparaat {device} is nog gekoppeld aan de hub {hub}: ontkoppel het in de Tapo-app van de hub, daarna verdwijnt het vanzelf uit Home Assistant of kan het worden verwijderd"
+    },
+    "remove_listed_camera": {
+      "message": "De hub {hub} vermeldt het apparaat {device} nog: verwijder het in de Tapo-app van de hub, daarna verdwijnt het vanzelf uit Home Assistant of kan het worden verwijderd"
     }
   },
   "config": {
@@ -609,7 +908,7 @@
     "step": {
       "user": {
         "title": "Een TP-Link-apparaat toevoegen",
-        "description": "Voer het adres in van een Tapo-camera, -deurbel, -camerahub of -gong. Het apparaat wordt daarna zonder inloggegevens geïdentificeerd om te bepalen hoe het inlogt.",
+        "description": "Voer het adres in van een Tapo-camera, -deurbel, -gong of -hub, of van een Kasa-hub. Het apparaat wordt daarna zonder inloggegevens geïdentificeerd om te bepalen hoe het inlogt.",
         "data": {
           "host": "Host",
           "port": "Poort"
@@ -656,6 +955,14 @@
       "discovery_confirm": {
         "title": "TP-Link-apparaat gevonden",
         "description": "Wil je {name} ({host}) instellen? Daarna voer je de inloggegevens in waarmee het apparaat inlogt."
+      },
+      "discovery_confirm_hub": {
+        "title": "TP-Link-apparaat gevonden",
+        "description": "Wil je {name} ({host}) afzonderlijk instellen? Het is ook bereikbaar via {hub}: zodra het hier is toegevoegd, wordt het rechtstreeks benaderd, met alles wat het biedt, en toont {hub} het niet meer. Daarna voer je de inloggegevens in waarmee het apparaat inlogt."
+      },
+      "hub_confirm": {
+        "title": "TP-Link-apparaat gevonden",
+        "description": "Wil je {name} ({host}) afzonderlijk instellen? Het is ook bereikbaar via {hub}: zodra het hier is toegevoegd, wordt het rechtstreeks benaderd, met alles wat het biedt, en toont {hub} het niet meer."
       },
       "reauth_confirm": {
         "title": "Opnieuw authenticeren",
@@ -713,11 +1020,16 @@
       "invalid_auth": "Het apparaat heeft de inloggegevens geweigerd. Controleer ze en, bij een camera, een deurbel of een hub, of compatibiliteit met derden is ingeschakeld in de Tapo-app",
       "invalid_host": "Voer een geldig IP-adres of een geldige hostnaam in",
       "invalid_stream_auth": "Het apparaat heeft het camera-account geweigerd, controleer de gebruikersnaam en het wachtwoord",
+      "login_scheme": "Het apparaat is overgestapt op een andere inlogmethode, bijvoorbeeld na een firmware-update, en heeft het inloggen daarmee ook geweigerd. Zorg ervoor dat de integratie up-to-date is en voer daarna het adres van het apparaat opnieuw in, zodat het opnieuw wordt geïdentificeerd",
+      "third_party_compatibility": "Het apparaat weigert lokale toepassingen. Schakel in de Tapo-app, terwijl het apparaat online is, Compatibiliteit met derden in onder Ik > Diensten van derden, of schakel het uit en weer in als het al is ingeschakeld, en probeer het daarna opnieuw. Herstart het apparaat als het blijft weigeren",
       "unsupported_device": "Het apparaat of de manier waarop het inlogt wordt niet ondersteund"
     },
     "abort": {
+      "account_locked": "Het apparaat heeft inloggen geblokkeerd na te veel mislukte pogingen, probeer het over {minutes} min opnieuw",
       "already_configured": "Het apparaat is al geconfigureerd",
       "cannot_connect": "Het apparaat is onbereikbaar of heeft niet op tijd geantwoord",
+      "invalid_auth": "Het apparaat heeft de inloggegevens geweigerd. Controleer ze en, bij een camera, een deurbel of een hub, of compatibiliteit met derden is ingeschakeld in de Tapo-app",
+      "third_party_compatibility": "Het apparaat weigert lokale toepassingen. Schakel in de Tapo-app, terwijl het apparaat online is, Compatibiliteit met derden in onder Ik > Diensten van derden, of schakel het uit en weer in als het al is ingeschakeld, en probeer het daarna opnieuw. Herstart het apparaat als het blijft weigeren",
       "unique_id_mismatch": "Het apparaat op dit adres is niet het apparaat van deze vermelding",
       "unsupported_device": "Het apparaat of de manier waarop het inlogt wordt niet ondersteund"
     }
@@ -732,9 +1044,12 @@
         },
         "data_description": {
           "rtsp_transport": "Hoe de videostreams vanaf het apparaat worden overgebracht. TCP werkt op elk netwerk: wijzig het alleen als de streams niet afspelen.",
-          "time_sync": "Houdt de klok van het apparaat gelijk met Home Assistant, voor een apparaat dat van internet is afgeschermd en geen tijdserver kan bereiken. De klok wordt via ONVIF ingesteld, daarom heeft deze optie het camera-account nodig."
+          "time_sync": "Houdt de klok van het apparaat gelijk met Home Assistant, voor een apparaat dat van internet is afgeschermd en geen tijdserver kan bereiken. Een camera of deurbel krijgt de tijd via ONVIF en heeft daarom het camera-account nodig; een Tapo H100- of H110-hub en een Kasa KH100-hub krijgen die rechtstreeks."
         }
       }
+    },
+    "abort": {
+      "camera_account_required": "De opties van een camera of deurbel, het streamtransport en de kloksynchronisatie, hebben het camera-account nodig. Voeg het account toe door het apparaat opnieuw te configureren. Een camera of deurbel op batterijen ondersteunt geen camera-account en heeft dus geen opties"
     }
   },
   "selector": {
@@ -782,6 +1097,26 @@
     "onvif_failed": {
       "title": "Detecties van {name} worden niet ontvangen",
       "description": "{name} blijft het abonnement op zijn detecties weigeren. Herstart het apparaat. Home Assistant blijft het proberen en dit probleem verdwijnt zodra de detecties weer worden ontvangen."
+    },
+    "login_scheme": {
+      "title": "{name} heeft zijn inlogmethode gewijzigd",
+      "description": "{name} heeft de manier gewijzigd waarop het inloggen accepteert, bijvoorbeeld na een firmware-update, en Home Assistant kon niet inloggen met de nieuwe methode. Werk de integratie bij, configureer haar opnieuw om te controleren of het adres van het apparaat nog klopt, en controleer het account in de Tapo-app. Dit probleem verdwijnt bij de volgende geslaagde aanmelding."
+    },
+    "third_party_compatibility": {
+      "title": "{name} weigert het inloggen van Home Assistant",
+      "description": "{name} weigert het inloggen van lokale toepassingen. Open in de Tapo-app de pagina Diensten van derden en schakel Compatibiliteit met derden in; als het al is ingeschakeld, schakel het dan uit en weer in. Dit probleem verdwijnt bij de volgende geslaagde aanmelding."
+    },
+    "sd_card": {
+      "title": "De SD-kaart van {name} vraagt aandacht",
+      "description": "{name} meldt een probleem met zijn SD-kaart, waardoor zijn opnamen mogelijk niet worden opgeslagen. Controleer de kaart in de Tapo-app en formatteer of vervang haar daarna. Dit probleem verdwijnt zodra de kaart weer goed werkt."
+    },
+    "device_locked": {
+      "title": "{name} heeft inloggen geblokkeerd",
+      "description": "{name} weigert na te veel mislukte pogingen {minutes} minuten lang inlogpogingen, en Home Assistant wacht tot dan voordat het opnieuw inlogt. Zorg ervoor dat geen andere toepassing met onjuiste inloggegevens probeert in te loggen op het apparaat. Dit probleem verdwijnt zodra een aanmelding wordt geaccepteerd."
+    },
+    "device_unreachable": {
+      "title": "{name} is onbereikbaar",
+      "description": "{name} reageert al enkele uren niet. Zorg ervoor dat het is ingeschakeld en met het netwerk is verbonden, en dat zijn adres niet is gewijzigd; als dat wel zo is, configureer de integratie dan opnieuw met het nieuwe adres. Dit probleem verdwijnt zodra het apparaat weer reageert."
     }
   },
   "services": {

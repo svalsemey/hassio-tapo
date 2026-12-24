@@ -68,6 +68,7 @@ def _info(device_id: str, parent_id: str | None = None) -> TapoKasaDeviceInfo:
         name="Synthetic camera",
         device_type="SMART.IPCAMERA",
         kind=TapoKasaDeviceKind.CAMERA,
+        dialect=TapoKasaDialect.CAMERA,
         hw_version="1.0",
         sw_version="1.0.0 Build 000000 Rel.00000n",
         parent_id=parent_id,

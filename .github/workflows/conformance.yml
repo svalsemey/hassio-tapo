@@ -1,0 +1,172 @@
+name: Conformance
+
+# Nightly replay of the device dumps of python-kasa through the test code of
+# this repository. The dumps are GPL-3.0-or-later data: they are downloaded
+# at run time, verified against the pinned checksums, read as data only and
+# removed at the end of the job; they are never committed, cached, uploaded
+# or printed. Only fixture names, outcome classes, counts and the names the
+# ledger does not know leave the job. The release workflow calls this one,
+# so that a tag that fails the replay is not released; pull requests never
+# run it.
+
+on:
+  schedule:
+    - cron: "30 2 * * *"
+  workflow_dispatch:
+    inputs:
+      kasa_commit:
+        description: python-kasa commit to replay instead of the pinned one
+        required: false
+        type: string
+      kasa_sha256:
+        description: SHA-256 of the archive of that commit
+        required: false
+        type: string
+      kasa_manifest_sha256:
+        description: SHA-256 of the content manifest of its fixtures
+        required: false
+        type: string
+  # The release workflow calls it with the pinned fixtures; the inputs are
+  # declared alike so that the steps read them the same way.
+  workflow_call:
+    inputs:
+      kasa_commit:
+        description: python-kasa commit to replay instead of the pinned one
+        required: false
+        type: string
+      kasa_sha256:
+        description: SHA-256 of the archive of that commit
+        required: false
+        type: string
+      kasa_manifest_sha256:
+        description: SHA-256 of the content manifest of its fixtures
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  KASA_COMMIT: 44bf98c8c2b5fc6f2b4681348f131aa7c3c816cf
+  KASA_SHA256: cbbadbcee1e885482979b2b99e48061a6652027402527cdecd6b5233172fa253
+  KASA_MANIFEST_SHA256: 891c142328e6aa6722cb51327659e8f14ab326a54cab51bd7d3ce572d8dedca6
+
+jobs:
+  replay:
+    name: Replay the python-kasa fixtures
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    concurrency:
+      group: conformance-${{ github.workflow }}-${{ github.ref }}
+      cancel-in-progress: true
+    outputs:
+      table: ${{ steps.failures.outputs.table }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.15"
+          cache: pip
+          cache-dependency-path: requirements_test.txt
+      - name: Install test requirements
+        run: pip install -r requirements_test.txt
+      - name: Fetch and verify the fixtures
+        env:
+          INPUT_COMMIT: ${{ inputs.kasa_commit }}
+          INPUT_SHA256: ${{ inputs.kasa_sha256 }}
+          INPUT_MANIFEST_SHA256: ${{ inputs.kasa_manifest_sha256 }}
+        run: |
+          if [ -n "$INPUT_COMMIT" ]; then
+            set -- "$INPUT_COMMIT" "$INPUT_SHA256" "$INPUT_MANIFEST_SHA256"
+          else
+            set -- "$KASA_COMMIT" "$KASA_SHA256" "$KASA_MANIFEST_SHA256"
+          fi
+          python -I tests/conformance/fetch.py "$@" "$RUNNER_TEMP/kasa-fixtures" >> "$GITHUB_STEP_SUMMARY"
+      # Neither assertion introspection, captured output, log records nor
+      # warnings are printed, so that no content of a dump reaches the log.
+      - name: Replay
+        env:
+          KASA_FIXTURES: ${{ runner.temp }}/kasa-fixtures
+          HYPOTHESIS_PROFILE: ci
+        run: >-
+          pytest tests/conformance/test_replay.py -n auto
+          -p no:cacheprovider -p no:logging -W ignore
+          --tb=line --show-capture=no
+          --junitxml="$RUNNER_TEMP/conformance.xml"
+      - name: Write the summary
+        if: always()
+        run: python -I tests/conformance/report.py summary "$RUNNER_TEMP/conformance.xml" >> "$GITHUB_STEP_SUMMARY"
+      - name: Keep the table of the failures for the report
+        id: failures
+        if: always()
+        run: |
+          delimiter="table_$(uuidgen)"
+          {
+            echo "table<<$delimiter"
+            python -I tests/conformance/report.py failures "$RUNNER_TEMP/conformance.xml"
+            echo "$delimiter"
+          } >> "$GITHUB_OUTPUT"
+      - name: Remove the fixtures
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/kasa-fixtures" "$RUNNER_TEMP/conformance.xml"
+
+  # Only the scheduled run maintains the issue of the nightly failures, in a
+  # job of its own: the job that reads the dumps holds no write permission.
+  report:
+    name: Report the nightly replay
+    needs: replay
+    if: >-
+      always() && github.event_name == 'schedule'
+      && (needs.replay.result == 'success' || needs.replay.result == 'failure')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.15"
+      - name: Install the report requirements
+        run: pip install "$(grep '^defusedxml==' requirements_test.txt)"
+      - name: Open, comment or close the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RESULT: ${{ needs.replay.result }}
+          TABLE: ${{ needs.replay.outputs.table }}
+        run: printf '%s\n' "$TABLE" | python -I tests/conformance/report.py issue "$RESULT"
+
+  properties:
+    name: Property tests (nightly profile)
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.15"
+          cache: pip
+          cache-dependency-path: requirements_test.txt
+      - name: Install test requirements
+        run: pip install -r requirements_test.txt
+      # The hypothesis marker selects the tests Hypothesis runs through given
+      # and the state machines, which carry it explicitly; each takes the
+      # examples of the nightly profile, which prints the blob that replays
+      # a failure.
+      - name: Run the property tests
+        env:
+          HYPOTHESIS_PROFILE: nightly
+        run: pytest -n auto -m hypothesis -p no:cacheprovider

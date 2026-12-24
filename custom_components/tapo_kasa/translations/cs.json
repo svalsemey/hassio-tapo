@@ -111,6 +111,9 @@
       },
       "alarm_trigger_person": {
         "name": "Alarm při detekci osob"
+      },
+      "child_lock": {
+        "name": "Dětská pojistka"
       }
     },
     "siren": {
@@ -156,6 +159,89 @@
       },
       "last_alert": {
         "name": "Poslední upozornění"
+      },
+      "alarm_source": {
+        "name": "Zdroj alarmu"
+      },
+      "clock_offset": {
+        "name": "Odchylka hodin"
+      },
+      "memory_usage": {
+        "name": "Využití paměti"
+      },
+      "jamming_signal_strength": {
+        "name": "Úroveň rádiového šumu"
+      },
+      "report_interval": {
+        "name": "Interval hlášení"
+      },
+      "leak_status": {
+        "name": "Stav úniku",
+        "state": {
+          "normal": "Normální",
+          "water_leak": "Únik vody",
+          "water_dry": "Vyschlo"
+        }
+      },
+      "last_leak": {
+        "name": "Poslední únik"
+      },
+      "temperature_comfort": {
+        "name": "Teplotní komfort",
+        "state": {
+          "too_cold": "Příliš chladno",
+          "comfortable": "Příjemně",
+          "too_hot": "Příliš teplo"
+        }
+      },
+      "humidity_comfort": {
+        "name": "Vlhkostní komfort",
+        "state": {
+          "too_dry": "Příliš sucho",
+          "comfortable": "Příjemně",
+          "too_humid": "Příliš vlhko"
+        }
+      },
+      "temperature_comfort_deviation": {
+        "name": "Odchylka od teplotního komfortu"
+      },
+      "usage_today": {
+        "name": "Využití dnes"
+      },
+      "usage_past_7_days": {
+        "name": "Využití za posledních 7 dní"
+      },
+      "usage_past_30_days": {
+        "name": "Využití za posledních 30 dní"
+      },
+      "valve_state": {
+        "name": "Stav ventilu",
+        "state": {
+          "error": "Chyba",
+          "calibrating": "Kalibrace",
+          "summer_mode": "Letní režim",
+          "hold": "Držení nastavené teploty",
+          "heating": "Topení",
+          "idle": "Nečinný"
+        }
+      },
+      "next_schedule": {
+        "name": "Další plán"
+      },
+      "humidity_offset": {
+        "name": "Korekce vlhkosti"
+      },
+      "boost_end": {
+        "name": "Konec režimu boost"
+      },
+      "hold_end": {
+        "name": "Konec držení nastavené teploty"
+      },
+      "device_time": {
+        "name": "Čas zařízení"
+      },
+      "ip_address": {
+        "name": "IP adresa"
       }
     },
     "light": {
@@ -196,6 +282,12 @@
       },
       "sync_clock": {
         "name": "Synchronizovat hodiny"
+      },
+      "pair": {
+        "name": "Spárovat nové zařízení"
+      },
+      "unpair": {
+        "name": "Zrušit spárování zařízení"
       }
     },
     "number": {
@@ -231,6 +323,15 @@
       },
       "ring_duration": {
         "name": "Doba zvonění"
+      },
+      "temperature_offset": {
+        "name": "Korekce teploty"
+      },
+      "minimum_temperature": {
+        "name": "Minimální teplota"
+      },
+      "maximum_temperature": {
+        "name": "Maximální teplota"
       }
     },
     "select": {
@@ -393,6 +494,30 @@
           "15_minutes": "15 minut",
           "30_minutes": "30 minut"
         }
+      },
+      "siren_volume": {
+        "name": "Hlasitost sirény",
+        "state": {
+          "mute": "Ztlumeno",
+          "low": "Nízká",
+          "normal": "Normální",
+          "high": "Vysoká"
+        }
+      },
+      "led_mode": {
+        "name": "Režim LED",
+        "state": {
+          "always": "Vždy zapnuto",
+          "never": "Vždy vypnuto",
+          "night_mode": "V noci vypnuto"
+        }
+      },
+      "temperature_unit": {
+        "name": "Jednotka teploty",
+        "state": {
+          "celsius": "Stupně Celsia",
+          "fahrenheit": "Stupně Fahrenheita"
+        }
       }
     },
     "event": {
@@ -402,6 +527,78 @@
           "event_type": {
             "state": {
               "ring": "Zvonění"
+            }
+          }
+        }
+      },
+      "motion": {
+        "name": "Pohyb",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "motion": "Pohyb"
+            }
+          }
+        }
+      },
+      "contact": {
+        "name": "Kontakt",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "opened": "Otevřeno",
+              "closed": "Zavřeno",
+              "left_open": "Ponecháno otevřené"
+            }
+          }
+        }
+      },
+      "leak": {
+        "name": "Únik",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "leak_detected": "Zjištěn únik",
+              "leak_cleared": "Únik pominul"
+            }
+          }
+        }
+      },
+      "comfort": {
+        "name": "Komfort",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "too_dry": "Příliš sucho",
+              "too_humid": "Příliš vlhko",
+              "too_hot": "Příliš teplo",
+              "too_cold": "Příliš chladno"
+            }
+          }
+        }
+      },
+      "button": {
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "single_press": "Jedno stisknutí",
+              "double_press": "Dvojité stisknutí",
+              "rotate_clockwise": "Otočeno po směru hodinových ručiček",
+              "rotate_counterclockwise": "Otočeno proti směru hodinových ručiček"
+            }
+          },
+          "degrees": {
+            "name": "Stupně"
+          }
+        }
+      },
+      "press": {
+        "name": "Stisknutí",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "turned_on": "Zapnuto",
+              "turned_off": "Vypnuto"
             }
           }
         }
@@ -442,6 +639,51 @@
           "off": "Nedetekováno",
           "on": "Detekováno"
         }
+      },
+      "overheated": {
+        "name": "Přehřátí"
+      },
+      "cloud_connection": {
+        "name": "Připojení ke cloudu"
+      },
+      "battery_low": {
+        "name": "Slabá baterie"
+      },
+      "leak_alarm": {
+        "name": "Alarm úniku"
+      },
+      "temperature_warning": {
+        "name": "Varování před teplotou"
+      },
+      "humidity_warning": {
+        "name": "Varování před vlhkostí"
+      },
+      "double_press": {
+        "name": "Rozpoznání dvojitého stisknutí"
+      },
+      "valve_error": {
+        "name": "Chyba ventilu"
+      },
+      "summer_mode": {
+        "name": "Letní režim"
+      },
+      "external_sensor": {
+        "name": "Externí teplotní čidlo"
+      },
+      "boost": {
+        "name": "Režim boost"
+      },
+      "hold": {
+        "name": "Držení nastavené teploty"
+      },
+      "hub_recording": {
+        "name": "Nahrávání do úložiště hubu"
+      },
+      "continuous_recording": {
+        "name": "Nepřetržité nahrávání"
+      },
+      "backup_wifi": {
+        "name": "Záložní Wi-Fi"
       }
     },
     "media_player": {
@@ -470,6 +712,9 @@
     },
     "child_offline": {
       "message": "Hub hlásí, že zařízení je offline"
+    },
+    "child_removed": {
+      "message": "Zařízení již není spárováno se svým hubem a lze jej odstranit na stránce zařízení"
     },
     "invalid_auth": {
       "message": "Zařízení odmítlo přihlašovací údaje"
@@ -521,6 +766,9 @@
     },
     "update_install_interrupted": {
       "message": "Entita firmwaru byla odebrána před dokončením aktualizace firmwaru"
+    },
+    "update_check_installing": {
+      "message": "Zařízení instaluje aktualizaci firmwaru, zkontrolujte nový firmware, až skončí"
     },
     "motor_busy": {
       "message": "Motor kamery je zaneprázdněn, zkuste to znovu, až se zastaví"
@@ -602,6 +850,57 @@
     },
     "camera_account_refused": {
       "message": "Zařízení odmítlo účet kamery, zkontrolujte jej v aplikaci Tapo a položku znovu nastavte"
+    },
+    "unsupported_setting": {
+      "message": "Zařízení toto nastavení nepodporuje"
+    },
+    "invalid_params": {
+      "message": "Zařízení odmítlo hodnoty odeslané s požadavkem {method}"
+    },
+    "child_failure": {
+      "message": "Zařízení nedokončilo požadavek {method}, který mu předal jeho hub"
+    },
+    "third_party_compatibility": {
+      "message": "Zařízení odmítá přihlášení, dokud v aplikaci Tapo nebude zapnuta kompatibilita s produkty třetích stran"
+    },
+    "summer_mode_active": {
+      "message": "Ventil je v letním režimu a netopí, dokud se letní režim v aplikaci Tapo nevypne"
+    },
+    "unknown_tone": {
+      "message": "Siréna nemá žádný zvuk s názvem {tone}"
+    },
+    "siren_duration_range": {
+      "message": "Doba trvání sirény musí být mezi {min} a {max} sekundami"
+    },
+    "siren_volume_zero": {
+      "message": "Hlasitost sirény musí být u tohoto zařízení větší než 0"
+    },
+    "pairing_in_progress": {
+      "message": "Hub již vyhledává zařízení ke spárování"
+    },
+    "firmware_download_failed": {
+      "message": "Zařízení nemohlo stáhnout nový firmware"
+    },
+    "firmware_check_failed": {
+      "message": "Nový firmware neprošel kontrolou instalace zařízení"
+    },
+    "firmware_transfer_failed": {
+      "message": "Hub nemohl přenést nový firmware do zařízení"
+    },
+    "firmware_failed": {
+      "message": "Aktualizace firmwaru selhala s kódem chyby {code}"
+    },
+    "remove_root_device": {
+      "message": "Zařízení {device} představuje svou položku konfigurace a nelze jej odstranit samostatně: odstraňte místo toho položku konfigurace"
+    },
+    "remove_paired_device": {
+      "message": "Zařízení {device} je stále spárováno s hubem {hub}: zrušte spárování tlačítkem Zrušit spárování zařízení nebo v aplikaci Tapo, poté samo zmizí z Home Assistant nebo jej bude možné odstranit"
+    },
+    "remove_paired_camera": {
+      "message": "Zařízení {device} je stále spárováno s hubem {hub}: zrušte jeho spárování s hubem v aplikaci Tapo, poté samo zmizí z Home Assistant nebo jej bude možné odstranit"
+    },
+    "remove_listed_camera": {
+      "message": "Hub {hub} stále uvádí zařízení {device}: odeberte jej z hubu v aplikaci Tapo, poté samo zmizí z Home Assistant nebo jej bude možné odstranit"
     }
   },
   "config": {
@@ -609,7 +908,7 @@
     "step": {
       "user": {
         "title": "Přidat zařízení TP-Link",
-        "description": "Zadejte adresu kamery, zvonku, kamerového hubu nebo gongu Tapo. Zařízení se poté bez jakýchkoli přihlašovacích údajů identifikuje, aby se zjistilo, jakým způsobem se přihlašuje.",
+        "description": "Zadejte adresu kamery, zvonku, gongu nebo hubu Tapo, nebo hubu Kasa. Zařízení se poté bez jakýchkoli přihlašovacích údajů identifikuje, aby se zjistilo, jakým způsobem se přihlašuje.",
         "data": {
           "host": "Hostitel",
           "port": "Port"
@@ -656,6 +955,14 @@
       "discovery_confirm": {
         "title": "Nalezeno zařízení TP-Link",
         "description": "Chcete nastavit {name} ({host})? Poté zadáte přihlašovací údaje, kterými se zařízení přihlašuje."
+      },
+      "discovery_confirm_hub": {
+        "title": "Nalezeno zařízení TP-Link",
+        "description": "Chcete nastavit {name} ({host}) samostatně? Zařízení je dostupné také přes {hub}: po přidání zde bude ovládáno přímo, se vším, co nabízí, a {hub} ho už nebude zobrazovat. Poté zadáte přihlašovací údaje, kterými se zařízení přihlašuje."
+      },
+      "hub_confirm": {
+        "title": "Nalezeno zařízení TP-Link",
+        "description": "Chcete nastavit {name} ({host}) samostatně? Zařízení je dostupné také přes {hub}: po přidání zde bude ovládáno přímo, se vším, co nabízí, a {hub} ho už nebude zobrazovat."
       },
       "reauth_confirm": {
         "title": "Znovu ověřit",
@@ -713,11 +1020,16 @@
       "invalid_auth": "Zařízení odmítlo přihlašovací údaje. Zkontrolujte je a u kamery, zvonku nebo hubu také to, zda je v aplikaci Tapo povolena kompatibilita s produkty třetích stran",
       "invalid_host": "Zadejte platnou IP adresu nebo název hostitele",
       "invalid_stream_auth": "Zařízení odmítlo účet kamery, zkontrolujte jeho uživatelské jméno a heslo",
+      "login_scheme": "Zařízení přešlo na jiný způsob přihlašování, například po aktualizaci firmwaru, a odmítlo přihlášení i tímto způsobem. Ujistěte se, že je integrace aktuální, a poté znovu zadejte adresu zařízení, aby bylo znovu identifikováno",
+      "third_party_compatibility": "Zařízení odmítá místní aplikace. V aplikaci Tapo, když je zařízení online, zapněte kompatibilitu s produkty třetích stran v nabídce Já > Služby třetích stran, nebo ji vypněte a znovu zapněte, pokud už zapnutá je, a poté to zkuste znovu. Pokud zařízení stále odmítá, restartujte ho",
       "unsupported_device": "Zařízení nebo jeho způsob přihlašování není podporován"
     },
     "abort": {
+      "account_locked": "Zařízení po příliš mnoha neúspěšných pokusech pozastavilo přihlašování, zkuste to znovu za {minutes} min",
       "already_configured": "Zařízení je již nastaveno",
       "cannot_connect": "Zařízení je nedostupné nebo neodpovědělo včas",
+      "invalid_auth": "Zařízení odmítlo přihlašovací údaje. Zkontrolujte je a u kamery, zvonku nebo hubu také to, zda je v aplikaci Tapo povolena kompatibilita s produkty třetích stran",
+      "third_party_compatibility": "Zařízení odmítá místní aplikace. V aplikaci Tapo, když je zařízení online, zapněte kompatibilitu s produkty třetích stran v nabídce Já > Služby třetích stran, nebo ji vypněte a znovu zapněte, pokud už zapnutá je, a poté to zkuste znovu. Pokud zařízení stále odmítá, restartujte ho",
       "unique_id_mismatch": "Zařízení na této adrese není zařízením této položky",
       "unsupported_device": "Zařízení nebo jeho způsob přihlašování není podporován"
     }
@@ -732,9 +1044,12 @@
         },
         "data_description": {
           "rtsp_transport": "Způsob přenosu video proudů ze zařízení. TCP funguje v každé síti: změňte jej pouze tehdy, když se proudy nepřehrávají.",
-          "time_sync": "Udržuje hodiny zařízení v souladu s Home Assistantem u zařízení odpojeného od internetu, které se nemůže spojit s časovým serverem. Hodiny se nastavují přes ONVIF, a proto tato volba vyžaduje účet kamery."
+          "time_sync": "Udržuje hodiny zařízení v souladu s Home Assistantem u zařízení odpojeného od internetu, které se nemůže spojit s časovým serverem. Kamera nebo zvonek přebírá čas přes ONVIF, a proto potřebuje účet kamery; hub Tapo H100 nebo H110 a hub Kasa KH100 jej přebírají přímo."
         }
       }
+    },
+    "abort": {
+      "camera_account_required": "Možnosti kamery nebo zvonku, přenos proudu a synchronizace hodin, vyžadují účet kamery. Přidejte účet přenastavením zařízení. Kamera nebo zvonek napájené z baterie účet kamery nepodporují, a proto nemají žádné možnosti"
     }
   },
   "selector": {
@@ -782,6 +1097,26 @@
     "onvif_failed": {
       "title": "Detekce ze zařízení {name} nepřicházejí",
       "description": "Zařízení {name} opakovaně odmítá odběr svých detekcí. Restartujte zařízení. Home Assistant to zkouší dál a tento problém zmizí, jakmile detekce opět začnou přicházet."
+    },
+    "login_scheme": {
+      "title": "Zařízení {name} změnilo způsob přihlašování",
+      "description": "Zařízení {name} změnilo způsob, jakým přijímá přihlášení, například po aktualizaci firmwaru, a Home Assistant se novým způsobem nemohl přihlásit. Aktualizujte integraci, znovu ji nakonfigurujte, abyste se ujistili, že adresa zařízení je stále správná, a zkontrolujte účet v aplikaci Tapo. Tento problém zmizí při příštím úspěšném přihlášení."
+    },
+    "third_party_compatibility": {
+      "title": "Zařízení {name} odmítá přihlášení Home Assistantu",
+      "description": "Zařízení {name} odmítá přihlášení místních aplikací. V aplikaci Tapo otevřete stránku Služby třetích stran a zapněte kompatibilitu s produkty třetích stran; pokud už zapnutá je, vypněte ji a znovu zapněte. Tento problém zmizí při příštím úspěšném přihlášení."
+    },
+    "sd_card": {
+      "title": "SD karta zařízení {name} vyžaduje pozornost",
+      "description": "Zařízení {name} hlásí problém se svou SD kartou, takže se jeho záznamy nemusí ukládat. Zkontrolujte kartu v aplikaci Tapo a poté ji naformátujte nebo vyměňte. Tento problém zmizí, jakmile bude karta opět v pořádku."
+    },
+    "device_locked": {
+      "title": "Zařízení {name} pozastavilo přihlašování",
+      "description": "Zařízení {name} po příliš mnoha neúspěšných pokusech odmítá přihlášení po dobu {minutes} minut a Home Assistant do té doby čeká, než se znovu přihlásí. Ujistěte se, že se k zařízení nepokouší přihlásit žádná jiná aplikace s nesprávnými přihlašovacími údaji. Tento problém zmizí, jakmile bude přihlášení přijato."
+    },
+    "device_unreachable": {
+      "title": "Zařízení {name} je nedostupné",
+      "description": "Zařízení {name} už několik hodin neodpovídá. Ujistěte se, že je zapnuté a připojené k síti a že se jeho adresa nezměnila; pokud ano, znovu nakonfigurujte integraci s novou adresou. Tento problém zmizí, jakmile zařízení opět odpoví."
     }
   },
   "services": {

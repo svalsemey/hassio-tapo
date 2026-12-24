@@ -12,24 +12,81 @@ transport of a device is built from its connection parameters alone, without
 this module knowing the classes.
 
 What the schemes share lives in the base class: the address of the device,
-the lock that keeps the exchanges of a session in order, and the login
-requests of the HTTPS port of cameras. Those requests count towards a
-lockout of the device, whichever scheme sends them, so the base class reads
-the lockout a reply announces, remembers it and sends nothing while it lasts.
+the lock that keeps the exchanges of a session in order, the login requests
+posted to the root of the device, which cameras take on their HTTPS port and
+SPAKE2+ devices of the SMART dialect on plain HTTP, and the guard every login
+of a scheme goes through.
+
+Every refused login counts towards a lockout of the device, so the guard
+lets no login out once the credentials were refused, whether a login or the
+answer to a request refused them. A transport serves one connection to a
+device, shared by the device, the devices it relays for and everything that
+reads them, so a single refusal stops the logins of all of them: each later
+login raises the refusal again at once, without any traffic, until the
+credentials change, which takes another transport. The request layer hands
+the refusals it reads in the answers to requests over to the transport.
+
+A device that suspends logins tells it by a lockout code, with or without
+the time left in seconds or in minutes, in the reply to a login request or
+in the answer to a request of a session. The suspension is remembered for
+the device, by the origin its logins are posted to, for every transport and
+every identification that shares the HTTP session, so that a transport
+created for a new attempt, such as the one of a config flow, sends nothing
+either. No login request reaches the device while the suspension lasts. A
+device that does not tell for how long is left alone for the delay after
+which the integration tries it again, which the log tells once, since the
+client assumes it. A lockout that tells no duration is raised with the
+seconds left and the code of the suspension remembered, the one it starts
+or the one already running, so that the client has a single source for
+how long the logins of a device stay suspended.
+
+One of the login requests takes no credential and does not count: the
+discover request, by which a device tells whether it offers the SPAKE2+
+login. A device that suspended its logins answers it with the suspension
+all the same, so it waits for the end of a suspension like the others.
+
+Two more pieces serve several schemes, which therefore behave alike. The
+envelope cipher seals a request in the securePassthrough envelope under an
+AES-128-CBC key and opens the answer, which cameras and the SMART devices of
+the older firmware wrap the same way. The renewal delay turns the lifetime a
+SMART device announces in a cookie into the time after which a KLAP or an
+AES session is replaced.
 """
 
 from abc import ABC, abstractmethod
 import asyncio
-from collections.abc import Callable, Mapping
+from base64 import b64decode, b64encode
+from collections.abc import Awaitable, Callable, Mapping
+from contextlib import suppress
+from dataclasses import dataclass, field
+import logging
 from math import ceil
 from time import monotonic
 from typing import Final
+from weakref import WeakKeyDictionary
 
 from aiohttp import ClientSession
 
-from .const import CODE_DEVICE_BLOCKED, DEFAULT_TIMEOUT, KEY_ERROR_CODE, METHOD_LOGIN
-from .errors import TapoKasaLockoutError, TapoKasaUnsupportedError
-from .http import async_post
+from .const import (
+    CODE_DEVICE_BLOCKED,
+    DEFAULT_SESSION_LIFETIME,
+    DEFAULT_TIMEOUT,
+    KEY_ERROR_CODE,
+    LIFETIME_COOKIE,
+    LOCKOUT_CODES,
+    LOCKOUT_DELAY,
+    METHOD_LOGIN,
+    MINUTE,
+    SESSION_RENEWAL_MARGIN,
+)
+from .crypto import aes_cbc_decrypt, aes_cbc_encrypt
+from .errors import (
+    TapoKasaAuthError,
+    TapoKasaLockoutError,
+    TapoKasaResponseError,
+    TapoKasaUnsupportedError,
+)
+from .http import async_post, decode_json, encode_json
 from .models import (
     JsonObject,
     TapoKasaConnection,
@@ -38,9 +95,83 @@ from .models import (
     as_object,
 )
 
+_LOGGER = logging.getLogger(__name__)
+
 # Longest lockout in seconds taken from a device, which suspends logins for
 # half an hour or so.
 _MAX_LOCKOUT: Final = 86400
+
+# Parameters of the login request by which a device tells, without any
+# credential and without counting the request towards a lockout, whether it
+# offers the SPAKE2+ login and with which settings.
+DISCOVER_PARAMS: Final = {"sub_method": "discover"}
+
+# Method of the envelope that carries an encrypted request.
+_ENVELOPE: Final = "securePassthrough"
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class TapoKasaEnvelopeCipher:
+    """AES-128-CBC key and vector of a session whose requests travel in an envelope.
+
+    The same vector serves every message in both directions, each message
+    being encrypted on its own. Both secrets stay out of the representation.
+    """
+
+    key: bytes = field(repr=False)
+    vector: bytes = field(repr=False)
+
+    def seal(self, request: bytes) -> bytes:
+        """Return the body of the envelope that carries an encrypted request."""
+        return encode_json(
+            {
+                "method": _ENVELOPE,
+                "params": {
+                    "request": b64encode(
+                        aes_cbc_encrypt(self.key, self.vector, request)
+                    ).decode()
+                },
+            }
+        )
+
+    def open(self, text: str) -> JsonObject | None:
+        """Return the answer an envelope carries, None when it cannot be read.
+
+        Some firmware puts the answer in the envelope without encrypting it,
+        so a text that does not decrypt is read as the answer itself.
+        """
+        for decode in (self._decrypt, str.encode):
+            with suppress(ValueError, TapoKasaResponseError):
+                return decode_json(decode(text))
+        return None
+
+    def _decrypt(self, text: str) -> bytes:
+        """Return the bytes an encrypted text holds; raise ValueError if none."""
+        return aes_cbc_decrypt(self.key, self.vector, b64decode(text, validate=True))
+
+
+def session_renewal(cookies: Mapping[str, str]) -> float:
+    """Return the seconds after which a session is replaced, from its cookies.
+
+    The lifetime is the positive whole number of seconds, up to the default
+    one, that the cookies of the answer which opened the session announce;
+    anything else gives the default. The margin is taken off a lifetime long
+    enough for it, and a shorter lifetime is halved, so that a session is
+    always replaced before its end and always serves for a while.
+    """
+    lifetime = DEFAULT_SESSION_LIFETIME
+    with suppress(ValueError):
+        if (
+            0
+            < (seconds := int(cookies.get(LIFETIME_COOKIE) or ""))
+            <= DEFAULT_SESSION_LIFETIME
+        ):
+            lifetime = seconds
+    return (
+        lifetime - SESSION_RENEWAL_MARGIN
+        if lifetime > 2 * SESSION_RENEWAL_MARGIN
+        else lifetime / 2
+    )
 
 
 def _details(reply: JsonObject) -> tuple[JsonObject, ...]:
@@ -89,18 +220,137 @@ def login_codes(reply: JsonObject) -> tuple[int, ...]:
 def _seconds_left(reply: JsonObject) -> int:
     """Return the seconds a login reply says a lockout still lasts, 0 for none.
 
-    The longest announcement counts, within a limit no device comes near.
+    Cameras tell the seconds left and SPAKE2+ devices the minutes. The
+    longest announcement counts, within a limit no device comes near.
     """
     return min(
         max(
             (
-                left
+                left * scale
                 for detail in _details(reply)
-                if type(left := detail.get("sec_left")) is int and left > 0
+                for member, scale in (("sec_left", 1), ("lockedMinute", MINUTE))
+                if type(left := detail.get(member)) is int and left > 0
             ),
             default=0,
         ),
         _MAX_LOCKOUT,
+    )
+
+
+def lockout_error(
+    reply: JsonObject, code: int, method: str | None = None
+) -> TapoKasaLockoutError:
+    """Return the lockout an answer refused with a lockout code announces.
+
+    The answer is the one of a request of a session, or the refusal of a
+    device that no longer accepts the request; the method is the one the
+    request ran, None when it is not known. The seconds left are those the
+    answer tells, 0 when it tells none.
+    """
+    return TapoKasaLockoutError(seconds=_seconds_left(reply), code=code, method=method)
+
+
+def lockout_of(
+    reply: JsonObject, method: str = METHOD_LOGIN
+) -> TapoKasaLockoutError | None:
+    """Return the lockout a login reply announces, None when it announces none.
+
+    A reply announces one by a lockout code or by a duration, and only when
+    it grants nothing. The code is the one the reply names, or the one of
+    cameras for a reply that only tells a duration. The seconds left are 0
+    when the reply does not tell them. The method is the one of the login
+    step the reply answers.
+    """
+    if login_result(reply) is not None:
+        return None
+    code = next((code for code in login_codes(reply) if code in LOCKOUT_CODES), None)
+    if not (seconds := _seconds_left(reply)) and code is None:
+        return None
+    return TapoKasaLockoutError(
+        seconds=seconds, code=code or CODE_DEVICE_BLOCKED, method=method
+    )
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class _Suspension:
+    """Logins a device suspended, and the code it told it with."""
+
+    # Reading of the monotonic clock from which the device takes logins again.
+    until: float
+    code: int
+
+
+# Logins the devices suspended, by the origin the logins of each device are
+# posted to, for each HTTP session of the client. Home Assistant shares one
+# session between every entry and every flow of the integration, so that a
+# suspension met by any of them holds for all of them, and it goes with the
+# session.
+_SUSPENSIONS: Final = WeakKeyDictionary[ClientSession, dict[str, _Suspension]]()
+
+
+def suspension(session: ClientSession, origin: str) -> TapoKasaLockoutError | None:
+    """Return the lockout of a device that suspends its logins, None when it does not.
+
+    The lockout carries the seconds left, rounded up, and the code the
+    device told it with. A suspension that ended is forgotten.
+    """
+    if (known := _SUSPENSIONS.get(session, {}).get(origin)) is None:
+        return None
+    if (left := ceil(known.until - monotonic())) > 0:
+        return TapoKasaLockoutError(seconds=left, code=known.code, method=METHOD_LOGIN)
+    del _SUSPENSIONS[session][origin]
+    return None
+
+
+def suspend(
+    session: ClientSession, origin: str, lockout: TapoKasaLockoutError
+) -> TapoKasaLockoutError:
+    """Remember that a device suspended its logins, and return the lockout to raise.
+
+    A device that tells no duration is left alone for LOCKOUT_DELAY, which
+    the log tells at warning level since the client assumes it. Such a
+    lockout met while a suspension is remembered, as when one refusal is
+    reported twice or when a request already on its way meets the
+    suspension another one announced, leaves the remembered one as it is.
+
+    The lockout to raise is the one met when it tells its duration. One
+    that tells none gives way to a lockout made of the seconds left and
+    the code of the suspension remembered, the one it starts or the one
+    already running, and of the method of the lockout met, so that whoever
+    reports a lockout tells how long the client keeps its logins back.
+    That lockout, handed back once raised, renews the suspension with the
+    same code and with its seconds left, rounded up to the second.
+    """
+    if not lockout.seconds:
+        if (known := suspension(session, origin)) is not None:
+            return TapoKasaLockoutError(
+                seconds=known.seconds, code=known.code, method=lockout.method
+            )
+        _LOGGER.warning(
+            "Device at %s suspended its logins without telling for how long, "
+            "no login is sent to it for %s minutes",
+            origin,
+            LOCKOUT_DELAY // MINUTE,
+        )
+        lockout = TapoKasaLockoutError(
+            seconds=LOCKOUT_DELAY, code=lockout.code, method=lockout.method
+        )
+    _SUSPENSIONS.setdefault(session, {})[origin] = _Suspension(
+        until=monotonic() + lockout.seconds, code=lockout.code
+    )
+    return lockout
+
+
+def spake_offer(reply: JsonObject) -> JsonObject | None:
+    """Return the SPAKE2+ settings a discover reply offers, None without any.
+
+    A device that offers the login lists them in a tpap object of its
+    result; any other reply, a refusal included, offers nothing.
+    """
+    return (
+        offer
+        if isinstance(offer := as_object(login_result(reply)).get("tpap"), dict)
+        else None
     )
 
 
@@ -137,8 +387,8 @@ class TapoKasaTransport(ABC):
         # the device receives the requests, and two logins at once would
         # cancel each other: a subclass holds the lock around each exchange.
         self._lock = asyncio.Lock()
-        # Reading of the monotonic clock until which the device refuses logins.
-        self._locked_until = 0.0
+        # First refusal of the credentials, after which no login is sent.
+        self._refusal: TapoKasaAuthError | None = None
 
     @abstractmethod
     async def async_send(self, request: JsonObject) -> JsonObject:
@@ -173,40 +423,89 @@ class TapoKasaTransport(ABC):
         """
         return None
 
+    def note_refusal(self, err: TapoKasaAuthError) -> TapoKasaAuthError:
+        """Take note of a refusal of the credentials or of a lockout.
+
+        A lockout is remembered for the device while it lasts, for every
+        transport sharing the HTTP session. Any other refusal keeps every
+        later login of the transport from being sent: the first one is kept
+        and told in the log, the next ones change nothing.
+
+        The error returned is the one to raise: the refusal itself, and for
+        a lockout the one suspend gives, which tells the suspension
+        remembered when the lockout met tells no duration.
+        """
+        if isinstance(err, TapoKasaLockoutError):
+            return suspend(self._session, self._origin, err)
+        if self._refusal is None:
+            self._refusal = err
+            _LOGGER.debug(
+                "Device at %s refused the credentials, no login is sent to it "
+                "until they change",
+                self._origin,
+            )
+        return err
+
+    async def _async_logged_in[T](self, login: Callable[[], Awaitable[T]]) -> T:
+        """Run a login of the scheme through the guard and return what it gives.
+
+        Once the credentials were refused, a new error of the same refusal is
+        raised without any traffic, and while the device suspends its logins
+        the lockout is raised with the seconds left. A refusal or a lockout
+        the login meets is noted, then raised as note_refusal returns it.
+        """
+        if (refusal := self._refusal) is not None:
+            raise TapoKasaAuthError(code=refusal.code, method=refusal.method)
+        if (lockout := suspension(self._session, self._origin)) is not None:
+            raise lockout
+        try:
+            return await login()
+        except TapoKasaAuthError as err:
+            if (noted := self.note_refusal(err)) is err:
+                raise
+            raise noted from err
+
     async def _async_login_step(
         self, params: JsonObject, headers: Mapping[str, str]
     ) -> JsonObject:
-        """Send one login request to the HTTPS port of a camera and return its reply.
+        """Send one login request to the root of the device and return its reply."""
+        return await async_login_request(
+            self._session, self._origin, params, headers=headers, timeout=self._timeout
+        )
 
-        While a lockout the device announced lasts, nothing is sent and the
-        lockout is raised again with the seconds left, since every request
-        of a login may prolong it. A reply that refuses the login is searched
-        for a lockout, told by its code or by seconds left: its end is
-        remembered and it is raised as TapoKasaLockoutError. Any other reply
-        is returned as it is.
-        """
-        if (left := ceil(self._locked_until - monotonic())) > 0:
-            raise TapoKasaLockoutError(
-                seconds=left, code=CODE_DEVICE_BLOCKED, method=METHOD_LOGIN
-            )
-        reply = (
-            await async_post(
-                self._session,
-                self._origin,
-                json={"method": METHOD_LOGIN, "params": params},
-                headers=headers,
-                timeout=self._timeout,
-            )
-        ).json()
-        if login_result(reply) is None and (
-            (seconds := _seconds_left(reply))
-            or CODE_DEVICE_BLOCKED in login_codes(reply)
-        ):
-            self._locked_until = monotonic() + seconds
-            raise TapoKasaLockoutError(
-                seconds=seconds, code=CODE_DEVICE_BLOCKED, method=METHOD_LOGIN
-            )
-        return reply
+
+async def async_login_request(
+    session: ClientSession,
+    origin: str,
+    params: JsonObject,
+    *,
+    headers: Mapping[str, str],
+    timeout: float,
+) -> JsonObject:
+    """Send one login request to the root of a device and return its reply.
+
+    While the device suspends its logins, nothing is sent and the lockout is
+    raised with the seconds left, since every login request may prolong it.
+    A reply that refuses the login is searched for a lockout, told by its
+    code or by its duration, which is remembered and raised as
+    TapoKasaLockoutError as suspend returns it. Any other reply is returned
+    as it is. The identification of a device sends its requests this way,
+    before any transport exists.
+    """
+    if (lockout := suspension(session, origin)) is not None:
+        raise lockout
+    reply = (
+        await async_post(
+            session,
+            origin,
+            json={"method": METHOD_LOGIN, "params": params},
+            headers=headers,
+            timeout=timeout,
+        )
+    ).json()
+    if (lockout := lockout_of(reply)) is not None:
+        raise suspend(session, origin, lockout)
+    return reply
 
 
 # Transport class of each protection scheme, filled by the transport modules

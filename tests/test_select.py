@@ -1,13 +1,25 @@
 """Tests of the select platform of the Tapo / Kasa integration."""
 
 from collections.abc import Generator
+from datetime import timedelta
+import logging
 from typing import Any, Final
 from unittest.mock import patch
 
 from aiohttp import ClientConnectionError
-from custom_components.tapo_kasa import select
-from custom_components.tapo_kasa.client import JsonObject, catalog
+from custom_components.tapo_kasa import entity, select
+from custom_components.tapo_kasa.client import (
+    JsonObject,
+    TapoKasaAlarmVolume,
+    TapoKasaDeviceInfo,
+    TapoKasaDeviceKind,
+    TapoKasaDialect,
+    TapoKasaSnapshot,
+    TapoKasaTemperatureUnit,
+    catalog,
+)
 from freezegun.api import FrozenDateTimeFactory
+from hypothesis import given, strategies as st
 import pytest
 from pytest_homeassistant.common import (
     MockConfigEntry,
@@ -24,26 +36,90 @@ from homeassistant.components.select import (
 )
 from homeassistant.const import (
     ATTR_ENTITY_ID,
+    MAX_LENGTH_STATE_STATE,
     STATE_UNAVAILABLE,
     STATE_UNKNOWN,
     Platform,
 )
 from homeassistant.core import HomeAssistant, State
-from homeassistant.exceptions import HomeAssistantError
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import entity_registry as er
 
 from .conftest import (
+    ATTEMPTS,
     ENTRY_ID,
     HUB_CAMERA_ID,
     HUB_FIXTURE,
+    HUB_SENSOR_ID,
     REFUSED,
     advance,
+    fixtures_to_set_up,
     setup_integration,
 )
 from .fake_device import FakeCall, FakeDevice
+from .platform_layers import assert_state_follows_device, assert_writes
 from .wire_passthrough import PassthroughWire
 
 pytestmark = pytest.mark.usefixtures("entity_registry_enabled_by_default")
+
+# Selects that start one of a fixed list of actions: they show no option,
+# and their options are not read from the device.
+ACTIONS: Final = frozenset({"patrol"})
+
+# Settings of the siren and of the status LED of the SMART hub, each with a
+# member that differs from the fixture, as a hub changed by its app answers
+# them.
+ALARM_CONFIG: Final = {"duration": 120, "type": "Doorbell Ring 2", "volume": "normal"}
+LED_INFO: Final = {
+    "led_rule": "night_mode",
+    "led_status": True,
+    "night_mode": {
+        "end_time": 420,
+        "night_mode_type": "sunrise_sunset",
+        "start_time": 1260,
+        "sunrise_offset": 0,
+        "sunset_offset": 0,
+    },
+}
+
+# Selects of the SMART hub.
+SIREN_SOUND: Final = "select.hallway_hub_siren_sound"
+SIREN_VOLUME: Final = "select.hallway_hub_siren_volume"
+LED_MODE: Final = "select.hallway_hub_led_mode"
+
+# Temperature sensor paired with the SMART hub, reporting in Fahrenheit, and
+# its unit.
+BEDROOM_ID: Final = "BD54AE16E4F0A5445DEDD66669665135ECA1CAA6"
+BEDROOM_UNIT: Final = "select.bedroom_climate_temperature_unit"
+
+# Identity of a SMART hub, made up for the tests of the values read.
+SMART_HUB: Final = TapoKasaDeviceInfo(
+    device_id="0000000000000000000000000000000000000003",
+    mac="",
+    model="H100",
+    name="Test hub",
+    device_type="SMART.TAPOHUB",
+    kind=TapoKasaDeviceKind.HUB,
+    dialect=TapoKasaDialect.SMART,
+    hw_version=None,
+    sw_version=None,
+)
+
+# Any JSON value, the words of the options among them.
+JSON_VALUES: Final = st.recursive(
+    st.none()
+    | st.booleans()
+    | st.integers()
+    | st.floats(allow_nan=False)
+    | st.text(max_size=12)
+    | st.sampled_from(
+        [*TapoKasaAlarmVolume, *select.TapoKasaLedMode, *TapoKasaTemperatureUnit]
+    ).map(str),
+    lambda inner: (
+        st.lists(inner, max_size=3) | st.dictionaries(st.text(max_size=6), inner)
+    ),
+    max_leaves=8,
+)
 
 # Time zones known to the tests, a few of them instead of the whole database,
 # which changes with the system.
@@ -106,6 +182,13 @@ LEGACY_SECTION: Final = {
 }
 
 
+# Message by which the sound select of the SMART hub tells that it offers
+# only part of the list of the hub.
+SOUNDS_CUT: Final = (
+    "Options of siren_sound of Hallway hub cut, the device sends too many or too"
+    " long ones"
+)
+
 # Function that reads the time zones known here, kept before the tests
 # replace it.
 ZONE_NAMES: Final = select._time_zone_names
@@ -153,17 +236,7 @@ def _options(hass: HomeAssistant, entity_id: str) -> list[str]:
     return options
 
 
-@pytest.mark.parametrize(
-    "fixture_name",
-    [
-        "camera_c225",
-        "camera_c100",
-        "doorbell_d225",
-        HUB_FIXTURE,
-        "chime_d100c",
-        "camera_c246d",
-    ],
-)
+@pytest.mark.parametrize("fixture_name", fixtures_to_set_up())
 async def test_entities(
     hass: HomeAssistant,
     init_integration: MockConfigEntry,
@@ -937,7 +1010,10 @@ async def test_unavailable_while_device_does_not_answer(
     hass: HomeAssistant, freezer: FrozenDateTimeFactory, camera_wire: PassthroughWire
 ) -> None:
     """Test that the selects follow a device that stops answering, then answers."""
-    camera_wire.fail(*[ClientConnectionError()] * 4)
+    # A single failed refresh keeps the readings: the next one in a row makes
+    # the entities unavailable.
+    camera_wire.fail(*[ClientConnectionError()] * (2 * ATTEMPTS))
+    await advance(hass, freezer)
     await advance(hass, freezer)
     assert hass.states.get(DAY_NIGHT).state == STATE_UNAVAILABLE
 
@@ -991,11 +1067,8 @@ async def test_refused_write(hass: HomeAssistant, fake_device: FakeDevice) -> No
     with pytest.raises(HomeAssistantError) as raised:
         await _select(hass, DAY_NIGHT, "night")
 
-    assert raised.value.translation_key == "method_refused"
-    assert raised.value.translation_placeholders == {
-        "method": "setDayNightModeConfig",
-        "code": str(REFUSED),
-    }
+    assert raised.value.translation_key == "invalid_params"
+    assert raised.value.translation_placeholders == {"method": "setDayNightModeConfig"}
     assert hass.states.get(DAY_NIGHT).state == "auto"
 
 
@@ -1437,6 +1510,16 @@ def test_disabled_by_default() -> None:
     }
 
 
+def test_motor_selects_with_the_presets() -> None:
+    """Test that the motor selects exist with the presets at the path of the catalog."""
+    assert {
+        description.key
+        for description in select.SELECTS
+        if description.query is catalog.PRESETS
+        and description.path is catalog.PRESET_LIST
+    } == {"preset", "patrol"}
+
+
 def test_per_lens() -> None:
     """Test that the selects written per lens are those read per lens.
 
@@ -1453,3 +1536,372 @@ def test_per_lens() -> None:
         for description in select.SELECTS
         if description.per_lens
     )
+
+
+@pytest.mark.parametrize("fixture_name", ["hub_h100"])
+@pytest.mark.parametrize(
+    ("entity_id", "option", "method", "written"),
+    [
+        pytest.param(
+            SIREN_SOUND,
+            "Phone Ring",
+            "set_alarm_configure",
+            {**ALARM_CONFIG, "type": "Phone Ring"},
+            id="siren_sound",
+        ),
+        pytest.param(
+            SIREN_VOLUME,
+            "high",
+            "set_alarm_configure",
+            {**ALARM_CONFIG, "volume": "high"},
+            id="siren_volume",
+        ),
+        pytest.param(
+            LED_MODE,
+            "never",
+            "set_led_info",
+            {**LED_INFO, "led_rule": "never"},
+            id="led_mode",
+        ),
+    ],
+)
+async def test_hub_setting(
+    hass: HomeAssistant,
+    init_integration: MockConfigEntry,
+    fake_device: FakeDevice,
+    entity_id: str,
+    option: str,
+    method: str,
+    written: JsonObject,
+) -> None:
+    """Test that a setting of a SMART hub is written within its whole object.
+
+    The object is read again right before the write, so that a member the hub
+    changed since the latest refresh is not set back.
+    """
+    fake_device.set("get_alarm_configure", ALARM_CONFIG)
+    fake_device.set("get_led_info", LED_INFO)
+    assert hass.states.get(entity_id).state != option
+
+    await _select(hass, entity_id, option)
+
+    assert fake_device.requests(method) == [FakeCall(method, written)]
+    assert hass.states.get(entity_id).state == option
+
+
+@pytest.mark.parametrize("fixture_name", ["hub_h100"])
+async def test_hub_setting_read_fails(
+    hass: HomeAssistant, init_integration: MockConfigEntry, fake_device: FakeDevice
+) -> None:
+    """Test that nothing is written when the object cannot be read first."""
+    fake_device.set("get_alarm_configure", REFUSED)
+
+    with pytest.raises(HomeAssistantError) as raised:
+        await _select(hass, SIREN_VOLUME, "high")
+
+    assert raised.value.translation_key == "invalid_params"
+    assert raised.value.translation_placeholders == {"method": "get_alarm_configure"}
+    assert not fake_device.requests("set_alarm_configure")
+
+
+@pytest.mark.parametrize("fixture_name", ["hub_h100"])
+async def test_hub_settings_options(
+    hass: HomeAssistant, init_integration: MockConfigEntry
+) -> None:
+    """Test the options of the siren and of the status LED of a SMART hub.
+
+    The sounds are those the hub lists, in its order.
+    """
+    assert _options(hass, SIREN_SOUND)[:3] == [
+        "Doorbell Ring 1",
+        "Doorbell Ring 2",
+        "Doorbell Ring 3",
+    ]
+    assert hass.states.get(SIREN_SOUND).state == "Doorbell Ring 2"
+    assert _options(hass, SIREN_VOLUME) == ["mute", "low", "normal", "high"]
+    assert hass.states.get(SIREN_VOLUME).state == "normal"
+    assert _options(hass, LED_MODE) == ["always", "never", "night_mode"]
+    assert hass.states.get(LED_MODE).state == "night_mode"
+
+
+@pytest.mark.parametrize("fixture_name", ["hub_h100"])
+async def test_hub_sounds_bounded(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    mock_config_entry: MockConfigEntry,
+    fake_device: FakeDevice,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Test the sounds offered from a list longer than a select offers.
+
+    A name longer than a state holds is left out, the first 64 of the others
+    are offered, and only those can be picked. The cut is logged once,
+    though every read of the list brings it again.
+    """
+    caplog.set_level(logging.DEBUG, logger=entity.__name__)
+    names = [
+        "x" * (MAX_LENGTH_STATE_STATE + 1),
+        *(f"Alarm {index}" for index in range(1, 101)),
+    ]
+    fake_device.set("get_support_alarm_type_list", {"alarm_type_list": names})
+    await setup_integration(hass, mock_config_entry)
+    await advance(hass, freezer, timedelta(days=1))
+
+    assert _options(hass, SIREN_SOUND) == names[1:65]
+    with pytest.raises(ServiceValidationError):
+        await _select(hass, SIREN_SOUND, names[65])
+    assert not fake_device.requests("set_alarm_configure")
+    assert caplog.text.count(SOUNDS_CUT) == 1
+
+
+async def test_time_zones_unbounded(
+    hass: HomeAssistant, mock_config_entry: MockConfigEntry, fake_device: FakeDevice
+) -> None:
+    """Test that every time zone known here is offered, however many there are."""
+    zones = tuple(f"Etc/Zone_{index:03}" for index in range(100))
+    fake_device.set(
+        "getTimezone",
+        {"system": {"basic": {"timezone": "UTC+00:00", "zone_id": zones[0]}}},
+    )
+    with patch.object(select, "_time_zone_names", return_value=zones):
+        await setup_integration(hass, mock_config_entry)
+
+    assert _options(hass, TIME_ZONE) == list(zones)
+
+
+@pytest.mark.parametrize("fixture_name", ["hub_h100"])
+async def test_hub_setting_unknown(
+    hass: HomeAssistant,
+    init_integration: MockConfigEntry,
+    fake_device: FakeDevice,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Test that a rule the select does not know shows no option."""
+    fake_device.set("get_led_info", {**LED_INFO, "led_rule": "auto"})
+
+    await advance(hass, freezer)
+
+    assert hass.states.get(LED_MODE).state == STATE_UNKNOWN
+
+
+@pytest.mark.parametrize("fixture_name", ["hub_h100_legacy"])
+async def test_hub_without_siren(
+    hass: HomeAssistant, init_integration: MockConfigEntry
+) -> None:
+    """Test that a hub that answers no siren settings has no siren select."""
+    assert hass.states.get("select.garden_hub_siren_sound") is None
+    assert hass.states.get("select.garden_hub_siren_volume") is None
+    assert hass.states.get("select.garden_hub_led_mode").state == "night_mode"
+
+
+@pytest.mark.parametrize(
+    ("fixture_name", "child_id", "entity_id", "option"),
+    [
+        pytest.param("hub_h100", BEDROOM_ID, BEDROOM_UNIT, "celsius", id="smart_hub"),
+        pytest.param(
+            HUB_FIXTURE,
+            HUB_SENSOR_ID,
+            "select.cellar_sensor_temperature_unit",
+            "fahrenheit",
+            id="camera_hub",
+        ),
+    ],
+)
+async def test_temperature_unit(
+    hass: HomeAssistant,
+    init_integration: MockConfigEntry,
+    fake_device: FakeDevice,
+    child_id: str,
+    entity_id: str,
+    option: str,
+) -> None:
+    """Test the unit of a sensor, relayed by its hub and read back from its list."""
+    fake_device.children[child_id].set("set_temperature_unit", 0)
+    lists = len(fake_device.requests(_child_list(fake_device)))
+
+    await _select(hass, entity_id, option)
+
+    assert fake_device.children[child_id].writes() == [
+        FakeCall("set_temperature_unit", {"temp_unit": option})
+    ]
+    assert len(fake_device.requests(_child_list(fake_device))) > lists
+    assert hass.states.get(entity_id).state == option
+
+
+@pytest.mark.parametrize("fixture_name", ["hub_h100"])
+@pytest.mark.parametrize("code", [-1001, -1002])
+async def test_temperature_unit_refused(
+    hass: HomeAssistant,
+    init_integration: MockConfigEntry,
+    fake_device: FakeDevice,
+    code: int,
+) -> None:
+    """Test a sensor that has no such setting: the refusal is reported.
+
+    The select keeps the unit the sensor reports.
+    """
+    fake_device.children[BEDROOM_ID].set("set_temperature_unit", code)
+
+    with pytest.raises(HomeAssistantError) as raised:
+        await _select(hass, BEDROOM_UNIT, "celsius")
+
+    assert raised.value.translation_key == "unsupported_setting"
+    assert hass.states.get(BEDROOM_UNIT).state == "fahrenheit"
+
+
+@pytest.mark.parametrize("fixture_name", ["hub_h100"])
+async def test_temperature_unit_applied_despite_failure(
+    hass: HomeAssistant, init_integration: MockConfigEntry, fake_device: FakeDevice
+) -> None:
+    """Test a unit the sensor applies, yet reports as failed.
+
+    The hub, read at once, lists the sensor in the unit written: no error is
+    raised and the unit is not sent again.
+    """
+    sensor = fake_device.children[BEDROOM_ID]
+    sensor.applies_on_error.add("set_temperature_unit")
+    sensor.set("set_temperature_unit", -1001)
+
+    await _select(hass, BEDROOM_UNIT, "celsius")
+
+    assert sensor.writes() == [
+        FakeCall("set_temperature_unit", {"temp_unit": "celsius"})
+    ]
+    assert hass.states.get(BEDROOM_UNIT).state == "celsius"
+
+
+@pytest.mark.parametrize("fixture_name", ["hub_kh100"])
+async def test_no_temperature_unit_of_valve(
+    hass: HomeAssistant, init_integration: MockConfigEntry
+) -> None:
+    """Test that a radiator valve, which refuses the write, has no unit select."""
+    assert hass.states.get("select.bathroom_radiator_temperature_unit") is None
+
+
+def _child_list(device: FakeDevice) -> str:
+    """Return the method with which a hub lists its children."""
+    return (
+        "get_child_device_list"
+        if device.dialect is TapoKasaDialect.SMART
+        else "getChildDeviceList"
+    )
+
+
+def _description(key: str, query: catalog.TapoKasaQuery) -> Any:
+    """Return the description of a select by its key and its read."""
+    return next(
+        description
+        for description in select.SELECTS
+        if description.key == key and description.query is query
+    )
+
+
+@given(value=JSON_VALUES)
+def test_hub_options_of_any_value(value: Any) -> None:
+    """Test the option of any value a hub or a sensor answers.
+
+    The option is the one whose word is read, and there is none for any other
+    value.
+    """
+    for key, query, member, options in (
+        ("siren_volume", catalog.SMART_ALARM_CONFIG, "volume", TapoKasaAlarmVolume),
+        ("led_mode", catalog.SMART_LED, "led_rule", select.TapoKasaLedMode),
+        (
+            "temperature_unit",
+            catalog.CHILD_ENTRY,
+            "temp_unit",
+            TapoKasaTemperatureUnit,
+        ),
+    ):
+        snapshot = TapoKasaSnapshot(info=SMART_HUB, values={query.key: {member: value}})
+        option = _description(key, query).value(snapshot)
+        assert option == next((item for item in options if item.value == value), None)
+
+
+@given(names=JSON_VALUES)
+def test_siren_sounds_of_any_list(names: Any) -> None:
+    """Test the sounds offered from any list a SMART hub answers.
+
+    Every name listed is offered as it is, and anything else is left out.
+    """
+    description = _description("siren_sound", catalog.SMART_ALARM_CONFIG)
+    snapshot = TapoKasaSnapshot(
+        info=SMART_HUB,
+        values={catalog.SMART_ALARM_TYPES.key: {"alarm_type_list": names}},
+    )
+    expected = [
+        name
+        for name in (names if isinstance(names, list) else ())
+        if isinstance(name, str)
+    ]
+
+    assert list(description.choices(snapshot)) == list(dict.fromkeys(expected))
+    assert description.applies(snapshot) is bool(expected)
+
+
+def _pick_other(state: State) -> tuple[str, dict[str, Any]] | None:
+    """Return the action that picks another option of a select, None without one."""
+    if (
+        option := next(
+            (item for item in state.attributes[ATTR_OPTIONS] if item != state.state),
+            None,
+        )
+    ) is None:
+        return None
+    return SERVICE_SELECT_OPTION, {ATTR_OPTION: option}
+
+
+@pytest.mark.parametrize("fixture_name", fixtures_to_set_up())
+async def test_state_follows_device(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    init_integration: MockConfigEntry,
+    fake_device: FakeDevice,
+) -> None:
+    """Test that every select of a setting follows the device, and its outage.
+
+    The selects that keep a parameter of other actions show the option the
+    user set: they only go unavailable with the device.
+    """
+    await assert_state_follows_device(
+        hass,
+        freezer,
+        init_integration,
+        fake_device,
+        Platform.SELECT,
+        (select.TapoKasaSelect, select.TapoKasaTimeZoneSelect),
+        ACTIONS,
+    )
+
+
+@pytest.mark.parametrize("fixture_name", fixtures_to_set_up())
+async def test_writes(
+    hass: HomeAssistant,
+    init_integration: MockConfigEntry,
+    fake_device: FakeDevice,
+    snapshot: SnapshotAssertion,
+) -> None:
+    """Test the writes of every select set to another option, refused then accepted."""
+    await assert_writes(
+        hass, init_integration, fake_device, Platform.SELECT, _pick_other, snapshot
+    )
+
+
+def test_doorbell_ringtone_read_where_written() -> None:
+    """Test that the ringtone of a doorbell is read under the member it is written to.
+
+    The chime takes the setting member by member, under the member the siren
+    settings of a hub hold the sound in.
+    """
+    description = next(
+        description
+        for description in select.SELECTS
+        if description.key == "doorbell_ringtone"
+    )
+
+    assert (description.query, description.method, description.write_path) == (
+        catalog.CHIME_ALARMS,
+        catalog.SET_CHIME_ALARM_CONFIG,
+        catalog.ALARM_SETTING_SOUND,
+    )
+    assert description.path == (entity.MEMBER, *description.write_path)

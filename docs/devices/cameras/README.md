@@ -285,7 +285,7 @@ Members of `device_info.basic_info`:
 | `hw_version` | string | `1.0` | Hardware version. |
 | `sw_version` | string | `1.1.2 Build 250311 Rel.38541n` | Firmware version: dotted numbers, build date (six or eight digits), release tag. |
 | `mac` | string | `00-00-5E-00-53-01` | MAC address of the Wi-Fi or Ethernet interface, upper case, separated by dashes. |
-| `dev_id` | string, 40 hex digits | `0123…4567` | Cloud identifier of the device. A hub addresses its children by it (`device_id` of the child list). It differs from the 32-digit `device_id` announced at discovery. |
+| `dev_id` | string, 40 hex digits | `0123…4567` | Cloud identifier of the device. A hub addresses its children by the `device_id` of its child list; Unconfirmed: that it is the same value as the `dev_id` of the child. It differs from the 32-digit `device_id` announced at discovery. |
 | `oem_id` | string, 32 hex digits | | Vendor variant identifier. |
 | `hw_id` | string, 32 hex digits | | Hardware identifier. Absent on the older 1.3.x firmware layout. |
 | `hw_desc` | string, 32 hex digits | | Hardware descriptor. |
@@ -638,7 +638,7 @@ batch, so two reads that share a method (for example the two
 |---|---|---|
 | Mains camera or doorbell | Every 30 seconds for the configuration reads | Cheap; settings changed in the Tapo app show quickly. |
 | Battery camera or doorbell, directly or through a hub | Every 10 minutes at most | Each read wakes the camera; reading more often drains the battery in days. |
-| Camera hub | Every 30 seconds | Mains powered; its child list tells which children are online. |
+| Camera hub | Every 30 seconds; every 5 seconds when sub-GHz devices are paired with it | Mains powered; its child list tells which children are online and carries the state of its sub-GHz devices (see [camera-hubs.md](../camera-hubs.md)). |
 | Firmware check with the cloud | Once a day | Contacts the vendor cloud. |
 | Detections | Not polled: ONVIF events on mains cameras; on battery and hub cameras only `getLastAlarmInfo` at each refresh | See [detection.md](detection.md) and [events.md](../../protocols/events.md). |
 
@@ -977,14 +977,14 @@ therefore reads each image setting through the method that owns it.
 | Code | Meaning | Integration |
 |---|---|---|
 | `-40101` | Parameter refused: a value outside the range of the model (a white lamp intensity above 5 on a C120 with firmware 1.9.3). | `method_refused` |
-| `-40106` | Unknown method (feature missing). Unconfirmed: also the manual alarm of a TC46 with firmware 1.1.10. | In `UNSUPPORTED_CODES` (`custom_components/tapo_kasa/client/const.py`): a refused read is held back, then dropped; a write gives `method_refused`; the siren falls back to the status write. |
+| `-40106` | Unknown method (feature missing). Unconfirmed: also the manual alarm of a TC46 with firmware 1.1.10. | In `METHOD_CODES` (`custom_components/tapo_kasa/client/const.py`, class `TapoKasaMethodError`): a refused read is held back, then given up; a write gives `unsupported_setting`; the siren falls back to the status write. |
 | `-40107` | Unconfirmed: the generic native `do` move refused by a C520WS hardware 2.0 with firmware 1.2.6, whose named motor methods work. | `method_refused` |
-| `-40109` | The same request repeated within one second. | `method_refused` |
-| `-40209` | Invalid arguments. Unconfirmed: a C520WS hardware 2.0 with firmware 1.2.6 answers it to `setLightFrequencyInfo` writing `inf_type`. | `method_refused` |
-| `-40210` | Bad request; also the answer to most methods sent outside a batch. | Same as `-40106`; when it answers the whole request, a new session and new attempts (`RETRYABLE_CODES`, up to `DEFAULT_RETRIES`). |
+| `-40109` | The same request repeated within one second. | `RATE_CODES` (`TapoKasaRateError`): nothing ran, so the request is sent again once after a pause; a second refusal gives `method_refused`. |
+| `-40209` | Invalid arguments. Unconfirmed: a C520WS hardware 2.0 with firmware 1.2.6 answers it to `setLightFrequencyInfo` writing `inf_type`. | `INVALID_PARAMS_CODES` (`TapoKasaInvalidParamsError`): `invalid_params` with the method. |
+| `-40210` | Bad request; also the answer to most methods sent outside a batch. | In `INVALID_PARAMS_CODES`: a refused read is held back, then given up; a write gives `invalid_params`; the siren falls back to the status write. At the top of a batch it means a lost session: a read is attempted once more on a new session (`RETRYABLE_CODES`, `DEFAULT_RETRIES` 1); a write is never sent twice. |
 | `-40211` | First login request refused for missing parameters: firmware that only accepts the TPAP login, or a request without `cnonce`. Unconfirmed: a device that did not get the *Third-Party Compatibility* setting of the Tapo app, typically because it was offline when the setting was turned on, answers it too (two C121 on the same firmware differed this way, and a C51A with firmware 1.3.4 answered it), and turning the setting off and on again while the device is online clears it. | The device is taken as one that only accepts the TPAP login (`CODE_MISSING_PARAMS`, `custom_components/tapo_kasa/client/passthrough.py`), see [tpap.md](../../protocols/tpap.md). |
 | `-40214` | Unconfirmed: a move to a preset that sometimes fails (C210, C246D); meaning unknown. | `method_refused` |
-| `-40401`, `-40421`, `9999` | Session expired, token invalid, session timeout: log in again. | New session and new attempts (`RETRYABLE_CODES`, up to `DEFAULT_RETRIES`). |
+| `-40401`, `-40421`, `9999` | Session expired, token invalid, session timeout: log in again. | New session; a read is attempted once more (`RETRYABLE_CODES`, `DEFAULT_RETRIES` 1), a write is never sent twice. |
 | `-40404` | Device blocked after too many failed logins (lockout). The seconds left come in `sec_left`, which some firmware puts in the `result` object of the answer, next to another code (C121 with firmware 1.9.4 during the TPAP login). | `sec_left` is read wherever it is (`_seconds_left` in `custom_components/tapo_kasa/client/transport.py`); no login is sent before the lockout ends (`TapoKasaLockoutError`). |
 | `-40411`, `-60502` | User name not accepted by the login (plain-hash login, secure login). | Credentials refused (`USERNAME_CODES`). |
 | `-52409`, `-71114` | No SD card. | `sd_card_missing` |
@@ -1248,25 +1248,33 @@ The integration drives none of these devices. How its identification
 (`async_probe` in `custom_components/tapo_kasa/client/probe.py`) ends for
 them:
 
-- Its discovery datagram goes to UDP 20002 and 20004 only
-  (`_DISCOVERY_PORTS`), never to UDP 9999, where these cameras answer.
-  Unconfirmed: whether any of them answers UDP 20002; a capture would
-  confirm it. One that did with the family `IOT.IPCAMERA` would be refused
-  by `_identify`, because the family does not start with `SMART`
-  (`_FAMILY_PREFIX`): `TapoKasaUnsupportedError`, shown in the form as
-  `unsupported_device`.
-- Without a discovery answer, `_async_probe_http` sends the first request of
-  the camera login to HTTPS 443 (`_async_probe_camera`) and the first KLAP
-  exchange to HTTP 80 (`_async_probe_klap`). These devices are not known to
-  listen on either port. When both connections fail, it raises
+- Its current discovery datagram goes to UDP 20002 and 20004
+  (`_DISCOVERY_PORTS`), and the legacy one (`_LEGACY_QUERY`) to UDP 9999
+  (`_LEGACY_PORT`), where these cameras answer. `_legacy_family` reads the
+  family of the answer in `system.get_sysinfo` or, for a camera, one level
+  deeper in `system.get_sysinfo.system` (`mic_type`, else `type`); a host
+  that answered the legacy datagram and has still given no current answer
+  at the end of an interval is refused by `_async_discover` with
+  `TapoKasaUnsupportedError(scheme="xor")`, shown in the form as
+  `unsupported_device`. Unconfirmed: whether any of them answers UDP 20002;
+  a capture would confirm it. One that did with the family `IOT.IPCAMERA`
+  would be refused by `_identify`, because the family does not start with
+  `SMART` (`_FAMILY_PREFIX`), with the same error.
+- Without a discovery answer, `_async_probe_http` tries in turn
+  (`_HTTP_PROBES`) the discover request of the SPAKE2+ login on HTTP 80
+  (`_async_probe_tpap`), the first KLAP exchange on HTTP 80
+  (`_async_probe_klap`), the key exchange of the AES login on HTTP 80
+  (`_async_probe_aes`) and the first request of the camera login on HTTPS
+  443 (`_async_probe_camera`). These devices are not known to listen on
+  either port 80 or port 443. When every connection fails, it raises
   `TapoKasaConnectionError`, shown as `cannot_connect`; when a port answers
   with something it does not recognise, it raises
   `TapoKasaUnsupportedError`, shown as `unsupported_device`.
-- A port typed in the form replaces the port of both requests. With 10443
+- A port typed in the form replaces the port of every request. With 10443
   or 19443, the camera login is posted to the root path of that HTTPS port
-  and the KLAP exchange sends plain HTTP to it: no answer is recognised, so
-  the result is `unsupported_device`, or `cannot_connect` when both
-  connections fail, which is the case when the TLS handshake fails (see
+  and the other requests send plain HTTP to it: no answer is recognised, so
+  the result is `unsupported_device`, or `cannot_connect` when every
+  connection fails, which is the case when the TLS handshake fails (see
   [TLS](#tls-of-the-first-generation)).
 - No DHCP matcher of `custom_components/tapo_kasa/manifest.json` matches a
   host name starting with `ec`, `kc`, `kd` or `kh`, so DHCP starts no
@@ -1324,7 +1332,16 @@ and the map of every entity to its read and write are in
   and sends the negotiation batch: `getDeviceInfo`, `getAppComponentList`,
   `getAllChnInfo`, and for a hub `getChildDeviceList` and
   `getChildDeviceComponentList`. The identity and the component list are
-  required; the rest may be refused. It returns a `TapoKasaDevice`.
+  required; the rest may be refused. It returns a `TapoKasaDevice`. The
+  component list of the device is read there only, at the setup of its
+  entry and at each reload (`TapoKasaReadMoment.CONNECTION` in
+  `UNREFRESHED_QUERIES` of `client/catalog.py`), never by a refresh: a
+  refresh that reports another firmware than the one the setup read reloads
+  the entry, once, outside the setup and the unload, which reads the
+  component list again (`_async_follow_firmware` in
+  `custom_components/tapo_kasa/coordinator.py`); the component list of the
+  children of a hub is read again for a child that appears or reports
+  another firmware, without a reload.
 
 ### Device kind and identity
 
@@ -1344,7 +1361,8 @@ what the rest of the integration needs from the identity:
 | `hw_version`, `sw_version` | `hw_version`, `sw_version` |
 | `parent_id` | Identifier of the hub, for a camera paired with a hub |
 | `battery_powered` | `battery` component, or a `battery_percent` member, or `power` equal to `BATTERY` |
-| `components` | Component name to version, from `getAppComponentList` |
+| `category` | Category the hub lists a paired camera under (`camera`, or `ipcamera` on the H500) |
+| `components` | Component name to version, from `getAppComponentList` (or the hub's child component list for a paired camera) |
 
 Two properties derive from it: `lensed` (camera or doorbell) and `streams`
 (lensed and not battery powered), which decides whether the device gets RTSP
@@ -1354,14 +1372,23 @@ streams.
 
 - Every read is declared once in `custom_components/tapo_kasa/client/catalog.py`
   as a `TapoKasaQuery` (key, method, parameters, component gate, kinds,
-  whether it goes to devices reached directly and to hub children).
+  whether it goes to devices reached directly and to hub children, interval).
   `CAMERA_QUERIES` lists the reads of the camera dialect; a device keeps the
   ones that apply to its kind, components and attachment.
-- `TapoKasaDevice.async_refresh` sends all of them in one batch (relayed by
-  the hub for a child), holds back refused reads (30 seconds times the
-  consecutive refusals, dropped after 10), and returns a `TapoKasaSnapshot`:
-  the identity and the answered reads keyed by query key. Only a refused
-  identity read fails the refresh.
+- `TapoKasaDevice.async_refresh` sends the reads its enabled entities want
+  (plus those the client needs itself) in one batch, holds back refused
+  reads (30 seconds times the consecutive refusals, given up after 10 and
+  then tried again after an hour, doubling up to a day), and returns a
+  `TapoKasaSnapshot`: the identity and the answered reads keyed by query
+  key. Only a refused identity read fails the refresh. A camera paired with
+  a hub is read through the hub as a slow read: it waits behind the
+  writes, the trigger logs and the state poll of the hub and takes turns
+  with the other children; once it has answered, a refresh leaves it for
+  the next one while another slow read holds or waits for the connection,
+  and a read whose turn does not come within 4 seconds
+  (`SLOW_READ_TIMEOUT`) is dropped without traffic, the readings being
+  kept; see
+  [integration/architecture.md](../../integration/architecture.md#request-layer).
 - Answers are tidied before they are stored: keys starting with a dot are
   dropped, and a per-lens section (`<section>_chn`) is replaced by the
   section of lens `1` (`MAIN_LENS`), or of the first lens listed. The main
@@ -1375,15 +1402,24 @@ Each device has its own `TapoKasaCoordinator`
 (`custom_components/tapo_kasa/coordinator.py`):
 
 - Pace: `UPDATE_INTERVAL` (30 seconds) for a mains device,
-  `BATTERY_UPDATE_INTERVAL` (600 seconds) for a battery powered one
+  `BATTERY_UPDATE_INTERVAL` (600 seconds) for a battery powered one,
+  `HUB_UPDATE_INTERVAL` (5 seconds) for a camera hub with sub-GHz devices
   (`custom_components/tapo_kasa/const.py`).
 - Before the first answer it publishes a snapshot that holds the identity
   learned at connection and no value, so the device exists in the registry
   even while it sleeps.
 - Failures become translated `UpdateFailed` errors; refused credentials start
   the reauthentication (`ConfigEntryAuthFailed`); a login lockout is waited
-  out (`retry_after` from `lockout_delay`, 1800 seconds by default); a
-  changed login scheme reloads the entry.
+  out (`retry_after` from `lockout_delay`, the time the device told, or
+  `LOCKOUT_DELAY`, 1800 seconds, from `custom_components/tapo_kasa/client/const.py`,
+  when it told none) and
+  raises the repair issue `device_locked`; a changed login scheme, or a
+  device that turns local applications away, reloads the entry. A first
+  failure that may clear by itself (no answer, an unusable answer or a
+  refused request, a refused login excepted) within two intervals of the
+  last success keeps the last readings. A mains powered camera that stays unreachable for two
+  hours raises the repair issue `device_unreachable` (see
+  [integration/architecture.md](../../integration/architecture.md#repairs)).
 - When the identity changes (name, model, versions), the registry entry is
   updated without a reload.
 - `always_update` is off: a refresh that brings nothing new does not touch
@@ -1395,17 +1431,31 @@ Each device has its own `TapoKasaCoordinator`
 
 | Registry field | Value |
 |---|---|
-| Identifiers | `(tapo_kasa, <entry id>)` for the device reached directly; `(tapo_kasa, <entry id>_<device id>)` for a camera paired with a hub |
-| Connections | `("mac", <MAC address>)` when the MAC address is known |
+| Identifiers | `(tapo_kasa, <entry id>)` for the device reached directly; `(tapo_kasa, <entry id>_<device id>)` for a camera paired with a hub or listed apart by it |
+| Connections | `("mac", <MAC address>)` when the MAC address is known, except for a camera of a hub whose MAC address another device of the entry is known by, such as a camera a hub would list with its own MAC address (Unconfirmed: that some hub firmware does) |
 | Manufacturer | `TP-Link` |
 | Model | `device_model` |
 | Name | `device_alias` |
 | Hardware version | `hw_version` |
 | Software version | `sw_version` |
-| Via device | the hub, for a paired camera |
+| Via device | the hub, for a camera paired with it or listed apart by it |
 
-`_async_register_devices` in `custom_components/tapo_kasa/__init__.py`
-registers them at setup and removes the devices the entry no longer has.
+The root coordinator registers the device reached directly at setup
+(`async_register_device` in `custom_components/tapo_kasa/coordinator.py`);
+a camera paired with a hub, or listed apart by it, is registered when the
+first list of its kind read in full (the child list, or the list of the
+cameras listed apart) holds it, and removed after three complete lists of
+that kind without it, without a reload of the entry. A camera the hub no
+longer lists, or whose latest list was not read in full, can be deleted
+from the device page; one that the latest list read in full still holds
+is refused with a message that tells to unpair it from the hub, or to
+remove it from the hub, in the Tapo app (see
+[camera-hubs.md](../camera-hubs.md#device-registry)). A camera or doorbell
+that has a config entry of its own is shown by that entry alone, even when a
+hub lists it, and the registry device the entry of the hub registered for
+it is removed even while the hub does not list it on the current
+connection (see
+[camera-hubs.md](../camera-hubs.md#one-device-per-product)).
 
 ### Base entity and availability
 
@@ -1441,7 +1491,7 @@ every entity:
 | `light` | Spotlight, forced spotlight, floodlight, night light | When the read answers |
 | `siren` | Alarm | When an alarm read answers |
 | `media_player` | Speaker, music player | Speaker when the audio read answers (it plays through the media service, also on battery and paired cameras); music player on cameras that hold lullabies |
-| `sensor` | Battery, signal strength, signal level, Wi-Fi name, link type, SD card state, total and free space, usage, oldest recording, last automatic reboot, last alert | When the read answers |
+| `sensor` | Battery, signal strength, signal level, Wi-Fi name, link type, IP address, device time, SD card state, total and free space, usage, oldest recording, last automatic reboot, last alert | When the read answers |
 | `update` | Firmware | Always |
 | `event` | Doorbell ring | Doorbells only |
 

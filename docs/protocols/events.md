@@ -5,8 +5,11 @@ reports that something happened, and how the integration turns it into
 entities. It covers the mains powered cameras and doorbells that serve ONVIF
 (C1xx, C2xx, C3xx, C5xx and similar, D130), the battery cameras and
 doorbells (C410, C425, C460, D210, D230), the hybrid doorbells (D235, D260),
-the doorbells paired with a D100C chime or an H100 or H200 hub, and the
-cameras and doorbells paired with an H200 camera hub.
+the doorbells paired with a D100C chime or an H100 or H200 hub, the
+cameras and doorbells paired with an H200 camera hub, and the buttons,
+switches and sensors a smart hub (H100, H110, KH100) or a camera hub pairs
+over its sub-GHz radio, whose events are read from the trigger logs of the
+hub.
 
 The detection settings themselves (switches, sensitivity, zones) are in
 [detection.md](../devices/cameras/detection.md); the doorbell button, its
@@ -21,10 +24,11 @@ and [chimes.md](../devices/chimes.md); the media paths in
 | Source | Transport | Devices | What it reports | Integration |
 |---|---|---|---|---|
 | ONVIF pull-point subscription | HTTP on TCP 2020, SOAP 1.2, camera account | Mains cameras and doorbells reached directly | Motion, person, vehicle, pet, line crossing, intrusion, tamper, package delivered and picked up, with their end | Binary sensors. Implemented |
-| Ring datagram | UDP to port 20005 | Doorbells paired with a chime or hub, and H100/H200 hubs for their doorbells | A press of the doorbell button | Event entity `doorbell`. Implemented |
+| Ring datagram | UDP to port 20005 | Doorbells paired with a chime or hub, and H200 hubs for their doorbells | A press of the doorbell button | Event entity `doorbell`. Implemented |
 | Last alarm | Control channel, `getLastAlarmInfo` | Cameras and doorbells listing the `detection` component, reached directly or through a hub | Time and type of the last alarm | `last_alert` sensor, ring fallback of the event entity. Partially implemented (the type is not exposed) |
 | Detection list of the memory card | Control channel, `searchDetectionList` | Devices with a memory card | History of detections with their kinds, battery devices included | Not implemented |
 | Discovery answer of a sleeping device | UDP 20004 | Battery cameras and doorbells | `last_alarm_time`, `sleep` and other states, without waking the device | Not implemented |
+| Trigger log of a hub | Control channel of the hub, `get_trigger_logs` relayed to each paired device | Buttons, battery light switches, motion, contact, leak, temperature and humidity sensors paired with a smart hub or a camera hub | Presses, turns of a dial, detections, contact changes, leaks, comfort alerts | Event entities, one per function. Implemented (see [Hub trigger logs](#hub-trigger-logs)) |
 | Cloud notifications | Vendor cloud, push to the Tapo app | All | Everything the app shows | Not used: the integration is local |
 
 No device pushes its detections to a local client other than through ONVIF;
@@ -100,9 +104,15 @@ by it (`_async_read_clock`, `_async_offset`):
 The same service sets the clock (`SetSystemDateAndTime`, `DateTimeType`
 `Manual`, the UTC date and time, the device's own daylight saving flag sent
 back unchanged); this is the time synchronisation option, described in
-[system.md](../devices/cameras/system.md). Some firmware (C200 hardware 3 on
-1.4.5, C120 on 1.4.3 and 1.9.1) refuses the setting during the whole month
-of February.
+[system.md](../devices/cameras/system.md). Unconfirmed: some firmware (C200
+hardware 3 on 1.4.5, C120 on 1.4.3 and 1.9.1) refuses the setting during the
+whole month of February.
+
+Unconfirmed: whether every model reports `UTCDateTime` in UTC while
+daylight saving time is in force, rather than shifted by the hour of
+daylight saving time; the offset kept dates the tokens by the clock the
+device checks them against either way. A reading of the clock of a few
+models on both sides of a change of time would confirm it.
 
 ### Locating the event service
 
@@ -457,8 +467,14 @@ reads are those of [detection.md](../devices/cameras/detection.md).
 
 Behaviour (`_async_handle_update`):
 
-- A sensor keeps one state per property (`source`) and is on while any of
-  them is on: a device reports a detection once per lens and per rule.
+- A sensor keeps the properties (`source`) that detect and is on while it
+  keeps any: a device reports a detection once per lens and per rule. A
+  property that stops detecting is forgotten. Since the source items come
+  from the device, at most 16 properties are kept at once
+  (`_PROPERTY_LIMIT`), far more than the lenses and rules of a camera:
+  beyond, the one reported the longest ago is forgotten, which is logged
+  once at warning level ("%s reports detection %s by more than %s
+  properties at once, the oldest forgotten").
 - For a detection that reports its end, each update sets the state of its
   property, `Initialized` included, which also corrects a stuck state at
   renewal.
@@ -490,19 +506,20 @@ Behaviour (`_async_handle_update`):
 ## Doorbell rings
 
 The press of a doorbell button reaches the local network in two ways: a
-datagram sent at once, and the last alarm the doorbell keeps, read on the
-control channel. The doorbell side (components, pairing requests, wake-up)
-is described in [doorbells.md](../devices/doorbells.md#the-press-of-the-button).
+datagram sent at the press (Unconfirmed: how soon after it), and the last
+alarm the doorbell keeps, read on the control channel. The doorbell side
+(components, pairing requests, wake-up) is described in
+[doorbells.md](../devices/doorbells.md#the-press-of-the-button).
 
 ### The ring datagram
 
 | Fact | Value |
 |---|---|
 | Transport | UDP over IPv4, destination port 20005 (`RING_PORT` in `custom_components/tapo_kasa/client/ring.py`) |
-| Sender | The doorbell itself when reached directly; the H100 or H200 hub for a doorbell paired with it, from the hub's address |
+| Sender | Unconfirmed: the doorbell itself when reached directly, and the H200 hub, from its own address, for a doorbell paired with it; whether an H500 announces the rings of its doorbells the same way; a capture of a press would confirm the source |
 | Payload | Undocumented. A ring is told by the source address and the arrival alone |
-| Repetitions | One press may produce several datagrams in quick succession |
-| Condition | Sent only while a chime (D100C) or a hub (H100, H200) is paired with the doorbell. Unconfirmed: a D260 on firmware 1.6.8 sent nothing until an H100 was paired, and a D205 stopped sending after a firmware update (1.2.8) until it was paired with an H100; a capture of a press before and after the pairing would confirm it |
+| Repetitions | Unconfirmed: one press may produce several datagrams in quick succession |
+| Condition | Unconfirmed: sent only while a chime (D100C) or a hub (H100, H200) is paired with the doorbell; a D260 on firmware 1.6.8 sent nothing until an H100 was paired, and a D205 stopped sending after a firmware update (1.2.8) until it was paired with an H100; a capture of a press before and after the pairing would confirm it |
 | Authentication | None: any host of the local network can send a datagram with a forged source address |
 
 A hub's datagram tells that one of its doorbells rang, not which one.
@@ -537,21 +554,30 @@ it has been observed.
 the entry setup registers the host of the entry when the entry holds at
 least one doorbell coordinator (`TapoKasaDeviceKind.DOORBELL`, a device
 family containing `DOORBELL`): a doorbell reached directly, or a hub with
-paired doorbells. The registration is withdrawn at unload. A failure to
+paired doorbells. A doorbell the hub lists apart from its child list does
+not count, since the hub relays nothing to it, and a doorbell that another
+entry of the integration holds has no coordinator in the entry of the hub.
+The registration follows the devices of the entry (`SIGNAL_NEW_DEVICE`): it
+is made when the first doorbell comes, and withdrawn when the last one
+leaves or the entry unloads. A failure to
 open the port or resolve the host does not fail the setup: a warning is
 logged once for all entries, and rings are then learned from the last alarm
 only.
 
-**Dispatch** (`_async_ring`): with a single doorbell in the entry, the ring
-is sent at once on the dispatcher signal `tapo_kasa_ring_<device identifier>`
-(`ring_signal`). With several doorbells behind a hub, each of them is read at
-once (`async_request_refresh`, one after the other since they share the
-hub's connection), and the one whose last alarm reports a ring fires it. A
-datagram arriving while the entry unloads is dropped.
+**Dispatch** (`_async_ring`): when the device is or pairs a single doorbell
+and the entry holds it, the ring is sent at once on the dispatcher signal
+`tapo_kasa_ring_<device identifier>` (`ring_signal`). Otherwise, with
+several doorbells behind a hub, whichever entry holds each, every doorbell
+the entry holds is read at once (`async_request_refresh`, one after the
+other since they share the hub's connection), and the one whose last alarm
+reports a ring fires it: the ring of a doorbell another entry holds fires
+none of them, and that entry learns it from the last alarm of its doorbell
+at its next refresh. A datagram arriving while the entry unloads, or once
+its last doorbell left, is dropped.
 
 ### Event entity
 
-`custom_components/tapo_kasa/event.py`, `EVENTS`, `TapoKasaEvent`
+`custom_components/tapo_kasa/event.py`, `RINGS`, `TapoKasaRingEvent`
 (`PARALLEL_UPDATES` = 0):
 
 | Key and translation key | Device class | Event types | Exists when |
@@ -683,6 +709,94 @@ needed before trusting a change.
 Status: **Not implemented** (the integration only uses port 20004 to
 identify devices).
 
+## Hub trigger logs
+
+The buttons, switches and sensors a hub pairs over its sub-GHz radio (smart
+hubs H100, H110, KH100; camera hubs H200, H500) push nothing to a local
+client. What they report, a press, a turn of a dial, a detection, a contact
+change, a leak or a comfort alert, lands in a trigger log the hub keeps for
+each of them, which a client reads page after page. The products and their
+event names are described in
+[hubs.md](../devices/hubs.md#trigger-logs-and-event-history) and
+[hub-children.md](../devices/hub-children.md#trigger-log-events).
+
+### Request and page
+
+The request, relayed to the paired device (`control_child` on a smart hub,
+`controlChild` carrying a SMART request on a camera hub; see
+[requests.md](requests.md)):
+
+```json
+{"method":"get_trigger_logs","params":{"start_id":0,"page_size":10}}
+```
+
+| Member | Meaning |
+|---|---|
+| `params.start_id` | `0` for the newest entries; otherwise the identifier the page starts from, going back |
+| `params.page_size` | Entries per page |
+| `result.start_id` | Identifier of the newest entry of the log |
+| `result.sum` | Number of entries the log holds |
+| `result.logs` | Entries, newest first: `id` (positive integer), `timestamp` (Unix seconds by the clock of the hub), `event` (name of the event), `params` (object, optional, such as `rotate_deg` for a turn of a dial or `on_off` for a press on a battery light switch) |
+
+The hub numbers the entries of all its paired devices with one counter, so
+the identifiers of one device grow with gaps. Identifiers only grow: a log
+whose newest entry is below one read before was cleared, by a new pairing
+of the device or a reset of the hub that started its counter again. A hub
+also discards the oldest entries of a log as they age.
+
+Unconfirmed: that every hub takes a `page_size` of 10, and that a hub
+answers 5 entries when the request leaves `page_size` out; whether a page
+asked from a `start_id` includes the entry of that identifier or starts
+below it. A client that reads further back only keeps, from each page, the
+entries older than every entry it already gathered, which works either way.
+
+### How the integration reads them
+
+| Item | Code | Behaviour |
+|---|---|---|
+| Request | `catalog.trigger_logs(start_id, page_size)`, `catalog.trigger_page` in `client/catalog.py` | A page needs `start_id`, `sum` and the list `logs` (integers checked, booleans refused). An entry needs an `id` of 1 or more, a `timestamp` from 0 to `LATEST_TIMESTAMP` and a non-empty `event`; an entry that fails is left out, an identifier listed twice keeps its first entry, and the entries are sorted newest first. A page that fails is an error of the device without a code |
+| Query | `TapoKasaDevice.async_trigger_logs(requests, page_size)` in `client/device.py` | One page per device, all relayed in one query of priority `EVENT` (after the writes, before the state reads; see [requests.md](requests.md#priority-gate)) with the time limit of slow reads, `SLOW_READ_TIMEOUT` (4 s), through `async_query_children`, while `children_batching` is not `False`. A query of several devices that runs out of time is sent again as one query per device, so that a device slow to answer only costs its own page; pages read are kept, a device whose page is late gets an error in its place, and the error is raised only when every device was late. A hub that refuses batches of several relays gets one query per device for a while (see [requests.md](requests.md#several-children-in-one-query)) |
+| Poller | `TapoKasaHubEvents` in `hub_events.py` | Created for every hub at setup, started once the platforms are set up, stopped at unload. Only the devices with an enabled event entity are read (an entity registers its device when added, unregisters it when removed); nothing is read while none is registered, and only the devices the hub lists within reach |
+| Cycle pace | `_CYCLE_FACTOR` (3), `EVENT_MIN_DELAY` (1 s), `EVENT_MAX_DELAY` (5 s), `EVENT_FAILURE_DELAY` (30 s) | The next cycle comes three times the duration of the last one later, within 1 and 5 s. A cycle that fails as a whole doubles the pause, up to 30 s; the next one that reads a log sets it back. The cycles run as background tasks of the entry, planned by a timer |
+| Page size | `EVENT_PAGE_SIZE` (10), `_SMALL_PAGE` (5), `_SMALL_PAGE_PERIOD` (3600 s) | A page refused as invalid parameters makes the poller ask for 5 entries during an hour, then 10 again; the first such refusal is a warning ("%s refuses pages of %s trigger log entries, %s are asked for during %s seconds"), later ones debug records |
+| Device pace | `_listened` entries of the poller | A device whose page is refused waits twice as long at each refusal in a row, from 1 s up to 30 s. A device that is not a button is read every 15 s (`_UNBATCHED_INTERVAL`) while the hub takes one query per device, since its state comes with each refresh of the hub anyway. A button paired with a camera hub whose log stayed empty for 10 good reads in a row (`_EMPTY_READS`) is read every 30 s (`_EMPTY_INTERVAL`) until its log holds an entry, since some firmware keeps it empty whatever the presses. Every other device is read at every cycle |
+| Arming | `TapoKasaTriggerTracker` in `client/triggers.py`, one per registered device | The first good page arms the tracker: its mark is the highest identifier the page names (`start_id` or an entry). What the log holds then is history, never fired: at setup, at a reload, when an entity is enabled, when a device is registered anew |
+| New entries | `TapoKasaTriggerTracker.feed` | Entries above the mark are new. A page made only of new entries may hide more further back: the tracker asks for the page that starts at the oldest entry gathered, read in the same cycle, and keeps from it only the entries older than every one gathered. It stops when a page reaches the mark, when the entries gathered are as many as `sum`, when the oldest gathered is too old to be fired, or when `EVENT_MAX_ENTRIES` (50) are gathered. The entries are then fired oldest first and the mark moves to the newest |
+| Cap | `EVENT_MAX_ENTRIES` (50) | At most 50 entries are fired for one read of a log, the newest ones. When more were found, or the walk back stopped at the cap, the warning "A trigger log holds %s new entries or more since it was last read, older ones are not fired" is logged |
+| Staleness | `EVENT_STALE_SECONDS` (120) | An entry older than 120 s by the clock of the hub when it would be fired is dropped (debug record with the count), so that a press read late, after an outage, does not start an automation. While the time of the hub is unknown, entries are fired whatever their age |
+| Clock of the hub | `hub_time`, `catalog.HUB_CLOCKS`, `_CLOCK_TRUSTED` (60 s) | The time the hub last reported, from its time read (`SMART_TIME`, `timestamp`) or its clock status (`CLOCK`, `system.clock_status.seconds_from_1970`), plus the time elapsed since the poller noted it. When the first pages of a cycle hold a new entry that looks stale while the time was noted over 60 s ago, the clock reads of the hub are sent again (`async_read_now`) before any entry is aged: a SMART hub reports its time once an hour, and a hub that restarted or had its clock set stamps its entries by another clock. A failed read of the time leaves the entries aged by the last report |
+| Clearing | `TapoKasaTriggerTracker.feed` | A page whose newest identifier is below the mark shows a cleared log: the tracker arms again on it, firing nothing, and keeps the mark from before aside. When a later page holds entries above the current mark, the mark kept aside is dropped; if those entries reach it, the log is the one read before (a starting hub can answer an empty or short page by mistake), and nothing up to that mark is fired again |
+| Failures | `TapoKasaTriggerTracker.fail` | A failed read abandons the pages gathered without moving the mark, so that the next read gathers them again and nothing is fired twice. A page that comes back after the hub listed its device out of reach is set aside the same way; the entries are fired once the device is back within reach, unless they are stale by then. Failures are logged at debug level, the second in a row as a warning, and the recovery after a warning at info level, for the cycles, each device and the reads of the time |
+| Diagnostics | `diagnostics.py` | The pause, the duration of the last cycle, whether the pages travel in batches, and for each device whether its log is armed; never the entries |
+
+### Event entities
+
+`TapoKasaTriggerEvent` in `event.py`: one event entity per function of a
+paired device whose entry in the list of its hub (`CHILD_ENTRY`) lists the
+component `trigger_log`. Each new entry fires the event its name maps to; an
+entry of another name, or whose parameters make no event, fires nothing and
+is logged once at debug level (`log_unknown`).
+
+| Key | Devices | Entry names and event types | Enabled by default |
+|---|---|---|---|
+| `motion_event` | Motion sensors | `motion` → `motion` | No |
+| `contact_event` | Contact sensors | `open` → `opened`, `close` → `closed`, `keepOpen` → `left_open` | No |
+| `leak` | Leak sensors | `waterLeak` → `leak_detected`, `waterDry` → `leak_cleared` | No |
+| `comfort` | Temperature and humidity sensors | `tooDry` → `too_dry`, `tooWet` and `tooHumid` → `too_humid`, `tooHot` → `too_hot`, `tooCold` → `too_cold` | No |
+| `button` (named after its device) | Buttons | `singleClick` → `single_press`, `doubleClick` → `double_press`, `rotation` → `rotate_clockwise` for a positive `params.rotate_deg`, `rotate_counterclockwise` for a negative one, with the attribute `degrees` (`ATTR_DEGREES`) holding the angle without its sign; a turn without an angle fires nothing. The S200B (`_DIALLESS_MODELS`) offers no turn | Yes |
+| `press` | Battery light switches | `singleClick` with a boolean `params.on_off` → `turned_on` or `turned_off` | No |
+
+Only the buttons are enabled by default: the state of a sensor already comes
+with every refresh of its hub, and every enabled entity costs reads of its
+log.
+
+Unconfirmed: the names of the comfort alerts other than `tooDry`, which are
+taken from the names of the settings they follow; how an S200D logs a turn
+of its dial (the integration expects a `rotation` entry whose `rotate_deg`
+is positive clockwise and negative the other way). A capture of the log of
+a T310 or T315 after each alert, and of an S200D after turns in both
+directions, would confirm them.
+
 ## Status per event type
 
 | Event | Mains camera or doorbell reached directly (camera account) | Battery camera or doorbell | Camera or doorbell paired with a hub |
@@ -703,6 +817,17 @@ identify devices).
 
 Without the camera account, a mains device has no ONVIF subscription: only
 the `last_alert` time and the doorbell press remain.
+
+| Event of a device paired over the sub-GHz radio of a hub | Status |
+|---|---|
+| Single and double press of a button | Implemented (trigger log; enabled by default) |
+| Turn of the dial of a button | Implemented (trigger log); Unconfirmed: the entry of an S200D |
+| Press on a battery light switch, with the state set | Implemented (trigger log; disabled by default) |
+| Motion detection | Implemented (trigger log; disabled by default) and as a binary sensor from the refresh of the hub |
+| Contact opened, closed, left open | Implemented (trigger log; disabled by default) and as a binary sensor from the refresh of the hub |
+| Leak detected, leak cleared | Implemented (trigger log; disabled by default) |
+| Too dry, too humid, too hot, too cold | Implemented (trigger log; disabled by default); Unconfirmed: every name but `tooDry` |
+| Paging back through a log, arming, clearing, staleness by the clock of the hub, 50-entry cap | Implemented |
 
 ## Known-answer vectors
 
@@ -728,8 +853,15 @@ Durations and times: `duration(600)` is `PT600S`; `zulu` writes
   ONVIF.
 - Whether a wired hybrid doorbell (D235, D260) serves ONVIF.
 - Whether the ring datagram is a broadcast, and what its payload holds.
-- The `last_alarm_type` value of a doorbell press.
+- The `last_alarm_type` value of a doorbell press (`ring` or `doorbell`),
+  and how long after the press the datagram arrives and the last alarm
+  moves.
 - The pet bit of `events_1` and the shape of the `searchDetectionList`
   answer around its items.
 - The delay between a detection and its ONVIF message, and the shortest
   time a detection stays `true`.
+- The `page_size` every hub takes for `get_trigger_logs` (10 is asked for,
+  5 after a refusal), the size a hub answers when it is left out (5), and
+  whether a page asked from a `start_id` includes that entry.
+- The names of the comfort alerts of the temperature and humidity sensors
+  other than `tooDry`, and how an S200D logs a turn of its dial.

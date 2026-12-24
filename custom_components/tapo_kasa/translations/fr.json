@@ -111,6 +111,9 @@
       },
       "alarm_trigger_person": {
         "name": "Alarme sur détection de personnes"
+      },
+      "child_lock": {
+        "name": "Sécurité enfant"
       }
     },
     "siren": {
@@ -156,6 +159,89 @@
       },
       "last_alert": {
         "name": "Dernière alerte"
+      },
+      "alarm_source": {
+        "name": "Provenance de l'alarme"
+      },
+      "clock_offset": {
+        "name": "Décalage de l'horloge"
+      },
+      "memory_usage": {
+        "name": "Utilisation de la mémoire"
+      },
+      "jamming_signal_strength": {
+        "name": "Niveau de bruit radio"
+      },
+      "report_interval": {
+        "name": "Intervalle de rapport"
+      },
+      "leak_status": {
+        "name": "État de fuite",
+        "state": {
+          "normal": "Normal",
+          "water_leak": "Fuite d'eau",
+          "water_dry": "Asséché"
+        }
+      },
+      "last_leak": {
+        "name": "Dernière fuite"
+      },
+      "temperature_comfort": {
+        "name": "Confort thermique",
+        "state": {
+          "too_cold": "Trop froid",
+          "comfortable": "Confortable",
+          "too_hot": "Trop chaud"
+        }
+      },
+      "humidity_comfort": {
+        "name": "Confort hygrométrique",
+        "state": {
+          "too_dry": "Trop sec",
+          "comfortable": "Confortable",
+          "too_humid": "Trop humide"
+        }
+      },
+      "temperature_comfort_deviation": {
+        "name": "Écart de confort thermique"
+      },
+      "usage_today": {
+        "name": "Utilisation aujourd'hui"
+      },
+      "usage_past_7_days": {
+        "name": "Utilisation des 7 derniers jours"
+      },
+      "usage_past_30_days": {
+        "name": "Utilisation des 30 derniers jours"
+      },
+      "valve_state": {
+        "name": "État de la vanne",
+        "state": {
+          "error": "Erreur",
+          "calibrating": "Étalonnage",
+          "summer_mode": "Mode été",
+          "hold": "Consigne maintenue",
+          "heating": "Chauffe",
+          "idle": "Inactif"
+        }
+      },
+      "next_schedule": {
+        "name": "Prochaine programmation"
+      },
+      "humidity_offset": {
+        "name": "Décalage d'humidité"
+      },
+      "boost_end": {
+        "name": "Fin du mode boost"
+      },
+      "hold_end": {
+        "name": "Fin du maintien de la consigne"
+      },
+      "device_time": {
+        "name": "Heure de l'appareil"
+      },
+      "ip_address": {
+        "name": "Adresse IP"
       }
     },
     "light": {
@@ -196,6 +282,12 @@
       },
       "sync_clock": {
         "name": "Synchroniser l'horloge"
+      },
+      "pair": {
+        "name": "Associer un nouvel appareil"
+      },
+      "unpair": {
+        "name": "Dissocier l'appareil"
       }
     },
     "number": {
@@ -231,6 +323,15 @@
       },
       "ring_duration": {
         "name": "Durée de la sonnerie"
+      },
+      "temperature_offset": {
+        "name": "Décalage de température"
+      },
+      "minimum_temperature": {
+        "name": "Température minimale"
+      },
+      "maximum_temperature": {
+        "name": "Température maximale"
       }
     },
     "select": {
@@ -393,6 +494,30 @@
           "15_minutes": "15 minutes",
           "30_minutes": "30 minutes"
         }
+      },
+      "siren_volume": {
+        "name": "Volume de la sirène",
+        "state": {
+          "mute": "Muet",
+          "low": "Faible",
+          "normal": "Normal",
+          "high": "Élevé"
+        }
+      },
+      "led_mode": {
+        "name": "Mode de la LED",
+        "state": {
+          "always": "Toujours allumée",
+          "never": "Toujours éteinte",
+          "night_mode": "Éteinte la nuit"
+        }
+      },
+      "temperature_unit": {
+        "name": "Unité de température",
+        "state": {
+          "celsius": "Celsius",
+          "fahrenheit": "Fahrenheit"
+        }
       }
     },
     "event": {
@@ -402,6 +527,78 @@
           "event_type": {
             "state": {
               "ring": "Sonnerie"
+            }
+          }
+        }
+      },
+      "motion": {
+        "name": "Mouvement",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "motion": "Mouvement"
+            }
+          }
+        }
+      },
+      "contact": {
+        "name": "Contact",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "opened": "Ouvert",
+              "closed": "Fermé",
+              "left_open": "Resté ouvert"
+            }
+          }
+        }
+      },
+      "leak": {
+        "name": "Fuite",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "leak_detected": "Fuite détectée",
+              "leak_cleared": "Fuite résorbée"
+            }
+          }
+        }
+      },
+      "comfort": {
+        "name": "Confort",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "too_dry": "Trop sec",
+              "too_humid": "Trop humide",
+              "too_hot": "Trop chaud",
+              "too_cold": "Trop froid"
+            }
+          }
+        }
+      },
+      "button": {
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "single_press": "Appui simple",
+              "double_press": "Double appui",
+              "rotate_clockwise": "Tourné dans le sens horaire",
+              "rotate_counterclockwise": "Tourné dans le sens antihoraire"
+            }
+          },
+          "degrees": {
+            "name": "Degrés"
+          }
+        }
+      },
+      "press": {
+        "name": "Appui",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "turned_on": "Allumé",
+              "turned_off": "Éteint"
             }
           }
         }
@@ -442,6 +639,51 @@
           "off": "Non détecté",
           "on": "Détecté"
         }
+      },
+      "overheated": {
+        "name": "Surchauffe"
+      },
+      "cloud_connection": {
+        "name": "Connexion au cloud"
+      },
+      "battery_low": {
+        "name": "Batterie faible"
+      },
+      "leak_alarm": {
+        "name": "Alarme de fuite"
+      },
+      "temperature_warning": {
+        "name": "Avertissement de température"
+      },
+      "humidity_warning": {
+        "name": "Avertissement d'humidité"
+      },
+      "double_press": {
+        "name": "Détection du double appui"
+      },
+      "valve_error": {
+        "name": "Erreur de la vanne"
+      },
+      "summer_mode": {
+        "name": "Mode été"
+      },
+      "external_sensor": {
+        "name": "Capteur de température externe"
+      },
+      "boost": {
+        "name": "Mode boost"
+      },
+      "hold": {
+        "name": "Maintien de la consigne"
+      },
+      "hub_recording": {
+        "name": "Enregistrement sur le stockage du hub"
+      },
+      "continuous_recording": {
+        "name": "Enregistrement continu"
+      },
+      "backup_wifi": {
+        "name": "Wi-Fi de secours"
       }
     },
     "media_player": {
@@ -470,6 +712,9 @@
     },
     "child_offline": {
       "message": "Le hub signale que l'appareil est hors ligne"
+    },
+    "child_removed": {
+      "message": "L'appareil n'est plus associé à son hub et peut être supprimé depuis la page de l'appareil"
     },
     "invalid_auth": {
       "message": "L'appareil a refusé les identifiants"
@@ -521,6 +766,9 @@
     },
     "update_install_interrupted": {
       "message": "L'entité du micrologiciel a été supprimée avant la fin de la mise à jour du micrologiciel"
+    },
+    "update_check_installing": {
+      "message": "L'appareil installe une mise à jour du micrologiciel, recherchez les nouvelles versions une fois l'installation terminée"
     },
     "motor_busy": {
       "message": "Le moteur de la caméra est occupé, réessayez une fois qu'il s'est arrêté"
@@ -602,6 +850,57 @@
     },
     "camera_account_refused": {
       "message": "L'appareil a refusé le compte de la caméra, vérifiez-le dans l'application Tapo et reconfigurez l'entrée"
+    },
+    "unsupported_setting": {
+      "message": "L'appareil ne prend pas en charge ce réglage"
+    },
+    "invalid_params": {
+      "message": "L'appareil a refusé les valeurs envoyées avec la requête {method}"
+    },
+    "child_failure": {
+      "message": "L'appareil n'a pas exécuté la requête {method} relayée par son hub"
+    },
+    "third_party_compatibility": {
+      "message": "L'appareil refuse la connexion tant que l'option Compatibilité tierce n'est pas activée dans l'application Tapo"
+    },
+    "summer_mode_active": {
+      "message": "La vanne est en mode été et ne chauffe pas tant que le mode été n'est pas désactivé dans l'application Tapo"
+    },
+    "unknown_tone": {
+      "message": "La sirène n'a aucun son nommé {tone}"
+    },
+    "siren_duration_range": {
+      "message": "La durée de la sirène doit être comprise entre {min} et {max} secondes"
+    },
+    "siren_volume_zero": {
+      "message": "Le volume de la sirène doit être supérieur à 0 sur cet appareil"
+    },
+    "pairing_in_progress": {
+      "message": "Le hub recherche déjà des appareils à associer"
+    },
+    "firmware_download_failed": {
+      "message": "L'appareil n'a pas pu télécharger le nouveau micrologiciel"
+    },
+    "firmware_check_failed": {
+      "message": "Le nouveau micrologiciel a échoué à la vérification d'installation de l'appareil"
+    },
+    "firmware_transfer_failed": {
+      "message": "Le hub n'a pas pu transférer le nouveau micrologiciel à l'appareil"
+    },
+    "firmware_failed": {
+      "message": "La mise à jour du micrologiciel a échoué avec le code d'erreur {code}"
+    },
+    "remove_root_device": {
+      "message": "L'appareil {device} représente son entrée de configuration et ne peut pas être supprimé seul : supprimez plutôt l'entrée de configuration"
+    },
+    "remove_paired_device": {
+      "message": "L'appareil {device} est toujours associé au hub {hub} : dissociez-le avec son bouton Dissocier l'appareil ou dans l'application Tapo, il disparaîtra ensuite de lui-même de Home Assistant ou pourra être supprimé"
+    },
+    "remove_paired_camera": {
+      "message": "L'appareil {device} est toujours associé au hub {hub} : dissociez-le du hub dans l'application Tapo, il disparaîtra ensuite de lui-même de Home Assistant ou pourra être supprimé"
+    },
+    "remove_listed_camera": {
+      "message": "Le hub {hub} répertorie toujours l'appareil {device} : retirez-le du hub dans l'application Tapo, il disparaîtra ensuite de lui-même de Home Assistant ou pourra être supprimé"
     }
   },
   "config": {
@@ -609,7 +908,7 @@
     "step": {
       "user": {
         "title": "Ajouter un appareil TP-Link",
-        "description": "Saisissez l'adresse d'une caméra, d'une sonnette, d'un hub de caméras ou d'un carillon Tapo. L'appareil est alors identifié, sans aucun identifiant, pour déterminer sa méthode de connexion.",
+        "description": "Saisissez l'adresse d'une caméra, d'une sonnette, d'un carillon ou d'un hub Tapo, ou d'un hub Kasa. L'appareil est alors interrogé, sans aucun identifiant, pour déterminer sa méthode de connexion.",
         "data": {
           "host": "Hôte",
           "port": "Port"
@@ -656,6 +955,14 @@
       "discovery_confirm": {
         "title": "Appareil TP-Link découvert",
         "description": "Voulez-vous configurer {name} ({host}) ? Vous saisirez ensuite les identifiants avec lesquels l'appareil se connecte."
+      },
+      "discovery_confirm_hub": {
+        "title": "Appareil TP-Link découvert",
+        "description": "Voulez-vous configurer {name} ({host}) séparément ? L'appareil est aussi accessible via {hub} : une fois ajouté ici, il est contacté directement, avec toutes ses fonctions, et {hub} ne l'affiche plus. Vous saisirez ensuite les identifiants avec lesquels l'appareil se connecte."
+      },
+      "hub_confirm": {
+        "title": "Appareil TP-Link découvert",
+        "description": "Voulez-vous configurer {name} ({host}) séparément ? L'appareil est aussi accessible via {hub} : une fois ajouté ici, il est contacté directement, avec toutes ses fonctions, et {hub} ne l'affiche plus."
       },
       "reauth_confirm": {
         "title": "Réauthentifier",
@@ -710,14 +1017,19 @@
       "cannot_connect": "L'appareil est injoignable ou n'a pas répondu à temps",
       "cannot_connect_stream": "Impossible d'ouvrir le flux vidéo de l'appareil, vérifiez que le compte de la caméra existe et que le port 554 de l'appareil est joignable",
       "incomplete_stream_account": "Renseignez à la fois le nom d'utilisateur et le mot de passe, ou laissez les deux vides",
-      "invalid_auth": "L'appareil a refusé les identifiants. Vérifiez-les et, pour une caméra, une sonnette ou un hub, vérifiez que la compatibilité avec les services tiers est activée dans l'application Tapo",
+      "invalid_auth": "L'appareil a refusé les identifiants. Vérifiez-les et, pour une caméra, une sonnette ou un hub, assurez-vous que la compatibilité avec les services tiers est activée dans l'application Tapo",
       "invalid_host": "Saisissez une adresse IP ou un nom d'hôte valide",
       "invalid_stream_auth": "L'appareil a refusé le compte de la caméra, vérifiez son nom d'utilisateur et son mot de passe",
+      "login_scheme": "L'appareil est passé à une autre méthode de connexion, par exemple après une mise à jour du micrologiciel, et a également refusé la connexion avec celle-ci. Assurez-vous que l'intégration est à jour, puis saisissez de nouveau l'adresse de l'appareil pour relancer son identification",
+      "third_party_compatibility": "L'appareil refuse les applications locales. Pendant que l'appareil est en ligne, ouvrez Moi > Services tiers dans l'application Tapo et activez l'option Compatibilité tierce, ou désactivez-la puis réactivez-la si elle est déjà activée, puis réessayez. Redémarrez l'appareil s'il refuse toujours",
       "unsupported_device": "L'appareil ou sa méthode de connexion n'est pas pris en charge"
     },
     "abort": {
+      "account_locked": "L'appareil a suspendu les connexions après trop de tentatives échouées, réessayez dans {minutes} min",
       "already_configured": "L'appareil est déjà configuré",
       "cannot_connect": "L'appareil est injoignable ou n'a pas répondu à temps",
+      "invalid_auth": "L'appareil a refusé les identifiants. Vérifiez-les et, pour une caméra, une sonnette ou un hub, assurez-vous que la compatibilité avec les services tiers est activée dans l'application Tapo",
+      "third_party_compatibility": "L'appareil refuse les applications locales. Pendant que l'appareil est en ligne, ouvrez Moi > Services tiers dans l'application Tapo et activez l'option Compatibilité tierce, ou désactivez-la puis réactivez-la si elle est déjà activée, puis réessayez. Redémarrez l'appareil s'il refuse toujours",
       "unique_id_mismatch": "L'appareil à cette adresse n'est pas celui de cette entrée",
       "unsupported_device": "L'appareil ou sa méthode de connexion n'est pas pris en charge"
     }
@@ -732,9 +1044,12 @@
         },
         "data_description": {
           "rtsp_transport": "Mode de transport des flux vidéo depuis l'appareil. TCP fonctionne sur tous les réseaux : ne le modifiez que si les flux ne se lisent pas.",
-          "time_sync": "Maintenir l'horloge de l'appareil alignée sur celle de Home Assistant, pour un appareil tenu à l'écart d'Internet qui ne peut pas joindre de serveur de temps. L'horloge est réglée via ONVIF, c'est pourquoi cette option nécessite le compte de la caméra."
+          "time_sync": "Maintenir l'horloge de l'appareil alignée sur celle de Home Assistant, pour un appareil tenu à l'écart d'Internet qui ne peut pas joindre de serveur de temps. Une caméra ou une sonnette reçoit l'heure via ONVIF, c'est pourquoi elle nécessite le compte de la caméra ; un hub Tapo H100 ou H110 et un hub Kasa KH100 la reçoivent directement."
         }
       }
+    },
+    "abort": {
+      "camera_account_required": "Les options d'une caméra ou d'une sonnette, le transport du flux et la synchronisation de l'horloge, nécessitent le compte de la caméra. Ajoutez ce compte en reconfigurant l'appareil. Une caméra ou une sonnette sur batterie n'utilise pas de compte de la caméra et n'a donc aucune option"
     }
   },
   "selector": {
@@ -782,6 +1097,26 @@
     "onvif_failed": {
       "title": "Les détections de {name} ne sont pas reçues",
       "description": "{name} refuse de façon répétée l'abonnement à ses détections. Redémarrez l'appareil. Home Assistant continue d'essayer et ce problème disparaît dès que les détections sont de nouveau reçues."
+    },
+    "login_scheme": {
+      "title": "{name} a changé de méthode de connexion",
+      "description": "{name} a changé sa façon d'accepter les connexions, par exemple après une mise à jour du micrologiciel, et Home Assistant n'a pas pu se connecter avec la nouvelle méthode. Mettez à jour l'intégration, reconfigurez-la pour vous assurer que l'adresse de l'appareil est toujours la bonne, et vérifiez le compte dans l'application Tapo. Ce problème disparaît à la prochaine connexion réussie."
+    },
+    "third_party_compatibility": {
+      "title": "{name} refuse la connexion de Home Assistant",
+      "description": "{name} refuse la connexion des applications locales. Dans l'application Tapo, ouvrez la page Services tiers et activez l'option Compatibilité tierce ; si elle est déjà activée, désactivez-la puis réactivez-la. Ce problème disparaît à la prochaine connexion réussie."
+    },
+    "sd_card": {
+      "title": "La carte SD de {name} nécessite votre attention",
+      "description": "{name} signale un problème avec sa carte SD, ses enregistrements risquent donc de ne pas être sauvegardés. Vérifiez la carte dans l'application Tapo, puis formatez-la ou remplacez-la. Ce problème disparaît dès que la carte fonctionne de nouveau correctement."
+    },
+    "device_locked": {
+      "title": "{name} a suspendu les connexions",
+      "description": "{name} refuse les connexions pendant {minutes} minutes après trop de tentatives échouées, et Home Assistant attend jusque-là avant de se reconnecter. Assurez-vous qu'aucune autre application n'essaie de se connecter à l'appareil avec de mauvais identifiants. Ce problème disparaît dès qu'une connexion est acceptée."
+    },
+    "device_unreachable": {
+      "title": "{name} est injoignable",
+      "description": "{name} ne répond plus depuis plusieurs heures. Assurez-vous que l'appareil est allumé et connecté au réseau, et que son adresse n'a pas changé ; si elle a changé, reconfigurez l'intégration avec la nouvelle adresse. Ce problème disparaît dès que l'appareil répond de nouveau."
     }
   },
   "services": {

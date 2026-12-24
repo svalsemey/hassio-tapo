@@ -21,7 +21,7 @@
       "notes": "Product facts that place the model.",
       "unconfirmed": "Statements that still need a device, each with what would confirm it.",
       "documents": "Documents under docs/ that describe the model, the main one first.",
-      "integration": "status (Supported or Not supported), kind (TapoKasaDeviceKind value given by the integration: camera, doorbell, hub, chime), dialect and encryption (TapoKasaDialect and TapoKasaEncryption values the identification selects), refusals (enumerations.refusal, why the integration does not drive the model, one per firmware path), dhcp_hostname_match (whether a host name made of the model and the end of the MAC address matches a DHCP matcher of the manifest; null for children, which have no address)."
+      "integration": "status (Supported or Not supported; it follows what a model announces, its family and scheme and, for a hub child, its category, never its name, so a model whose transports are all expected from its family carries the status those announcements get, Unconfirmed until a discovery answer shows them, as the H110C, Supported as a hub since the integration drives any SMART.TAPOHUB announcing KLAP), kind (TapoKasaDeviceKind value given by the integration: camera, doorbell, hub, chime, and for the sub-GHz children of a hub the kind of their category: motion_sensor, contact_sensor, leak_sensor, climate_sensor, button, switch, thermostat, or accessory for any other subg. category), dialect and encryption (TapoKasaDialect and TapoKasaEncryption values the identification selects, for the transports listed; a hub child has the dialect of its hub and no encryption of its own), refusals (enumerations.refusal, why the integration does not drive the model, one per firmware path), dhcp_hostname_match (whether a host name made of the model and the end of the MAC address matches a DHCP host name matcher of the manifest; the matchers h1* and kh1* are also bound to a MAC range, which is not checked here; null for children, which have no address)."
     },
     "enumerations": {
       "family": {
@@ -60,12 +60,12 @@
         "via_parent": "No address of its own: requests are relayed by the parent"
       },
       "refusal": {
-        "legacy_iot": "Family of the IOT dialect: refused by the family prefix rule of client/probe.py when announced; a device that only answers the legacy discovery on UDP 9999 is not identified at all",
-        "smart_scheme": "SMART-dialect family announcing AES or TPAP over plain HTTP: client/probe.py only accepts KLAP outside the camera dialect",
-        "smart_dialect_kind": "SMART-dialect family announcing KLAP that is not a chime: device_kind in client/device.py refuses it, before the account is asked when discovery revealed the family, at login otherwise",
+        "legacy_iot": "Family of the IOT dialect: refused by the family prefix rule of client/probe.py when announced; a device that only answers the legacy discovery datagram, which client/probe.py sends to UDP 9999 next to the current one, is refused with the scheme xor",
+        "smart_scheme": "SMART-dialect family whose announcement client/probe.py cannot take: a scheme other than AES, KLAP or TPAP, or a TPAP offer in setup mode (pake 0), without the account password (pake without 2), that requires device attestation (dac 1), with a tls mode other than 0 and 1, or without a usable port (1 to 65535). Carried by the plugs and switches whose firmware offers TPAP with dac 1 (KP125M 1.4.1, P110M FR 1.4.1, S505D 1.4.0), which are refused at identification on that firmware and by smart_dialect_kind on the others. The robot vacuums also announce such a scheme (a TPAP offer with tls 2, a token login over TLS), but their family is refused whatever it announces, which undriven_family alone records",
+        "smart_dialect_kind": "SMART-dialect family that is neither a hub (family ending in HUB) nor a chime (family containing CHIME): device_kind in client/device.py refuses it, before the account is asked when discovery revealed the family, at login otherwise",
         "undriven_family": "SMART.TAPOROBOVAC: refused by client/probe.py whatever it announces",
-        "hub_child_category": "Paired with a camera hub under a category other than camera: left to the hub by client/device.py, no entity",
-        "parent_not_supported": "Paired with a hub that the integration does not drive",
+        "hub_child_category": "Paired with a hub under a category the integration leaves to the hub: neither a sub-GHz category (starting with subg.) nor, on a camera hub, camera or ipcamera. client/device.py creates no device and no entity for it, and the diagnostics list it under skipped by category and model; a model whose category is not known carries this value until its child list entry establishes the category",
+        "parent_not_supported": "Paired only with hubs that the integration does not drive (the Kasa KH300)",
         "unknown_channel": "Transport the client does not have or that is not known"
       }
     },
@@ -98,8 +98,8 @@
         "unknown": 1
       },
       "by_status": {
-        "Not supported": 121,
-        "Supported": 69
+        "Not supported": 106,
+        "Supported": 84
       }
     }
   },
@@ -237,8 +237,7 @@
         "encryption": [],
         "refusals": [
           "legacy_iot",
-          "smart_dialect_kind",
-          "smart_scheme"
+          "smart_dialect_kind"
         ],
         "dhcp_hostname_match": false
       }
@@ -736,7 +735,7 @@
         ],
         "confirmed": true
       },
-      "notes": "Energy meter. AES (1.1.3), KLAP (1.2.3), TPAP (1.4.1).",
+      "notes": "Energy meter. AES (1.1.3), KLAP (1.2.3), TPAP (1.4.1) with dac 1 and noc 1 in its offer, which client/probe.py refuses.",
       "unconfirmed": [],
       "documents": [
         "devices/plugs-and-switches.md"
@@ -747,8 +746,8 @@
         "dialect": null,
         "encryption": [],
         "refusals": [
-          "smart_dialect_kind",
-          "smart_scheme"
+          "smart_scheme",
+          "smart_dialect_kind"
         ],
         "dhcp_hostname_match": false
       }
@@ -866,8 +865,7 @@
         "dialect": null,
         "encryption": [],
         "refusals": [
-          "smart_dialect_kind",
-          "smart_scheme"
+          "smart_dialect_kind"
         ],
         "dhcp_hostname_match": false
       }
@@ -1003,8 +1001,7 @@
         "dialect": null,
         "encryption": [],
         "refusals": [
-          "smart_dialect_kind",
-          "smart_scheme"
+          "smart_dialect_kind"
         ],
         "dhcp_hostname_match": false
       }
@@ -1067,7 +1064,7 @@
         ],
         "confirmed": true
       },
-      "notes": "Energy meter. TPAP with key exchange suites 2 and 5 on FR 1.4.1.",
+      "notes": "Energy meter. TPAP with key exchange suites 2 and 5 and with dac 1 and noc 1 on FR 1.4.1, an offer client/probe.py refuses.",
       "unconfirmed": [],
       "documents": [
         "devices/plugs-and-switches.md"
@@ -1078,8 +1075,8 @@
         "dialect": null,
         "encryption": [],
         "refusals": [
-          "smart_dialect_kind",
-          "smart_scheme"
+          "smart_scheme",
+          "smart_dialect_kind"
         ],
         "dhcp_hostname_match": false
       }
@@ -1139,8 +1136,7 @@
         "dialect": null,
         "encryption": [],
         "refusals": [
-          "smart_dialect_kind",
-          "smart_scheme"
+          "smart_dialect_kind"
         ],
         "dhcp_hostname_match": false
       }
@@ -1401,7 +1397,7 @@
         "dialect": null,
         "encryption": [],
         "refusals": [
-          "smart_scheme"
+          "smart_dialect_kind"
         ],
         "dhcp_hostname_match": false
       }
@@ -1937,8 +1933,7 @@
         "dialect": null,
         "encryption": [],
         "refusals": [
-          "smart_dialect_kind",
-          "smart_scheme"
+          "smart_dialect_kind"
         ],
         "dhcp_hostname_match": false
       }
@@ -2276,7 +2271,7 @@
         "dialect": null,
         "encryption": [],
         "refusals": [
-          "smart_scheme"
+          "smart_dialect_kind"
         ],
         "dhcp_hostname_match": false
       }
@@ -2365,8 +2360,7 @@
         "encryption": [],
         "refusals": [
           "legacy_iot",
-          "smart_dialect_kind",
-          "smart_scheme"
+          "smart_dialect_kind"
         ],
         "dhcp_hostname_match": false
       }
@@ -2589,8 +2583,7 @@
         "dialect": null,
         "encryption": [],
         "refusals": [
-          "smart_dialect_kind",
-          "smart_scheme"
+          "smart_dialect_kind"
         ],
         "dhcp_hostname_match": false
       }
@@ -2635,13 +2628,11 @@
         "devices/plugs-and-switches.md"
       ],
       "integration": {
-        "status": "Not supported",
-        "kind": null,
-        "dialect": null,
+        "status": "Supported",
+        "kind": "switch",
+        "dialect": "smart",
         "encryption": [],
-        "refusals": [
-          "parent_not_supported"
-        ],
+        "refusals": [],
         "dhcp_hostname_match": null
       }
     },
@@ -2687,13 +2678,11 @@
         "devices/plugs-and-switches.md"
       ],
       "integration": {
-        "status": "Not supported",
-        "kind": null,
-        "dialect": null,
+        "status": "Supported",
+        "kind": "switch",
+        "dialect": "smart",
         "encryption": [],
-        "refusals": [
-          "parent_not_supported"
-        ],
+        "refusals": [],
         "dhcp_hostname_match": null
       }
     },
@@ -2797,7 +2786,7 @@
         "dialect": null,
         "encryption": [],
         "refusals": [
-          "smart_scheme"
+          "smart_dialect_kind"
         ],
         "dhcp_hostname_match": false
       }
@@ -2970,7 +2959,7 @@
         "encryption": [],
         "refusals": [
           "legacy_iot",
-          "smart_scheme"
+          "smart_dialect_kind"
         ],
         "dhcp_hostname_match": false
       }
@@ -3188,8 +3177,7 @@
         "dialect": null,
         "encryption": [],
         "refusals": [
-          "smart_dialect_kind",
-          "smart_scheme"
+          "smart_dialect_kind"
         ],
         "dhcp_hostname_match": false
       }
@@ -3316,8 +3304,7 @@
         "dialect": null,
         "encryption": [],
         "refusals": [
-          "smart_dialect_kind",
-          "smart_scheme"
+          "smart_dialect_kind"
         ],
         "dhcp_hostname_match": false
       }
@@ -3367,7 +3354,7 @@
         "dialect": null,
         "encryption": [],
         "refusals": [
-          "smart_scheme"
+          "smart_dialect_kind"
         ],
         "dhcp_hostname_match": false
       }
@@ -3427,7 +3414,7 @@
         ],
         "confirmed": true
       },
-      "notes": "TPAP on 1.4.0.",
+      "notes": "TPAP on 1.4.0 with dac 1 and noc 1 in its offer, which client/probe.py refuses.",
       "unconfirmed": [],
       "documents": [
         "devices/plugs-and-switches.md"
@@ -3438,8 +3425,8 @@
         "dialect": null,
         "encryption": [],
         "refusals": [
-          "smart_dialect_kind",
-          "smart_scheme"
+          "smart_scheme",
+          "smart_dialect_kind"
         ],
         "dhcp_hostname_match": false
       }
@@ -3567,8 +3554,7 @@
         "dialect": null,
         "encryption": [],
         "refusals": [
-          "smart_dialect_kind",
-          "smart_scheme"
+          "smart_dialect_kind"
         ],
         "dhcp_hostname_match": false
       }
@@ -4384,8 +4370,7 @@
         "dialect": null,
         "encryption": [],
         "refusals": [
-          "smart_dialect_kind",
-          "smart_scheme"
+          "smart_dialect_kind"
         ],
         "dhcp_hostname_match": false
       }
@@ -4497,8 +4482,7 @@
         "dialect": null,
         "encryption": [],
         "refusals": [
-          "smart_dialect_kind",
-          "smart_scheme"
+          "smart_dialect_kind"
         ],
         "dhcp_hostname_match": false
       }
@@ -5025,8 +5009,7 @@
         "dialect": null,
         "encryption": [],
         "refusals": [
-          "smart_dialect_kind",
-          "smart_scheme"
+          "smart_dialect_kind"
         ],
         "dhcp_hostname_match": false
       }
@@ -5089,8 +5072,7 @@
         "dialect": null,
         "encryption": [],
         "refusals": [
-          "smart_dialect_kind",
-          "smart_scheme"
+          "smart_dialect_kind"
         ],
         "dhcp_hostname_match": false
       }
@@ -5217,20 +5199,22 @@
         "confirmed": true
       },
       "notes": "Kasa sensor hub, SMART dialect on HTTP 80; accepts children of categories subg.trv, subg.trigger, subg.plugswitch; lists the components tpap, noc, migrate and support_presence_sensor on 1.7.5 while still announcing KLAP.",
-      "unconfirmed": [],
+      "unconfirmed": [
+        "Host names starting with kh1 from MAC addresses starting with F0:A7:31, which the DHCP matcher of the integration expects: a DHCP request of the hub would confirm it."
+      ],
       "documents": [
         "devices/hubs.md"
       ],
       "integration": {
-        "status": "Not supported",
-        "kind": null,
-        "dialect": null,
-        "encryption": [],
-        "refusals": [
-          "smart_dialect_kind",
-          "smart_scheme"
+        "status": "Supported",
+        "kind": "hub",
+        "dialect": "smart",
+        "encryption": [
+          "aes",
+          "klap"
         ],
-        "dhcp_hostname_match": false
+        "refusals": [],
+        "dhcp_hostname_match": true
       }
     },
     {
@@ -5271,6 +5255,13 @@
             "1.5.5",
             "1.5.10"
           ]
+        },
+        {
+          "scheme": "tpap",
+          "port": 80,
+          "https": false,
+          "login_version": null,
+          "firmware": []
         }
       ],
       "attachment": "standalone_parent",
@@ -5341,21 +5332,23 @@
       },
       "notes": "Sensor hub, SMART dialect on HTTP 80; siren with alarm types; accepts children of categories subg.trigger, subg.trv, subg.plugswitch. EU firmware 1.2.3, 1.5.5 and 1.5.10 announce AES, AU 1.5.23 announces KLAP.",
       "unconfirmed": [
-        "TPAP on firmware 1.7.10, which then answers the KLAP handshake with HTTP 403 while Third-Party Compatibility is off: a discovery answer of that firmware would confirm it."
+        "TPAP on firmware 1.7.10, which then answers the KLAP handshake with HTTP 403 while Third-Party Compatibility is off: a discovery answer of that firmware would confirm it.",
+        "Host names starting with h1 from MAC addresses starting with 3C:52:A1, which the DHCP matcher of the integration expects: a DHCP request of the hub would confirm it."
       ],
       "documents": [
         "devices/hubs.md"
       ],
       "integration": {
-        "status": "Not supported",
-        "kind": null,
-        "dialect": null,
-        "encryption": [],
-        "refusals": [
-          "smart_dialect_kind",
-          "smart_scheme"
+        "status": "Supported",
+        "kind": "hub",
+        "dialect": "smart",
+        "encryption": [
+          "aes",
+          "klap",
+          "tpap"
         ],
-        "dhcp_hostname_match": false
+        "refusals": [],
+        "dhcp_hostname_match": true
       }
     },
     {
@@ -5398,13 +5391,11 @@
         "devices/hub-children.md"
       ],
       "integration": {
-        "status": "Not supported",
-        "kind": null,
-        "dialect": null,
+        "status": "Supported",
+        "kind": "motion_sensor",
+        "dialect": "smart",
         "encryption": [],
-        "refusals": [
-          "parent_not_supported"
-        ],
+        "refusals": [],
         "dhcp_hostname_match": null
       }
     },
@@ -5451,14 +5442,11 @@
         "devices/camera-hubs.md"
       ],
       "integration": {
-        "status": "Not supported",
-        "kind": null,
-        "dialect": null,
+        "status": "Supported",
+        "kind": "contact_sensor",
+        "dialect": "smart",
         "encryption": [],
-        "refusals": [
-          "hub_child_category",
-          "parent_not_supported"
-        ],
+        "refusals": [],
         "dhcp_hostname_match": null
       }
     },
@@ -5501,13 +5489,11 @@
         "devices/hub-children.md"
       ],
       "integration": {
-        "status": "Not supported",
-        "kind": null,
-        "dialect": null,
+        "status": "Supported",
+        "kind": "leak_sensor",
+        "dialect": "smart",
         "encryption": [],
-        "refusals": [
-          "parent_not_supported"
-        ],
+        "refusals": [],
         "dhcp_hostname_match": null
       }
     },
@@ -5554,14 +5540,11 @@
         "devices/camera-hubs.md"
       ],
       "integration": {
-        "status": "Not supported",
-        "kind": null,
-        "dialect": null,
+        "status": "Supported",
+        "kind": "climate_sensor",
+        "dialect": "smart",
         "encryption": [],
-        "refusals": [
-          "hub_child_category",
-          "parent_not_supported"
-        ],
+        "refusals": [],
         "dhcp_hostname_match": null
       }
     },
@@ -5608,14 +5591,11 @@
         "devices/camera-hubs.md"
       ],
       "integration": {
-        "status": "Not supported",
-        "kind": null,
-        "dialect": null,
+        "status": "Supported",
+        "kind": "climate_sensor",
+        "dialect": "smart",
         "encryption": [],
-        "refusals": [
-          "hub_child_category",
-          "parent_not_supported"
-        ],
+        "refusals": [],
         "dhcp_hostname_match": null
       }
     },
@@ -5662,14 +5642,11 @@
         "devices/camera-hubs.md"
       ],
       "integration": {
-        "status": "Not supported",
-        "kind": null,
-        "dialect": null,
+        "status": "Supported",
+        "kind": "button",
+        "dialect": "smart",
         "encryption": [],
-        "refusals": [
-          "hub_child_category",
-          "parent_not_supported"
-        ],
+        "refusals": [],
         "dhcp_hostname_match": null
       }
     },
@@ -5713,13 +5690,11 @@
         "devices/hub-children.md"
       ],
       "integration": {
-        "status": "Not supported",
-        "kind": null,
-        "dialect": null,
+        "status": "Supported",
+        "kind": "button",
+        "dialect": "smart",
         "encryption": [],
-        "refusals": [
-          "parent_not_supported"
-        ],
+        "refusals": [],
         "dhcp_hostname_match": null
       }
     },
@@ -5767,13 +5742,11 @@
         "devices/hub-children.md"
       ],
       "integration": {
-        "status": "Not supported",
-        "kind": null,
-        "dialect": null,
+        "status": "Supported",
+        "kind": "thermostat",
+        "dialect": "smart",
         "encryption": [],
-        "refusals": [
-          "parent_not_supported"
-        ],
+        "refusals": [],
         "dhcp_hostname_match": null
       }
     },
@@ -5816,13 +5789,11 @@
         "devices/hub-children.md"
       ],
       "integration": {
-        "status": "Not supported",
-        "kind": null,
-        "dialect": null,
+        "status": "Supported",
+        "kind": "thermostat",
+        "dialect": "smart",
         "encryption": [],
-        "refusals": [
-          "parent_not_supported"
-        ],
+        "refusals": [],
         "dhcp_hostname_match": null
       }
     },
@@ -9115,7 +9086,7 @@
       "matter": null,
       "notes": null,
       "unconfirmed": [
-        "Power source: the test data of the integration (tests/fixtures/doorbell_d225.json) models it on mains power, without a battery component; the component list of a device would confirm it."
+        "Power source: the test data of this repository models it on mains power, without a battery component; the component list of a device would confirm it."
       ],
       "documents": [
         "devices/doorbells.md"
@@ -9306,7 +9277,7 @@
       "notes": "Variant of the D225 doorbell range.",
       "unconfirmed": [
         "Not tested on this model; a diagnostics file would confirm it.",
-        "Firmware 1.2.6, its power source, and a DHCP host name starting with td, which no DHCP matcher of the manifest catches: its getDeviceInfo answer and a DHCP log would confirm them."
+        "Firmware 1.2.6, its power source, and a DHCP host name starting with td, two digits and an underscore, which the DHCP matcher of the integration expects: its getDeviceInfo answer and a DHCP request would confirm them."
       ],
       "documents": [
         "devices/doorbells.md"
@@ -9319,7 +9290,7 @@
           "passthrough"
         ],
         "refusals": [],
-        "dhcp_hostname_match": false
+        "dhcp_hostname_match": true
       }
     },
     {
@@ -9357,7 +9328,9 @@
       "battery": true,
       "matter": null,
       "notes": "Battery doorbell (component wakeUp). Discovery carries encrypt_type [\"3\"] without encrypt_info.",
-      "unconfirmed": [],
+      "unconfirmed": [
+        "A host name starting with td, two digits and an underscore, which the DHCP matcher of the integration expects: a DHCP request of the doorbell would confirm it."
+      ],
       "documents": [
         "devices/doorbells.md",
         "devices/cameras/power.md"
@@ -9370,7 +9343,7 @@
           "passthrough"
         ],
         "refusals": [],
-        "dhcp_hostname_match": false
+        "dhcp_hostname_match": true
       }
     },
     {
@@ -9399,6 +9372,13 @@
           "firmware": [
             "1.1.3"
           ]
+        },
+        {
+          "scheme": "tpap",
+          "port": 80,
+          "https": false,
+          "login_version": 2,
+          "firmware": []
         }
       ],
       "attachment": "standalone",
@@ -9408,7 +9388,9 @@
       "battery": null,
       "matter": null,
       "notes": "Chime of the doorbells, SMART dialect over KLAP on HTTP 80; ringtone settings per paired doorbell.",
-      "unconfirmed": [],
+      "unconfirmed": [
+        "TPAP on HTTP port 80 with lv 2 on firmware 1.3.1, or after some time of use, while the KLAP handshake answers HTTP 403: a discovery answer and a handshake1 of such a chime would confirm it."
+      ],
       "documents": [
         "devices/chimes.md"
       ],
@@ -9417,7 +9399,8 @@
         "kind": "chime",
         "dialect": "smart",
         "encryption": [
-          "klap"
+          "klap",
+          "tpap"
         ],
         "refusals": [],
         "dhcp_hostname_match": true
@@ -9546,9 +9529,10 @@
         ],
         "confirmed": true
       },
-      "notes": "Camera hub, camera dialect on HTTPS 443; pairs battery cameras and doorbells (category camera) and sub-GHz sensors and buttons; memory card for its cameras; siren. Firmware 1.6.5 and later also store the recordings of up to 4 Wi-Fi cameras (getGeneralDeviceList); firmware 1.7.5 serves its recordings on TCP 8800 with a SHA-256 digest.",
+      "notes": "Camera hub, camera dialect on HTTPS 443; pairs battery cameras and doorbells (category camera) and sub-GHz sensors and buttons; memory card for its cameras; siren. Firmware 1.6 and later also store the recordings of up to 4 Wi-Fi cameras (getGeneralDeviceList); firmware 1.7.5 serves its recordings on TCP 8800 with a SHA-256 digest.",
       "unconfirmed": [
-        "TPAP on port 443 on recent firmware, as for the cameras: a discovery answer of a recent firmware would confirm it."
+        "TPAP on port 443 on recent firmware, as for the cameras: a discovery answer of a recent firmware would confirm it.",
+        "Whether some firmware (1.3.6, EU) lists a camera with the MAC address of the hub instead of its own, and whether a camera is listed under the device_id it reports in its own identity, which alone then tells it apart: the child list of such a hub next to the identity of its cameras would confirm it."
       ],
       "documents": [
         "devices/camera-hubs.md"
@@ -9614,9 +9598,11 @@
         ],
         "confirmed": true
       },
-      "notes": "Camera hub (Smart HomeBase) with a built-in disk (component hardDisk) in place of a memory card; accepts the child category ipcamera; answers its child lists empty, or without their list member, while child_num is not 0; siren volume as a numeric text.",
+      "notes": "Camera hub (Smart HomeBase) with a built-in disk (component hardDisk) in place of a memory card; accepts the child category ipcamera; answers both child lists with start_index 0 and sum 0 and no list member, whatever is attached and whatever child_num says; lists its cameras and doorbells apart from its child list, with getGeneralDeviceList; siren volume as a numeric text.",
       "unconfirmed": [
-        "TPAP on port 443 on later firmware, as for the cameras: a discovery answer announcing it would confirm it."
+        "TPAP on port 443 on later firmware, as for the cameras: a discovery answer announcing it would confirm it.",
+        "Which devices child_num counts (cameras and doorbells only, as five hubs suggest), whether its child list ever holds a device, and whether it lists sub-GHz devices there: a child list of an H500 with sensors paired would confirm it.",
+        "The list of its cameras apart from its child list (getGeneralDeviceList), seen on 1.3.20 only and possibly refused on 1.3.18, with its 16 members per camera: the answer of an H500 on other firmware would confirm them."
       ],
       "documents": [
         "devices/camera-hubs.md"
@@ -10059,21 +10045,22 @@
       "notes": "H1-series hub with an infrared blaster; stores IR remote profiles as children of type SMART.TAPOREMOTE and category ir.remote.",
       "unconfirmed": [
         "Whether it also hosts sub-GHz sensors on every firmware: its child list would confirm it.",
-        "TPAP on port 80 from firmware 1.5.4, with the password sent unchanged (passwd_id 4): a discovery answer and a login capture would confirm it."
+        "TPAP on port 80 from firmware 1.5.4, with the password sent unchanged (passwd_id 4): a discovery answer and a login capture would confirm it.",
+        "Host names starting with h1 from MAC addresses starting with 3C:52:A1, which the DHCP matcher of the integration expects: a DHCP request of the hub would confirm it."
       ],
       "documents": [
         "devices/ir-hubs.md"
       ],
       "integration": {
-        "status": "Not supported",
-        "kind": null,
-        "dialect": null,
-        "encryption": [],
-        "refusals": [
-          "smart_dialect_kind",
-          "smart_scheme"
+        "status": "Supported",
+        "kind": "hub",
+        "dialect": "smart",
+        "encryption": [
+          "klap",
+          "tpap"
         ],
-        "dhcp_hostname_match": false
+        "refusals": [],
+        "dhcp_hostname_match": true
       }
     },
     {
@@ -10112,14 +10099,14 @@
         "devices/ir-hubs.md"
       ],
       "integration": {
-        "status": "Not supported",
-        "kind": null,
-        "dialect": null,
-        "encryption": [],
-        "refusals": [
-          "smart_dialect_kind"
+        "status": "Supported",
+        "kind": "hub",
+        "dialect": "smart",
+        "encryption": [
+          "klap"
         ],
-        "dhcp_hostname_match": false
+        "refusals": [],
+        "dhcp_hostname_match": true
       }
     },
     {
@@ -10160,7 +10147,7 @@
         "dialect": null,
         "encryption": [],
         "refusals": [
-          "parent_not_supported"
+          "hub_child_category"
         ],
         "dhcp_hostname_match": null
       }
@@ -10201,7 +10188,7 @@
         "dialect": null,
         "encryption": [],
         "refusals": [
-          "parent_not_supported"
+          "hub_child_category"
         ],
         "dhcp_hostname_match": null
       }

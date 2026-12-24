@@ -275,16 +275,17 @@ None of these entities exists in version 0.0.1: the integration has no
 
 - **DL110 announcing KLAP over HTTP.** `_identify` in
   `custom_components/tapo_kasa/client/probe.py` accepts any `SMART.*` family
-  that announces KLAP; `_async_identify` of
+  that announces KLAP, AES or TPAP (`_SMART_SCHEMES`); `_async_identify` of
   `custom_components/tapo_kasa/config_flow.py` then calls `device_kind` of
   `client/device.py`, which raises `TapoKasaUnsupportedError` for any family
-  of the smart dialect that does not contain `CHIME`. The flow stops with
-  `unsupported_device` before any account is asked for.
-- **DL110 announcing any other scheme.** `_identify` refuses it: outside the
-  camera dialect only KLAP is accepted. Same `unsupported_device`.
+  of the smart dialect that neither ends with `HUB` nor contains `CHIME`.
+  The flow stops with `unsupported_device` before any account is asked for.
+- **DL110 announcing AES or TPAP.** Same path and same
+  `unsupported_device`; any other scheme is refused by `_identify`.
 - **DL100.** Unconfirmed: whether it answers the UDP discovery. If it does
-  not, `async_probe` tries the camera login on HTTPS port 443, then the
-  first KLAP exchange (`/app/handshake1`) on port 80. The lock serves
+  not, `async_probe` tries, in order, the discover request of the SPAKE2+
+  login, the first KLAP exchange (`/app/handshake1`) and the AES handshake
+  on port 80, then the camera login on HTTPS port 443. The lock serves
   `/app/handshake1` on port 80, but expects the 48-byte body of its own
   scheme. Unconfirmed: how it answers a bare 16-byte seed; if it answered
   with 48 bytes the flow would ask for an account and fail at login, since

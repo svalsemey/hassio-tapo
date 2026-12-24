@@ -44,13 +44,13 @@ error codes) are in [requests.md](requests.md).
 |---|---|---|---|---|---|
 | Legacy XOR | TCP 9999, length-prefixed messages | none | Autokey XOR obfuscation (no secret) | `IOT.SMARTPLUGSWITCH`, `IOT.SMARTBULB` on original firmware; the system information of the EC70 and EC71 cameras | Not implemented |
 | KLAP version 1 | HTTP 80 | Proof of knowledge of `MD5(MD5(user) ‖ MD5(password))` | AES-128-CBC with a counter in the vector, SHA-256 signature | `IOT.SMARTPLUGSWITCH` on firmware of 2020-2021 (HS100 UK hardware 4.1) | Implemented |
-| KLAP version 2 | HTTP 80; HTTPS 4433 when announced | Proof of knowledge of `SHA-256(SHA-1(user) ‖ SHA-1(password))` | Same as version 1 | Every smart-dialect device announcing `KLAP` (plugs, strips, switches, bulbs, smart hubs, chime, some robot vacuums), and legacy-dialect devices announcing `lv` 2 | Implemented |
-| AES secure passthrough | HTTP 80 | RSA key exchange, then a login with hashed account | AES-128-CBC under a session key and vector, base64 inside JSON | Older firmware of the smart-dialect plugs, switches and hubs (H100 EU up to 1.5.10, KH100 up to 1.5.6) | Not implemented |
+| KLAP version 2 | HTTP 80; HTTPS 4433 when announced | Proof of knowledge of `SHA-256(SHA-1(user) ‖ SHA-1(password))` | Same as version 1 | Every smart-dialect device announcing `KLAP` (plugs, strips, switches, bulbs, smart hubs, chime, some robot vacuums), and legacy-dialect devices announcing `lv` 2 | Implemented; only the smart hubs and the chime are then driven |
+| AES secure passthrough | HTTP 80 | RSA key exchange, then a login with hashed account | AES-128-CBC under a session key and vector, base64 inside JSON | Older firmware of the smart-dialect plugs, switches and hubs (H100 EU up to 1.5.10, KH100 up to 1.5.6) | Implemented for the smart hubs and the chime |
 | Plain JSON over TLS with a token | HTTPS 4433 | Login with the upper-case hexadecimal MD5 of the password | TLS only | Robot vacuums on older firmware | Not implemented |
 | Kasa camera endpoint (LINKIE) | HTTPS 10443 | HTTP Basic: the Kasa account with the MD5 of its password, or the fixed account `admin` | Base64 of XOR obfuscation | `IOT.IPCAMERA` (EC60; KC100, KC110, KC200) | Not implemented |
 | Kasa camera video endpoint | HTTPS 19443 | HTTP Basic with the Kasa account | TLS only | First-generation Kasa cameras (EC60, EC70, EC71, KC100, KC110, KC200) | Not implemented |
 | Camera HTTPS channel | HTTPS 443 | Challenge and digest login, or plain-hash login | AES-128-CBC envelope inside TLS | Cameras, doorbells, camera hubs | Implemented, see [camera-channel.md](camera-channel.md) |
-| TPAP | HTTP 80, HTTPS 443 or 4433 | SPAKE2+ | AES-128-CCM frames | Newest firmware of every line | Implemented for the camera dialect, see [tpap.md](tpap.md) |
+| TPAP | HTTP 80, HTTPS 443 or 4433 | SPAKE2+ | AES-128-CCM frames | Newest firmware of every line | Implemented for the camera dialect, the smart hubs and the chime, see [tpap.md](tpap.md) |
 
 The transport carries opaque JSON text: it does not care about the request
 dialect. KLAP carries the smart dialect as well as the legacy one; XOR
@@ -308,10 +308,13 @@ and `{"system":{"get_sysinfo":{"err_code":0}}}` (41 bytes) gives
 
 Not implemented. `TapoKasaEncryption` in
 `custom_components/tapo_kasa/client/models.py` has no value for this
-transport and no transport class is registered for it. The probe never sends
-anything to port 9999 over UDP or TCP; a device that announces `XOR` in an
-answer to the current probe is refused with `TapoKasaUnsupportedError`
-carrying the scheme `xor` (see [discovery.md](discovery.md#decision-rules-of-the-integration)).
+transport and no transport class is registered for it. The probe sends the
+legacy `get_sysinfo` datagram to UDP port 9999 alongside the current probe,
+only to recognise a first-generation device, which it refuses with
+`TapoKasaUnsupportedError` carrying the scheme `xor`; nothing is sent to TCP
+port 9999. A device that announces `XOR` in an answer to the current probe
+is refused the same way (see
+[discovery.md](discovery.md#udp-part-_async_discover)).
 Implementing it needs a new `TapoKasaEncryption` value, a transport class
 registered for it with a TCP exchange of its own (the HTTP helper does not
 apply), the legacy dialect in the request layer, the legacy probe in
@@ -422,9 +425,21 @@ Other answers seen:
 
 | Answer | Meaning |
 |---|---|
-| HTTP 200 with the 6-byte body `200 OK`, or the HTML page `<html><body><center>200 OK</center></body></html>` | The firmware does not serve KLAP on this port any more (moved to another scheme, third-party access off). Not a credential problem |
-| HTTP 403 | Seen on an H100 with firmware 1.7.10 until "Third-Party Compatibility" was turned off and on again, and on camera hubs (H200), which do not speak KLAP. Unconfirmed: a D100C chime on firmware 1.3.1, or after some time of use, answers it too, cured by a reset or by turning "Third-Party Compatibility" off and on and restarting the chime (see [chimes.md](../devices/chimes.md#quirks)). The integration raises the generic `TapoKasaResponseError` (`_async_handshake` in `custom_components/tapo_kasa/client/klap.py`), which names no remedy |
+| HTTP 200 with a body of another size: the 6-byte body `200 OK`, or the HTML page `<html><body><center>200 OK</center></body></html>` | The firmware does not serve KLAP on this port any more. Unconfirmed: that it moved to the SPAKE2+ login (TPAP), whose `discover` request then gets an offer (see [tpap.md](tpap.md#discover-request)). Not a credential problem |
+| HTTP 403 | The device refuses the logins of local applications: seen on an H100 with firmware 1.7.10 until "Third-Party Compatibility" was turned off and on again, and on camera hubs (H200), which do not speak KLAP. Unconfirmed: a D100C chime on firmware 1.3.1, or after some time of use, answers it too, cured by a reset or by turning "Third-Party Compatibility" off and on and restarting the chime (see [chimes.md](../devices/chimes.md#quirks)). Not a credential problem: the remedy is the setting of the vendor app |
+| HTTP 500 or above | The device is too busy to open a session; the exchange can be tried again later |
 | HTTP 404 | Unconfirmed: a firmware that moved to another scheme |
+
+How the integration classifies these answers (`_async_handshake` and
+`_handshake_failure` in `custom_components/tapo_kasa/client/klap.py`):
+
+| Answer to `handshake1` or `handshake2` | Error raised | What follows |
+|---|---|---|
+| 403 | `TapoKasaCompatibilityError` | The `third_party_compatibility` error or repair issue; the setup is tried again after 30 s at the earliest, and the device is asked the TPAP `discover` request first (see [discovery.md](discovery.md#identification-again-after-a-firmware-update)) |
+| 500 or above | `TapoKasaConnectionError` | Handled as a failure to reach the device |
+| Any other error status | `TapoKasaResponseError` | Handled as an unusable answer |
+| 200 to `handshake1` with a body that is not 48 bytes long | `TapoKasaUnsupportedError` naming TPAP | The device is identified again, the SPAKE2+ login first |
+| 200 to `handshake1` with a proof no account matches | `TapoKasaAuthError` | The credentials are reported refused; `handshake2` is not sent |
 
 ### Checking the proof
 
@@ -460,9 +475,10 @@ version 2:   P2 = SHA256( D ‖ C ‖ A )
 
 In version 2 the device seed comes first, the reverse of `P1`. The expected
 answer is HTTP 200 with an empty body. Any other status is a protocol failure,
-not a credential failure: the hash was already proven by `P1`. Unconfirmed:
-the meaning of a 403 to `handshake2`, which is not expected in normal
-operation.
+not a credential failure: the hash was already proven by `P1`. A 403 is read
+as for `handshake1`, a refusal of local applications. Unconfirmed: that a
+device answers 403 to `handshake2` after it answered `handshake1`, which is
+not expected in normal operation.
 
 When the device sets no `TP_SESSIONID` cookie, the handshake goes on and no
 cookie is sent afterwards. Unconfirmed: which firmware does so.
@@ -526,8 +542,9 @@ answer of the dialect, for example
 | HTTP status | Meaning | Reaction |
 |---|---|---|
 | 200 | Answer present | Check and decrypt as above |
-| 403 | The device no longer knows the session (lifetime over, evicted, restarted); empty body | Forget the session, open a new one and send the request again: an ordinary renewal, not an error worth reporting |
-| other | Unexpected | Protocol failure |
+| 403 | The device no longer knows the session (lifetime over, evicted, restarted); empty body | Forget the session, open a new one and send the request again: an ordinary renewal, not an error worth reporting. The request did not reach the device, yet the integration only repeats reads (see [requests.md](requests.md#retries)) |
+| 500 or above | The device is too busy to serve the request | Keep the session, which the device still knows, and report a failure to reach the device |
+| other | Unexpected | Protocol failure: forget the session |
 
 Some firmware answers a request it cannot serve with the short HTML page
 `<html><body><center>200 OK</center></body></html>` instead of a message,
@@ -771,13 +788,16 @@ The answer also sets the session cookie, in the form described in
 [Cookies](#cookies): `TP_SESSIONID=<token>;TIMEOUT=<lifetime>`. Devices on
 this transport announce `TIMEOUT=1440`. Unconfirmed: the unit of that value
 (1 440 seconds is 24 minutes, 1 440 minutes is 24 hours); a session kept
-idle past 24 minutes, then used, would tell. Clients that find no `TIMEOUT`
-take 86 400 seconds.
+idle past 24 minutes, then used, would tell. Reading it as seconds is the
+safe choice: the session is only renewed more often than needed. Clients
+that find no `TIMEOUT` take 86 400 seconds.
 
 `error_code` values of the key exchange: `0` success; `-1010` invalid public
-key (Unconfirmed: its exact meaning); `1003` on firmware that only speaks
-TPAP in compatibility mode (Unconfirmed); a code of the retryable set means
-another key exchange is needed (see [requests.md](requests.md)).
+key (Unconfirmed: its exact meaning; a device that answers it is not
+reachable over this transport with that key); `1003` on firmware that only
+speaks TPAP in compatibility mode (Unconfirmed), at the first key exchange
+or at any later one once the firmware was updated; a code of the retryable
+set means another key exchange is needed (see [requests.md](requests.md)).
 
 ### Envelope
 
@@ -806,6 +826,8 @@ and is answered by:
 - Unconfirmed: some firmware puts plain JSON instead of encrypted base64 in
   `result.response`; a client then tries to decrypt and, failing that,
   reads the text as JSON.
+- An envelope refused at the top without `result.response` carries no inner
+  answer: its code is the one to read.
 
 ### Login
 
@@ -827,6 +849,13 @@ goes into the query of every later request: `/app?token=<token>`.
 
 - After a refused login, the device requires a new key exchange: a second
   login on the same key exchange is answered `9999`.
+- The device holds the hash of the e-mail address exactly as the account was
+  created. When the address typed differs from its trimmed lower-case form,
+  both forms are worth a login, each after a key exchange of its own; the
+  form the device accepted is the one to keep.
+- `1003` answered to the login, after a key exchange that went through, only
+  means the session is lost; answered to the key exchange it means the
+  firmware moved to TPAP (Unconfirmed, see above).
 - `-1501` (login error, account not accepted) is the usual answer to a wrong
   account. A device that was never bound to an account accepts the vendor
   default `test@tp-link.net` / `test`; that pair must not be tried in place
@@ -839,9 +868,11 @@ goes into the query of every later request: `/app?token=<token>`.
 
 The session (key, vector, cookie and token) lasts until the `TIMEOUT` the
 key exchange announced; clients renew it some time before the end with a
-new key exchange and login (20 minutes earlier is usual). A `9999` at the top
-of an answer means the device dropped it sooner, and leads to the same
-renewal.
+new key exchange and login (20 minutes earlier is usual, half the lifetime
+for a lifetime shorter than 40 minutes). A `9999` at the top of an answer
+means the device dropped it sooner, and leads to the same renewal. A failed
+connection does not end the session: the device identifies it by its cookie
+and token, not by the connection.
 
 ### Devices
 
@@ -855,8 +886,9 @@ renewal.
 | `SMART.KASAHUB` | KH100 1.2.3, 1.5.6 |
 
 Every one of these models moved to KLAP with a later firmware. Unconfirmed:
-whether current firmware of the H110 still accepts it (H110 firmware 1.5.4
-refuses both the KLAP and the AES key exchange and only speaks TPAP).
+whether current firmware of the H110 still accepts it, and that H110
+firmware 1.5.4 refuses both the KLAP and the AES key exchange and only
+speaks TPAP.
 
 ### Test vectors
 
@@ -894,24 +926,55 @@ vector above) for the public key it received.
 
 ### In the integration
 
-Not implemented. `TapoKasaEncryption` has no value for this transport and no
-transport class is registered for it. A device that announces `AES` without
-HTTPS is refused by the probe with `TapoKasaUnsupportedError` carrying the
-scheme `aes` (see [discovery.md](discovery.md#decision-rules-of-the-integration));
-the HTTP probe does not try the key exchange. The smart hubs, plugs, switches
-and bulbs that use it are refused anyway by `device_kind`, which only accepts
-the chime in the smart dialect.
+Implemented by `TapoKasaAesTransport` in
+`custom_components/tapo_kasa/client/aes.py`, registered for the stored
+scheme value `aes` (`TapoKasaEncryption.AES`). The smart hubs and the chime
+are driven over it; the other families that use it are refused by
+`device_kind` after identification.
 
-Implementing it needs: a new `TapoKasaEncryption` value (for example `aes`,
-a stored value that must never change once released); a transport class in
-its own module, registered with `register_transport`, built on
-`TapoKasaTransport` and `custom_components/tapo_kasa/client/http.py`
-`async_post` (which already writes the `Cookie` header by hand and parses
-the attribute-like `TIMEOUT`); the RSA key pair generated in the executor; a
-state machine "key exchange needed, login needed, established", where any
-authentication failure or `9999` goes back to the key exchange; the
-`lv`-dependent login form; the renewal deadline; the probe accepting `AES`
-for the smart dialect; and a wire fake next to `tests/wire_klap.py`.
+| Item | Value in the code |
+|---|---|
+| Address | `_PATH = "/app"` on the origin of the connection; the requests of a logged-in session add `?token=<token>` |
+| Headers | `_HEADERS`: `Content-Type: application/json`, `Accept: application/json`, `requestByApp: true` |
+| Methods | `_HANDSHAKE = "handshake"`, `_LOGIN = "login_device"` |
+| RSA key | `_RSA_BITS = 1024`, exponent 65537, generated once per process in the executor (`_client_key`, cached), with the compact handshake body built once and sent as bytes so that its length is exact |
+| Key material | `_KEY_BYTES = 16`: the 32 decrypted bytes are the key then the vector; any other length is an unusable answer |
+| Session cookie | Every cookie of the key exchange answer whose name holds `SESSIONID` (`_SESSION_MARK`), whatever its letter case, is sent back with the requests of the session, and no other cookie |
+| Lifetime | `session_renewal` of `client/transport.py`: the `TIMEOUT` cookie (`LIFETIME_COOKIE`) read as whole seconds from 1 to `DEFAULT_SESSION_LIFETIME = 86400`, else 86 400; the session is replaced `SESSION_RENEWAL_MARGIN = 1200` s before its end when the lifetime exceeds 2 400 s, at half its lifetime otherwise. A device announcing `TIMEOUT=1440` therefore gets a new key exchange and login every 720 s |
+| Password form | `password2` (`base64` of the hexadecimal SHA-1) when the stored login version is at least `_DIGEST_VERSION = 2`, else `password` (`base64` of the password). The identification over HTTP stores version 2; the UDP identification stores the announced `lv`, none when absent |
+| User name forms | The user name as typed, then trimmed and in lower case when that differs (the device holds the e-mail address exactly as the account was created). Each form gets a key exchange of its own, since a device only accepts a new login after a new key exchange; the form accepted is the only one tried afterwards. The credentials are reported refused (`TapoKasaAuthError`) only when every form was refused. No other account is ever tried |
+| Envelope | `TapoKasaEnvelopeCipher` of `client/transport.py`: `securePassthrough` with `params.request`; the answer text of `result.response` is decrypted, or read as JSON when it does not decrypt (firmware answering in clear) |
+
+Classification of the replies:
+
+| Reply | Error raised | Session |
+|---|---|---|
+| Any exchange answered with HTTP 500 or above (a device too busy, or a body whose length it cannot tell) | `TapoKasaConnectionError` | Kept |
+| Any exchange answered with another HTTP status than 200 | `TapoKasaResponseError` | Kept by the transport; the request layer forgets it before raising |
+| Key exchange refused with `1003` (`CODE_UNKNOWN_CREDENTIALS`) | `TapoKasaUnsupportedError` naming TPAP, at the first key exchange or any later one, since firmware can be updated while in use | Forgotten |
+| Login refused with `1003` | `TapoKasaRetryableError`: the key exchange just went through, so the code only tells a lost session | Forgotten |
+| Key exchange or login refused with a code of `RETRYABLE_CODES` | `TapoKasaRetryableError` | Forgotten |
+| Key exchange or login reply that announces a lockout, by a code of `LOCKOUT_CODES` or by a duration (`lockout_of`) | `TapoKasaLockoutError`, remembered as a suspension of the logins of the device (see [Login guard and suspended logins](#login-guard-and-suspended-logins)); no other user name form is tried | Forgotten |
+| Key exchange or login refused with a code of `AUTH_CODES` | `TapoKasaAuthError` (the next user name form is tried first); once every form was refused, the transport sends no other login | Forgotten |
+| Key exchange or login refused with any other code, `-1010` included | `TapoKasaDeviceError` with the code | Forgotten |
+| Reply without a code, or with a success code but no usable result, key or token | `TapoKasaResponseError` | Forgotten |
+| Request whose envelope carries a code of `SESSION_CODES` or `AUTH_CODES` (`_LOST_CODES`) | `TapoKasaRetryableError` with the code and method | Forgotten, so that the next attempt opens a new one |
+| Request whose answer text cannot be read | `TapoKasaResponseError` | Forgotten |
+| Envelope without `result.response` | Returned as it is, so that the request layer reads its code | Kept |
+| Connection failure or time limit | Raised as it is | Kept: the device identifies the session by its cookie and token |
+
+The transport never repeats a request: the request layer decides what is
+sent again (see [requests.md](requests.md#retries)). `async_handshake()`
+runs a key exchange alone, with nothing derived from the credentials; the
+identification over HTTP uses it (see
+[discovery.md](discovery.md#http-part-_async_probe_http)), and the session
+it opens is not kept. It goes through the login guard as well: nothing is
+sent to a device whose logins are suspended, and a suspension the exchange
+meets is remembered.
+
+Unconfirmed: that the firmware identified by its key exchange expects login
+version 2; a device announcing no login version over UDP is sent the
+`password` form.
 
 ## Other transports of the product range
 
@@ -1019,8 +1082,10 @@ vendor app opening a lock on the local network would confirm it. See
 | Wrong account | Camera channel, TPAP | Refusal codes, and a lockout after a few failures (`-40404` with `sec_left`, about 30 minutes on cameras; `-2101` on TPAP): see [camera-channel.md](camera-channel.md) and [tpap.md](tpap.md) |
 | Session lifetime over or session evicted | KLAP | HTTP 403 on a request, or a valid message holding `error_code` 9999 |
 | Session lifetime over or session evicted | AES | `error_code` 9999 at the top of the answer |
-| Firmware moved to another scheme | KLAP | `handshake1` answered by the `200 OK` page, HTTP 403 or 404 |
-| Firmware moved to another scheme | AES | `1003` at the key exchange or the login |
+| Firmware moved to another scheme | KLAP | `handshake1` answered by the `200 OK` page (Unconfirmed: a move to TPAP) or HTTP 404 (Unconfirmed) |
+| Firmware moved to another scheme | AES | `1003` at the key exchange (Unconfirmed: a move to TPAP); `1003` at the login only means a lost session |
+| Third-party compatibility off | KLAP | HTTP 403 to `handshake1` or `handshake2` |
+| Device too busy | KLAP, AES | HTTP 500 or above; the session is intact |
 | Answer too large or module refused | KLAP (legacy dialect) | HTML `200 OK` page, with or without a status line |
 | Connection closed after each answer | KLAP, AES (P100 and others) | The next request on the same TCP connection fails; the session is intact |
 | Device busy | XOR | Unconfirmed: connection refused while another connection is open |
@@ -1029,21 +1094,25 @@ vendor app opening a lock on the local network would confirm it. See
 ### What a client does
 
 A transport never repeats a request on its own beyond what its handshake
-needs; the layer above it decides. The common practice, which the
-integration follows, is at most 3 more attempts per logical query:
+needs; the layer above it decides. A write is the request worth protecting:
+once it reached the device, sending it again runs it twice, which is
+harmless for absolute values and not for toggles or relative moves, and a
+client cannot tell whether a lost write reached the device. The integration
+therefore repeats reads once at most and never repeats writes, apart from
+the refusal of a request that came too soon, which proves the device ran
+nothing:
 
-| Failure | New session | Pause before the next attempt | Attempted again |
-|---|---|---|---|
-| Connection failure (refused, reset, closed) | no: the session is identified by its cookie, not by the connection | none | yes |
-| Time limit reached | yes | 1 s | yes |
-| Session lost (KLAP 403, `9999` and the other codes of the retryable set) | yes | 1 s | yes |
-| Credentials refused (no proof match, authentication codes) | yes | — | no: another attempt is pointless and, on the camera channel and TPAP, counts towards the lockout |
-| Lockout | — | until the announced end | no |
-| Any other failure (unexpected status, bad framing, bad signature, undecryptable body) | yes | — | no |
-
-A request that was lost after it reached the device is executed again by the
-next attempt. This is harmless for reads and for writes of absolute values,
-not for toggles or relative moves.
+| Failure | New session | Pause before the next attempt | Read attempted again | Write attempted again |
+|---|---|---|---|---|
+| Connection failure (refused, reset, closed), server error of a busy device | no: the session is identified by its cookie, not by the connection | 0.25 s | yes | no |
+| Time limit reached | yes, except for a request relayed to a child, whose hub was only waiting for the child | 1 s | yes, except a relayed request | no |
+| Session lost (KLAP 403, `9999` and the other codes of the session set) | yes | 1 s | yes, when no session opened for another attempt is still unused | no |
+| Same request within one second (`-40109`) | no | 1 s | once | once |
+| Credentials refused (no proof match, authentication codes) | yes | — | no: another attempt is pointless and, on the camera channel and TPAP, counts towards the lockout; no further login is sent on the connection until the credentials change | no |
+| Refusal of local applications (KLAP 403 to a handshake) | yes | at least 30 s before the next setup | no | no |
+| Firmware moved to another scheme | yes | — | no: the device is identified again | no |
+| Lockout | — | until the announced end, or 30 minutes when the device tells none; no login is sent meanwhile, by any connection or identification | no | no |
+| Any other failure (unexpected status, bad framing, bad signature, undecryptable body) | yes | — | no | no |
 
 ## How the integration implements the transports
 
@@ -1051,17 +1120,67 @@ not for toggles or relative moves.
 
 | Element | Code | Behaviour |
 |---|---|---|
-| Schemes | `custom_components/tapo_kasa/client/models.py`, `TapoKasaEncryption` | `passthrough` (camera channel), `tpap` (SPAKE2+), `klap` (KLAP versions 1 and 2). The values are stored in the configuration entries and never change |
+| Schemes | `custom_components/tapo_kasa/client/models.py`, `TapoKasaEncryption` | `passthrough` (camera channel), `tpap` (SPAKE2+), `klap` (KLAP versions 1 and 2), `aes` (AES secure passthrough). The values are stored in the configuration entries and never change |
 | Connection parameters | `TapoKasaConnection` | `host`, `port`, `encryption`, `dialect`, `https`, `login_version`; `as_dict()` and `from_dict()` convert them to and from the entry data |
 | Registry | `custom_components/tapo_kasa/client/transport.py`, `register_transport`, `create_transport`, `_REGISTRY` | Each transport class registers itself for its scheme when its module is imported (`custom_components/tapo_kasa/client/__init__.py` imports them all). `create_transport(session, connection, credentials, *, timeout)` builds the class of `connection.encryption`; a scheme without a class raises `TapoKasaUnsupportedError(scheme=...)` |
-| Base class | `TapoKasaTransport` | Holds the session, the connection, the credentials, the time limit, the authority (`host:port`, an IPv6 address between brackets, the port always written), the origin (`http://` or `https://` from `connection.https`) and the lock of the exchanges. Abstract `async_send(request) -> JsonObject` and `reset()`; `async_close()` calls `reset()`; `media_hash` is `None` except for the camera transports. It also holds the lockout bookkeeping of the camera logins (`_async_login_step`, `login_result`, `login_codes`) |
+| Base class | `TapoKasaTransport` | Holds the session, the connection, the credentials, the time limit, the authority (`host:port`, an IPv6 address between brackets, the port always written), the origin (`http://` or `https://` from `connection.https`) and the lock of the exchanges. Abstract `async_send(request) -> JsonObject` and `reset()`; `async_close()` calls `reset()`; `media_hash` is `None` except for the camera transports. It also holds the guard every login of a scheme goes through (`_async_logged_in`, `note_refusal`, see [Login guard and suspended logins](#login-guard-and-suspended-logins)), the login requests posted to the root of a device (`_async_login_step`, `async_login_request`, `login_result`, `login_codes`, `lockout_of`) and the shared helpers of the KLAP and AES sessions (`session_renewal`, `TapoKasaEnvelopeCipher`) |
 | Caller | `custom_components/tapo_kasa/client/device.py`, `async_connect` | Builds the transport with `create_transport` and wraps it in `TapoKasaProtocol` with the dialect of the connection |
 
 Which transport a device gets is decided by the probe (see
 [discovery.md](discovery.md#decision-rules-of-the-integration)) and stored in
-the entry. Only `klap` is a transport of this document; the smart-dialect
-devices that reach it are the chimes, because `device_kind` refuses every
-other smart family.
+the entry. The transports of this document that the integration implements
+are `klap` and `aes`; the smart-dialect devices that reach them are the
+smart hubs and the chimes, because `device_kind` refuses every other smart
+family. A device that refuses its stored scheme is identified again (see
+[discovery.md](discovery.md#identification-again-after-a-firmware-update)).
+
+### Login guard and suspended logins
+
+Every refused login counts towards a lockout of the device, and a device
+that suspends its logins may prolong the suspension at each new login
+request. `TapoKasaTransport` (`custom_components/tapo_kasa/client/transport.py`)
+therefore keeps two memories that every scheme shares: KLAP `handshake1`
+and `handshake2`, the AES key exchange and login (and the key exchange the
+probe sends), the camera login and the TPAP login all run through
+`_async_logged_in`.
+
+| Memory | Scope | Set by | Effect | Ends |
+|---|---|---|---|---|
+| Refused credentials (`_refusal`) | One transport: the connection of a device, shared by the device, the devices its hub relays for and every reader of them (refreshes, trigger logs, slow reads, rings, writes) | The first `TapoKasaAuthError` that is not a lockout, met by a login of the scheme or handed over by the request layer from an answer to a request (`note_refusal`, called by `_async_attempts` in `client/protocol.py`); logged once at debug level ("Device at %s refused the credentials, no login is sent to it until they change") | Every later login of the transport raises a new `TapoKasaAuthError` with the same code and method at once, without any traffic | When another transport is built: at each load of the entry, such as the reload that follows a reauthentication or a reconfiguration with new credentials; the configuration flow builds its own |
+| Suspended logins (`_SUSPENSIONS`, `suspend`, `suspension`) | One device, by the origin its logins are posted to (`http://` or `https://`, host and port), for each HTTP session of the client. Home Assistant shares one session (`async_get_clientsession`) between every entry and flow of the integration, so the memory covers every transport, every identification (`async_probe`, `async_probe_spake`) and the configuration flow | A `TapoKasaLockoutError`: a login reply announcing a lockout by code or by duration (`lockout_of`, `async_login_request`), the AES key exchange or login refusing with a lockout code (`_failure` in `client/aes.py`), a TPAP frame refused in clear text with a lockout code, a lockout code at the top of an answer of the device itself (`_guard` in `client/protocol.py`) | No login request reaches the device: `async_login_request` and `_async_logged_in` raise the lockout with the seconds left, rounded up, and the code the device told | At the end of the suspension: the time the device told (largest `sec_left` or `lockedMinute` found, at most 86 400 s, `_MAX_LOCKOUT`), or `LOCKOUT_DELAY` (1800 s, `client/const.py`) when it told none |
+
+- A device that does not tell how long it suspends logins is left alone for
+  `LOCKOUT_DELAY`, and the log tells it once at warning level ("Device at
+  %s suspended its logins without telling for how long, no login is sent
+  to it for %s minutes"). An untold lockout met while a suspension is
+  remembered, as when one refusal is reported twice or when a request
+  already on its way meets the suspension another one announced, leaves
+  the remembered one as it is. Either way the lockout raised is not the
+  untold one: `suspend` hands back a lockout with the seconds left of the
+  suspension, the one it starts or the one already running, its code, and
+  the method of the lockout met, which the login guard and the request
+  layer raise in its place (`note_refusal`), so that every lockout the
+  client raises tells how long it keeps the logins back. The Home
+  Assistant layer also takes the constant `LOCKOUT_DELAY` for a
+  lockout that tells no duration, which only a caller of the client can
+  build (`_lockout_seconds` in
+  `custom_components/tapo_kasa/coordinator.py`): it retries the setup and
+  the refresh after the seconds of the lockout, and its repair issue tells
+  the same minutes.
+- A lockout code at the top of a relay, or of a batch of relays, is the
+  verdict of the parent on the relays: it stays the refusal of the relayed
+  methods and suspends nothing.
+- The TPAP `discover` request takes no credential and does not count
+  towards a lockout, but a device that suspended its logins answers it with
+  the suspension: it goes through `async_login_request` and waits for the
+  end of a suspension like the other login requests.
+- The result, for a device that refuses the credentials for good while
+  every poller of the entry runs: one refused login reaches it, every
+  coordinator of the entry fails with a translated error and raises
+  `ConfigEntryAuthFailed`, and Home Assistant starts one reauthentication
+  flow for the entry.
+
+Implemented.
 
 ### HTTP exchanges
 
@@ -1099,9 +1218,8 @@ HTTPS.
 | Constant | Value | Role |
 |---|---|---|
 | `_HEADERS` | `{"Content-Type": "application/octet-stream"}` | Headers of every exchange |
-| `_SESSION_COOKIE`, `_LIFETIME_COOKIE` | `TP_SESSIONID`, `TIMEOUT` | Cookie names |
-| `_DEFAULT_LIFETIME` | 86 400 | Lifetime when none is announced, and longest lifetime accepted |
-| `_RENEWAL_MARGIN` | 1 200 | Seconds taken off the lifetime |
+| `_SESSION_COOKIE` | `TP_SESSIONID` | Session cookie name |
+| `LIFETIME_COOKIE`, `DEFAULT_SESSION_LIFETIME`, `SESSION_RENEWAL_MARGIN` (`client/const.py`) | `TIMEOUT`, 86 400, 1 200 | Lifetime cookie, lifetime when none is announced and longest lifetime accepted, seconds taken off the lifetime |
 | `_SEED_SIZE`, `_DIGEST_SIZE` | 16, 32 | Seed, proof and signature sizes |
 | `_KEY_SIZE`, `_IV_PREFIX_SIZE`, `_COUNTER_SIZE`, `_SIGNING_PREFIX_SIZE` | 16, 12, 4, 28 | Parts of the session material |
 | `_SEQUENCE_END` | 2³¹ | First value the counter cannot take |
@@ -1123,72 +1241,95 @@ Behaviour:
   `_BUILTIN_ACCOUNTS`; duplicates removed. `_auth_hash(version, user,
   password)` hashes them. A match on any of them opens the session; nothing
   is remembered between handshakes.
-- **Handshake.** `_async_handshake()` forgets the previous session first,
-  posts 16 random bytes to `handshake1`, requires HTTP 200 and exactly 48
-  bytes (else `TapoKasaResponseError`: it says nothing about the account),
-  compares the proof with every candidate under every version to check
-  (`compare_digest`), raises `TapoKasaAuthError` without a second exchange
-  when nothing matches, derives the session (`_KlapSession.derive`) from the
-  first answer, so that the lifetime runs from it, posts the client proof to
-  `handshake2` with the session cookie and requires HTTP 200 (else
-  `TapoKasaResponseError`). It logs the host and the version at debug level.
+- **Handshake.** `_async_handshake()` forgets the previous session first and
+  posts 16 random bytes to `handshake1`. A status other than 200 raises the
+  failure of `_handshake_failure`: 403 `TapoKasaCompatibilityError`, 500 or
+  above `TapoKasaConnectionError`, any other `TapoKasaResponseError`. A body
+  of 200 that is not exactly 48 bytes long raises
+  `TapoKasaUnsupportedError` naming TPAP. The proof is compared with every
+  candidate under every version to check (`compare_digest`), and
+  `TapoKasaAuthError` is raised without a second exchange when nothing
+  matches. The session is derived (`_KlapSession.derive`) from the first
+  answer, so that the lifetime runs from it, then the client proof is
+  posted to `handshake2` with the session cookie; a status other than 200
+  raises the failure of `_handshake_failure` again. It logs the host and the
+  version at debug level.
 - **Session.** `_KlapSession` (frozen, secrets left out of its
   representation): `cookies` (only `TP_SESSIONID`, or none when the device
   set none), `key`, `iv_prefix`, `signing_prefix`, `sequence` (an iterator
-  over `seq0 + 1` to 2³¹ − 1) and `expiry` (monotonic clock, `now +
-  _lifetime(TIMEOUT) − 1200`). `_lifetime` takes the announced value as an
-  integer, at most 86 400, and 86 400 when it is absent or not a number; a
-  lifetime of 1 200 s or less gives a session born expired, used for the
-  request that opened it only.
+  over `seq0 + 1` to 2³¹ − 1) and `expiry` (monotonic clock, now plus
+  `session_renewal(cookies)`: the announced lifetime, a whole number of
+  seconds from 1 to 86 400, else 86 400, less 1 200 s when it exceeds
+  2 400 s, halved otherwise).
 - **Requests.** `async_send(request)` holds the transport lock for the whole
   exchange. It opens a session when there is none, when the expiry is
   reached or when the counter is used up; a new session whose counter
   starts at its last value raises `TapoKasaRetryableError`. It posts
   `seal(sequence, request)` to `request?seq=<sequence>` with the cookie, then
-  `open(sequence, answer)`: HTTP 403 raises `TapoKasaRetryableError`; any
-  other status than 200, a signature that does not match (which also
-  refuses the HTML page), a body that does not decrypt and a text that is
-  not a JSON object raise `TapoKasaResponseError`. Either way the session is
-  forgotten before the failure is raised. A connection failure leaves the
-  session in place; the counter value it used is not used again.
+  `open(sequence, answer)`: HTTP 403 raises `TapoKasaRetryableError`; 500 or
+  above raises `TapoKasaConnectionError`; any other status than 200, a
+  signature that does not match (which also refuses the HTML page), a body
+  that does not decrypt and a text that is not a JSON object raise
+  `TapoKasaResponseError`. The session is forgotten before any failure is
+  raised, except a failure of the connection or a server error, which leave
+  it in place; the counter value used is not used again.
 - **Reset and close.** `reset()` forgets the session without traffic;
   `async_close()` does the same.
 
-Not implemented for KLAP: pacing after a dropped connection, and the size
-budget of the legacy dialect (the legacy dialect is not implemented).
+Not implemented for KLAP: the size budget of the legacy dialect (the legacy
+dialect is not implemented).
 
 ### Request layer and retries
 
-`custom_components/tapo_kasa/client/protocol.py`, `TapoKasaProtocol._async_run`
-runs each logical query alone on the connection (one lock per device,
-shared with the children it relays for) with `DEFAULT_RETRIES = 3` more
-attempts (`custom_components/tapo_kasa/client/const.py`):
+`custom_components/tapo_kasa/client/protocol.py`, `TapoKasaProtocol`, runs
+each query through the priority gate of the device (shared with the
+children it relays for) and `_async_attempts`, with `DEFAULT_RETRIES = 1`
+more attempt for a read (`custom_components/tapo_kasa/client/const.py`) and
+none for a write:
 
 | Failure | Handling |
 |---|---|
-| `TapoKasaConnectionError` | Attempted again at once, on the same session |
-| `TapoKasaTimeoutError`, `TapoKasaRetryableError` | Session reset, pause of `RETRY_PAUSE = 1.0` s, attempted again |
-| Any other `TapoKasaError` (credentials refused, lockout, unusable answer, device error) | Session reset, raised at once |
+| `TapoKasaRateError` (`-40109`) | Sent again once, read or write, after `RETRY_PAUSE = 1.0` s, on the same session |
+| `TapoKasaConnectionError` | A read is attempted again after `CONNECTION_PAUSE = 0.25` s, on the same session; a write is raised |
+| `TapoKasaTimeoutError` | A relayed request is raised on the same session. Otherwise the session is reset and a read is attempted again on a new one after `RETRY_PAUSE` |
+| `TapoKasaRetryableError` | The session is reset; a read is attempted again on a new one after `RETRY_PAUSE`, unless a session opened for another attempt has not served a query yet |
+| `TapoKasaAuthError` (credentials refused) and `TapoKasaLockoutError` | Handed to the transport (`note_refusal`), see [Login guard and suspended logins](#login-guard-and-suspended-logins); session reset, raised at once |
+| Any other `TapoKasaError` (compatibility, scheme moved, unusable answer, device error) | Session reset, raised at once |
 
-Codes read at the top of an answer decide between these classes:
-`RETRYABLE_CODES` (at the top of a batch) or `SESSION_CODES` (elsewhere)
-raise `TapoKasaRetryableError`, `AUTH_CODES` raise `TapoKasaAuthError` (see
-[requests.md](requests.md)). The configuration flow logs in with
-`retries=0`, so that a refused account is presented once. Writes are
-attempted again like reads.
+Codes read at the top of an answer decide between these classes (see
+[requests.md](requests.md#classification-of-codes)). The configuration flow
+logs in with `retries=0`, so that a refused account is presented once.
+
+### AES: `TapoKasaAesTransport`
+
+Described under "In the integration" in
+[AES secure passthrough over HTTP](#aes-secure-passthrough-over-http).
 
 ### Errors
 
-`custom_components/tapo_kasa/client/errors.py`: `TapoKasaConnectionError`
-(and its subclass `TapoKasaTimeoutError`, also a `TimeoutError`),
-`TapoKasaResponseError`, `TapoKasaDeviceError` with `code` and `method`, its
-subclasses `TapoKasaRetryableError` and `TapoKasaAuthError`, the latter's
-subclass `TapoKasaLockoutError` with `seconds`, and `TapoKasaUnsupportedError`
-with `scheme`. The text of an exception never contains anything a device sent
-or a user typed. The Home Assistant layer turns a `TapoKasaAuthError` that is
-not a lockout into a reauthentication (`custom_components/tapo_kasa/coordinator.py`,
-`credentials_refused`) and a lockout into a message with the minutes left
-(`error_translation`).
+`custom_components/tapo_kasa/client/errors.py`:
+
+| Class | Raised for |
+|---|---|
+| `TapoKasaConnectionError` | A device that cannot be reached, resets the connection or answers a server error |
+| `TapoKasaTimeoutError` (subclass of `TapoKasaConnectionError` and of `TimeoutError`) | No answer within the time limit |
+| `TapoKasaResponseError` | An unexpected HTTP status or an answer that cannot be decoded |
+| `TapoKasaDeviceError` with `code` and `method` | A request refused with an error code |
+| `TapoKasaRetryableError` (subclass of `TapoKasaDeviceError`) | A lost session |
+| `TapoKasaRateError` (subclass of `TapoKasaRetryableError`) | A request repeated less than a second after the same one |
+| `TapoKasaMethodError`, `TapoKasaInvalidParamsError`, `TapoKasaChildFailureError` (subclasses of `TapoKasaDeviceError`) | A method the device does not have, parameters it refuses, a method that failed on a paired device this time only |
+| `TapoKasaAuthError` (subclass of `TapoKasaDeviceError`), and its subclass `TapoKasaLockoutError` with `seconds` | Refused credentials, suspended logins |
+| `TapoKasaChildOfflineError` (subclass of `TapoKasaDeviceError`) | A write refused because the hub reports the paired device offline |
+| `TapoKasaDroppedError` | A slow read dropped by the priority gate without any traffic |
+| `TapoKasaCompatibilityError` | A device whose third-party compatibility setting turns local applications away |
+| `TapoKasaUnsupportedError` with `scheme` | A family or a scheme the client cannot drive, or a device that announces another scheme |
+
+The text of an exception never contains anything a device sent or a user
+typed. The Home Assistant layer turns a `TapoKasaAuthError` that is not a
+lockout into a reauthentication (`custom_components/tapo_kasa/coordinator.py`,
+`credentials_refused`), a lockout into a message with the minutes left, and
+every class into a translated message (`error_translation`; see
+[requests.md](requests.md#error-codes)).
 
 ### Tests
 
@@ -1201,23 +1342,26 @@ is not above the last one (400). It answers with sorted JSON keys (error code
 first), sets `TP_SESSIONID` and `TIMEOUT` in one header, can be bound to
 either version and to any account, can leave out the cookie or the lifetime,
 can forget every session (`expire()`), and can inject faults (statuses,
-bodies, exceptions, forged or replaced answers such as the HTML page). The
-decoded request is answered by `tests/fake_device.py`, `FakeDevice.handle`,
-shared by every wire fake. `tests/test_client_klap.py` checks the vectors of
-this document on the formulas and on the wire.
+bodies, exceptions, forged or replaced answers such as the HTML page).
+`tests/wire_aes.py`, `AesWire`, plays a device of the AES secure
+passthrough in the same way: key exchange, login with either user name
+form, envelope, token and session cookie, with faults. The decoded request
+is answered by `tests/fake_device.py`, `FakeDevice.handle`, shared by every
+wire fake. `tests/test_client_klap.py` and `tests/test_client_aes.py` check
+the vectors of this document on the formulas and on the wire.
 
 ### Status by transport
 
 | Transport | Status |
 |---|---|
 | Legacy XOR (TCP 9999) | Not implemented |
-| KLAP version 1 and version 2, HTTP and HTTPS | Implemented (reached by chimes only, see [discovery.md](discovery.md#after-the-probe)) |
-| AES secure passthrough over HTTP | Not implemented |
+| KLAP version 1 and version 2, HTTP and HTTPS | Implemented (reached by the smart hubs and the chimes, see [discovery.md](discovery.md#after-the-probe)) |
+| AES secure passthrough over HTTP | Implemented (reached by the smart hubs and the chimes) |
 | Plain JSON over TLS with a token | Not implemented |
 | Kasa camera endpoint (LINKIE, HTTPS 10443) | Not implemented |
 | Kasa camera video endpoint (HTTPS 19443) | Not implemented |
 | Camera HTTPS channel | Implemented, see [camera-channel.md](camera-channel.md) |
-| TPAP | Implemented for the camera dialect, see [tpap.md](tpap.md) |
+| TPAP | Implemented for the camera dialect, the smart hubs and the chimes, see [tpap.md](tpap.md) |
 
 ## Unconfirmed points
 
@@ -1228,9 +1372,14 @@ this document on the formulas and on the wire.
   a connection open for several requests, the size at which a legacy answer
   fails and how; and whether devices that fail KLAP still answer on port
   9999.
-- That KLAP devices only ever announce `TIMEOUT=86400`; the meaning of a 403
-  to `handshake2`; which firmware sets no session cookie; HTTP 404 on
-  `handshake1` after a scheme change.
+- That KLAP devices only ever announce `TIMEOUT=86400`; whether a device
+  answers 403 to `handshake2` after it answered `handshake1`; which firmware
+  sets no session cookie; HTTP 404 on `handshake1` after a scheme change.
+- That a firmware which answers `handshake1` with HTTP 200 and the `200 OK`
+  page, or with any body that is not 48 bytes long, moved to the SPAKE2+
+  login.
+- That a device identified by its answer to the AES key exchange, which
+  tells no login version, expects login version 2.
 - Whether a KLAP device rejects a counter that skips, repeats or goes back,
   and whether it wraps past 2147483647.
 - Legacy-dialect devices whose `handshake1` proof matches neither version for
@@ -1241,7 +1390,8 @@ this document on the formulas and on the wire.
 - Whether the AES key exchange accepts a PEM wrapped at 64 characters or a
   body with blanks.
 - The meaning of `-1010` at the AES key exchange; `1003` from TPAP firmware in
-  compatibility mode; plain JSON in `result.response`.
+  compatibility mode, at the first key exchange or a later one; which
+  firmware puts plain JSON in `result.response`.
 - Whether devices on the AES secure passthrough lock logins after failures.
 - Whether the H110 accepts the AES key exchange on any firmware.
 - What `stream_version` changes on the Kasa camera endpoint; which LINKIE

@@ -207,6 +207,621 @@
     'state': 'unknown',
   })
 # ---
+# name: test_entities[hub_h100][siren.hallway_hub_siren-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': dict({
+      <SirenEntityCapabilityAttribute.AVAILABLE_TONES: 'available_tones'>: list([
+        'Doorbell Ring 1',
+        'Doorbell Ring 2',
+        'Doorbell Ring 3',
+        'Doorbell Ring 4',
+        'Doorbell Ring 5',
+        'Doorbell Ring 6',
+        'Doorbell Ring 7',
+        'Doorbell Ring 8',
+        'Doorbell Ring 9',
+        'Doorbell Ring 10',
+        'Phone Ring',
+        'Alarm 1',
+        'Alarm 2',
+        'Alarm 3',
+        'Alarm 4',
+        'Dripping Tap',
+        'Alarm 5',
+        'Connection 1',
+        'Connection 2',
+      ]),
+    }),
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001')]>,
+    'disabled_by': None,
+    'domain': 'siren',
+    'entity_category': None,
+    'entity_id': 'siren.hallway_hub_siren',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Siren',
+    'options': dict({
+    }),
+    'original_device_class': None,
+    'original_icon': None,
+    'original_name': 'Siren',
+    'platform': 'tapo_kasa',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': <SirenEntityFeature: 31>,
+    'translation_key': 'siren',
+    'unique_id': '01KTAPOKASATESTENTRY000001_siren',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_entities[hub_h100][siren.hallway_hub_siren-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <SirenEntityCapabilityAttribute.AVAILABLE_TONES: 'available_tones'>: list([
+        'Doorbell Ring 1',
+        'Doorbell Ring 2',
+        'Doorbell Ring 3',
+        'Doorbell Ring 4',
+        'Doorbell Ring 5',
+        'Doorbell Ring 6',
+        'Doorbell Ring 7',
+        'Doorbell Ring 8',
+        'Doorbell Ring 9',
+        'Doorbell Ring 10',
+        'Phone Ring',
+        'Alarm 1',
+        'Alarm 2',
+        'Alarm 3',
+        'Alarm 4',
+        'Dripping Tap',
+        'Alarm 5',
+        'Connection 1',
+        'Connection 2',
+      ]),
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Hallway hub Siren',
+      <EntityStateAttribute.SUPPORTED_FEATURES: 'supported_features'>: <SirenEntityFeature: 31>,
+    }),
+    'context': <ANY>,
+    'entity_id': 'siren.hallway_hub_siren',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'off',
+  })
+# ---
+# name: test_entities[hub_h100_empty][siren.spare_hub_siren-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': dict({
+      <SirenEntityCapabilityAttribute.AVAILABLE_TONES: 'available_tones'>: list([
+        'Doorbell Ring 1',
+        'Doorbell Ring 2',
+        'Doorbell Ring 3',
+        'Doorbell Ring 4',
+        'Doorbell Ring 5',
+        'Doorbell Ring 6',
+        'Doorbell Ring 7',
+        'Doorbell Ring 8',
+        'Doorbell Ring 9',
+        'Doorbell Ring 10',
+        'Phone Ring',
+        'Alarm 1',
+        'Alarm 2',
+        'Alarm 3',
+        'Alarm 4',
+        'Dripping Tap',
+        'Alarm 5',
+        'Connection 1',
+        'Connection 2',
+      ]),
+    }),
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001')]>,
+    'disabled_by': None,
+    'domain': 'siren',
+    'entity_category': None,
+    'entity_id': 'siren.spare_hub_siren',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Siren',
+    'options': dict({
+    }),
+    'original_device_class': None,
+    'original_icon': None,
+    'original_name': 'Siren',
+    'platform': 'tapo_kasa',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': <SirenEntityFeature: 31>,
+    'translation_key': 'siren',
+    'unique_id': '01KTAPOKASATESTENTRY000001_siren',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_entities[hub_h100_empty][siren.spare_hub_siren-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <SirenEntityCapabilityAttribute.AVAILABLE_TONES: 'available_tones'>: list([
+        'Doorbell Ring 1',
+        'Doorbell Ring 2',
+        'Doorbell Ring 3',
+        'Doorbell Ring 4',
+        'Doorbell Ring 5',
+        'Doorbell Ring 6',
+        'Doorbell Ring 7',
+        'Doorbell Ring 8',
+        'Doorbell Ring 9',
+        'Doorbell Ring 10',
+        'Phone Ring',
+        'Alarm 1',
+        'Alarm 2',
+        'Alarm 3',
+        'Alarm 4',
+        'Dripping Tap',
+        'Alarm 5',
+        'Connection 1',
+        'Connection 2',
+      ]),
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Spare hub Siren',
+      <EntityStateAttribute.SUPPORTED_FEATURES: 'supported_features'>: <SirenEntityFeature: 31>,
+    }),
+    'context': <ANY>,
+    'entity_id': 'siren.spare_hub_siren',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'off',
+  })
+# ---
+# name: test_entities[hub_h100_klap][siren.kitchen_hub_siren-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': dict({
+      <SirenEntityCapabilityAttribute.AVAILABLE_TONES: 'available_tones'>: list([
+        'Doorbell Ring 1',
+        'Doorbell Ring 2',
+        'Doorbell Ring 3',
+        'Doorbell Ring 4',
+        'Doorbell Ring 5',
+        'Doorbell Ring 6',
+        'Doorbell Ring 7',
+        'Doorbell Ring 8',
+        'Doorbell Ring 9',
+        'Doorbell Ring 10',
+        'Phone Ring',
+        'Alarm 1',
+        'Alarm 2',
+        'Alarm 3',
+        'Alarm 4',
+        'Dripping Tap',
+        'Alarm 5',
+        'Connection 1',
+        'Connection 2',
+      ]),
+    }),
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001')]>,
+    'disabled_by': None,
+    'domain': 'siren',
+    'entity_category': None,
+    'entity_id': 'siren.kitchen_hub_siren',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Siren',
+    'options': dict({
+    }),
+    'original_device_class': None,
+    'original_icon': None,
+    'original_name': 'Siren',
+    'platform': 'tapo_kasa',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': <SirenEntityFeature: 31>,
+    'translation_key': 'siren',
+    'unique_id': '01KTAPOKASATESTENTRY000001_siren',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_entities[hub_h100_klap][siren.kitchen_hub_siren-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <SirenEntityCapabilityAttribute.AVAILABLE_TONES: 'available_tones'>: list([
+        'Doorbell Ring 1',
+        'Doorbell Ring 2',
+        'Doorbell Ring 3',
+        'Doorbell Ring 4',
+        'Doorbell Ring 5',
+        'Doorbell Ring 6',
+        'Doorbell Ring 7',
+        'Doorbell Ring 8',
+        'Doorbell Ring 9',
+        'Doorbell Ring 10',
+        'Phone Ring',
+        'Alarm 1',
+        'Alarm 2',
+        'Alarm 3',
+        'Alarm 4',
+        'Dripping Tap',
+        'Alarm 5',
+        'Connection 1',
+        'Connection 2',
+      ]),
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Kitchen hub Siren',
+      <EntityStateAttribute.SUPPORTED_FEATURES: 'supported_features'>: <SirenEntityFeature: 31>,
+    }),
+    'context': <ANY>,
+    'entity_id': 'siren.kitchen_hub_siren',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'off',
+  })
+# ---
+# name: test_entities[hub_h100_legacy][siren.garden_hub_siren-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': None,
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001')]>,
+    'disabled_by': None,
+    'domain': 'siren',
+    'entity_category': None,
+    'entity_id': 'siren.garden_hub_siren',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Siren',
+    'options': dict({
+    }),
+    'original_device_class': None,
+    'original_icon': None,
+    'original_name': 'Siren',
+    'platform': 'tapo_kasa',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': <SirenEntityFeature: 27>,
+    'translation_key': 'siren',
+    'unique_id': '01KTAPOKASATESTENTRY000001_siren',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_entities[hub_h100_legacy][siren.garden_hub_siren-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Garden hub Siren',
+      <EntityStateAttribute.SUPPORTED_FEATURES: 'supported_features'>: <SirenEntityFeature: 27>,
+    }),
+    'context': <ANY>,
+    'entity_id': 'siren.garden_hub_siren',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'off',
+  })
+# ---
+# name: test_entities[hub_h100_paged][siren.office_hub_siren-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': dict({
+      <SirenEntityCapabilityAttribute.AVAILABLE_TONES: 'available_tones'>: list([
+        'Doorbell Ring 1',
+        'Doorbell Ring 2',
+        'Doorbell Ring 3',
+        'Doorbell Ring 4',
+        'Doorbell Ring 5',
+        'Doorbell Ring 6',
+        'Doorbell Ring 7',
+        'Doorbell Ring 8',
+        'Doorbell Ring 9',
+        'Doorbell Ring 10',
+        'Phone Ring',
+        'Alarm 1',
+        'Alarm 2',
+        'Alarm 3',
+        'Alarm 4',
+        'Dripping Tap',
+        'Alarm 5',
+        'Connection 1',
+        'Connection 2',
+      ]),
+    }),
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001')]>,
+    'disabled_by': None,
+    'domain': 'siren',
+    'entity_category': None,
+    'entity_id': 'siren.office_hub_siren',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Siren',
+    'options': dict({
+    }),
+    'original_device_class': None,
+    'original_icon': None,
+    'original_name': 'Siren',
+    'platform': 'tapo_kasa',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': <SirenEntityFeature: 31>,
+    'translation_key': 'siren',
+    'unique_id': '01KTAPOKASATESTENTRY000001_siren',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_entities[hub_h100_paged][siren.office_hub_siren-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <SirenEntityCapabilityAttribute.AVAILABLE_TONES: 'available_tones'>: list([
+        'Doorbell Ring 1',
+        'Doorbell Ring 2',
+        'Doorbell Ring 3',
+        'Doorbell Ring 4',
+        'Doorbell Ring 5',
+        'Doorbell Ring 6',
+        'Doorbell Ring 7',
+        'Doorbell Ring 8',
+        'Doorbell Ring 9',
+        'Doorbell Ring 10',
+        'Phone Ring',
+        'Alarm 1',
+        'Alarm 2',
+        'Alarm 3',
+        'Alarm 4',
+        'Dripping Tap',
+        'Alarm 5',
+        'Connection 1',
+        'Connection 2',
+      ]),
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Office hub Siren',
+      <EntityStateAttribute.SUPPORTED_FEATURES: 'supported_features'>: <SirenEntityFeature: 31>,
+    }),
+    'context': <ANY>,
+    'entity_id': 'siren.office_hub_siren',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'off',
+  })
+# ---
+# name: test_entities[hub_h100_tpap][siren.shed_hub_siren-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': dict({
+      <SirenEntityCapabilityAttribute.AVAILABLE_TONES: 'available_tones'>: list([
+        'Doorbell Ring 1',
+        'Doorbell Ring 2',
+        'Doorbell Ring 3',
+        'Doorbell Ring 4',
+        'Doorbell Ring 5',
+        'Doorbell Ring 6',
+        'Doorbell Ring 7',
+        'Doorbell Ring 8',
+        'Doorbell Ring 9',
+        'Doorbell Ring 10',
+        'Phone Ring',
+        'Alarm 1',
+        'Alarm 2',
+        'Alarm 3',
+        'Alarm 4',
+        'Dripping Tap',
+        'Alarm 5',
+        'Connection 1',
+        'Connection 2',
+      ]),
+    }),
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001')]>,
+    'disabled_by': None,
+    'domain': 'siren',
+    'entity_category': None,
+    'entity_id': 'siren.shed_hub_siren',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Siren',
+    'options': dict({
+    }),
+    'original_device_class': None,
+    'original_icon': None,
+    'original_name': 'Siren',
+    'platform': 'tapo_kasa',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': <SirenEntityFeature: 31>,
+    'translation_key': 'siren',
+    'unique_id': '01KTAPOKASATESTENTRY000001_siren',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_entities[hub_h100_tpap][siren.shed_hub_siren-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <SirenEntityCapabilityAttribute.AVAILABLE_TONES: 'available_tones'>: list([
+        'Doorbell Ring 1',
+        'Doorbell Ring 2',
+        'Doorbell Ring 3',
+        'Doorbell Ring 4',
+        'Doorbell Ring 5',
+        'Doorbell Ring 6',
+        'Doorbell Ring 7',
+        'Doorbell Ring 8',
+        'Doorbell Ring 9',
+        'Doorbell Ring 10',
+        'Phone Ring',
+        'Alarm 1',
+        'Alarm 2',
+        'Alarm 3',
+        'Alarm 4',
+        'Dripping Tap',
+        'Alarm 5',
+        'Connection 1',
+        'Connection 2',
+      ]),
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Shed hub Siren',
+      <EntityStateAttribute.SUPPORTED_FEATURES: 'supported_features'>: <SirenEntityFeature: 31>,
+    }),
+    'context': <ANY>,
+    'entity_id': 'siren.shed_hub_siren',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'off',
+  })
+# ---
+# name: test_entities[hub_h110][siren.lounge_hub_siren-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': dict({
+      <SirenEntityCapabilityAttribute.AVAILABLE_TONES: 'available_tones'>: list([
+        'Doorbell Ring 1',
+        'Doorbell Ring 2',
+        'Doorbell Ring 3',
+        'Doorbell Ring 4',
+        'Doorbell Ring 5',
+        'Doorbell Ring 6',
+        'Doorbell Ring 7',
+        'Doorbell Ring 8',
+        'Doorbell Ring 9',
+        'Doorbell Ring 10',
+        'Phone Ring',
+        'Alarm 1',
+        'Alarm 2',
+        'Alarm 3',
+        'Alarm 4',
+        'Dripping Tap',
+        'Alarm 5',
+        'Connection 1',
+        'Connection 2',
+      ]),
+    }),
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001')]>,
+    'disabled_by': None,
+    'domain': 'siren',
+    'entity_category': None,
+    'entity_id': 'siren.lounge_hub_siren',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Siren',
+    'options': dict({
+    }),
+    'original_device_class': None,
+    'original_icon': None,
+    'original_name': 'Siren',
+    'platform': 'tapo_kasa',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': <SirenEntityFeature: 31>,
+    'translation_key': 'siren',
+    'unique_id': '01KTAPOKASATESTENTRY000001_siren',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_entities[hub_h110][siren.lounge_hub_siren-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <SirenEntityCapabilityAttribute.AVAILABLE_TONES: 'available_tones'>: list([
+        'Doorbell Ring 1',
+        'Doorbell Ring 2',
+        'Doorbell Ring 3',
+        'Doorbell Ring 4',
+        'Doorbell Ring 5',
+        'Doorbell Ring 6',
+        'Doorbell Ring 7',
+        'Doorbell Ring 8',
+        'Doorbell Ring 9',
+        'Doorbell Ring 10',
+        'Phone Ring',
+        'Alarm 1',
+        'Alarm 2',
+        'Alarm 3',
+        'Alarm 4',
+        'Dripping Tap',
+        'Alarm 5',
+        'Connection 1',
+        'Connection 2',
+      ]),
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Lounge hub Siren',
+      <EntityStateAttribute.SUPPORTED_FEATURES: 'supported_features'>: <SirenEntityFeature: 31>,
+    }),
+    'context': <ANY>,
+    'entity_id': 'siren.lounge_hub_siren',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'off',
+  })
+# ---
 # name: test_entities[hub_h200][siren.garden_camera_siren-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
@@ -264,7 +879,29 @@
       None,
     ]),
     'area_id': None,
-    'capabilities': None,
+    'capabilities': dict({
+      <SirenEntityCapabilityAttribute.AVAILABLE_TONES: 'available_tones'>: list([
+        'Doorbell Ring 1',
+        'Doorbell Ring 2',
+        'Doorbell Ring 3',
+        'Doorbell Ring 4',
+        'Doorbell Ring 5',
+        'Doorbell Ring 6',
+        'Doorbell Ring 7',
+        'Doorbell Ring 8',
+        'Doorbell Ring 9',
+        'Doorbell Ring 10',
+        'Phone Ring',
+        'Alarm 1',
+        'Alarm 2',
+        'Alarm 3',
+        'Alarm 4',
+        'Dripping Tap',
+        'Alarm 5',
+        'Connection 1',
+        'Connection 2',
+      ]),
+    }),
     'config_entry_id': <ANY>,
     'config_subentry_id': None,
     'device_class': None,
@@ -289,7 +926,7 @@
     'platform': 'tapo_kasa',
     'previous_unique_id': None,
     'suggested_object_id': None,
-    'supported_features': <SirenEntityFeature: 3>,
+    'supported_features': <SirenEntityFeature: 31>,
     'translation_key': 'siren',
     'unique_id': '01KTAPOKASATESTENTRY000001_siren',
     'unit_of_measurement': None,
@@ -298,8 +935,29 @@
 # name: test_entities[hub_h200][siren.hallway_hub_siren-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
+      <SirenEntityCapabilityAttribute.AVAILABLE_TONES: 'available_tones'>: list([
+        'Doorbell Ring 1',
+        'Doorbell Ring 2',
+        'Doorbell Ring 3',
+        'Doorbell Ring 4',
+        'Doorbell Ring 5',
+        'Doorbell Ring 6',
+        'Doorbell Ring 7',
+        'Doorbell Ring 8',
+        'Doorbell Ring 9',
+        'Doorbell Ring 10',
+        'Phone Ring',
+        'Alarm 1',
+        'Alarm 2',
+        'Alarm 3',
+        'Alarm 4',
+        'Dripping Tap',
+        'Alarm 5',
+        'Connection 1',
+        'Connection 2',
+      ]),
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Hallway hub Siren',
-      <EntityStateAttribute.SUPPORTED_FEATURES: 'supported_features'>: <SirenEntityFeature: 3>,
+      <EntityStateAttribute.SUPPORTED_FEATURES: 'supported_features'>: <SirenEntityFeature: 31>,
     }),
     'context': <ANY>,
     'entity_id': 'siren.hallway_hub_siren',
@@ -307,5 +965,1453 @@
     'last_reported': <ANY>,
     'last_updated': <ANY>,
     'state': 'off',
+  })
+# ---
+# name: test_entities[hub_h200_doorbell][siren.entrance_hub_siren-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': dict({
+      <SirenEntityCapabilityAttribute.AVAILABLE_TONES: 'available_tones'>: list([
+        'Doorbell Ring 1',
+        'Doorbell Ring 2',
+        'Doorbell Ring 3',
+        'Doorbell Ring 4',
+        'Doorbell Ring 5',
+        'Doorbell Ring 6',
+        'Doorbell Ring 7',
+        'Doorbell Ring 8',
+        'Doorbell Ring 9',
+        'Doorbell Ring 10',
+        'Phone Ring',
+        'Alarm 1',
+        'Alarm 2',
+        'Alarm 3',
+        'Alarm 4',
+        'Dripping Tap',
+        'Alarm 5',
+        'Connection 1',
+        'Connection 2',
+      ]),
+    }),
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001')]>,
+    'disabled_by': None,
+    'domain': 'siren',
+    'entity_category': None,
+    'entity_id': 'siren.entrance_hub_siren',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Siren',
+    'options': dict({
+    }),
+    'original_device_class': None,
+    'original_icon': None,
+    'original_name': 'Siren',
+    'platform': 'tapo_kasa',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': <SirenEntityFeature: 31>,
+    'translation_key': 'siren',
+    'unique_id': '01KTAPOKASATESTENTRY000001_siren',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_entities[hub_h200_doorbell][siren.entrance_hub_siren-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <SirenEntityCapabilityAttribute.AVAILABLE_TONES: 'available_tones'>: list([
+        'Doorbell Ring 1',
+        'Doorbell Ring 2',
+        'Doorbell Ring 3',
+        'Doorbell Ring 4',
+        'Doorbell Ring 5',
+        'Doorbell Ring 6',
+        'Doorbell Ring 7',
+        'Doorbell Ring 8',
+        'Doorbell Ring 9',
+        'Doorbell Ring 10',
+        'Phone Ring',
+        'Alarm 1',
+        'Alarm 2',
+        'Alarm 3',
+        'Alarm 4',
+        'Dripping Tap',
+        'Alarm 5',
+        'Connection 1',
+        'Connection 2',
+      ]),
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Entrance hub Siren',
+      <EntityStateAttribute.SUPPORTED_FEATURES: 'supported_features'>: <SirenEntityFeature: 31>,
+    }),
+    'context': <ANY>,
+    'entity_id': 'siren.entrance_hub_siren',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'off',
+  })
+# ---
+# name: test_entities[hub_h200_doorbell][siren.main_doorbell_siren-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': None,
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001_0DE9DAC255BD0E7D85BA4B2A927A9BF44EA71843')]>,
+    'disabled_by': None,
+    'domain': 'siren',
+    'entity_category': None,
+    'entity_id': 'siren.main_doorbell_siren',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Siren',
+    'options': dict({
+    }),
+    'original_device_class': None,
+    'original_icon': None,
+    'original_name': 'Siren',
+    'platform': 'tapo_kasa',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': <SirenEntityFeature: 3>,
+    'translation_key': 'siren',
+    'unique_id': '01KTAPOKASATESTENTRY000001_0DE9DAC255BD0E7D85BA4B2A927A9BF44EA71843_siren',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_entities[hub_h200_doorbell][siren.main_doorbell_siren-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Main doorbell Siren',
+      <EntityStateAttribute.SUPPORTED_FEATURES: 'supported_features'>: <SirenEntityFeature: 3>,
+    }),
+    'context': <ANY>,
+    'entity_id': 'siren.main_doorbell_siren',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'off',
+  })
+# ---
+# name: test_entities[hub_h200_empty][siren.basement_hub_siren-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': dict({
+      <SirenEntityCapabilityAttribute.AVAILABLE_TONES: 'available_tones'>: list([
+        'Doorbell Ring 1',
+        'Doorbell Ring 2',
+        'Doorbell Ring 3',
+        'Doorbell Ring 4',
+        'Doorbell Ring 5',
+        'Doorbell Ring 6',
+        'Doorbell Ring 7',
+        'Doorbell Ring 8',
+        'Doorbell Ring 9',
+        'Doorbell Ring 10',
+        'Phone Ring',
+        'Alarm 1',
+        'Alarm 2',
+        'Alarm 3',
+        'Alarm 4',
+        'Dripping Tap',
+        'Alarm 5',
+        'Connection 1',
+        'Connection 2',
+      ]),
+    }),
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001')]>,
+    'disabled_by': None,
+    'domain': 'siren',
+    'entity_category': None,
+    'entity_id': 'siren.basement_hub_siren',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Siren',
+    'options': dict({
+    }),
+    'original_device_class': None,
+    'original_icon': None,
+    'original_name': 'Siren',
+    'platform': 'tapo_kasa',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': <SirenEntityFeature: 31>,
+    'translation_key': 'siren',
+    'unique_id': '01KTAPOKASATESTENTRY000001_siren',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_entities[hub_h200_empty][siren.basement_hub_siren-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <SirenEntityCapabilityAttribute.AVAILABLE_TONES: 'available_tones'>: list([
+        'Doorbell Ring 1',
+        'Doorbell Ring 2',
+        'Doorbell Ring 3',
+        'Doorbell Ring 4',
+        'Doorbell Ring 5',
+        'Doorbell Ring 6',
+        'Doorbell Ring 7',
+        'Doorbell Ring 8',
+        'Doorbell Ring 9',
+        'Doorbell Ring 10',
+        'Phone Ring',
+        'Alarm 1',
+        'Alarm 2',
+        'Alarm 3',
+        'Alarm 4',
+        'Dripping Tap',
+        'Alarm 5',
+        'Connection 1',
+        'Connection 2',
+      ]),
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Basement hub Siren',
+      <EntityStateAttribute.SUPPORTED_FEATURES: 'supported_features'>: <SirenEntityFeature: 31>,
+    }),
+    'context': <ANY>,
+    'entity_id': 'siren.basement_hub_siren',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'off',
+  })
+# ---
+# name: test_entities[hub_h200_sensors][siren.office_hub_siren-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': dict({
+      <SirenEntityCapabilityAttribute.AVAILABLE_TONES: 'available_tones'>: list([
+        'Doorbell Ring 1',
+        'Doorbell Ring 2',
+        'Doorbell Ring 3',
+        'Doorbell Ring 4',
+        'Doorbell Ring 5',
+        'Doorbell Ring 6',
+        'Doorbell Ring 7',
+        'Doorbell Ring 8',
+        'Doorbell Ring 9',
+        'Doorbell Ring 10',
+        'Phone Ring',
+        'Alarm 1',
+        'Alarm 2',
+        'Alarm 3',
+        'Alarm 4',
+        'Dripping Tap',
+        'Alarm 5',
+        'Connection 1',
+        'Connection 2',
+      ]),
+    }),
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001')]>,
+    'disabled_by': None,
+    'domain': 'siren',
+    'entity_category': None,
+    'entity_id': 'siren.office_hub_siren',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Siren',
+    'options': dict({
+    }),
+    'original_device_class': None,
+    'original_icon': None,
+    'original_name': 'Siren',
+    'platform': 'tapo_kasa',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': <SirenEntityFeature: 31>,
+    'translation_key': 'siren',
+    'unique_id': '01KTAPOKASATESTENTRY000001_siren',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_entities[hub_h200_sensors][siren.office_hub_siren-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <SirenEntityCapabilityAttribute.AVAILABLE_TONES: 'available_tones'>: list([
+        'Doorbell Ring 1',
+        'Doorbell Ring 2',
+        'Doorbell Ring 3',
+        'Doorbell Ring 4',
+        'Doorbell Ring 5',
+        'Doorbell Ring 6',
+        'Doorbell Ring 7',
+        'Doorbell Ring 8',
+        'Doorbell Ring 9',
+        'Doorbell Ring 10',
+        'Phone Ring',
+        'Alarm 1',
+        'Alarm 2',
+        'Alarm 3',
+        'Alarm 4',
+        'Dripping Tap',
+        'Alarm 5',
+        'Connection 1',
+        'Connection 2',
+      ]),
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Office hub Siren',
+      <EntityStateAttribute.SUPPORTED_FEATURES: 'supported_features'>: <SirenEntityFeature: 31>,
+    }),
+    'context': <ANY>,
+    'entity_id': 'siren.office_hub_siren',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'off',
+  })
+# ---
+# name: test_entities[hub_h200_sensors][siren.side_doorbell_siren-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': None,
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001_9F532FFAAFFB3538081AA8898BDA37D0AC5764D5')]>,
+    'disabled_by': None,
+    'domain': 'siren',
+    'entity_category': None,
+    'entity_id': 'siren.side_doorbell_siren',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Siren',
+    'options': dict({
+    }),
+    'original_device_class': None,
+    'original_icon': None,
+    'original_name': 'Siren',
+    'platform': 'tapo_kasa',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': <SirenEntityFeature: 3>,
+    'translation_key': 'siren',
+    'unique_id': '01KTAPOKASATESTENTRY000001_9F532FFAAFFB3538081AA8898BDA37D0AC5764D5_siren',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_entities[hub_h200_sensors][siren.side_doorbell_siren-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Side doorbell Siren',
+      <EntityStateAttribute.SUPPORTED_FEATURES: 'supported_features'>: <SirenEntityFeature: 3>,
+    }),
+    'context': <ANY>,
+    'entity_id': 'siren.side_doorbell_siren',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'off',
+  })
+# ---
+# name: test_entities[hub_h500][siren.studio_base_siren-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': dict({
+      <SirenEntityCapabilityAttribute.AVAILABLE_TONES: 'available_tones'>: list([
+        'Doorbell Ring 1',
+        'Doorbell Ring 2',
+        'Doorbell Ring 3',
+        'Doorbell Ring 4',
+        'Doorbell Ring 5',
+        'Doorbell Ring 6',
+        'Doorbell Ring 7',
+        'Doorbell Ring 8',
+        'Doorbell Ring 9',
+        'Doorbell Ring 10',
+        'Phone Ring',
+        'Alarm 1',
+        'Alarm 2',
+        'Alarm 3',
+        'Alarm 4',
+        'Dripping Tap',
+        'Alarm 5',
+        'Connection 1',
+        'Connection 2',
+      ]),
+    }),
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001')]>,
+    'disabled_by': None,
+    'domain': 'siren',
+    'entity_category': None,
+    'entity_id': 'siren.studio_base_siren',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Siren',
+    'options': dict({
+    }),
+    'original_device_class': None,
+    'original_icon': None,
+    'original_name': 'Siren',
+    'platform': 'tapo_kasa',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': <SirenEntityFeature: 31>,
+    'translation_key': 'siren',
+    'unique_id': '01KTAPOKASATESTENTRY000001_siren',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_entities[hub_h500][siren.studio_base_siren-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <SirenEntityCapabilityAttribute.AVAILABLE_TONES: 'available_tones'>: list([
+        'Doorbell Ring 1',
+        'Doorbell Ring 2',
+        'Doorbell Ring 3',
+        'Doorbell Ring 4',
+        'Doorbell Ring 5',
+        'Doorbell Ring 6',
+        'Doorbell Ring 7',
+        'Doorbell Ring 8',
+        'Doorbell Ring 9',
+        'Doorbell Ring 10',
+        'Phone Ring',
+        'Alarm 1',
+        'Alarm 2',
+        'Alarm 3',
+        'Alarm 4',
+        'Dripping Tap',
+        'Alarm 5',
+        'Connection 1',
+        'Connection 2',
+      ]),
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Studio base Siren',
+      <EntityStateAttribute.SUPPORTED_FEATURES: 'supported_features'>: <SirenEntityFeature: 31>,
+    }),
+    'context': <ANY>,
+    'entity_id': 'siren.studio_base_siren',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'off',
+  })
+# ---
+# name: test_entities[hub_h500_cameras][siren.hallway_base_siren-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': dict({
+      <SirenEntityCapabilityAttribute.AVAILABLE_TONES: 'available_tones'>: list([
+        'Doorbell Ring 1',
+        'Doorbell Ring 2',
+        'Doorbell Ring 3',
+        'Doorbell Ring 4',
+        'Doorbell Ring 5',
+        'Doorbell Ring 6',
+        'Doorbell Ring 7',
+        'Doorbell Ring 8',
+        'Doorbell Ring 9',
+        'Doorbell Ring 10',
+        'Phone Ring',
+        'Alarm 1',
+        'Alarm 2',
+        'Alarm 3',
+        'Alarm 4',
+        'Dripping Tap',
+        'Alarm 5',
+        'Connection 1',
+        'Connection 2',
+      ]),
+    }),
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001')]>,
+    'disabled_by': None,
+    'domain': 'siren',
+    'entity_category': None,
+    'entity_id': 'siren.hallway_base_siren',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Siren',
+    'options': dict({
+    }),
+    'original_device_class': None,
+    'original_icon': None,
+    'original_name': 'Siren',
+    'platform': 'tapo_kasa',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': <SirenEntityFeature: 31>,
+    'translation_key': 'siren',
+    'unique_id': '01KTAPOKASATESTENTRY000001_siren',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_entities[hub_h500_cameras][siren.hallway_base_siren-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <SirenEntityCapabilityAttribute.AVAILABLE_TONES: 'available_tones'>: list([
+        'Doorbell Ring 1',
+        'Doorbell Ring 2',
+        'Doorbell Ring 3',
+        'Doorbell Ring 4',
+        'Doorbell Ring 5',
+        'Doorbell Ring 6',
+        'Doorbell Ring 7',
+        'Doorbell Ring 8',
+        'Doorbell Ring 9',
+        'Doorbell Ring 10',
+        'Phone Ring',
+        'Alarm 1',
+        'Alarm 2',
+        'Alarm 3',
+        'Alarm 4',
+        'Dripping Tap',
+        'Alarm 5',
+        'Connection 1',
+        'Connection 2',
+      ]),
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Hallway base Siren',
+      <EntityStateAttribute.SUPPORTED_FEATURES: 'supported_features'>: <SirenEntityFeature: 31>,
+    }),
+    'context': <ANY>,
+    'entity_id': 'siren.hallway_base_siren',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'off',
+  })
+# ---
+# name: test_entities[hub_h500_ipcamera][siren.driveway_base_siren-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': dict({
+      <SirenEntityCapabilityAttribute.AVAILABLE_TONES: 'available_tones'>: list([
+        'Doorbell Ring 1',
+        'Doorbell Ring 2',
+        'Doorbell Ring 3',
+        'Doorbell Ring 4',
+        'Doorbell Ring 5',
+        'Doorbell Ring 6',
+        'Doorbell Ring 7',
+        'Doorbell Ring 8',
+        'Doorbell Ring 9',
+        'Doorbell Ring 10',
+        'Phone Ring',
+        'Alarm 1',
+        'Alarm 2',
+        'Alarm 3',
+        'Alarm 4',
+        'Dripping Tap',
+        'Alarm 5',
+        'Connection 1',
+        'Connection 2',
+      ]),
+    }),
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001')]>,
+    'disabled_by': None,
+    'domain': 'siren',
+    'entity_category': None,
+    'entity_id': 'siren.driveway_base_siren',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Siren',
+    'options': dict({
+    }),
+    'original_device_class': None,
+    'original_icon': None,
+    'original_name': 'Siren',
+    'platform': 'tapo_kasa',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': <SirenEntityFeature: 31>,
+    'translation_key': 'siren',
+    'unique_id': '01KTAPOKASATESTENTRY000001_siren',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_entities[hub_h500_ipcamera][siren.driveway_base_siren-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <SirenEntityCapabilityAttribute.AVAILABLE_TONES: 'available_tones'>: list([
+        'Doorbell Ring 1',
+        'Doorbell Ring 2',
+        'Doorbell Ring 3',
+        'Doorbell Ring 4',
+        'Doorbell Ring 5',
+        'Doorbell Ring 6',
+        'Doorbell Ring 7',
+        'Doorbell Ring 8',
+        'Doorbell Ring 9',
+        'Doorbell Ring 10',
+        'Phone Ring',
+        'Alarm 1',
+        'Alarm 2',
+        'Alarm 3',
+        'Alarm 4',
+        'Dripping Tap',
+        'Alarm 5',
+        'Connection 1',
+        'Connection 2',
+      ]),
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Driveway base Siren',
+      <EntityStateAttribute.SUPPORTED_FEATURES: 'supported_features'>: <SirenEntityFeature: 31>,
+    }),
+    'context': <ANY>,
+    'entity_id': 'siren.driveway_base_siren',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'off',
+  })
+# ---
+# name: test_entities[hub_h500_ipcamera][siren.driveway_camera_siren-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': None,
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001_24647CBFEECC1DF8F4EF783035DEA244DBE195BA')]>,
+    'disabled_by': None,
+    'domain': 'siren',
+    'entity_category': None,
+    'entity_id': 'siren.driveway_camera_siren',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Siren',
+    'options': dict({
+    }),
+    'original_device_class': None,
+    'original_icon': None,
+    'original_name': 'Siren',
+    'platform': 'tapo_kasa',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': <SirenEntityFeature: 3>,
+    'translation_key': 'siren',
+    'unique_id': '01KTAPOKASATESTENTRY000001_24647CBFEECC1DF8F4EF783035DEA244DBE195BA_siren',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_entities[hub_h500_ipcamera][siren.driveway_camera_siren-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Driveway camera Siren',
+      <EntityStateAttribute.SUPPORTED_FEATURES: 'supported_features'>: <SirenEntityFeature: 3>,
+    }),
+    'context': <ANY>,
+    'entity_id': 'siren.driveway_camera_siren',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'off',
+  })
+# ---
+# name: test_entities[hub_kh100][siren.upstairs_hub_siren-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': dict({
+      <SirenEntityCapabilityAttribute.AVAILABLE_TONES: 'available_tones'>: list([
+        'Doorbell Ring 1',
+        'Doorbell Ring 2',
+        'Doorbell Ring 3',
+        'Doorbell Ring 4',
+        'Doorbell Ring 5',
+        'Doorbell Ring 6',
+        'Doorbell Ring 7',
+        'Doorbell Ring 8',
+        'Doorbell Ring 9',
+        'Doorbell Ring 10',
+        'Phone Ring',
+        'Alarm 1',
+        'Alarm 2',
+        'Alarm 3',
+        'Alarm 4',
+        'Dripping Tap',
+        'Alarm 5',
+        'Connection 1',
+        'Connection 2',
+      ]),
+    }),
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001')]>,
+    'disabled_by': None,
+    'domain': 'siren',
+    'entity_category': None,
+    'entity_id': 'siren.upstairs_hub_siren',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Siren',
+    'options': dict({
+    }),
+    'original_device_class': None,
+    'original_icon': None,
+    'original_name': 'Siren',
+    'platform': 'tapo_kasa',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': <SirenEntityFeature: 31>,
+    'translation_key': 'siren',
+    'unique_id': '01KTAPOKASATESTENTRY000001_siren',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_entities[hub_kh100][siren.upstairs_hub_siren-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <SirenEntityCapabilityAttribute.AVAILABLE_TONES: 'available_tones'>: list([
+        'Doorbell Ring 1',
+        'Doorbell Ring 2',
+        'Doorbell Ring 3',
+        'Doorbell Ring 4',
+        'Doorbell Ring 5',
+        'Doorbell Ring 6',
+        'Doorbell Ring 7',
+        'Doorbell Ring 8',
+        'Doorbell Ring 9',
+        'Doorbell Ring 10',
+        'Phone Ring',
+        'Alarm 1',
+        'Alarm 2',
+        'Alarm 3',
+        'Alarm 4',
+        'Dripping Tap',
+        'Alarm 5',
+        'Connection 1',
+        'Connection 2',
+      ]),
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Upstairs hub Siren',
+      <EntityStateAttribute.SUPPORTED_FEATURES: 'supported_features'>: <SirenEntityFeature: 31>,
+    }),
+    'context': <ANY>,
+    'entity_id': 'siren.upstairs_hub_siren',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'off',
+  })
+# ---
+# name: test_entities[hub_kh100_klap][siren.attic_hub_siren-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': dict({
+      <SirenEntityCapabilityAttribute.AVAILABLE_TONES: 'available_tones'>: list([
+        'Doorbell Ring 1',
+        'Doorbell Ring 2',
+        'Doorbell Ring 3',
+        'Doorbell Ring 4',
+        'Doorbell Ring 5',
+        'Doorbell Ring 6',
+        'Doorbell Ring 7',
+        'Doorbell Ring 8',
+        'Doorbell Ring 9',
+        'Doorbell Ring 10',
+        'Phone Ring',
+        'Alarm 1',
+        'Alarm 2',
+        'Alarm 3',
+        'Alarm 4',
+        'Dripping Tap',
+        'Alarm 5',
+        'Connection 1',
+        'Connection 2',
+      ]),
+    }),
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001')]>,
+    'disabled_by': None,
+    'domain': 'siren',
+    'entity_category': None,
+    'entity_id': 'siren.attic_hub_siren',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Siren',
+    'options': dict({
+    }),
+    'original_device_class': None,
+    'original_icon': None,
+    'original_name': 'Siren',
+    'platform': 'tapo_kasa',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': <SirenEntityFeature: 31>,
+    'translation_key': 'siren',
+    'unique_id': '01KTAPOKASATESTENTRY000001_siren',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_entities[hub_kh100_klap][siren.attic_hub_siren-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <SirenEntityCapabilityAttribute.AVAILABLE_TONES: 'available_tones'>: list([
+        'Doorbell Ring 1',
+        'Doorbell Ring 2',
+        'Doorbell Ring 3',
+        'Doorbell Ring 4',
+        'Doorbell Ring 5',
+        'Doorbell Ring 6',
+        'Doorbell Ring 7',
+        'Doorbell Ring 8',
+        'Doorbell Ring 9',
+        'Doorbell Ring 10',
+        'Phone Ring',
+        'Alarm 1',
+        'Alarm 2',
+        'Alarm 3',
+        'Alarm 4',
+        'Dripping Tap',
+        'Alarm 5',
+        'Connection 1',
+        'Connection 2',
+      ]),
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Attic hub Siren',
+      <EntityStateAttribute.SUPPORTED_FEATURES: 'supported_features'>: <SirenEntityFeature: 31>,
+    }),
+    'context': <ANY>,
+    'entity_id': 'siren.attic_hub_siren',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'off',
+  })
+# ---
+# name: test_entities[hub_kh100_sensors][siren.loft_hub_siren-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': dict({
+      <SirenEntityCapabilityAttribute.AVAILABLE_TONES: 'available_tones'>: list([
+        'Doorbell Ring 1',
+        'Doorbell Ring 2',
+        'Doorbell Ring 3',
+        'Doorbell Ring 4',
+        'Doorbell Ring 5',
+        'Doorbell Ring 6',
+        'Doorbell Ring 7',
+        'Doorbell Ring 8',
+        'Doorbell Ring 9',
+        'Doorbell Ring 10',
+        'Phone Ring',
+        'Alarm 1',
+        'Alarm 2',
+        'Alarm 3',
+        'Alarm 4',
+        'Dripping Tap',
+        'Alarm 5',
+        'Connection 1',
+        'Connection 2',
+      ]),
+    }),
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001')]>,
+    'disabled_by': None,
+    'domain': 'siren',
+    'entity_category': None,
+    'entity_id': 'siren.loft_hub_siren',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Siren',
+    'options': dict({
+    }),
+    'original_device_class': None,
+    'original_icon': None,
+    'original_name': 'Siren',
+    'platform': 'tapo_kasa',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': <SirenEntityFeature: 31>,
+    'translation_key': 'siren',
+    'unique_id': '01KTAPOKASATESTENTRY000001_siren',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_entities[hub_kh100_sensors][siren.loft_hub_siren-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <SirenEntityCapabilityAttribute.AVAILABLE_TONES: 'available_tones'>: list([
+        'Doorbell Ring 1',
+        'Doorbell Ring 2',
+        'Doorbell Ring 3',
+        'Doorbell Ring 4',
+        'Doorbell Ring 5',
+        'Doorbell Ring 6',
+        'Doorbell Ring 7',
+        'Doorbell Ring 8',
+        'Doorbell Ring 9',
+        'Doorbell Ring 10',
+        'Phone Ring',
+        'Alarm 1',
+        'Alarm 2',
+        'Alarm 3',
+        'Alarm 4',
+        'Dripping Tap',
+        'Alarm 5',
+        'Connection 1',
+        'Connection 2',
+      ]),
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Loft hub Siren',
+      <EntityStateAttribute.SUPPORTED_FEATURES: 'supported_features'>: <SirenEntityFeature: 31>,
+    }),
+    'context': <ANY>,
+    'entity_id': 'siren.loft_hub_siren',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'off',
+  })
+# ---
+# name: test_entities[hub_kh100_tpap][siren.nursery_hub_siren-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': dict({
+      <SirenEntityCapabilityAttribute.AVAILABLE_TONES: 'available_tones'>: list([
+        'Doorbell Ring 1',
+        'Doorbell Ring 2',
+        'Doorbell Ring 3',
+        'Doorbell Ring 4',
+        'Doorbell Ring 5',
+        'Doorbell Ring 6',
+        'Doorbell Ring 7',
+        'Doorbell Ring 8',
+        'Doorbell Ring 9',
+        'Doorbell Ring 10',
+        'Phone Ring',
+        'Alarm 1',
+        'Alarm 2',
+        'Alarm 3',
+        'Alarm 4',
+        'Dripping Tap',
+        'Alarm 5',
+        'Connection 1',
+        'Connection 2',
+      ]),
+    }),
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001')]>,
+    'disabled_by': None,
+    'domain': 'siren',
+    'entity_category': None,
+    'entity_id': 'siren.nursery_hub_siren',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Siren',
+    'options': dict({
+    }),
+    'original_device_class': None,
+    'original_icon': None,
+    'original_name': 'Siren',
+    'platform': 'tapo_kasa',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': <SirenEntityFeature: 31>,
+    'translation_key': 'siren',
+    'unique_id': '01KTAPOKASATESTENTRY000001_siren',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_entities[hub_kh100_tpap][siren.nursery_hub_siren-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <SirenEntityCapabilityAttribute.AVAILABLE_TONES: 'available_tones'>: list([
+        'Doorbell Ring 1',
+        'Doorbell Ring 2',
+        'Doorbell Ring 3',
+        'Doorbell Ring 4',
+        'Doorbell Ring 5',
+        'Doorbell Ring 6',
+        'Doorbell Ring 7',
+        'Doorbell Ring 8',
+        'Doorbell Ring 9',
+        'Doorbell Ring 10',
+        'Phone Ring',
+        'Alarm 1',
+        'Alarm 2',
+        'Alarm 3',
+        'Alarm 4',
+        'Dripping Tap',
+        'Alarm 5',
+        'Connection 1',
+        'Connection 2',
+      ]),
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Nursery hub Siren',
+      <EntityStateAttribute.SUPPORTED_FEATURES: 'supported_features'>: <SirenEntityFeature: 31>,
+    }),
+    'context': <ANY>,
+    'entity_id': 'siren.nursery_hub_siren',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'off',
+  })
+# ---
+# name: test_writes[camera_c100]
+  dict({
+    'siren.workshop_camera_siren': list([
+      FakeCall(
+        method='do',
+        params=dict({
+          'msg_alarm': dict({
+            'manual_alarm': dict({
+              'action': 'start',
+            }),
+          }),
+        }),
+      ),
+    ]),
+  })
+# ---
+# name: test_writes[camera_c225]
+  dict({
+    'siren.living_room_camera_siren': list([
+      FakeCall(
+        method='do',
+        params=dict({
+          'msg_alarm': dict({
+            'manual_alarm': dict({
+              'action': 'start',
+            }),
+          }),
+        }),
+      ),
+    ]),
+  })
+# ---
+# name: test_writes[camera_c246d]
+  dict({
+    'siren.driveway_camera_siren': list([
+      FakeCall(
+        method='do',
+        params=dict({
+          'msg_alarm': dict({
+            'manual_alarm': dict({
+              'action': 'start',
+            }),
+          }),
+        }),
+      ),
+    ]),
+  })
+# ---
+# name: test_writes[doorbell_d225]
+  dict({
+    'siren.front_door_siren': list([
+      FakeCall(
+        method='do',
+        params=dict({
+          'msg_alarm': dict({
+            'manual_alarm': dict({
+              'action': 'start',
+            }),
+          }),
+        }),
+      ),
+    ]),
+  })
+# ---
+# name: test_writes[hub_h100]
+  dict({
+    'siren.hallway_hub_siren': list([
+      FakeCall(
+        method='play_alarm',
+        params=dict({
+          'alarm_duration': 300,
+          'alarm_type': 'Doorbell Ring 2',
+          'alarm_volume': 'normal',
+        }),
+      ),
+    ]),
+  })
+# ---
+# name: test_writes[hub_h100_empty]
+  dict({
+    'siren.spare_hub_siren': list([
+      FakeCall(
+        method='play_alarm',
+        params=dict({
+          'alarm_duration': 300,
+          'alarm_type': 'Doorbell Ring 2',
+          'alarm_volume': 'normal',
+        }),
+      ),
+    ]),
+  })
+# ---
+# name: test_writes[hub_h100_klap]
+  dict({
+    'siren.kitchen_hub_siren': list([
+      FakeCall(
+        method='play_alarm',
+        params=dict({
+          'alarm_duration': 300,
+          'alarm_type': 'Doorbell Ring 2',
+          'alarm_volume': 'normal',
+        }),
+      ),
+    ]),
+  })
+# ---
+# name: test_writes[hub_h100_legacy]
+  dict({
+    'siren.garden_hub_siren': list([
+      FakeCall(
+        method='play_alarm',
+        params=dict({
+          'alarm_duration': 300,
+          'alarm_volume': 'normal',
+        }),
+      ),
+    ]),
+  })
+# ---
+# name: test_writes[hub_h100_paged]
+  dict({
+    'siren.office_hub_siren': list([
+      FakeCall(
+        method='play_alarm',
+        params=dict({
+          'alarm_duration': 300,
+          'alarm_type': 'Doorbell Ring 2',
+          'alarm_volume': 'normal',
+        }),
+      ),
+    ]),
+  })
+# ---
+# name: test_writes[hub_h100_tpap]
+  dict({
+    'siren.shed_hub_siren': list([
+      FakeCall(
+        method='play_alarm',
+        params=dict({
+          'alarm_duration': 300,
+          'alarm_type': 'Doorbell Ring 2',
+          'alarm_volume': 'normal',
+        }),
+      ),
+    ]),
+  })
+# ---
+# name: test_writes[hub_h110]
+  dict({
+    'siren.lounge_hub_siren': list([
+      FakeCall(
+        method='play_alarm',
+        params=dict({
+          'alarm_duration': 300,
+          'alarm_type': 'Doorbell Ring 2',
+          'alarm_volume': 'normal',
+        }),
+      ),
+    ]),
+  })
+# ---
+# name: test_writes[hub_h200]
+  dict({
+    'siren.garden_camera_siren': list([
+      FakeCall(
+        method='setSirenStatus',
+        params=dict({
+          'msg_alarm': dict({
+            'status': 'on',
+          }),
+        }),
+      ),
+    ]),
+    'siren.hallway_hub_siren': list([
+      FakeCall(
+        method='setSirenStatus',
+        params=dict({
+          'siren': dict({
+            'status': 'on',
+          }),
+        }),
+      ),
+    ]),
+  })
+# ---
+# name: test_writes[hub_h200_doorbell]
+  dict({
+    'siren.entrance_hub_siren': list([
+      FakeCall(
+        method='setSirenStatus',
+        params=dict({
+          'siren': dict({
+            'status': 'on',
+          }),
+        }),
+      ),
+    ]),
+    'siren.main_doorbell_siren': list([
+      FakeCall(
+        method='setSirenStatus',
+        params=dict({
+          'msg_alarm': dict({
+            'status': 'on',
+          }),
+        }),
+      ),
+    ]),
+  })
+# ---
+# name: test_writes[hub_h200_empty]
+  dict({
+    'siren.basement_hub_siren': list([
+      FakeCall(
+        method='setSirenStatus',
+        params=dict({
+          'siren': dict({
+            'status': 'on',
+          }),
+        }),
+      ),
+    ]),
+  })
+# ---
+# name: test_writes[hub_h200_sensors]
+  dict({
+    'siren.office_hub_siren': list([
+      FakeCall(
+        method='setSirenStatus',
+        params=dict({
+          'siren': dict({
+            'status': 'on',
+          }),
+        }),
+      ),
+    ]),
+    'siren.side_doorbell_siren': list([
+      FakeCall(
+        method='setSirenStatus',
+        params=dict({
+          'msg_alarm': dict({
+            'status': 'on',
+          }),
+        }),
+      ),
+    ]),
+  })
+# ---
+# name: test_writes[hub_h500]
+  dict({
+    'siren.studio_base_siren': list([
+      FakeCall(
+        method='setSirenStatus',
+        params=dict({
+          'siren': dict({
+            'status': 'on',
+          }),
+        }),
+      ),
+    ]),
+  })
+# ---
+# name: test_writes[hub_h500_cameras]
+  dict({
+    'siren.hallway_base_siren': list([
+      FakeCall(
+        method='setSirenStatus',
+        params=dict({
+          'siren': dict({
+            'status': 'on',
+          }),
+        }),
+      ),
+    ]),
+  })
+# ---
+# name: test_writes[hub_h500_ipcamera]
+  dict({
+    'siren.driveway_base_siren': list([
+      FakeCall(
+        method='setSirenStatus',
+        params=dict({
+          'siren': dict({
+            'status': 'on',
+          }),
+        }),
+      ),
+    ]),
+    'siren.driveway_camera_siren': list([
+      FakeCall(
+        method='setSirenStatus',
+        params=dict({
+          'msg_alarm': dict({
+            'status': 'on',
+          }),
+        }),
+      ),
+    ]),
+  })
+# ---
+# name: test_writes[hub_kh100]
+  dict({
+    'siren.upstairs_hub_siren': list([
+      FakeCall(
+        method='play_alarm',
+        params=dict({
+          'alarm_duration': 300,
+          'alarm_type': 'Doorbell Ring 2',
+          'alarm_volume': 'normal',
+        }),
+      ),
+    ]),
+  })
+# ---
+# name: test_writes[hub_kh100_klap]
+  dict({
+    'siren.attic_hub_siren': list([
+      FakeCall(
+        method='play_alarm',
+        params=dict({
+          'alarm_duration': 300,
+          'alarm_type': 'Doorbell Ring 2',
+          'alarm_volume': 'normal',
+        }),
+      ),
+    ]),
+  })
+# ---
+# name: test_writes[hub_kh100_sensors]
+  dict({
+    'siren.loft_hub_siren': list([
+      FakeCall(
+        method='play_alarm',
+        params=dict({
+          'alarm_duration': 300,
+          'alarm_type': 'Doorbell Ring 1',
+          'alarm_volume': 'high',
+        }),
+      ),
+    ]),
+  })
+# ---
+# name: test_writes[hub_kh100_tpap]
+  dict({
+    'siren.nursery_hub_siren': list([
+      FakeCall(
+        method='play_alarm',
+        params=dict({
+          'alarm_duration': 300,
+          'alarm_type': 'Doorbell Ring 2',
+          'alarm_volume': 'normal',
+        }),
+      ),
+    ]),
   })
 # ---

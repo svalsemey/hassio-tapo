@@ -82,10 +82,10 @@ Three ways lead to the connection parameters of a device:
 | Current probe sent to one host (ports 20002 and 20004) | Implemented |
 | Current probe broadcast to a whole network | Not implemented: the integration only identifies the address the user typed or DHCP reported |
 | Decryption of the encrypted block of camera answers | Not implemented: nothing in it is needed to choose the connection parameters |
-| Legacy probe on UDP 9999 | Not implemented |
-| Identification over TCP | Partially implemented: the first request of a camera login on HTTPS and the first exchange of a KLAP handshake are tried; the AES key exchange, the TPAP `discover` request and the legacy XOR port are not |
-| DHCP discovery of new devices and of address changes | Implemented, for cameras, doorbells, camera hubs and chimes by host name, and for every device already set up by MAC address |
-| Storage of the connection parameters, and identification again when the device announces another login scheme | Implemented |
+| Legacy probe on UDP 9999 | Partially implemented: sent alongside the current probe, only to tell a first-generation Kasa device from a silent one, which is then refused as unsupported |
+| Identification over TCP | Implemented: the TPAP `discover` request, the first exchange of a KLAP handshake, the AES key exchange and the first request of a camera login, in that order; the legacy XOR port is not tried |
+| DHCP discovery of new devices and of address changes | Implemented, for cameras, doorbells, camera hubs, chimes and smart hubs by host name, and for every device already set up by MAC address |
+| Storage of the connection parameters, and identification again when the device refuses its stored login scheme | Implemented |
 
 The details are in [How the integration does it](#how-the-integration-does-it).
 
@@ -678,18 +678,35 @@ first-generation plug on KLAP firmware would settle it.
 When neither probe gets an answer (UDP filtered, another broadcast domain,
 routed network, VPN) but the TCP ports of the device are reachable, the
 scheme can still be told from the first exchange of each transport, none of
-which needs a credential. None of them reveals the family, the model or the
-MAC address: those are only learned after a login.
+which needs a credential. None of them reveals the family or the model:
+those are only learned after a login. Only the answer of a SMART device to
+the TPAP `discover` request carries its MAC address.
 
 ### Requests that need no credential
 
+The rows are in the order a client sends them. The order matters: the
+`discover` request costs no login attempt and settles the firmware whose
+answers to the other requests may mislead (Unconfirmed: the HTML page of a
+TPAP firmware to a KLAP `handshake1`, its refusal of the AES key exchange
+with code `1003`), and the first request of a camera login comes last
+because some cameras count it towards their lockout.
+
 | Request | Sent to | Answer that identifies the scheme | Document |
 |---|---|---|---|
-| First request of a camera login: `{"method":"login","params":{"cnonce":"<16 hexadecimal digits>","encrypt_type":"3","username":"admin"}}` | `POST https://<host>:443/` | Error `-40413` with a nonce: challenge and digest login. Error `-40401` with `result.data.encrypt_type` listing the generations: older firmware (plain-hash login) or a suspended login. Error `-40211` (missing parameters), or `result.tpap.pake` holding 2: firmware that only accepts the SPAKE2+ login | [camera-channel.md](camera-channel.md) |
-| KLAP `handshake1`: 16 random bytes | `POST http://<host>:80/app/handshake1` | HTTP 200 with a 48-byte body (device seed and proof) and a `TP_SESSIONID` cookie: KLAP. The version is learned only when the proof is checked against an account | [transports.md](transports.md#first-exchange-handshake1) |
-| AES key exchange: `{"method":"handshake","params":{"key":"<PEM>"}}` | `POST http://<host>:80/app` | `{"error_code":0,"result":{"key":"<base64>"}}`: AES secure passthrough. Code `1003`: Unconfirmed, a TPAP firmware in compatibility mode | [transports.md](transports.md#rsa-key-exchange) |
-| TPAP `discover`: `{"method":"login","params":{"sub_method":"discover"}}` | `POST http://<host>:80/` | `result.tpap` object: TPAP; `{"error_code":1003}`: firmware without TPAP; `-2101`: logins locked | [tpap.md](tpap.md) |
+| TPAP `discover`: `{"method":"login","params":{"sub_method":"discover"}}` | `POST http://<host>:80/` | A result holding a `tpap` object: the SPAKE2+ login, with the settings it offers. A result holding `tpap_preferred: true` without an offer: the SPAKE2+ login with the usual settings (plain HTTP, port 80, account password). A result holding `tpap_preferred: false`: firmware that knows the SPAKE2+ login but keeps its older scheme, which the next requests find. A refusal such as `{"error_code":1003}`: firmware without TPAP. `-2101`, or `-40404` with a duration: logins locked | [tpap.md](tpap.md#discover-request) |
+| KLAP `handshake1`: 16 random bytes | `POST http://<host>:80/app/handshake1` | HTTP 200 with a 48-byte body (device seed and proof) and a `TP_SESSIONID` cookie: KLAP. The version is learned only when the proof is checked against an account. HTTP 200 with any other body, such as the page `<html><body><center>200 OK</center></body></html>`: not KLAP; Unconfirmed: a firmware that moved to TPAP answers this way. HTTP 403: a KLAP firmware whose third-party compatibility setting is off, which refuses every local application | [transports.md](transports.md#first-exchange-handshake1) |
+| AES key exchange: `{"method":"handshake","params":{"key":"<PEM>"}}` | `POST http://<host>:80/app` | `{"error_code":0,"result":{"key":"<base64>"}}`: AES secure passthrough; the login version is not told. Code `1003`: Unconfirmed, a TPAP firmware in compatibility mode, which takes the SPAKE2+ login with the usual settings. Any other refusal: not AES | [transports.md](transports.md#rsa-key-exchange) |
+| First request of a camera login: `{"method":"login","params":{"cnonce":"<16 hexadecimal digits>","encrypt_type":"3","username":"admin"}}` | `POST https://<host>:443/` | Error `-40413` with a nonce: challenge and digest login. Error `-40401` with `result.data.encrypt_type` listing the generations: older firmware (plain-hash login) or a suspended login. `result.tpap.pake` holding 2: the SPAKE2+ login. Error `-40211` (missing parameters): either a firmware that only accepts the SPAKE2+ login or a camera whose third-party compatibility setting is off; the `discover` request, sent then to the same HTTPS port, tells them apart: an offer from a firmware of the SPAKE2+ login, none from a camera that turns the client away | [camera-channel.md](camera-channel.md#third-party-compatibility-in-the-tapo-app) |
 | Legacy `get_sysinfo` | TCP 9999, length-prefixed XOR | The system information, without any login | [transports.md](transports.md#legacy-xor-transport) |
+
+Unconfirmed: what a camera whose firmware has no SPAKE2+ login answers to
+the `discover` request; `-40210` is expected. A capture of the request sent
+to a camera on firmware without the `tpap` block would confirm it.
+
+Unconfirmed: that every firmware identified by its AES key exchange expects
+login version 2 (the `password2` form of the login); a device that answers
+the key exchange tells nothing of its login version, and version 2 is the
+one of every firmware of that scheme still in use.
 
 The first request of a camera login carries no password, but some cameras
 (the C460 among them) count every request of the login phase towards their
@@ -700,11 +717,9 @@ once, not in a loop. Unconfirmed: which models do not count it; a camera
 probed this way more often than its lockout threshold without being locked
 would show it does not.
 
-Several KLAP servers answer anything they do not route with a short HTML
-page, `<html><body><center>200 OK</center></body></html>`, which is why a
-plain `GET /` that returns a body containing `200 OK` is a weak hint of
-KLAP, not a proof. A TPAP firmware answers a KLAP `handshake1` that way too
-(Unconfirmed, see above).
+Several KLAP servers answer anything they do not route with the short HTML
+page quoted above, which is why a plain `GET /` that returns a body
+containing `200 OK` is a weak hint of KLAP, not a proof.
 
 ### Trial with the credentials
 
@@ -747,7 +762,7 @@ A digest instead of the password:
 |---|---|
 | KLAP version 1 | the 16-byte `MD5(MD5(user) ‖ MD5(password))`, base64: 24 characters |
 | KLAP version 2 | the 32-byte `SHA-256(SHA-1(user) ‖ SHA-1(password))`, base64: 44 characters |
-| AES secure passthrough | the login parameters: `username` and `password2` (login version 2) or `password` |
+| AES secure passthrough | the login parameters: `username` and `password2` (login version 2) or `password`, for the user-name form the device accepted (see [transports.md](transports.md#login)) |
 | Camera channel, TPAP | no one-way digest works: the logins need the password itself (or its MD5 and SHA-256 forms) |
 
 A digest is tied to its transport and to its login version: after a scheme
@@ -757,20 +772,32 @@ change only a stored clear password still works.
 
 | Change | Symptom | Remedy |
 |---|---|---|
-| Firmware update moved the device to another scheme (`AES` to `KLAP`, `KLAP` to `TPAP`), or "Third-Party Compatibility" was toggled | Connection refused or reset, unexpected HTTP status, KLAP `handshake1` answered by the `200 OK` page, code `1003`, a camera answering `-40211`, or a proof mismatch with a password that did not change | Identify the device again (one probe), store the new parameters, then log in. Do it before declaring the password wrong |
+| Firmware update moved the device to another scheme (`AES` to `KLAP`, `KLAP` or `AES` to `TPAP`) | Connection refused or reset, unexpected HTTP status, KLAP `handshake1` answered by the `200 OK` page, code `1003` to the AES key exchange, a camera answering `-40211`, or a proof mismatch with a password that did not change | Identify the device again, store the new parameters once a login with them succeeded, then go on. Do it before declaring the password wrong. A device that names TPAP in its refusal is asked the `discover` request directly first, since its UDP answer may still announce the older scheme |
+| "Third-Party Compatibility" turned off in the vendor app | KLAP `handshake1` or `handshake2` answered with HTTP 403; a camera answering `-40211` and offering nothing to the `discover` request | Nothing a client sends gets in: the user turns the setting on again. Logins are spaced while the device refuses them, so that the handshakes do not pile up |
 | Address change | The stored host no longer answers | Find the device again by its MAC address (DHCP or a broadcast probe) and store the new address, only when the MAC address found there is the one of the entry |
 | Lower login generation announced after a reset or downgrade | A camera announces `["1","2"]` where `["3"]` was known | Keep the higher generation known: below generation 3 a camera is sent a replayable form of the password, and whatever answers at that address could ask for it |
+| Weaker scheme or another dialect announced | A device known on TPAP announces KLAP or AES; a camera known on TPAP announces the digest login; a camera address answers as a SMART device | Refuse the parameters rather than log in with them: whatever answers at that address could announce a weaker login to learn the password. The device is reported as no longer accepting its login scheme |
 
 ## DHCP host names
 
 Tapo cameras, doorbells, camera hubs and chimes request their DHCP lease
 under a host name made of their model in lower case, an underscore and a
 suffix: for example `c210_<suffix>`, `d230_<suffix>`, `tc70_<suffix>`,
-`h200_<suffix>`. The model before the underscore, upper-cased, is a
-readable name for a device found that way. Unconfirmed: that the suffix is
-the end of the MAC address, and which other lines (plugs, bulbs, smart hubs)
-follow the same pattern; DHCP captures of a few devices of each line would
-confirm it.
+`td25_<suffix>`, `h200_<suffix>`. The model before the underscore,
+upper-cased, is a readable name for a device found that way. Unconfirmed:
+that the suffix is the end of the MAC address.
+
+The smart hubs do not follow that pattern in a way that tells them from
+other products: their host name is expected to start with `h1` (H100,
+H110) or `kh1` (KH100), which plugs and other lines may share. Unconfirmed: that the smart
+hubs use these host names, and that their MAC addresses start with
+`3C:52:A1` (Tapo hubs) and `F0:A7:31` (Kasa hubs). Each prefix is one
+address range of the vendor among several, so a hub of another range is not
+matched; DHCP captures of a few hubs of each model would confirm both the
+names and the ranges, and show which other ranges to add.
+
+Unconfirmed: which other lines (plugs, bulbs) follow the model-and-suffix
+pattern.
 
 ## Sensitive members
 
@@ -790,18 +817,29 @@ logs or diagnostics as they are.
 
 | Situation | Code | What happens |
 |---|---|---|
-| The user adds a device by address (optional port) | `custom_components/tapo_kasa/config_flow.py`, `TapoKasaConfigFlow.async_step_user`, `async_step_probe`, `_async_identify`, `async_step_identified` | `async_probe` runs in a task behind a progress screen (`async_step_probe`); the family it found is checked with `device_kind`; a failure returns to the address form with `cannot_connect` or `unsupported_device`. `async_step_identified` then claims the device (`_async_claim`) and asks for the account: `account` step for the smart dialect (e-mail and password), `cloud_password` step for the camera dialect (password only, user name `admin`) |
-| DHCP reports a device | `TapoKasaConfigFlow.async_step_dhcp` | The MAC address of the lease is taken as the unique id first: a device that has an entry is recognised before anything is sent to it, and its entry follows it to the new address. Any other device is identified with `async_probe` and offered for setup (`discovery_confirm` step) |
-| The user moves an entry to another address | `TapoKasaConfigFlow.async_step_reconfigure`, `async_step_reconfigure_host` | Same identification; the device must have the MAC address of the entry; the login generation known for the entry is kept when the device announces a lower one (`renewed_connection`); `async_step_identified` then logs in with the stored account to make sure the device at the new address is the one of the entry |
-| An entry is set up and its device announces another login scheme | `custom_components/tapo_kasa/__init__.py`, `_async_connect` | When `async_connect` raises `TapoKasaUnsupportedError` carrying a scheme, the device is identified again once (with the stored port when the user chose it), the new parameters are stored in the entry, and the device is opened with them |
+| The user adds a device by address (optional port) | `custom_components/tapo_kasa/config_flow.py`, `TapoKasaConfigFlow.async_step_user`, `async_step_probe`, `_async_identify`, `async_step_identified` | `async_probe` runs in a task behind a progress screen (`async_step_probe`); the family it found, when it found one, is checked with `device_kind`; a failure returns to the address form with the error key of `_error`: `account_locked` (with the minutes left), `third_party_compatibility`, `unsupported_device` or `cannot_connect`. `async_step_identified` then claims the device (`_async_claim`) and asks for the account: `account` step for the smart dialect (e-mail and password), `cloud_password` step for the camera dialect (password only, user name `admin`) |
+| DHCP reports a device | `TapoKasaConfigFlow.async_step_dhcp` | The MAC address of the lease is taken as the unique id first (`_async_bind`): a device that has an entry is recognised before anything is sent to it, and its entry follows it to the new address; a second DHCP flow for a device already being set up stops there. Any other device is identified with `async_probe`; a failure aborts the flow with the error key as its reason (`account_locked`, `invalid_auth`, `third_party_compatibility`, `unsupported_device`, `cannot_connect`), each translated. A device identified over HTTP keeps the MAC address of the lease. The device is offered for setup (`discovery_confirm` step) under the model the probe revealed, else the host name before its first underscore, upper-cased. A device whose MAC address the hub of a loaded entry lists, as a camera an H500 lists, is offered with the step `discovery_confirm_hub` instead, which names the hub and tells that the device will then be reached directly and that the hub no longer shows it. A device no hub lists by its MAC address is looked for again, once the account is accepted, by the identifier it reported at login, as some camera hub firmware may list a camera with the MAC address of the hub (Unconfirmed): a hub that lists that identifier is named in the step `hub_confirm` before the device is added (see [camera-hubs.md](../devices/camera-hubs.md#one-device-per-product)) |
+| The user moves an entry to another address | `TapoKasaConfigFlow.async_step_reconfigure`, `async_step_reconfigure_host` | Same identification; the device must have the MAC address of the entry; the parameters found go through `renewed_connection`, which keeps the higher login generation and refuses another dialect or a weaker scheme as `unsupported_device`; `async_step_identified` then logs in with the stored account to make sure the device at the new address is the one of the entry |
+| An entry is set up and its device refuses its stored login scheme | `custom_components/tapo_kasa/__init__.py`, `_async_connect` | See [Identification again after a firmware update](#identification-again-after-a-firmware-update) |
 
-The DHCP matchers of `custom_components/tapo_kasa/manifest.json` are the host
-name patterns `c[0-9][0-9][0-9]*_*` (cameras), `d[0-9][0-9][0-9]*_*`
-(doorbells and chimes), `tc[0-9][0-9]*_*` (TC cameras), `h[2-9][0-9][0-9]*_*`
-(camera hubs; the smart hubs H1xx are left out) and `registered_devices`
-(any device that already has an entry, matched by MAC address). The name
-shown for a device found by DHCP is the model the probe revealed, else the
-host name before its first underscore, upper-cased.
+The DHCP matchers of `custom_components/tapo_kasa/manifest.json`:
+
+| Matcher | Devices meant |
+|---|---|
+| `hostname: c[0-9][0-9][0-9]*_*` | Cameras |
+| `hostname: d[0-9][0-9][0-9]*_*` | Doorbells and chimes |
+| `hostname: tc[0-9][0-9]*_*` | Cameras of the TC line |
+| `hostname: td[0-9][0-9]*_*` | Doorbells of the TD line |
+| `hostname: h[2-9][0-9][0-9]*_*` | Camera hubs (H200, H500) |
+| `hostname: h1*` with `macaddress: 3C52A1*` | Tapo smart hubs (H100, H110). Unconfirmed: host name and address range |
+| `hostname: kh1*` with `macaddress: F0A731*` | Kasa smart hubs (KH100). Unconfirmed: host name and address range |
+| `registered_devices: true` | Any device that already has an entry, matched by MAC address, whatever its host name |
+
+The smart hubs are matched by host name and address range together, since
+their host name alone does not tell them from other products; a hub whose
+MAC address lies in another range of the vendor is only found when it has
+an entry. A plug or another device the integration does not drive that
+matches a pattern is identified, then dropped with `unsupported_device`.
 
 ### The probe: `async_probe`
 
@@ -810,7 +848,7 @@ host name before its first underscore, upper-cased.
 carries a credential.
 
 1. `_async_discover(host)` sends the current probe over UDP to the host
-   alone.
+   alone, and the legacy probe alongside.
 2. With an answer, `_identify(host, port, result)` derives the parameters
    and returns them with the MAC address, the model and the family.
 3. Without one, `_async_probe_http` tries the HTTP requests of
@@ -821,22 +859,45 @@ carries a credential.
 `mac` (lower case, colon separated, or `None`), `model` (without its region,
 or `None`), `device_type` (the announced family, or `None`).
 
-Failures: a host that none of the HTTP requests reaches raises
-`TapoKasaConnectionError`; a description the client cannot drive, or a host
-that answers HTTP without being recognised, raises
-`TapoKasaUnsupportedError`, whose `scheme` attribute holds the scheme the
-device announced, in lower case (`klap`, `aes`, `tpap`, `xor`), or `None`.
+Failures:
+
+- a host that none of the HTTP requests reaches raises
+  `TapoKasaConnectionError`;
+- a description the client cannot drive, a first-generation Kasa device and
+  a host that answers HTTP without being recognised raise
+  `TapoKasaUnsupportedError`, whose `scheme` attribute holds the scheme the
+  device announced, in lower case (`klap`, `aes`, `tpap`, `xor`), or `None`;
+- a device whose logins are suspended, met by a `discover` request, the
+  AES key exchange or the first request of a camera login, or already
+  known as such, raises `TapoKasaLockoutError` with the seconds left;
+- a camera that answers `-40211` and offers nothing to the `discover`
+  request raises `TapoKasaCompatibilityError`;
+- a SPAKE2+ offer the client cannot take raises `TapoKasaUnsupportedError`
+  with the scheme `tpap`.
+
+`async_probe_spake(session, known, *, port=None, timeout=DEFAULT_TIMEOUT)`
+asks a known device for the SPAKE2+ login alone, through the `discover`
+request on the channel of its dialect (plain HTTP on port 80 for the SMART
+dialect, HTTPS on port 443 for the camera dialect, or the port given). A
+SMART device whose reply grants the request gets the TPAP parameters of its
+offer, or the usual ones when it offers none (a device whose third-party
+compatibility keeps the older scheme answers `tpap_preferred: false`, yet
+takes the login once it refused the older scheme); a camera gets them only
+when it offers the login. A refusal, an answer without an offer from a
+camera and an answer that is not the one of a device give `None`.
 
 ### UDP part: `_async_discover`
 
 | Item | Value in the code |
 |---|---|
-| Ports | `_DISCOVERY_PORTS = (20002, 20004)` |
+| Ports | `_DISCOVERY_PORTS = (20002, 20004)` for the current probe; `_LEGACY_PORT = 9999` for the legacy one |
 | Sockets | One datagram endpoint per port, created with `loop.create_datagram_endpoint(remote_addr=(host, port), family=AF_INET)`: each socket is connected to the host, so only datagrams from that host and port are received. No broadcast, no `SO_BROADCAST` |
-| Sending | The same datagram to both ports at once, again every `_DISCOVERY_INTERVAL = 0.7` s, within `_DISCOVERY_WINDOW = 2.0` s: at most three times per port, six datagrams in all |
-| Datagram | `_frame(payload, serial)`: header `_HEADER = Struct(">BBHHBBII")` with version `_FRAMING_VERSION = 2`, type `_MESSAGE_TYPE = 0`, operation `_OPERATION_PROBE = 1`, flags `_PROBE_FLAGS = 0x11`, reserved 0, a random 32-bit serial per call (`randbits(32)`), checksum computed over the datagram with `_CHECKSUM_SEED = 0x5A6B7C8D` at `_CHECKSUM_OFFSET = 12` |
+| Sending | The current probe to both of its ports and the legacy probe to its port, all at once, again every `_DISCOVERY_INTERVAL = 0.7` s, within `_DISCOVERY_WINDOW = 2.0` s: at most three times per port |
+| Current datagram | `_frame(payload, serial)`: header `_HEADER = Struct(">BBHHBBII")` with version `_FRAMING_VERSION = 2`, type `_MESSAGE_TYPE = 0`, operation `_OPERATION_PROBE = 1`, flags `_PROBE_FLAGS = 0x11`, reserved 0, a random 32-bit serial per call (`randbits(32)`), checksum computed over the datagram with `_CHECKSUM_SEED = 0x5A6B7C8D` at `_CHECKSUM_OFFSET = 12` |
 | Payload | `_payload()`: `{"params":{"rsa_key":"<PEM>"}}` with a fresh RSA key of `_RSA_BITS = 2048` bits and exponent `_RSA_EXPONENT = 65537`, generated once per process (`functools.cache`) in the executor, outside the event loop. The private key is dropped at once: the encrypted block of camera answers is never decrypted |
-| Receiving | `_DiscoveryProtocol.datagram_received`: the 16-byte header is skipped without being checked; bytes 16 onwards are decoded as a JSON object; the first answer whose `result` member is an object is kept; a datagram that is not JSON or has no such `result` is ignored, and so is every datagram after the first description |
+| Legacy datagram | `_LEGACY_QUERY`, `{"system":{"get_sysinfo":{}}}`, obfuscated with the autokey XOR of first key `_LEGACY_KEY = 0xAB` (`_obfuscate`), without the length prefix of the TCP transport |
+| Receiving | `_DiscoveryProtocol.datagram_received`: for the current probe, the 16-byte header is skipped without being checked and bytes 16 onwards are decoded as a JSON object, the first answer whose `result` member is an object being kept; for the legacy probe, the answer is de-obfuscated (`_clarify`) and kept when its `system.get_sysinfo` (or the `system` object nested in it, as cameras answer) names a family in `mic_type` or `type` (`_LEGACY_FAMILY_MEMBERS`). A datagram that is not JSON or holds nothing of that is ignored, and so is every datagram after the first one kept |
+| Decision | A description ends the wait at once and is used, even when the legacy probe was answered too. A legacy answer with no description by the end of an interval raises `TapoKasaUnsupportedError(scheme="xor")` (`_LEGACY_SCHEME`): first-generation Kasa devices are not driven |
 | Failures | A host name that does not resolve to an IPv4 address, an IPv6 address, a network that refuses the sockets and the end of the window all count as silence (`OSError`, which includes the timeout). The sockets are closed in every case |
 
 ### Decision rules of the integration
@@ -849,17 +910,22 @@ another type counts as absent.
 |---|---|---|
 | 1 | `device_type` must be a string and `mgt_encrypt_schm` an object, else `TapoKasaUnsupportedError()` (no scheme) | |
 | 2 | `https` = `mgt_encrypt_schm.is_support_https is true` | |
-| 3 | Login version = `mgt_encrypt_schm.lv` when it is a positive integer, else the highest element of the top-level `encrypt_type` array that reads as a decimal number of at most four digits (text or integer), else none | `_positive`, `_generation`, `_GENERATION_DIGITS = 4` |
+| 3 | Login version = `mgt_encrypt_schm.lv` when it is a positive integer, else the highest element of the top-level `encrypt_type` array that reads as a decimal number of at most four digits (text or integer), else none | `as_integer(..., 1)` (`client/models.py`), `_generation`, `_GENERATION_DIGITS = 4` |
 | 4 | SPAKE2+ offered when the array `tpap.pake` holds the integer 2 | `_SPAKE_SUITE = 2` |
 | 5 | Scheme = `mgt_encrypt_schm.encrypt_type` when it is a non-empty string, else `encrypt_info.sym_schm` when it is a non-empty string, else `AES` when HTTPS is announced and the login version is 3 (`SECURE_GENERATION`), else `TPAP` when SPAKE2+ is offered, else none | `_SCHEME_AES`, `_SCHEME_KLAP`, `_SCHEME_TPAP` |
-| 6 | Camera dialect when the family is `SMART.IPCAMERA` or `SMART.TAPODOORBELL` (`_CAMERA_FAMILIES`), or when HTTPS is announced and the scheme is `AES` or `TPAP` (`_CAMERA_SCHEMES`): the latter is how an H200 is told from an H100 | |
-| 7 | Refused with `TapoKasaUnsupportedError(scheme=<scheme in lower case>)` when the family does not start with `SMART` (`_FAMILY_PREFIX`), when it is `SMART.TAPOROBOVAC` (`_UNDRIVEN_FAMILIES`), or when the device is not of the camera dialect and its scheme is not `KLAP` | |
-| 8 | Transport (`TapoKasaEncryption`): `KLAP` outside the camera dialect; in the camera dialect `TPAP` when SPAKE2+ is offered or the scheme is `TPAP`, else `PASSTHROUGH` | |
-| 9 | HTTPS flag stored = the announced one, or, in the camera dialect, true for `PASSTHROUGH` and for `TPAP` when `tpap.tls` is a positive integer | |
-| 10 | Port = the port given by the caller, else `tpap.port` (TPAP only, positive integer), else `mgt_encrypt_schm.http_port` (positive integer), else `KLAP_PORT = 80` without HTTPS, `CAMERA_PORT = 443` in the camera dialect, `KLAP_HTTPS_PORT = 4433` otherwise | |
+| 6 | Camera dialect when the family is `SMART.IPCAMERA` or `SMART.TAPODOORBELL` (`_CAMERA_FAMILIES`), or when HTTPS is announced and the scheme is `AES` or `TPAP` (`_CAMERA_SCHEMES`): the latter is how a camera hub (H200, H500) is told from a smart hub of the same family | |
+| 7 | Transport (`TapoKasaEncryption`): in the camera dialect, `TPAP` when SPAKE2+ is offered or the scheme is `TPAP`, else `PASSTHROUGH`; in the SMART dialect, the transport of the scheme in `_SMART_SCHEMES` (`AES`, `KLAP` or `TPAP`), none for any other scheme | `_SMART_SCHEMES` |
+| 8 | HTTPS flag and announced port: in the camera dialect, HTTPS when announced, for `PASSTHROUGH`, and for `TPAP` when `tpap.tls` is a positive integer, with `tpap.port` (TPAP only) else `mgt_encrypt_schm.http_port`; for a SMART device on `TPAP`, the TLS setting and port of its offer, read by `offered_channel` (the usual settings for what it leaves out: `tls` 0, port 80, suite 2); otherwise the announced HTTPS flag and `mgt_encrypt_schm.http_port`. A port is kept when it is an integer from 1 to 65535 | `offered_channel` in `client/tpap.py` |
+| 9 | Refused with `TapoKasaUnsupportedError(scheme=<scheme in lower case>)` when the family does not start with `SMART` (`_FAMILY_PREFIX`), when it is `SMART.TAPOROBOVAC` (`_UNDRIVEN_FAMILIES`), when no transport was found, or when a SMART device offers a SPAKE2+ login the client cannot take (setup mode `pake` 0, no suite 2, `tls` other than 0 or 1, `dac` 1, a port out of range) | |
+| 10 | Port = the port given by the caller, else the announced one, else `KLAP_PORT = 80` without HTTPS, `CAMERA_PORT = 443` in the camera dialect, `KLAP_HTTPS_PORT = 4433` otherwise | |
 | 11 | Dialect (`TapoKasaDialect`): `CAMERA` or `SMART` | |
-| 12 | Login version stored: as found in the camera dialect; outside it, `max(lv, 2)` when a version was found (every smart-dialect device speaks KLAP version 2), else none, in which case the KLAP transport checks both versions | |
+| 12 | Login version stored: for `KLAP`, `max(lv, 2)` when a version was found (every smart-dialect device speaks KLAP version 2), else none, in which case the KLAP transport checks both versions; for every other transport, as found | |
 | 13 | MAC address: `mac` with hyphens or colons removed must be 6 bytes of hexadecimal, stored lower case and colon separated (`_mac`); model: `device_model` before the first `(`, trimmed (`_model`) | |
+
+The `tpap_preferred` member of a UDP answer is not read: a device that
+announces `KLAP` or `AES` is driven with that scheme, and only its refusal
+of that scheme leads to the SPAKE2+ login (see
+[Identification again after a firmware update](#identification-again-after-a-firmware-update)).
 
 Only the choice made is logged, in the words of the client (for example
 "Discovery answered by a device of the klap scheme"); nothing the device
@@ -874,59 +940,115 @@ Results of these rules for typical answers (from the cases of
 | Camera, `encrypt_type: ["1","2"]` and `encrypt_info.sym_schm: "AES"` | `passthrough`, camera, HTTPS, port 443, login version 2 |
 | Camera with an empty scheme block | `passthrough`, camera, HTTPS, port 443, login version 3 |
 | Camera announcing `http_port: 8443` | `passthrough`, port 8443 |
-| Doorbell (`SMART.TAPODOORBELL`), camera hub H200 (`SMART.TAPOHUB` with HTTPS and `["3"]`) | `passthrough`, camera, HTTPS, port 443, login version 3 |
-| Camera with `encrypt_type: ["4"]` and `tpap: {"pake": [2], "port": 443, "tls": 1}` | `tpap`, camera, HTTPS, port 443, login version 4 |
+| Doorbell (`SMART.TAPODOORBELL`), camera hubs H200 and H500 (`SMART.TAPOHUB` with HTTPS and `["3"]`) | `passthrough`, camera, HTTPS, port 443, login version 3 |
+| Camera or camera hub with `encrypt_type: ["4"]` and `tpap: {"pake": [2], "port": 443, "tls": 1}` | `tpap`, camera, HTTPS, port 443, login version 4 |
 | Same with `encrypt_type: ["3"]` | `tpap`, login version 3: SPAKE2+ is preferred as soon as it is offered |
 | Camera with `mgt_encrypt_schm.encrypt_type: "TPAP"`, `http_port: 4443`, `lv: 2` | `tpap`, port 4443, login version 2 |
 | Camera with `tpap: {"pake": [2,5], "port": 0, "tls": 0}` and no HTTPS | `tpap`, camera, plain HTTP, port 80, login version 4 |
 | Chime D100C, `KLAP`, `lv: 2`, `http_port: 80` | `klap`, smart, HTTP, port 80, login version 2 |
-| Smart hub H100 announcing `KLAP` | `klap`, smart, port 80, login version 2 (then refused by `device_kind`, see below) |
-| Chime with `tpap_preferred: false` and a `tpap` block | `klap`: a device that still announces KLAP is driven with KLAP |
+| Smart hub H100, H110 or KH100 announcing `KLAP` | `klap`, smart, HTTP, port 80, login version 2 |
+| Smart hub H100 or chime announcing `AES`, `lv: 2` | `aes`, smart, HTTP, port 80, login version 2 |
+| Smart hub announcing `AES` without `lv` | `aes`, smart, HTTP, port 80, no login version |
+| Smart hub or chime announcing `TPAP` with `tpap: {"dac":0,"noc":0,"pake":[2],"port":80,"tls":0}` | `tpap`, smart, HTTP, port 80, login version 2 |
+| Same offer with `port: 8080`, or `tls: 1` and `port: 443` | `tpap`, port 8080; or `tpap`, HTTPS, port 443 |
+| Smart hub announcing `TPAP` without a `tpap` block | `tpap`, smart, HTTP, port 80 (usual settings) |
+| Smart hub without a scheme in its block but with a `tpap` offer | `tpap`, smart, HTTP, port 80 |
+| Chime or KH100 with `tpap_preferred: false` and a `tpap` block, announcing `KLAP` | `klap`: a device that still announces KLAP is driven with KLAP |
 | KLAP without `lv` | `klap`, no login version: both KLAP versions are checked |
 | KLAP with `lv: 1` | `klap`, login version 2 |
 | KLAP with `is_support_https: true` | `klap`, HTTPS, port 4433 |
+| Plug announcing `TPAP` (`tpap_preferred: true`) or `AES` | `tpap` or `aes`, smart: identified, then refused by `device_kind` (see below) |
 | `HOMEWIFISYSTEM` without scheme block; empty answer; `device_type` that is not a string; scheme block that is not an object | refused, `scheme` `None` |
 | `HOMEWIFISYSTEM` with a KLAP scheme block | refused, `scheme` `klap` (the family has no `SMART` prefix) |
 | `IOT.SMARTPLUGSWITCH` on KLAP; `IOT.SMARTBULB` announcing `XOR`; `IOT.IPCAMERA` with HTTPS only | refused, `scheme` `klap`, `xor`, `None` |
-| `SMART.TAPOROBOVAC` on AES or KLAP over HTTPS port 4433 | refused, `scheme` `aes` or `klap` |
-| Plug on `TPAP` (`tpap_preferred: true`); plug on `AES` | refused, `scheme` `tpap`, `aes` |
+| `SMART.TAPOROBOVAC` on AES, KLAP or TPAP | refused, `scheme` `aes`, `klap` or `tpap` |
+| Smart hub offering TPAP with `tls: 2`, `dac: 1`, `pake: [0]`, `pake: [5]` or a port that is not an integer | refused, `scheme` `tpap` |
+| Smart hub announcing an unknown scheme | refused, with that scheme in lower case |
 | `SMART.TAPOHUB` with HTTPS but an `encrypt_type` array whose highest generation is not 3 and no `tpap` | refused, no scheme |
 
 ### HTTP part: `_async_probe_http`
 
 The requests of `_HTTP_PROBES` are tried in this order; the first one
 answered by a device of its scheme wins. The port given by the caller, when
-there is one, is used by both.
+there is one, is used by every request. The `discover` request and the
+camera login request carry the headers of the vendor application
+(`APP_HEADERS`: `requestByApp: true`, `User-Agent: Tapo CameraClient
+Android`; with `Accept: application/json` and `Referer: <origin>`); the
+KLAP and AES requests carry those of their transports.
 
 | Order | Function | Request | Classification |
 |---|---|---|---|
-| 1 | `_async_probe_camera` | `POST https://<host>:<port or 443>` with `{"method":"login","params":{"cnonce":"<8 random bytes as 16 upper-case hexadecimal digits>","encrypt_type":"3","username":"admin"}}`, headers `APP_HEADERS` (`requestByApp: true`, `User-Agent: Tapo CameraClient Android`), `Accept: application/json`, `Referer: https://<host>:<port>`, `Content-Type: application/json` | `error_code` equal to `CODE_MISSING_PARAMS` (`-40211`), or `result.tpap.pake` holding 2: `tpap`, no login version. `error_code` equal to `CODE_INVALID_NONCE` (`-40413`) or `CODE_SESSION_EXPIRED` (`-40401`): `passthrough`, login version from `result.data.encrypt_type` (none when the generations are absent, as in a suspension announced at the root). Anything else: not a camera |
-| 2 | `_async_probe_klap` | `POST http://<host>:<port or 80>/app/handshake1` with 16 random bytes and `Content-Type: application/octet-stream` | HTTP 200 and exactly 48 bytes: `klap`, smart dialect, plain HTTP, no login version (found later from the proof). Anything else: not KLAP |
+| 1 | `_async_probe_tpap` | `discover` login request to `http://<host>:<port or 80>/` (`DISCOVER_PARAMS`, sent by `async_login_request`) | A granted reply with a `tpap` offer, or with `tpap_preferred: true` (`_SPAKE_PREFERENCE`): `tpap`, smart dialect, with the settings of the offer or the usual ones (`_smart_spake`); an offer the client cannot take raises `TapoKasaUnsupportedError(scheme="tpap")`. A lockout raises `TapoKasaLockoutError`. Anything else, `tpap_preferred: false` included: not decided, next request |
+| 2 | `_async_probe_klap` | `POST http://<host>:<port or 80>/app/handshake1` with 16 random bytes and `Content-Type: application/octet-stream` | HTTP 200 and exactly 48 bytes: `klap`, smart dialect, plain HTTP, no login version (found later from the proof). Any other answer, the `200 OK` page and a 403 included: not KLAP |
+| 3 | `_async_probe_aes` | RSA key exchange of `TapoKasaAesTransport.async_handshake` to `http://<host>:<port or 80>/app`, with an empty account that is never sent | Key handed out: `aes`, smart dialect, plain HTTP, login version 2 (`_AES_LOGIN_VERSION`; Unconfirmed: that every AES firmware found this way expects it). Refusal with `1003` (the transport raises `TapoKasaUnsupportedError` naming TPAP): `tpap`, smart dialect, with the usual settings (Unconfirmed: that a firmware that moved to TPAP answers so). A lockout, announced by the reply or already known for the device, raises `TapoKasaLockoutError`. Any other refusal (`TapoKasaDeviceError`): not AES |
+| 4 | `_async_probe_camera` | `POST https://<host>:<port or 443>` with `{"method":"login","params":{"cnonce":"<8 random bytes as 16 upper-case hexadecimal digits>","encrypt_type":"3","username":"admin"}}` | `error_code` equal to `CODE_MISSING_PARAMS` (`-40211`): the `discover` request is sent to the same origin; an offer gives `tpap` (`_camera_spake`), none raises `TapoKasaCompatibilityError`. `result.tpap.pake` holding 2: `tpap`. `error_code` equal to `CODE_INVALID_NONCE` (`-40413`) or `CODE_SESSION_EXPIRED` (`-40401`): `passthrough`, login version from `result.data.encrypt_type` (none when the generations are absent, as in a suspension announced at the root). A lockout, announced by the reply or already known for the device, raises `TapoKasaLockoutError`. Anything else: not a camera |
 
-The HTTP status of the camera reply is not examined: only its JSON is. A
-reply that is not JSON, an empty or HTML page, a code of another type and a
-connection failure all move on to the next request. When every request
-failed to connect, `TapoKasaConnectionError` is raised (chained to the last
-failure); when at least one host port answered but nothing was recognised,
+A camera reached through `_camera_spake` takes HTTPS unless its offer names
+`tls` 0, and the port given, else the offered one, else 443 (80 over plain
+HTTP).
+
+The login requests among these, the `discover` requests, the AES key
+exchange and the first request of a camera login, go through the memory of
+suspended logins that the transports share (`async_login_request` and the
+guard of `TapoKasaAesTransport`, see
+[Transports](transports.md#login-guard-and-suspended-logins)): while a
+device suspends its logins, none of them is sent to it and the
+identification ends with `TapoKasaLockoutError` and the seconds left, and a
+suspension one of them meets is remembered for the transports that follow,
+the one of the configuration flow included. A camera whose logins are
+suspended is therefore never identified as a camera while the suspension
+lasts. The KLAP `handshake1` is not a login request and is sent
+regardless.
+
+The HTTP status of a JSON reply is not examined: only its JSON is. A reply
+that is not JSON or not a device answer (`TapoKasaResponseError`, logged
+"Answer of the host is not the one of a device") and a request that cannot
+connect move on to the next request. When every request failed to connect,
+`TapoKasaConnectionError` is raised (chained to the last failure); when at
+least one port answered but nothing was recognised,
 `TapoKasaUnsupportedError` without a scheme. The time limit of each exchange
-is `DEFAULT_TIMEOUT = 10.0` s. The KLAP probe opens no session: the
-handshake is never completed.
+is `DEFAULT_TIMEOUT = 10.0` s. None of the requests opens a session: the
+KLAP handshake is never completed and the AES key is never used for a
+login.
 
-Not implemented: the AES key exchange, the TPAP `discover` request, the
-legacy XOR request on TCP 9999 and the legacy UDP probe. A device that only
-speaks one of those and stays silent over UDP is reported unsupported (or
-unreachable).
+Not implemented: the legacy XOR request on TCP 9999. A first-generation Kasa
+device that stays silent over UDP is reported unsupported (or unreachable).
 
 ### After the probe
 
 | Step | Code | Behaviour |
 |---|---|---|
-| Family check | `custom_components/tapo_kasa/client/device.py`, `device_kind` | Run by the config flow when the probe revealed a family. In the smart dialect only a family containing `CHIME` is accepted; every other smart family (plugs, switches, bulbs, smart hubs) raises `TapoKasaUnsupportedError`, shown as `unsupported_device`. In the camera dialect a family ending in `HUB` is a hub, one containing `DOORBELL` a doorbell, anything else a camera. A device identified over HTTP is checked the same way once its identity is read after login |
-| Login | `TapoKasaConfigFlow._async_login` | One login, with `retries=0`, so that a refused account is presented once. A device that refuses the login by announcing another scheme (`TapoKasaUnsupportedError` with a scheme the client speaks, `_announced_scheme`) is tried once more with that scheme, without any further attempt on the account |
+| Family check | `custom_components/tapo_kasa/client/device.py`, `device_kind` | Run by the config flow when the probe revealed a family. A family ending in `HUB` is a hub in both dialects (smart hubs H100, H110, KH100; camera hubs H200, H500). Otherwise, in the smart dialect only a family containing `CHIME` is accepted; every other smart family (plugs, switches, bulbs) raises `TapoKasaUnsupportedError`, shown as `unsupported_device`. In the camera dialect a family containing `DOORBELL` is a doorbell, anything else a camera. A device identified over HTTP is checked the same way once its identity is read after login |
+| Login | `TapoKasaConfigFlow._async_login` | One login, with `retries=0`, so that a refused account is presented once. A device that refuses the login by announcing another scheme (`TapoKasaUnsupportedError` with a scheme the client speaks, `_announced_scheme`) is tried once more with that scheme, through `renewed_connection`, without any further attempt on the account. A login still refused that way gives `login_scheme`; a compatibility refusal gives `third_party_compatibility` |
 | Identity | `TapoKasaConfigFlow._async_bind`, `_async_claim` | The MAC address revealed by the probe is the unique id of the entry (`format_mac`). A device identified over HTTP gets the MAC address read at login; a device without a usable MAC address is refused. Before the login, a device without a known MAC address is matched with the entries by host and port |
-| Storage | `TapoKasaConfigFlow._async_login` | Entry data: `host`, `username`, `password` and `connection`, the latter holding `TapoKasaConnection.as_dict()` without the host: `port`, `encryption` (`passthrough`, `tpap` or `klap`), `dialect` (`camera` or `smart`), `https`, `login_version` |
-| Login generation | `custom_components/tapo_kasa/coordinator.py`, `renewed_connection` | Parameters found again (reconfigure, re-identification at setup, scheme change at login) keep the highest login generation known: the one found, the one stored, and at least 3 (`SECURE_GENERATION`) for a device known to speak TPAP |
-| Automatic ports | `custom_components/tapo_kasa/const.py`, `AUTOMATIC_PORTS` | 443, 80 and 4433 are the ports the probe chooses by itself. Any other stored port was chosen by the user: it is passed again to `async_probe` when the device is identified anew, and offered back by the address form of a reconfiguration |
+| Storage | `TapoKasaConfigFlow._async_login` | Entry data: `host`, `username`, `password`, `connection`, `kind` and `device_id`. `connection` holds `TapoKasaConnection.as_dict()` without the host: `port`, `encryption` (`passthrough`, `tpap`, `klap` or `aes`), `dialect` (`camera` or `smart`), `https`, `login_version`. `kind` is the kind of the device read at login and `device_id` the identifier it reported then. Every flow that logs in stores both: the addition of a device by hand or from its discovery, a reauthentication and a new address; the reconfiguration of the camera account alone does not log in and keeps them, and the setup of the entry never writes them |
+| Parameters found again | `custom_components/tapo_kasa/coordinator.py`, `renewed_connection` | Parameters found again (reconfigure, identification at setup, scheme change at login) must keep the dialect and must not name a weaker scheme (`_STRENGTHS`: `aes` below `klap` below `tpap` in the SMART dialect, `passthrough` below `tpap` in the camera dialect), else `TapoKasaUnsupportedError` without a scheme. They keep the highest login generation known: the one found or the one stored |
+| Automatic ports | `custom_components/tapo_kasa/client/const.py`, `AUTOMATIC_PORTS` | 443, 80 and 4433 are the ports the probe chooses by itself. Any other stored port was chosen by the user: it is passed again to `async_probe` and `async_probe_spake` when the device is identified anew, and offered back by the address form of a reconfiguration |
+
+### Identification again after a firmware update
+
+A firmware update can move a device to another login scheme (KLAP to TPAP on
+the smart hubs and chimes, the digest login to TPAP on cameras), and the
+third-party compatibility setting can turn local applications away. The
+integration handles both at setup, in `_async_connect` of
+`custom_components/tapo_kasa/__init__.py`.
+
+| Step | Behaviour |
+|---|---|
+| Trigger at setup | `async_connect` with the stored parameters raises `TapoKasaUnsupportedError` naming a scheme, or `TapoKasaCompatibilityError`. An unsupported error without a scheme (a family the client does not drive) is raised as it is. Logged at info level: "Identifying %s again because it refuses its stored login scheme" |
+| Trigger while running | A refresh that meets either error calls `TapoKasaCoordinator.async_handle_failure`, which schedules one reload of the entry ("Reloading %s because it no longer accepts its login scheme"); the setup that follows goes through the steps below. A paired device asks the coordinator of its hub, so the entry is reloaded once |
+| New firmware without a new scheme | A successful refresh of the device reached directly that reports another firmware than the one the running setup read schedules one reload of the entry too ("Reloading %s because its firmware changed from %s to %s", `_async_follow_firmware` in `custom_components/tapo_kasa/coordinator.py`), outside the setup and the unload, so that the components the new firmware lists are read; the stored parameters are kept, and a refusal at the setup that follows goes through the steps below. A device paired with a hub needs no reload: the hub reads its components again |
+| Port | The stored port is passed on only when it is not one of `AUTOMATIC_PORTS` |
+| SPAKE2+ first | When the stored scheme is not TPAP and the refusal is a compatibility refusal or names TPAP, `async_probe_spake` asks the device for the SPAKE2+ login alone, since its UDP answer may still announce the older scheme. Parameters found that way are opened at once; a device that refuses them in turn is logged ("%s refuses the SPAKE2+ login it offers, identifying it in full") and identified in full |
+| Full identification | `async_probe` with the port above |
+| Check | `renewed_connection(known, found)`: another dialect or a weaker scheme is refused, the higher login generation is kept |
+| Login and storage | The device is opened with the parameters found; the entry data are updated only once that login succeeded, so that a transient or forged answer never replaces the parameters of the latest successful login |
+| Failure | A compatibility refusal raises the `third_party_compatibility` repair issue at once and is not counted. Any other unsupported answer of these steps (`TapoKasaUnsupportedError`, with or without a scheme, from `async_probe_spake`, `async_probe`, `renewed_connection` or the login with the parameters found) adds one to the count of the entry in `_SCHEME_REFUSALS`, a counter by entry id kept in the data of Home Assistant, and the `login_scheme` repair issue is raised once the count reaches `_SCHEME_FAILURES` (2), since a device still starting after its update may offer nothing usable at first. The count is kept in memory only, so a restart of Home Assistant starts it over; a setup that fails for another reason (a device out of reach, refused credentials, a lockout, a compatibility refusal) leaves it as it is, so the two attempts need not follow each other; only a successful setup and the removal of the entry clear it. The setup raises `ConfigEntryNotReady`, retried after `_COMPATIBILITY_RETRY = 30` s for a compatibility refusal; a lockout met on the way raises the `device_locked` repair issue and is retried after the time the device announced, or after `LOCKOUT_DELAY` (1800 s, `custom_components/tapo_kasa/client/const.py`) when it announced none |
+| Success | The count of refused attempts and the repair issues of `_LOGIN_ISSUES` (`login_scheme`, `third_party_compatibility`, `device_locked`) are cleared |
+
+Unconfirmed: that the login scheme of an H100 changes to TPAP with firmware
+1.7.10 and that its SPAKE2+ login then carries `passwd_id` 2 and the cipher
+`aes_128_ccm`; see [tpap.md](tpap.md#unconfirmed-points).
 
 ### Tests
 
@@ -934,14 +1056,19 @@ unreachable).
 `loop.create_datagram_endpoint` and plays the device: it checks each probe
 the way a device depends on it (header fields, payload length, checksum, a
 2048-bit RSA key with exponent 65537, a payload holding only
-`params.rsa_key`) and fails the test at once when a probe is wrong, since a
-real device would only stay silent. It answers from the port it listens on
-with a framed `{"error_code":0,"result":{...}}`, and, for a camera, builds a
-real `encrypt_info` block (RSA-OAEP with SHA-1, AES-128-CBC) for the key of
-the probe. It can lose probes, send noise before the answer and refuse
-endpoints. Its descriptions `CAMERA`, `CAMERA_SPAKE`, `CAMERA_HUB` and
-`CHIME` are typical answers. `tests/test_client_probe.py` holds the decision
-cases summarised above, the frame vectors below and the HTTP fallback cases.
+`params.rsa_key`; the obfuscated system information request for the legacy
+probe) and fails the test at once when a probe is wrong, since a real device
+would only stay silent. It answers from the port it listens on with a framed
+`{"error_code":0,"result":{...}}`, or with obfuscated system information,
+and, for a camera, builds a real `encrypt_info` block (RSA-OAEP with SHA-1,
+AES-128-CBC) for the key of the probe. It can lose probes, send noise before
+the answer and refuse endpoints. Its descriptions `CAMERA`, `CAMERA_SPAKE`,
+`CAMERA_HUB`, `STORAGE_HUB`, `CHIME`, `CHIME_SPAKE`, `CHIME_KEY_EXCHANGE`,
+`HUB`, `HUB_KLAP`, `HUB_SPAKE`, `KASA_HUB` and `IR_HUB` are typical
+answers. `tests/test_client_probe.py` holds the decision cases summarised
+above, the frame vectors below, the legacy cases, the HTTP identification
+cases (each scheme, the `discover` offers, the camera that turns the client
+away, locked devices) and the cases of `async_probe_spake`.
 
 ### Status by feature
 
@@ -951,13 +1078,15 @@ cases summarised above, the frame vectors below and the HTTP fallback cases.
 | Broadcast discovery of every device of a network | Not implemented |
 | Decryption of `encrypt_info` | Not implemented (not needed for the parameters) |
 | Reading of the sleep and battery members of the 20004 answer of battery devices | Not implemented |
-| Legacy probe on UDP 9999 | Not implemented |
+| Legacy probe on UDP 9999 | Partially implemented: sent alongside the current probe to recognise a first-generation Kasa device, which is refused |
 | Parameters of cameras, doorbells and camera hubs (camera channel and TPAP) | Implemented |
-| Parameters of KLAP devices | Implemented (only chimes then pass the family check) |
-| Parameters of AES, TPAP-over-HTTP and legacy devices of the smart and legacy dialects | Not implemented: refused with their scheme |
-| Identification over HTTP | Partially implemented: camera login request and KLAP `handshake1` only |
-| DHCP discovery | Implemented (host name patterns of cameras, doorbells, chimes and camera hubs; registered devices) |
-| Storage and re-identification on a scheme change | Implemented |
+| Parameters of SMART devices on KLAP, AES and TPAP over plain HTTP or TLS without certificate check | Implemented (only smart hubs and chimes then pass the family check) |
+| Parameters of robot vacuums, first-generation Kasa devices and TPAP offers with a checked certificate | Not implemented: refused with their scheme |
+| Identification over HTTP | Implemented: `discover`, KLAP `handshake1`, AES key exchange, camera login request, in that order |
+| Legacy XOR request on TCP 9999 | Not implemented |
+| DHCP discovery | Implemented (host name patterns of cameras, doorbells, chimes and camera hubs; host names with address ranges of the smart hubs; registered devices) |
+| Storage of the parameters, and identification again when the device refuses its stored scheme, SPAKE2+ first | Implemented |
+| Repair issues of a refused login scheme and of the third-party compatibility setting | Implemented |
 
 ## Test vectors
 
@@ -1049,6 +1178,14 @@ ciphertext
 - The scale of `latitude_i` and `longitude_i` in the legacy answer.
 - The exact form of the DHCP host names (suffix taken from the MAC address)
   and which product lines use them.
+- That the smart hubs request their lease under a host name starting with
+  `h1` (H100, H110) or `kh1` (KH100), and that their MAC addresses start
+  with `3C:52:A1` and `F0:A7:31` respectively; each is a single address range
+  of the vendor, and the other ranges the hubs use are not known.
+- What a camera without the SPAKE2+ login answers to the `discover` request
+  sent to its HTTPS port; `-40210` is expected.
+- That a device identified by its answer to the AES key exchange expects
+  login version 2.
 - Whether a smart hub (H100, firmware 1.7.10) finds the target devices of its
   local actions by sending the current probe to UDP 20002 and accepts their
   announcements on UDP 21112; a capture of the vendor app creating a local

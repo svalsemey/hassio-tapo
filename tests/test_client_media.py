@@ -1016,6 +1016,8 @@ async def test_download_silence(wire: MediaWire) -> None:
         b"--device-stream-boundary--\r\nContent-Type: application/json\r\n"
         b"Content-Length: 60000\r\n\r\n" + b"[" * 60000,
         b"--device-stream-boundary--\r\nContent-Type: application/json\r\n"
+        b"Content-Length: 421\r\n\r\n" + b'{"a":' * 70 + b"0" + b"}" * 70,
+        b"--device-stream-boundary--\r\nContent-Type: application/json\r\n"
         b"Content-Length: 70000\r\n\r\n" + b" " * 70000,
         b"x" * 70000,
     ],
@@ -1028,6 +1030,7 @@ async def test_download_silence(wire: MediaWire) -> None:
         "not_json",
         "json_not_an_object",
         "json_too_deep",
+        "json_nested_beyond_any_answer",
         "json_too_long",
         "no_boundary",
     ],

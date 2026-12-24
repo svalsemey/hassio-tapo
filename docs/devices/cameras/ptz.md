@@ -302,6 +302,7 @@ What the integration does: select `preset` (Preset), no category
   labelled by its identifier; a name shared by several presets is followed by
   the identifier of each (`Window (2)`, `Window (5)`), so every preset can be
   picked.
+- Since the presets come from the device, at most the first 64 presets are offered, and any label longer than 255 characters (the longest state Home Assistant keeps) is left out; a list cut either way is logged once at debug level (`_offered` in `custom_components/tapo_kasa/entity.py`).
 - Picking an option sends `motorMoveToPreset` with the identifier of the
   preset. The device is not read again afterwards.
 - The select never shows a current option, since the camera does not report
@@ -618,8 +619,8 @@ retry sends `cruiseStop` to the same child.
 | `-64324` | Refused because privacy mode is on | `privacy_mode_on`: "The device refuses this request while privacy mode is on" |
 | `-40214` | Seen now and then on `motorMoveToPreset` (C210, C246D); Unconfirmed meaning | `method_refused` |
 | `-40107` | Unconfirmed: native `do` move refused (C520WS hardware 2.0, firmware 1.2.6) | not met: the integration sends `motorMove` |
-| `-40209` | Invalid arguments, for example a `motor` section without `move` | `method_refused` |
-| `-40106`, `-40105`, `-40210` | Method or section not supported | a read is held back then given up; a write raises `method_refused` |
+| `-40209` | Invalid arguments, for example a `motor` section without `move` | `invalid_params` with the method |
+| `-40106`, `-40105`, `-40210` | Method or section not supported | a read is held back then given up; a write raises `unsupported_setting` (`-40106`), `invalid_params` (`-40210`) or `method_refused` (`-40105`) |
 
 The translation of the codes is in `custom_components/tapo_kasa/coordinator.py`
 (`_REFUSAL_KEYS`, `error_translation`); the texts are in `strings.json`

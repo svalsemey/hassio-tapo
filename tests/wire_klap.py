@@ -29,8 +29,24 @@ fail() queues faults for the next calls of one exchange, one per call:
 The first three leave the exchange unprocessed: the device never saw it.
 expire() makes the device forget every session, as after a restart.
 
+refusal makes every first exchange answer alike until it is set back to
+None: an integer as the HTTP status, such as the forbidden one of a device
+whose third-party compatibility is off, or bytes with a success status, such
+as the web page of firmware that moved to the SPAKE2+ login.
+
+A write the FakeDevice relays to a child out of reach raises TimeoutError in
+place of the answer, which the client reports as the time limit of the
+exchange, as for a device that never answers. A request that carries a name
+the FakeDevice gates waits for its gate once its signature and its sequence
+number were checked and it was decrypted, before the device answers it.
+
+The root of the device answers the short page of an address it does not
+route, which is how a KLAP device answers the discover request of the
+SPAKE2+ login.
+
 exchanges logs every call, faulty ones included, with what the client sent
 and what it received; names() reads the order of the exchanges from it.
+sessions holds every session the device opened, also once it forgot it.
 """
 
 import asyncio
@@ -95,11 +111,23 @@ class KlapExchange(NamedTuple):
     answer: bytes
 
 
-class _Session:
-    """Session the device opened: both seeds, the account hash and the state."""
+class KlapDeviceSession:
+    """Session the device opened: both seeds, the account hash and the state.
 
-    def __init__(self, client_seed: bytes, device_seed: bytes, auth: bytes) -> None:
+    The session id is the one its cookie names, None for a session opened
+    without a cookie.
+    """
+
+    def __init__(
+        self,
+        client_seed: bytes,
+        device_seed: bytes,
+        auth: bytes,
+        *,
+        session_id: str | None = None,
+    ) -> None:
         """Derive the key, the vector prefix, the counter and the signing prefix."""
+        self.session_id = session_id
         self.client_seed = client_seed
         self.device_seed = device_seed
         self.auth = auth
@@ -168,16 +196,21 @@ class KlapWire:
         self.seed = seed
         self.cookie = cookie
         self.timeout = timeout
+        self.refusal: int | bytes | None = None
         self.exchanges: list[KlapExchange] = []
+        self.sessions: list[KlapDeviceSession] = []
         self._mock = aioclient_mock
         # Sessions by the Cookie header that names them, None for the one
         # opened without a cookie.
-        self._sessions: dict[str | None, _Session] = {}
+        self._sessions: dict[str | None, KlapDeviceSession] = {}
         self._faults: defaultdict[str, deque[KlapFault]] = defaultdict(deque)
         for name in (HANDSHAKE1, HANDSHAKE2, REQUEST):
             aioclient_mock.post(
                 f"{base}/app/{name}", side_effect=partial(self._exchange, name)
             )
+        # Like many servers, a KLAP device answers a request it does not route,
+        # such as the discover request of the SPAKE2+ login, with a short page.
+        aioclient_mock.post(f"{base}/", content=HTML_PAGE)
 
     def fail(self, name: str, *faults: KlapFault) -> None:
         """Queue faults for the next calls of an exchange, one per call."""
@@ -198,10 +231,12 @@ class KlapWire:
 
         The control is given back to the event loop first, like a real
         exchange does, so that exchanges which are not serialised by their
-        sender show up interleaved in the log.
+        sender show up interleaved in the log. The headers of the call are
+        read before it yields: the last call the HTTP mock recorded may
+        belong to another request afterwards.
         """
-        await asyncio.sleep(0)
         headers = self._mock.mock_calls[-1][3] or {}
+        await asyncio.sleep(0)
         body = data or b""
         fault = self._faults[name].popleft() if self._faults[name] else None
         log = partial(
@@ -226,7 +261,11 @@ class KlapWire:
         elif name == HANDSHAKE2:
             status, answer = self._handshake2(body, cookie), b""
         else:
-            status, answer = self._request(url, body, cookie, fault)
+            try:
+                status, answer = await self._request(url, body, cookie, fault)
+            except TimeoutError:
+                self.exchanges.append(log(0, b""))
+                raise
         self.exchanges.append(log(status, answer))
         return AiohttpClientMockResponse(
             method,
@@ -240,15 +279,21 @@ class KlapWire:
         self, body: bytes, cookie: str | None
     ) -> tuple[int, bytes, str | None]:
         """Open a session for a client seed and answer the seed and the proof."""
+        if isinstance(self.refusal, int):
+            return self.refusal, b"", None
+        if self.refusal is not None:
+            return 200, self.refusal, None
         if cookie is not None or len(body) != 16:
             return 400, b"", None
-        session = _Session(
+        session_id = token_hex(16).upper() if self.cookie else None
+        session = KlapDeviceSession(
             body,
             self.seed or token_bytes(16),
             auth_hash(self.version, self.credentials),
+            session_id=session_id,
         )
-        session_id = token_hex(16).upper() if self.cookie else None
         self._sessions[session_id and f"TP_SESSIONID={session_id}"] = session
+        self.sessions.append(session)
         return (
             200,
             session.device_seed + session.proof(self.version, client=False),
@@ -271,7 +316,7 @@ class KlapWire:
         session.established = True
         return 200
 
-    def _request(
+    async def _request(
         self, url: URL, body: bytes, cookie: str | None, fault: KlapFault | None
     ) -> tuple[int, bytes]:
         """Check and decrypt a request, let the device answer and seal the answer."""
@@ -285,7 +330,9 @@ class KlapWire:
             return 400, b""
         session.last = sequence
         cipher = session.key, session.iv_prefix + counter
-        answer = self.device.handle(loads(aes_cbc_decrypt(*cipher, ciphertext)))
+        answer = await self.device.async_handle(
+            loads(aes_cbc_decrypt(*cipher, ciphertext))
+        )
         if isinstance(fault, KlapForged) and fault.encrypted:
             ciphertext = fault.data
         else:

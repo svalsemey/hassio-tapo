@@ -19,8 +19,8 @@ infrared hub) are described in [hubs.md](hubs.md) and
 | Model | Family | Dialect and transport | Status |
 |---|---|---|---|
 | D100C | `SMART.TAPOCHIME` | Smart dialect over KLAP version 2, plain HTTP on TCP port 80 | Supported |
-| D100C announcing TPAP (see [Quirks](#quirks)) | `SMART.TAPOCHIME` | TPAP on HTTP port 80 | Not supported |
-| Other chimes (D230C, D325C) | Unconfirmed | Unconfirmed | Supported when they announce `SMART.TAPOCHIME` with KLAP; Unconfirmed otherwise |
+| D100C announcing TPAP (Unconfirmed, see [Quirks](#quirks)) | `SMART.TAPOCHIME` | TPAP on HTTP port 80 | Supported (the TPAP login of the smart dialect is Partially implemented) |
+| Other chimes (D230C, D325C) | Unconfirmed | Unconfirmed | Supported when they announce `SMART.TAPOCHIME` with KLAP, TPAP or AES; Unconfirmed otherwise |
 
 ## Identification
 
@@ -40,13 +40,14 @@ matter:
 | `ip` | For example `192.0.2.20` |
 
 In the integration, `custom_components/tapo_kasa/client/probe.py` accepts a
-device outside the camera families only when it announces KLAP, and
+device outside the camera families when it announces AES, KLAP or TPAP, and
 `device_kind()` in `custom_components/tapo_kasa/client/device.py` accepts a
-family of the smart dialect only when it contains `CHIME`
+family of the smart dialect only when it ends in `HUB`
+(`TapoKasaDeviceKind.HUB`, see [hubs.md](hubs.md)) or contains `CHIME`
 (`TapoKasaDeviceKind.CHIME`); any other smart dialect family raises
-`TapoKasaUnsupportedError`, so plugs, bulbs and smart dialect hubs are
-turned down from their identification alone. The smart dialect always logs
-in with KLAP version 2 at least, whatever lower version a device announces.
+`TapoKasaUnsupportedError`, so plugs and bulbs are turned down from their
+identification alone. The smart dialect always logs in with KLAP version 2
+at least, whatever lower version a device announces.
 
 ## Transport
 
@@ -252,7 +253,7 @@ would confirm it.
 
 | Request | Answer |
 |---|---|
-| `get_connect_cloud_state` | `status`: `0` while the chime is connected to the vendor cloud. Unconfirmed: the other values |
+| `get_connect_cloud_state` | `status`, an integer. Unconfirmed: that `0` means the chime is connected to the vendor cloud, and the meaning of the other values; the integration shows `0` as connected |
 | `get_device_usage` | `{}` on a D100C |
 | `get_wireless_scan_info` | The Wi-Fi networks the chime sees |
 
@@ -284,35 +285,54 @@ no stream and no ONVIF.
 
 ### Connection and refresh
 
-- At connection, the integration reads `get_device_info` and
-  `get_pair_list` (the negotiation of the smart dialect in
-  `custom_components/tapo_kasa/client/device.py`); `get_device_info` is the
-  identity read and must be answered. The `nickname` is decoded from
+- At connection, the integration reads `get_device_info`, `component_nego`
+  and `get_pair_list` (the negotiation of the smart dialect,
+  `_NEGOTIATIONS` in `custom_components/tapo_kasa/client/device.py`);
+  `get_device_info` is the identity read and must be answered, and a chime
+  that refuses `component_nego` is driven with the reads that need no
+  component. The `nickname` is decoded from
   Base64 (`decode_text`).
-- Every 30 seconds (`UPDATE_INTERVAL`), the coordinator reads, in batches
-  of 5, the reads of `CHIME_QUERIES` in
-  `custom_components/tapo_kasa/client/catalog.py`:
+- Every 30 seconds (`UPDATE_INTERVAL`), the coordinator sends, in batches
+  of 5, the reads of `SMART_QUERIES` in
+  `custom_components/tapo_kasa/client/catalog.py` that apply to a chime and
+  are due:
 
-  | Read | Method | Used for |
-  |---|---|---|
-  | `CHIME_INFO` | `get_device_info` | Identity, LED, signal, network name |
-  | `CHIME_PAIRS` | `get_pair_list` | Paired doorbells |
-  | `CHIME_ALARM_TYPES` | `get_support_alarm_type_list` | Tones offered |
-  | `CHIME_TIME` | `get_device_time` | Read, shown by no entity |
-  | `CHIME_LATEST_FW` | `get_latest_fw` | Firmware offered |
-  | `CHIME_FW_DOWNLOAD` | `get_fw_download_state` | Firmware download progress |
-  | `CHIME_ALARMS` | `get_chime_alarm_configure` | Ring settings, one request per paired doorbell with `{"mac":<MAC>}` |
+  | Read | Method | Cadence | Used for |
+  |---|---|---|---|
+  | `SMART_INFO` | `get_device_info` | every refresh | Identity, LED, signal, network name, IP address |
+  | `CHIME_PAIRS` | `get_pair_list` | every refresh | Paired doorbells |
+  | `SMART_ALARM_TYPES` | `get_support_alarm_type_list` | daily, whatever the component list says | Tones offered |
+  | `SMART_CLOUD` | `get_connect_cloud_state` | hourly, with the component `cloud_connect` | Cloud connection |
+  | `CHIME_TIME` | `get_device_time` | every refresh | Device time sensor |
+  | `SMART_LATEST_FW` | `get_latest_fw` | daily, whatever the component list says | Firmware offered |
+  | `CHIME_FW_DOWNLOAD` | `get_fw_download_state` | every refresh | Firmware download progress |
+  | `SMART_AUTO_UPDATE` | `get_auto_update_info` | hourly, with the component `firmware` | Automatic updates |
+  | `CHIME_ALARMS` | `get_chime_alarm_configure` | every refresh | Ring settings, one request per paired doorbell with `{"mac":<MAC>}` |
+
+  A read is sent only while an enabled entity needs it, once its first
+  answer is known, except the tones and the ring settings, which decide
+  which entities exist and are always read.
 
 - The ring settings are filed under each MAC address as the chime lists
   it; an answer that names a paired doorbell is filed under that doorbell,
-  however the address is written (`_alarm_owner`). The list of MAC
-  addresses used for these requests is the pair list of the previous read,
-  so a newly paired doorbell gets its settings read at the refresh after
-  the one that first lists it, and its entities appear then
-  (`async_track_entities`).
+  however the address is written (`_alarm_owner`). The requests of a
+  refresh go to the doorbells of the pair list of the previous read; a
+  doorbell that the pair list of this refresh holds for the first time gets
+  its settings read right after it, in the same refresh, so that its
+  entities appear with that refresh (`async_track_entities`). A refusal of
+  that first read leaves the doorbell without settings until the next
+  refresh, and the settings of a doorbell the pair list no longer holds are
+  dropped.
 - A read the chime refuses is held back for 30 seconds times the number of
-  refusals, and dropped after 10 refusals in a row (see
+  refusals; after 10 refusals in a row it is held back for one hour, then
+  twice as long at each further refusal, up to one day (see
   [../integration/architecture.md](../integration/architecture.md)).
+- The chime is set up from its address, whichever of KLAP and TPAP it uses
+  (see [hubs.md](hubs.md#third-party-compatibility) for how the scheme is
+  identified and identified again), and the repair issues
+  `third_party_compatibility`, `login_scheme`, `device_locked` and
+  `device_unreachable` (two hours without an answer) apply to it as to a
+  hub.
 
 ### Paired doorbells
 
@@ -335,12 +355,16 @@ linked to their own devices in Home Assistant.
 | `switch` | `led` | LED | No | `led_off` (on at `0`) | `set_led_off` `{"led_off":0\|1}` | Configuration entity (`_reversed_flag`) |
 | `button` | `play_chime` | Play chime | No | – | `play_alarm` | Exists while a paired doorbell reports complete settings (below) |
 | `select` | `ring_tone` | Ring tone | No | – | nothing | Parameter of the play button |
-| `number` | `ring_volume` | Ring volume | No | – | nothing | Parameter of the play button, slider 1 to 15, 15 until set |
-| `number` | `ring_duration` | Ring duration | No | – | nothing | Parameter of the play button, box 0 to 30 seconds, 0 until set, 1 to 4 refused |
+| `number` | `ring_volume` | Ring volume | No | – | nothing | Parameter of the play button, slider 1 to 15, no value until set |
+| `number` | `ring_duration` | Ring duration | No | – | nothing | Parameter of the play button, box 0 to 30 seconds, no value until set, 1 to 4 refused |
 | `button` | `restart` | Restart | No | – | `device_reboot` `{"delay":1}` | Restart device class; sent once, a lost answer counts as restarting |
 | `sensor` | `signal_strength` | Signal strength | No | `rssi` | – | dBm, diagnostic, disabled by default; only negative values are kept |
 | `sensor` | `signal_level` | Signal level | No | `signal_level` | – | Bars, diagnostic |
 | `sensor` | `ssid` | SSID | No | `ssid` (Base64 decoded) | – | Diagnostic, disabled by default |
+| `sensor` | `ip_address` | IP address | No | `ip` | – | Diagnostic, disabled by default |
+| `sensor` | `device_time` | Device time | No | `get_device_time` (`CHIME_TIME`) | – | Timestamp, diagnostic, disabled by default; read at every refresh |
+| `binary_sensor` | `cloud_connection` | Cloud connection | No | `get_connect_cloud_state` `status` 0 | – | Connectivity, diagnostic |
+| `switch` | `auto_update` | Automatic updates | No | `get_auto_update_info` `enable` | `set_auto_update_info` (whole object) | Configuration entity |
 | `update` | `firmware` | Firmware | No | `get_latest_fw`, `get_fw_download_state` | – | Shows the offered version and the download progress; no installation (below) |
 
 All entities that write to a chime, and the parameter entities, are
@@ -349,6 +373,10 @@ A change made through a select, a number or a switch is followed by a read
 of the chime; a press of the play button is not, since it changes nothing
 the chime reports, and a restart is followed by a new login at the next
 refresh.
+
+The two tone selects (`doorbell_ringtone` and `ring_tone`) offer the names
+of `alarm_type_list` in the order the chime gives them. Since the chime
+sends that list, at most the first 64 names are offered, and any name longer than 255 characters (the longest state Home Assistant keeps) is left out; a list cut either way is logged once at debug level (`_offered` in `custom_components/tapo_kasa/entity.py`).
 
 ### Ring duration rule
 
@@ -371,11 +399,12 @@ The "Play chime" button (`play_chime` in
 2. The parameter entities override them when they hold a value
    (`_RING_MEMBERS`): `ring_tone` as text, `ring_volume` as text,
    `ring_duration` as a number.
-3. A parameter entity that is disabled, or a ring tone never chosen, leaves
-   the setting of that doorbell in place. The volume and duration
-   parameters hold 15 and 0 (`DEFAULT_RING_VOLUME`, `DEFAULT_RING_DURATION`
-   in `custom_components/tapo_kasa/const.py`) until the user sets them, so
-   while they are enabled they always override the doorbell settings.
+3. A parameter entity that is disabled, or that holds no value, leaves the
+   setting of that doorbell in place. The tone, volume and duration
+   parameters hold no value until the user sets them (the two numbers have
+   `default=None` in `custom_components/tapo_kasa/number.py`, and the tone
+   select has no default), so a ring played before any of them is set uses
+   the doorbell settings unchanged.
 
 The parameter entities send nothing to the chime: they keep the values set
 by the user, restored across restarts of Home Assistant, for the button.
@@ -388,26 +417,30 @@ without any paired doorbell cannot be rung from Home Assistant.
 
 ### Firmware
 
-The `firmware` update entity of a chime (second entry of `UPDATES` in
-`custom_components/tapo_kasa/update.py`):
+The `firmware` update entity of a chime
+(`custom_components/tapo_kasa/update.py`):
 
 - shows the installed version from `get_device_info`;
 - shows the version `get_latest_fw` names only when `need_to_upgrade` is
-  true (`_chime_latest`), with `release_note` as release notes;
-- shows a download in progress, with its percentage, while
-  `get_fw_download_state` reports a `status` other than 0 or a
-  `download_progress` between 1 and 99 (`_chime_download`);
+  true and it is newer than the installed one (`_smart_latest`), with
+  `release_note` as release notes;
+- shows the download state read at every refresh with `CHIME_FW_DOWNLOAD`
+  (a chime installs new firmware by itself): in progress with its
+  percentage, installing, failed or unknown, as for a hub (see
+  [hubs.md](hubs.md#firmware-of-the-hub-and-of-its-children));
 - offers no installation, so Home Assistant files it under the diagnostic
   entities.
 
-The integration does not make the chime check the vendor cloud for a new
-firmware: the offer is the one the chime holds.
+The daily `get_latest_fw` asks the chime for the offer it holds, and the
+`update_entity` action asks for it at once; a chime is given as long as for
+any read to answer.
 
 ### Clock
 
-The clock of a chime is read (`CHIME_TIME`) but shown by no entity, and it
-cannot be set: `custom_components/tapo_kasa/clock.py` sets clocks through
-ONVIF, which a chime does not have.
+The clock of a chime is read at every refresh (`CHIME_TIME`) and shown by
+the `device_time` sensor, disabled by default. It cannot be set: a chime
+only reads the time, so `custom_components/tapo_kasa/clock.py` leaves it
+alone and the `time_sync` option does not apply to it.
 
 ### Status
 
@@ -419,12 +452,13 @@ ONVIF, which a chime does not have.
 | Status LED | Implemented |
 | Restart | Implemented |
 | Signal strength, signal level, network name | Implemented |
+| IP address | Implemented |
 | Firmware offered and download progress | Partially implemented: no installation (`fw_download`) |
-| Chime refusing the session with HTTP 403 at handshake1 | Partially implemented: reported as a generic error, without the remedy |
-| Chime announcing TPAP on HTTP port 80 | Not implemented: refused as not supported |
-| Automatic firmware update (`get_auto_update_info`, `set_auto_update_info`) | Not implemented |
-| Cloud connection state (`get_connect_cloud_state`) | Not implemented |
-| Clock | Partially implemented: read, shown by no entity, cannot be set |
+| Chime refusing the session with HTTP 403 at handshake1 | Implemented: the error and the repair issue `third_party_compatibility` name the setting |
+| Chime announcing TPAP on HTTP port 80 | Partially implemented: driven with the TPAP login of the smart dialect, `pake` 2 only (see [hubs.md](hubs.md#what-the-integration-does-today)) |
+| Automatic firmware update (`get_auto_update_info`, `set_auto_update_info`) | Implemented |
+| Cloud connection state (`get_connect_cloud_state`) | Implemented |
+| Clock | Partially implemented: read and shown (disabled by default), cannot be set |
 | Do not disturb (silent hours) | Not implemented (request unknown) |
 | Pairing and unpairing doorbells | Not implemented (Tapo app only) |
 | Linking a paired doorbell to its own device | Not implemented |
@@ -439,14 +473,14 @@ ONVIF, which a chime does not have.
   Third-Party Compatibility option of the Tapo app off and on and
   restarting the chime, brought KLAP back. A discovery answer and a
   handshake1 of a D100C on 1.3.1, before and after the remedy, would confirm
-  it. The integration refuses a chime that announces TPAP as not
-  supported, since the smart dialect is only driven over KLAP (the probe
-  accepts a smart dialect device on KLAP only, `async_probe` in
-  `custom_components/tapo_kasa/client/probe.py`). A 403 at handshake1
-  raises the generic `TapoKasaResponseError` (`_async_handshake` in
-  `custom_components/tapo_kasa/client/klap.py`), shown as "cannot connect"
-  in the configuration flow and as an invalid answer at run time, without
-  the remedy (**Partially implemented**).
+  it. The integration drives a chime that announces TPAP with the TPAP
+  login (`async_probe` in `custom_components/tapo_kasa/client/probe.py`),
+  and identifies a chime again when it refuses its stored scheme. A 403 at
+  handshake1 or handshake2 raises `TapoKasaCompatibilityError`
+  (`custom_components/tapo_kasa/client/klap.py`), shown as the error
+  `third_party_compatibility` in the configuration flow and as the repair
+  issue of the same name at run time, both naming the setting
+  (**Implemented**).
 - **Mixed JSON types**: `type` and `volume` of the ring settings are text,
   `duration` and `on_off` numbers; the chime expects them back as it gives
   them.

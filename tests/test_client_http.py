@@ -8,8 +8,9 @@ reaches a device once aiohttp, its cookie store and TLS take part.
 
 import asyncio
 from collections.abc import AsyncGenerator, Awaitable, Callable, Generator
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 from datetime import UTC, datetime, timedelta
+from json import dumps, loads
 import logging
 from pathlib import Path
 import ssl
@@ -46,12 +47,15 @@ from custom_components.tapo_kasa.client.http import (
     decode_json,
     encode_json,
 )
+from hypothesis import example, given, strategies as st
 import pytest
 from pytest_homeassistant.test_util.aiohttp import (
     AiohttpClientMocker,
     AiohttpClientMockResponse,
 )
 from yarl import URL
+
+from .strategies import JSON_OBJECTS
 
 # Logger of the helper, whose records the tests inspect.
 LOGGER: Final = "custom_components.tapo_kasa.client.http"
@@ -499,6 +503,45 @@ def test_decode_json_reads_text_and_bytes(text: str | bytes) -> None:
     assert decode_json(encode_json(decode_json(text))) == decode_json(text)
 
 
+def _nested(depth: int) -> str:
+    """Return the JSON text of an object whose objects and arrays nest some levels deep.
+
+    Objects and arrays alternate from the outer object inwards, and the
+    innermost one holds a number.
+    """
+    return "".join(
+        (
+            *('{"a":' if level % 2 == 0 else "[" for level in range(depth)),
+            "1",
+            *("}" if level % 2 == 0 else "]" for level in reversed(range(depth))),
+        )
+    )
+
+
+@pytest.mark.parametrize(
+    ("depth", "accepted"),
+    [(http._MAX_DEPTH, True), (http._MAX_DEPTH + 1, False), (3000, False)],
+    ids=["deepest", "one_level_more", "thousands_of_levels"],
+)
+def test_decode_json_bounds_the_nesting(depth: int, accepted: bool) -> None:
+    """Test that an object nested deeper than any answer is a wrong answer.
+
+    The decoder of the platform accepts thousands of levels in a text far
+    smaller than the largest answer, and the code that walks answers would
+    run out of stack on them.
+    """
+    text = _nested(depth)
+    assert isinstance(loads(text), dict)
+
+    if accepted:
+        assert decode_json(text) == loads(text)
+        return
+    with pytest.raises(TapoKasaResponseError):
+        decode_json(text)
+    with pytest.raises(TapoKasaResponseError):
+        TapoKasaHttpResponse(status=200, body=text.encode(), cookies={}).json()
+
+
 @pytest.mark.parametrize("text", ["", "[1]", "{", '"text"', "null"])
 def test_decode_json_rejects_text(text: str) -> None:
     """Test that a text which is not an object is reported as a wrong answer."""
@@ -822,3 +865,37 @@ async def test_wire_broken_answers(
 
     assert type(raised.value) is expected
     assert TOKEN not in "".join(format_exception(raised.value))
+
+
+@given(JSON_OBJECTS)
+def test_json_round_trip(value: dict[str, Any]) -> None:
+    """Test that every object comes back from its compact text, which is ASCII."""
+    text = encode_json(value)
+
+    assert text.isascii()
+    assert len(text) <= len(dumps(value))
+    assert decode_json(text) == value
+    assert decode_json(text.decode()) == value
+
+
+@given(st.binary(max_size=64) | st.text(max_size=64))
+@example(b"[]")
+@example("null")
+@example(b"\xff")
+@example("[" * 2000)
+def test_decode_json_is_total(data: bytes | str) -> None:
+    """Test that any input decodes to an object or raises the response error."""
+    with suppress(TapoKasaResponseError):
+        assert isinstance(decode_json(data), dict)
+
+
+@given(
+    st.text(alphabet="0123456789abcdefABCDEF", min_size=1, max_size=40),
+    st.sampled_from(["/stok={}/ds", "/stok={}", "/app/request?seq={}"]),
+)
+def test_endpoint_never_shows_a_token(token: str, path: str) -> None:
+    """Test that the logged endpoint keeps no part of a session token."""
+    endpoint = http._endpoint(URL(f"https://192.0.2.10:443{path.format(token)}"))
+
+    assert endpoint.startswith("192.0.2.10/")
+    assert len(token) < 3 or token not in endpoint.removeprefix("192.0.2.10/")

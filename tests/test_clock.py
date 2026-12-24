@@ -5,14 +5,18 @@ its own that the synchronisation sets. The entry has the camera account and
 the option on, so that its setup starts the synchronisation. The tests that
 add the detection sensors also run the event manager, which shares the
 ONVIF service of the camera.
+
+A SMART hub takes the time through its control channel, on the simulated
+device, without the camera account.
 """
 
+from dataclasses import replace
 from datetime import timedelta
 from functools import partial
 import logging
 from typing import Any, Final
 
-from custom_components.tapo_kasa.clock import async_start_clock
+from custom_components.tapo_kasa.clock import async_start_clock, sets_own_clock
 from custom_components.tapo_kasa.const import CONF_TIME_SYNC
 from freezegun.api import FrozenDateTimeFactory
 import pytest
@@ -23,6 +27,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
 
 from .conftest import setup_integration
+from .fake_device import FakeCall, FakeDevice
 from .test_events import EVENTS_LOGGER, MOTION, Pulls, failures, motion, until
 from .wire_onvif import DEVICE_TIME, INVALID, OnvifWire
 
@@ -36,6 +41,9 @@ FAILURE: Final = (
 
 # Seconds between two settings of the clock.
 INTERVAL: Final = 3600
+
+# Offset from UTC, in minutes, and time zone the SMART hub answers.
+HUB_ZONE: Final = {"time_diff": 60, "region": "Europe/Paris"}
 
 
 @pytest.fixture(name="platforms")
@@ -64,6 +72,16 @@ def settings(wire: OnvifWire) -> int:
 def set_times(wire: OnvifWire, count: int) -> bool:
     """Tell whether the clock of the camera was set a number of times."""
     return settings(wire) == count
+
+
+def hub_settings(device: FakeDevice) -> int:
+    """Return how many times the clock of a SMART hub was set."""
+    return len(device.requests("set_device_time"))
+
+
+def hub_setting(timestamp: int) -> FakeCall:
+    """Return the request that sets the clock of the SMART hub to Unix seconds."""
+    return FakeCall("set_device_time", {"timestamp": timestamp} | HUB_ZONE)
 
 
 async def _advance(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
@@ -202,3 +220,107 @@ async def test_clock_set_under_events(
     assert onvif.operations().count("CreatePullPointSubscription") == 2
     assert hass.states.get(MOTION).state == STATE_ON
     assert not failures(caplog)
+
+
+@pytest.mark.parametrize("fixture_name", ["hub_h100"])
+@pytest.mark.parametrize("stream_account", [False])
+async def test_hub_clock_set_hourly(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    fake_device: FakeDevice,
+    mock_config_entry: MockConfigEntry,
+) -> None:
+    """Test that the clock of a SMART hub is set at once, then every hour.
+
+    The offset from UTC and the time zone go back as the hub answered them.
+    """
+    await setup_integration(hass, mock_config_entry)
+    await until(lambda: hub_settings(fake_device) == 1)
+    first = int(dt_util.utcnow().timestamp())
+
+    await _advance(hass, freezer)
+    await until(lambda: hub_settings(fake_device) == 2)
+
+    assert fake_device.requests("set_device_time") == [
+        hub_setting(first),
+        hub_setting(first + INTERVAL),
+    ]
+
+
+@pytest.mark.parametrize("fixture_name", ["hub_h100"])
+@pytest.mark.parametrize("stream_account", [False])
+async def test_hub_clock_without_zone(
+    hass: HomeAssistant, fake_device: FakeDevice, mock_config_entry: MockConfigEntry
+) -> None:
+    """Test a SMART hub that does not answer its clock: only the time is sent."""
+    fake_device.set("get_device_time", -1002)
+
+    await setup_integration(hass, mock_config_entry)
+    await until(lambda: hub_settings(fake_device) == 1)
+
+    assert fake_device.requests("set_device_time") == [
+        FakeCall("set_device_time", {"timestamp": int(dt_util.utcnow().timestamp())})
+    ]
+
+
+@pytest.mark.parametrize("fixture_name", ["hub_h100"])
+@pytest.mark.parametrize("stream_account", [False])
+async def test_hub_clock_failures_logged_once(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    caplog: pytest.LogCaptureFixture,
+    fake_device: FakeDevice,
+    mock_config_entry: MockConfigEntry,
+) -> None:
+    """Test that a failure of a SMART hub is a warning once, then debug."""
+    caplog.set_level(logging.DEBUG, logger=CLOCK_LOGGER)
+    fake_device.set("set_device_time", [-1008, -1008, 0])
+
+    await setup_integration(hass, mock_config_entry)
+    await until(lambda: hub_settings(fake_device) == 1)
+    for count in (2, 3):
+        await _advance(hass, freezer)
+        await until(lambda count=count: hub_settings(fake_device) == count)
+
+    assert [
+        (record.levelno, record.message.split(":")[0])
+        for record in caplog.records
+        if record.name == CLOCK_LOGGER
+    ] == [
+        (logging.WARNING, "Clock of Hallway hub not set"),
+        (logging.DEBUG, "Clock of Hallway hub not set"),
+        (logging.INFO, "Clock of Hallway hub is set again"),
+    ]
+
+
+@pytest.mark.parametrize("fixture_name", ["chime_d100c"])
+@pytest.mark.parametrize("stream_account", [False])
+async def test_chime_clock_left_alone(
+    hass: HomeAssistant,
+    caplog: pytest.LogCaptureFixture,
+    fake_device: FakeDevice,
+    mock_config_entry: MockConfigEntry,
+) -> None:
+    """Test that a chime, which only reads the time, cannot have its clock set."""
+    await setup_integration(hass, mock_config_entry)
+    await hass.async_block_till_done()
+
+    assert not fake_device.requests("set_device_time")
+    assert "Clock of Hallway chime cannot be set" in caplog.text
+
+
+@pytest.mark.parametrize(
+    ("fixture_name", "expected"),
+    [("hub_h100", True), ("hub_h100_legacy", True), ("chime_d100c", False)],
+)
+@pytest.mark.parametrize("stream_account", [False])
+async def test_sets_own_clock(
+    hass: HomeAssistant, mock_config_entry: MockConfigEntry, expected: bool
+) -> None:
+    """Test which devices take the time through their control channel."""
+    await setup_integration(hass, mock_config_entry)
+
+    assert sets_own_clock(mock_config_entry.runtime_data.device.info) is expected
+    assert not sets_own_clock(
+        replace(mock_config_entry.runtime_data.device.info, components={})
+    )

@@ -2,6 +2,7 @@
 
 import ast
 import importlib
+from itertools import pairwise
 from pathlib import Path
 import subprocess
 import sys
@@ -11,6 +12,7 @@ from unittest.mock import MagicMock
 from aiohttp import ClientSession
 from custom_components.tapo_kasa import client
 from custom_components.tapo_kasa.client import (
+    TapoKasaAesTransport,
     TapoKasaConnection,
     TapoKasaCredentials,
     TapoKasaDialect,
@@ -33,6 +35,19 @@ for name in set(sys.modules) - loaded:
     del sys.modules[name]
 import custom_components.tapo_kasa.client
 """
+
+# Widest line of a module docstring of the integration, the width every
+# module wraps its paragraphs at.
+DOCSTRING_WIDTH: Final = 79
+
+# Narrowest width a paragraph of a module docstring is filled to, the one
+# PEP 8 sets for flowing text: a line that ends while the next word of its
+# paragraph would still fit within it was broken early.
+PARAGRAPH_WIDTH: Final = 72
+
+# Widest line of a module of the integration, the line length the formatter
+# of Home Assistant wraps code at.
+LINE_LENGTH: Final = 88
 
 
 def _imported_modules(node: ast.AST) -> list[str]:
@@ -62,6 +77,100 @@ def test_client_is_independent_of_home_assistant() -> None:
         if module.startswith("..")
         or module.split(".")[0] in {"homeassistant", "custom_components"}
     ]
+
+
+def _module_docstrings() -> list[tuple[str, list[str]]]:
+    """Return the lines of the docstring of every module of the integration."""
+    package = Path(client.__file__).parents[1]
+    return [
+        (
+            str(source.relative_to(package)),
+            (
+                ast.get_docstring(
+                    ast.parse(source.read_text(encoding="utf-8")), clean=False
+                )
+                or ""
+            ).splitlines(),
+        )
+        for source in sorted(package.rglob("*.py"))
+    ]
+
+
+def test_module_docstrings_wrap_alike() -> None:
+    """Test that every module docstring of the integration wraps at the same width.
+
+    The formatter leaves docstrings as they are and the linter checks no
+    line length, so a paragraph wrapped wider than the others would go
+    unnoticed.
+    """
+    assert [
+        f"{name}:{number}"
+        for name, lines in _module_docstrings()
+        for number, line in enumerate(lines, 1)
+        if len(line) > DOCSTRING_WIDTH
+    ] == []
+
+
+def test_module_docstrings_fill_their_lines() -> None:
+    """Test that no paragraph of a module docstring breaks a line early.
+
+    Every line of a paragraph but its last ends where the next word of the
+    paragraph would not fit within the narrowest width, so that a sentence
+    added or removed without wrapping its paragraph again leaves no ragged
+    line. An item of a list starts a line of its own.
+    """
+    assert [
+        f"{name}:{number}"
+        for name, lines in _module_docstrings()
+        for number, (line, following) in enumerate(pairwise(lines), 1)
+        if line.strip()
+        and (words := following.split())
+        and words[0] != "-"
+        and len(line) + len(words[0]) < PARAGRAPH_WIDTH
+    ] == []
+
+
+def test_lines_fit_the_line_length() -> None:
+    """Test that no line of the integration is wider than the formatted code.
+
+    The formatter leaves docstrings and comments as they are, and the linter
+    of Home Assistant checks no line length, so a docstring summary or a
+    comment wider than the code around it would go unnoticed.
+    """
+    package = Path(client.__file__).parents[1]
+
+    assert [
+        f"{source.relative_to(package)}:{number}"
+        for source in sorted(package.rglob("*.py"))
+        for number, line in enumerate(
+            source.read_text(encoding="utf-8").splitlines(), 1
+        )
+        if len(line) > LINE_LENGTH
+    ] == []
+
+
+def _code(function: ast.FunctionDef | ast.AsyncFunctionDef) -> str:
+    """Return what a function does: its parameters and its body without docstring."""
+    body = function.body[ast.get_docstring(function) is not None :]
+    return ast.dump(function.args) + "".join(map(ast.dump, body))
+
+
+def test_helpers_are_defined_once() -> None:
+    """Test that no two modules of the client define a function of the same code.
+
+    Names and docstrings aside, a helper that several modules need is
+    defined in one of them and imported by the others, so that a change to
+    it reaches every caller.
+    """
+    definitions: dict[str, list[str]] = {}
+    for source in sorted(Path(client.__file__).parent.rglob("*.py")):
+        for node in ast.parse(source.read_text(encoding="utf-8")).body:
+            if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef):
+                definitions.setdefault(_code(node), []).append(
+                    f"{source.name}:{node.name}"
+                )
+
+    assert [names for names in definitions.values() if len(names) > 1] == []
 
 
 def test_exports() -> None:
@@ -123,13 +232,14 @@ def test_channel_exports(module: str, names: list[str]) -> None:
         (TapoKasaEncryption.PASSTHROUGH, TapoKasaPassthroughTransport),
         (TapoKasaEncryption.TPAP, TapoKasaTpapTransport),
         (TapoKasaEncryption.KLAP, TapoKasaKlapTransport),
+        (TapoKasaEncryption.AES, TapoKasaAesTransport),
     ],
 )
 async def test_every_scheme_has_its_transport(
     encryption: TapoKasaEncryption, transport: type
 ) -> None:
-    """Test that importing the package alone registers the three transports."""
-    assert len(TapoKasaEncryption) == 3
+    """Test that importing the package alone registers the four transports."""
+    assert len(TapoKasaEncryption) == 4
     assert (
         type(
             create_transport(

@@ -1013,8 +1013,8 @@ described in [ptz.md](ptz.md#dual-lens-cameras-linkage-between-the-lenses).
 |---|---|---|
 | `-64324` | Refused because privacy mode is on | translated error `privacy_mode_on` |
 | `-40101` | Parameter refused, for example a white lamp intensity above the scale of the model | translated error `method_refused`, with the method and the code |
-| `-40209` | Invalid arguments (Unconfirmed example: `inf_type` written through `setLightFrequencyInfo` on a C520WS 1.2.6) | `method_refused` |
-| `-40106`, `-40105`, `-40210` | Method or section not supported | a read is held back then given up (see [When entities exist](#when-entities-exist)); a write raises `method_refused` |
+| `-40209` | Invalid arguments (Unconfirmed example: `inf_type` written through `setLightFrequencyInfo` on a C520WS 1.2.6) | `invalid_params` with the method |
+| `-40106`, `-40105`, `-40210` | Method or section not supported | a read is held back then given up (see [When entities exist](#when-entities-exist)); a write raises `unsupported_setting` (`-40106`), `invalid_params` (`-40210`) or `method_refused` (`-40105`) |
 
 The full list of codes is in
 [protocols/requests.md](../../protocols/requests.md). The translation of
@@ -1087,7 +1087,7 @@ second lens of a multi-lens camera.
     the range of the colour members.
 14. The answer of `getDualCamCapability`.
 15. The write that changes the video stream settings (the native `set` of
-    the quality has a single report), and the meaning of the quality values
+    the quality was seen on one model only), and the meaning of the quality values
     1, 3 and 5.
 16. The members of each on-screen display item, and the meaning and requests
     of `timeFormat` and `batCamOsd`.

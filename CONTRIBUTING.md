@@ -56,8 +56,18 @@ Thank you for your interest in improving Tapo / Kasa for Home Assistant.
   .venv/bin/pytest --cov
   ```
 
-- Branch coverage stays at 100% for the config flow, and above 95% for every
-  other module.
+- `tests/test_faults.py` replays the setup, a refresh, writes and a cycle of
+  trigger logs with one fault at one step: one fault of each family per class
+  of step runs with the other tests, and every fault at every step only with
+  the `exhaustive` marker, which the nightly workflow selects:
+
+  ```shell
+  .venv/bin/pytest -m exhaustive tests/test_faults.py
+  ```
+
+- Branch coverage stays at 100% for every module of the integration: the
+  validation workflow fails as soon as one module has a line or a branch that
+  no test runs.
 
 ## Technical documentation
 

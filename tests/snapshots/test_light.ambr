@@ -532,3 +532,377 @@
     'state': 'off',
   })
 # ---
+# name: test_entities[hub_h200_doorbell][light.main_doorbell_spotlight-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': dict({
+      <LightEntityCapabilityAttribute.SUPPORTED_COLOR_MODES: 'supported_color_modes'>: list([
+        <ColorMode.ONOFF: 'onoff'>,
+      ]),
+    }),
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001_0DE9DAC255BD0E7D85BA4B2A927A9BF44EA71843')]>,
+    'disabled_by': None,
+    'domain': 'light',
+    'entity_category': None,
+    'entity_id': 'light.main_doorbell_spotlight',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Spotlight',
+    'options': dict({
+    }),
+    'original_device_class': None,
+    'original_icon': None,
+    'original_name': 'Spotlight',
+    'platform': 'tapo_kasa',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'spotlight',
+    'unique_id': '01KTAPOKASATESTENTRY000001_0DE9DAC255BD0E7D85BA4B2A927A9BF44EA71843_spotlight',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_entities[hub_h200_doorbell][light.main_doorbell_spotlight-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <LightEntityStateAttribute.COLOR_MODE: 'color_mode'>: None,
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Main doorbell Spotlight',
+      <LightEntityCapabilityAttribute.SUPPORTED_COLOR_MODES: 'supported_color_modes'>: list([
+        <ColorMode.ONOFF: 'onoff'>,
+      ]),
+      <EntityStateAttribute.SUPPORTED_FEATURES: 'supported_features'>: <LightEntityFeature: 0>,
+    }),
+    'context': <ANY>,
+    'entity_id': 'light.main_doorbell_spotlight',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'off',
+  })
+# ---
+# name: test_entities[hub_h200_sensors][light.side_doorbell_spotlight-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': dict({
+      <LightEntityCapabilityAttribute.SUPPORTED_COLOR_MODES: 'supported_color_modes'>: list([
+        <ColorMode.ONOFF: 'onoff'>,
+      ]),
+    }),
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001_9F532FFAAFFB3538081AA8898BDA37D0AC5764D5')]>,
+    'disabled_by': None,
+    'domain': 'light',
+    'entity_category': None,
+    'entity_id': 'light.side_doorbell_spotlight',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Spotlight',
+    'options': dict({
+    }),
+    'original_device_class': None,
+    'original_icon': None,
+    'original_name': 'Spotlight',
+    'platform': 'tapo_kasa',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'spotlight',
+    'unique_id': '01KTAPOKASATESTENTRY000001_9F532FFAAFFB3538081AA8898BDA37D0AC5764D5_spotlight',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_entities[hub_h200_sensors][light.side_doorbell_spotlight-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <LightEntityStateAttribute.COLOR_MODE: 'color_mode'>: None,
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Side doorbell Spotlight',
+      <LightEntityCapabilityAttribute.SUPPORTED_COLOR_MODES: 'supported_color_modes'>: list([
+        <ColorMode.ONOFF: 'onoff'>,
+      ]),
+      <EntityStateAttribute.SUPPORTED_FEATURES: 'supported_features'>: <LightEntityFeature: 0>,
+    }),
+    'context': <ANY>,
+    'entity_id': 'light.side_doorbell_spotlight',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'off',
+  })
+# ---
+# name: test_entities[hub_h500_ipcamera][light.driveway_camera_spotlight-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': dict({
+      <LightEntityCapabilityAttribute.SUPPORTED_COLOR_MODES: 'supported_color_modes'>: list([
+        <ColorMode.ONOFF: 'onoff'>,
+      ]),
+    }),
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('tapo_kasa', '01KTAPOKASATESTENTRY000001_24647CBFEECC1DF8F4EF783035DEA244DBE195BA')]>,
+    'disabled_by': None,
+    'domain': 'light',
+    'entity_category': None,
+    'entity_id': 'light.driveway_camera_spotlight',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Spotlight',
+    'options': dict({
+    }),
+    'original_device_class': None,
+    'original_icon': None,
+    'original_name': 'Spotlight',
+    'platform': 'tapo_kasa',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'spotlight',
+    'unique_id': '01KTAPOKASATESTENTRY000001_24647CBFEECC1DF8F4EF783035DEA244DBE195BA_spotlight',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_entities[hub_h500_ipcamera][light.driveway_camera_spotlight-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <LightEntityStateAttribute.COLOR_MODE: 'color_mode'>: None,
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Driveway camera Spotlight',
+      <LightEntityCapabilityAttribute.SUPPORTED_COLOR_MODES: 'supported_color_modes'>: list([
+        <ColorMode.ONOFF: 'onoff'>,
+      ]),
+      <EntityStateAttribute.SUPPORTED_FEATURES: 'supported_features'>: <LightEntityFeature: 0>,
+    }),
+    'context': <ANY>,
+    'entity_id': 'light.driveway_camera_spotlight',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'off',
+  })
+# ---
+# name: test_writes[camera_c225]
+  dict({
+    'light.living_room_camera_floodlight': list([
+      FakeCall(
+        method='setFloodlightConfig',
+        params=dict({
+          'floodlight': dict({
+            'config': dict({
+              'intensity_level': '1',
+            }),
+          }),
+        }),
+      ),
+      FakeCall(
+        method='manualFloodlightOp',
+        params=dict({
+          'floodlight': dict({
+            'manual_floodlight_op': dict({
+              'action': 'start',
+            }),
+          }),
+        }),
+      ),
+    ]),
+    'light.living_room_camera_forced_spotlight': list([
+      FakeCall(
+        method='setLdc',
+        params=dict({
+          'image': dict({
+            'switch': dict({
+              'force_wtl_state': 'on',
+            }),
+          }),
+        }),
+      ),
+    ]),
+    'light.living_room_camera_night_light': list([
+      FakeCall(
+        method='setNightlightConfig',
+        params=dict({
+          'nightlight': dict({
+            'config': dict({
+              'intensity': 1,
+            }),
+          }),
+        }),
+      ),
+      FakeCall(
+        method='manualNightlightOp',
+        params=dict({
+          'nightlight': dict({
+            'manual_nightlight_op': dict({
+              'state': 'on',
+            }),
+          }),
+        }),
+      ),
+    ]),
+    'light.living_room_camera_spotlight': list([
+      FakeCall(
+        method='reverseWhitelampStatus',
+        params=dict({
+          'image': dict({
+            'reverse_wtl_status': list([
+              'null',
+            ]),
+          }),
+        }),
+      ),
+    ]),
+  })
+# ---
+# name: test_writes[camera_c246d]
+  dict({
+    'light.driveway_camera_forced_spotlight': list([
+      FakeCall(
+        method='setLdc',
+        params=dict({
+          'image': dict({
+            'chn_id': list([
+              1,
+            ]),
+            'switch_chn': dict({
+              '1': dict({
+                'force_wtl_state': 'on',
+              }),
+            }),
+          }),
+        }),
+      ),
+    ]),
+    'light.driveway_camera_spotlight': list([
+      FakeCall(
+        method='reverseWhitelampStatus',
+        params=dict({
+          'image': dict({
+            'reverse_wtl_status': list([
+              'null',
+            ]),
+          }),
+        }),
+      ),
+    ]),
+  })
+# ---
+# name: test_writes[doorbell_d225]
+  dict({
+    'light.front_door_forced_spotlight': list([
+      FakeCall(
+        method='setLdc',
+        params=dict({
+          'image': dict({
+            'switch': dict({
+              'force_wtl_state': 'on',
+            }),
+          }),
+        }),
+      ),
+    ]),
+    'light.front_door_spotlight': list([
+      FakeCall(
+        method='reverseWhitelampStatus',
+        params=dict({
+          'image': dict({
+            'reverse_wtl_status': list([
+              'null',
+            ]),
+          }),
+        }),
+      ),
+    ]),
+  })
+# ---
+# name: test_writes[hub_h200]
+  dict({
+    'light.garden_camera_spotlight': list([
+      FakeCall(
+        method='reverseWhitelampStatus',
+        params=dict({
+          'image': dict({
+            'reverse_wtl_status': list([
+              'null',
+            ]),
+          }),
+        }),
+      ),
+    ]),
+  })
+# ---
+# name: test_writes[hub_h200_doorbell]
+  dict({
+    'light.main_doorbell_spotlight': list([
+      FakeCall(
+        method='reverseWhitelampStatus',
+        params=dict({
+          'image': dict({
+            'reverse_wtl_status': list([
+              'null',
+            ]),
+          }),
+        }),
+      ),
+    ]),
+  })
+# ---
+# name: test_writes[hub_h200_sensors]
+  dict({
+    'light.side_doorbell_spotlight': list([
+      FakeCall(
+        method='reverseWhitelampStatus',
+        params=dict({
+          'image': dict({
+            'reverse_wtl_status': list([
+              'null',
+            ]),
+          }),
+        }),
+      ),
+    ]),
+  })
+# ---
+# name: test_writes[hub_h500_ipcamera]
+  dict({
+    'light.driveway_camera_spotlight': list([
+      FakeCall(
+        method='reverseWhitelampStatus',
+        params=dict({
+          'image': dict({
+            'reverse_wtl_status': list([
+              'null',
+            ]),
+          }),
+        }),
+      ),
+    ]),
+  })
+# ---

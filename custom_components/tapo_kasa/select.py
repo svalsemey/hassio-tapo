@@ -5,9 +5,11 @@ writes the option picked by the user. Its description tells which options a
 device offers and what the write of each option carries: most settings are
 a small set of wire values, each shown as an option key translated by the
 integration, while presets, sounds, quick responses, ringtones and time zones
-are lists the device names itself and are offered under those names. The
-value read is turned back into the option it stands for; a value no option
-stands for leaves the select without a current option, never on another one.
+are lists the device names itself and are offered under those names, as many
+of them and as long as an entity offers, except the time zones known here,
+which are all offered. The value read is turned back into the option it
+stands for; a value no option stands for leaves the select without a current
+option, never on another one.
 
 Some selects act rather than set: going to a preset, patrolling and playing a
 quick response change nothing the device reports, so they show no current
@@ -24,6 +26,12 @@ a section is written whole, as the devices are only known to accept it so.
 A setting a multi-lens camera keeps per lens is written for its main lens,
 which stands for the device, except the light frequency, which the camera
 applies to both lenses when it is written without a lens.
+
+The siren of a SMART hub keeps its sound and its volume, and its status LED
+its rule, in settings objects the hub only takes back whole: each is read
+again just before the write, then written with the option picked. A sensor
+paired with a hub reports the temperature unit it works in, which its
+display shows too, in the entry the hub lists it with.
 
 A chime has one ringtone per paired doorbell, and keeps a ring tone that is
 not a device setting but the tone of the ring it plays on demand: that
@@ -48,10 +56,15 @@ from homeassistant.helpers.restore_state import RestoreEntity
 from homeassistant.util import dt as dt_util
 
 from .client import (
+    CLIMATE_SENSOR_KINDS,
     JsonObject,
+    TapoKasaAlarmVolume,
     TapoKasaQuery,
     TapoKasaRequest,
     TapoKasaSnapshot,
+    TapoKasaTemperatureUnit,
+    as_objects,
+    as_text,
     catalog,
 )
 from .const import SENSITIVITY_NUMBERS, TapoKasaParameter, TapoKasaSensitivity
@@ -143,8 +156,18 @@ class TapoKasaLensLinkage(StrEnum):
     FIXED_VIEW = "fixed_view"
 
 
-# Day and night image switching -> its wire value, which names whether the
-# infrared cut filter is engaged: on at night, off by day.
+class TapoKasaLedMode(StrEnum):
+    """Rule of the status LED of a SMART hub."""
+
+    ALWAYS = "always"
+    NEVER = "never"
+    NIGHT_MODE = "night_mode"
+
+
+# Day and night image switching -> its wire value, which names the night
+# image: on keeps the night image at all times, infrared cut filter removed
+# and infrared lamps lit; off keeps the day image, filter in front of the
+# sensor; auto lets the camera switch from the light it measures.
 _DAY_NIGHT_MODES: Final = {
     TapoKasaDayNightMode.AUTO: "auto",
     TapoKasaDayNightMode.DAY: "off",
@@ -177,6 +200,15 @@ _WHITE_LAMP_DURATIONS: Final = {
 
 # Sensitivity level -> the word that spells it on the wire.
 _SENSITIVITY_WORDS: Final = {level: str(level) for level in TapoKasaSensitivity}
+
+# Volume of the siren of a SMART hub -> the word that spells it on the wire.
+_ALARM_VOLUMES: Final = {volume: str(volume) for volume in TapoKasaAlarmVolume}
+
+# Rule of the status LED of a SMART hub -> the word that spells it on the wire.
+_LED_MODES: Final = {mode: str(mode) for mode in TapoKasaLedMode}
+
+# Temperature unit of a paired sensor -> the word that spells it on the wire.
+_TEMPERATURE_UNITS: Final = {unit: str(unit) for unit in TapoKasaTemperatureUnit}
 
 # Sensitivity level -> the members of a motion detection that set it. Cameras
 # paired with a hub only take the level as a word along with its number.
@@ -381,8 +413,7 @@ def _labelled(items: Iterable[tuple[Any, Any]]) -> dict[str, Any]:
     told apart from the others.
     """
     labels = [
-        (identifier, name if isinstance(name, str) and name else str(identifier))
-        for identifier, name in items
+        (identifier, as_text(name) or str(identifier)) for identifier, name in items
     ]
     counts = Counter(label for _, label in labels)
     return {
@@ -399,8 +430,7 @@ def _table_items(table: Any) -> list[JsonObject]:
     """
     return [
         entry
-        for item in (table if isinstance(table, list) else ())
-        if isinstance(item, dict)
+        for item in as_objects(table)
         for entry in (item, *item.values())
         if isinstance(entry, dict) and "id" in entry
     ]
@@ -459,7 +489,10 @@ def _quick_response_play(identifier: Any) -> JsonObject:
 def _night_vision_choices(
     snapshot: TapoKasaSnapshot, _value: Any = None
 ) -> dict[str, Any]:
-    """Return the night vision modes a camera offers, in its order, with their wire value."""
+    """Return the night vision modes a camera offers, with their wire value.
+
+    The modes keep the order the camera lists them in.
+    """
     offered = snapshot.get(
         catalog.NIGHT_VISION_CAPABILITY,
         "image_capability",
@@ -535,7 +568,7 @@ def _alarm_sounds(snapshot: TapoKasaSnapshot, source: TapoKasaQuery) -> dict[str
     recorded by the user follow under their own identifier.
     """
     if source is catalog.ALARM_CONFIG:
-        return _listed(catalog.SIREN_TYPES, "siren_type_list", snapshot)
+        return _listed(catalog.SIREN_TYPES, catalog.SIREN_TYPE_LIST, snapshot)
     listed = snapshot.get(
         catalog.ALERT_TYPES, "msg_alarm", "alert_type", "alert_type_list"
     )
@@ -608,7 +641,7 @@ def _alarm_sound_settings(snapshot: TapoKasaSnapshot) -> _AlarmSettings | None:
 
 def _alarm_sound_member(alarm: _AlarmSettings) -> str:
     """Return the member of the alarm settings that holds the sound."""
-    return "siren_type" if alarm.source is catalog.ALARM_CONFIG else "alarm_type"
+    return "siren_type" if alarm.source is catalog.ALARM_CONFIG else catalog.ALARM_TYPE
 
 
 def _alarm_write(alarm: _AlarmSettings, changes: JsonObject) -> Any:
@@ -713,7 +746,7 @@ def _alarm_sound_option(alarm: _AlarmSettings) -> str | None:
     if alarm.source is catalog.ALARM_CONFIG:
         wanted: tuple[Any, ...] = (alarm.section.get("siren_type"),)
     else:
-        code = _sound_code(alarm.section.get("alarm_type"))
+        code = _sound_code(alarm.section.get(catalog.ALARM_TYPE))
         wanted = (code, _ALARM_SOUND_ALIASES.get(code or ""))
     return next(
         (
@@ -883,11 +916,56 @@ SELECTS: Final = (
         translation_key="siren_sound",
         entity_category=EntityCategory.CONFIG,
         query=catalog.HUB_SIREN_CONFIG,
-        path=("siren_type",),
-        exists_fn=partial(_lists, catalog.HUB_SIREN_TYPES, "siren_type_list"),
-        choices_fn=partial(_listed, catalog.HUB_SIREN_TYPES, "siren_type_list"),
-        method="setSirenConfig",
-        write_path=("siren", "siren_type"),
+        path=catalog.SIREN_SETTING_SOUND,
+        exists_fn=partial(_lists, catalog.HUB_SIREN_TYPES, catalog.SIREN_TYPE_LIST),
+        choices_fn=partial(_listed, catalog.HUB_SIREN_TYPES, catalog.SIREN_TYPE_LIST),
+        method=catalog.SET_SIREN_CONFIG,
+        write_path=(*catalog.SIREN_SECTION, *catalog.SIREN_SETTING_SOUND),
+    ),
+    # A SMART hub keeps the sound and the volume of its siren in the settings
+    # object it takes back whole. No device answers this read and the one
+    # above, hence the shared key.
+    TapoKasaSelectEntityDescription(
+        key="siren_sound",
+        translation_key="siren_sound",
+        entity_category=EntityCategory.CONFIG,
+        query=catalog.SMART_ALARM_CONFIG,
+        path=catalog.ALARM_SETTING_SOUND,
+        exists_fn=partial(_lists, catalog.SMART_ALARM_TYPES, catalog.ALARM_TYPE_LIST),
+        choices_fn=partial(_listed, catalog.SMART_ALARM_TYPES, catalog.ALARM_TYPE_LIST),
+        method=catalog.SET_ALARM_CONFIG,
+        rewrite=True,
+    ),
+    TapoKasaSelectEntityDescription(
+        key="siren_volume",
+        translation_key="siren_volume",
+        entity_category=EntityCategory.CONFIG,
+        query=catalog.SMART_ALARM_CONFIG,
+        path=catalog.ALARM_SETTING_VOLUME,
+        wire=_ALARM_VOLUMES,
+        method=catalog.SET_ALARM_CONFIG,
+        rewrite=True,
+    ),
+    TapoKasaSelectEntityDescription(
+        key="led_mode",
+        translation_key="led_mode",
+        entity_category=EntityCategory.CONFIG,
+        query=catalog.SMART_LED,
+        path=("led_rule",),
+        wire=_LED_MODES,
+        method=catalog.SET_LED_INFO,
+        rewrite=True,
+    ),
+    # The radiator valves refuse this write, hence only the sensors.
+    TapoKasaSelectEntityDescription(
+        key="temperature_unit",
+        translation_key="temperature_unit",
+        entity_category=EntityCategory.CONFIG,
+        query=catalog.CHILD_ENTRY,
+        path=(catalog.TEMPERATURE_UNIT,),
+        kinds=CLIMATE_SENSOR_KINDS,
+        wire=_TEMPERATURE_UNITS,
+        method=catalog.SET_TEMPERATURE_UNIT,
     ),
     # The level of each detection, written apart from whether the detection
     # is enabled. The motion detection takes it both as a word and as the
@@ -994,7 +1072,7 @@ SELECTS: Final = (
         key="preset",
         translation_key="preset",
         query=catalog.PRESETS,
-        path=("preset", "preset"),
+        path=catalog.PRESET_LIST,
         value_fn=_no_option,
         choices_fn=_preset_choices,
         available_fn=_presets_usable,
@@ -1006,7 +1084,7 @@ SELECTS: Final = (
         key="patrol",
         translation_key="patrol",
         query=catalog.PRESETS,
-        path=("preset", "preset"),
+        path=catalog.PRESET_LIST,
         value_fn=_no_option,
         wire=_PATROLS,
         available_fn=privacy_off,
@@ -1055,13 +1133,13 @@ SELECTS: Final = (
         translation_key="doorbell_ringtone",
         entity_category=EntityCategory.CONFIG,
         query=catalog.CHIME_ALARMS,
-        path=(MEMBER, "type"),
+        path=(MEMBER, *catalog.ALARM_SETTING_SOUND),
         members_fn=chime_doorbells,
-        exists_fn=partial(_lists, catalog.CHIME_ALARM_TYPES, "alarm_type_list"),
-        choices_fn=partial(_listed, catalog.CHIME_ALARM_TYPES, "alarm_type_list"),
-        method="set_chime_alarm_configure",
-        write_path=("type",),
-        member_key="mac",
+        exists_fn=partial(_lists, catalog.SMART_ALARM_TYPES, catalog.ALARM_TYPE_LIST),
+        choices_fn=partial(_listed, catalog.SMART_ALARM_TYPES, catalog.ALARM_TYPE_LIST),
+        method=catalog.SET_CHIME_ALARM_CONFIG,
+        write_path=catalog.ALARM_SETTING_SOUND,
+        member_key=catalog.MAC_ADDRESS,
     ),
 )
 
@@ -1086,8 +1164,8 @@ PARAMETERS: Final = (
         translation_key="ring_tone",
         entity_category=EntityCategory.CONFIG,
         query=catalog.CHIME_ALARMS,
-        exists_fn=partial(_lists, catalog.CHIME_ALARM_TYPES, "alarm_type_list"),
-        choices_fn=partial(_listed, catalog.CHIME_ALARM_TYPES, "alarm_type_list"),
+        exists_fn=partial(_lists, catalog.SMART_ALARM_TYPES, catalog.ALARM_TYPE_LIST),
+        choices_fn=partial(_listed, catalog.SMART_ALARM_TYPES, catalog.ALARM_TYPE_LIST),
     ),
 )
 
@@ -1109,9 +1187,10 @@ class TapoKasaBaseSelect(TapoKasaEntity, SelectEntity):
         )
 
     def _apply_options(self, snapshot: TapoKasaSnapshot) -> None:
-        """Read the options the device offers."""
-        self._choices = self.entity_description.choices(snapshot, self.member)
-        self._attr_options = list(map(str, self._choices))
+        """Read the options the device offers, as many as the select offers."""
+        choices = self.entity_description.choices(snapshot, self.member)
+        self._attr_options = self._offered(choices)
+        self._choices = {option: choices[option] for option in self._attr_options}
 
 
 class TapoKasaSelect(TapoKasaWriteEntity, TapoKasaBaseSelect):
@@ -1136,6 +1215,10 @@ class TapoKasaSelect(TapoKasaWriteEntity, TapoKasaBaseSelect):
 
 class TapoKasaTimeZoneSelect(TapoKasaSelect):
     """Select of the time zone of a device, written with the offset it has now."""
+
+    # The zones offered are the several hundred known here, all of them,
+    # beside the zone the device reports when it is not one of them.
+    _most_options = None
 
     @override
     async def async_select_option(self, option: str) -> None:
@@ -1180,7 +1263,7 @@ async def async_setup_entry(
     entry: TapoKasaConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
-    """Set up the selects of a device and of the cameras paired with it."""
+    """Set up the selects of a device and of the devices paired with it."""
     zones = await hass.async_add_executor_job(_time_zone_names)
     async_track_entities(entry, async_add_entities, TapoKasaSelect, SELECTS)
     async_track_entities(

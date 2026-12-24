@@ -111,6 +111,9 @@
       },
       "alarm_trigger_person": {
         "name": "Alarmă la detectarea persoanelor"
+      },
+      "child_lock": {
+        "name": "Blocare pentru copii"
       }
     },
     "siren": {
@@ -156,6 +159,89 @@
       },
       "last_alert": {
         "name": "Ultima alertă"
+      },
+      "alarm_source": {
+        "name": "Sursa alarmei"
+      },
+      "clock_offset": {
+        "name": "Decalajul ceasului"
+      },
+      "memory_usage": {
+        "name": "Utilizarea memoriei"
+      },
+      "jamming_signal_strength": {
+        "name": "Nivelul zgomotului radio"
+      },
+      "report_interval": {
+        "name": "Interval de raportare"
+      },
+      "leak_status": {
+        "name": "Starea scurgerii",
+        "state": {
+          "normal": "Normal",
+          "water_leak": "Scurgere de apă",
+          "water_dry": "Uscat"
+        }
+      },
+      "last_leak": {
+        "name": "Ultima scurgere"
+      },
+      "temperature_comfort": {
+        "name": "Confort termic",
+        "state": {
+          "too_cold": "Prea frig",
+          "comfortable": "Confortabil",
+          "too_hot": "Prea cald"
+        }
+      },
+      "humidity_comfort": {
+        "name": "Confortul umidității",
+        "state": {
+          "too_dry": "Prea uscat",
+          "comfortable": "Confortabil",
+          "too_humid": "Prea umed"
+        }
+      },
+      "temperature_comfort_deviation": {
+        "name": "Abaterea de la confortul termic"
+      },
+      "usage_today": {
+        "name": "Utilizare azi"
+      },
+      "usage_past_7_days": {
+        "name": "Utilizare în ultimele 7 zile"
+      },
+      "usage_past_30_days": {
+        "name": "Utilizare în ultimele 30 de zile"
+      },
+      "valve_state": {
+        "name": "Starea robinetului",
+        "state": {
+          "error": "Eroare",
+          "calibrating": "Calibrare",
+          "summer_mode": "Mod de vară",
+          "hold": "Temperatură menținută",
+          "heating": "Încălzire",
+          "idle": "Inactiv"
+        }
+      },
+      "next_schedule": {
+        "name": "Următoarea programare"
+      },
+      "humidity_offset": {
+        "name": "Corecția umidității"
+      },
+      "boost_end": {
+        "name": "Sfârșitul modului impuls"
+      },
+      "hold_end": {
+        "name": "Sfârșitul menținerii temperaturii"
+      },
+      "device_time": {
+        "name": "Ora dispozitivului"
+      },
+      "ip_address": {
+        "name": "Adresă IP"
       }
     },
     "light": {
@@ -196,6 +282,12 @@
       },
       "sync_clock": {
         "name": "Sincronizează ceasul"
+      },
+      "pair": {
+        "name": "Asociază un dispozitiv nou"
+      },
+      "unpair": {
+        "name": "Disociază dispozitivul"
       }
     },
     "number": {
@@ -231,6 +323,15 @@
       },
       "ring_duration": {
         "name": "Durata tonului de apel"
+      },
+      "temperature_offset": {
+        "name": "Corecția temperaturii"
+      },
+      "minimum_temperature": {
+        "name": "Temperatură minimă"
+      },
+      "maximum_temperature": {
+        "name": "Temperatură maximă"
       }
     },
     "select": {
@@ -393,6 +494,30 @@
           "15_minutes": "15 minute",
           "30_minutes": "30 de minute"
         }
+      },
+      "siren_volume": {
+        "name": "Volumul sirenei",
+        "state": {
+          "mute": "Fără sunet",
+          "low": "Scăzut",
+          "normal": "Normal",
+          "high": "Ridicat"
+        }
+      },
+      "led_mode": {
+        "name": "Modul LED-ului",
+        "state": {
+          "always": "Mereu aprins",
+          "never": "Mereu stins",
+          "night_mode": "Stins noaptea"
+        }
+      },
+      "temperature_unit": {
+        "name": "Unitate de temperatură",
+        "state": {
+          "celsius": "Grade Celsius",
+          "fahrenheit": "Grade Fahrenheit"
+        }
       }
     },
     "event": {
@@ -402,6 +527,78 @@
           "event_type": {
             "state": {
               "ring": "Apăsare pe sonerie"
+            }
+          }
+        }
+      },
+      "motion": {
+        "name": "Mișcare",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "motion": "Mișcare"
+            }
+          }
+        }
+      },
+      "contact": {
+        "name": "Contact",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "opened": "Deschis",
+              "closed": "Închis",
+              "left_open": "Lăsat deschis"
+            }
+          }
+        }
+      },
+      "leak": {
+        "name": "Scurgere",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "leak_detected": "Scurgere detectată",
+              "leak_cleared": "Scurgere oprită"
+            }
+          }
+        }
+      },
+      "comfort": {
+        "name": "Confort",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "too_dry": "Prea uscat",
+              "too_humid": "Prea umed",
+              "too_hot": "Prea cald",
+              "too_cold": "Prea frig"
+            }
+          }
+        }
+      },
+      "button": {
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "single_press": "Apăsare simplă",
+              "double_press": "Apăsare dublă",
+              "rotate_clockwise": "Rotit în sensul acelor de ceasornic",
+              "rotate_counterclockwise": "Rotit în sens invers acelor de ceasornic"
+            }
+          },
+          "degrees": {
+            "name": "Grade"
+          }
+        }
+      },
+      "press": {
+        "name": "Apăsare",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "turned_on": "Pornit",
+              "turned_off": "Oprit"
             }
           }
         }
@@ -442,6 +639,51 @@
           "off": "Nedetectată",
           "on": "Detectată"
         }
+      },
+      "overheated": {
+        "name": "Supraîncălzire"
+      },
+      "cloud_connection": {
+        "name": "Conexiune la cloud"
+      },
+      "battery_low": {
+        "name": "Baterie descărcată"
+      },
+      "leak_alarm": {
+        "name": "Alarmă de scurgere"
+      },
+      "temperature_warning": {
+        "name": "Avertizare de temperatură"
+      },
+      "humidity_warning": {
+        "name": "Avertizare de umiditate"
+      },
+      "double_press": {
+        "name": "Detectarea apăsării duble"
+      },
+      "valve_error": {
+        "name": "Eroare a robinetului"
+      },
+      "summer_mode": {
+        "name": "Mod de vară"
+      },
+      "external_sensor": {
+        "name": "Senzor de temperatură extern"
+      },
+      "boost": {
+        "name": "Mod impuls"
+      },
+      "hold": {
+        "name": "Menținerea temperaturii"
+      },
+      "hub_recording": {
+        "name": "Înregistrare în stocarea hubului"
+      },
+      "continuous_recording": {
+        "name": "Înregistrare continuă"
+      },
+      "backup_wifi": {
+        "name": "Wi-Fi de rezervă"
       }
     },
     "media_player": {
@@ -470,6 +712,9 @@
     },
     "child_offline": {
       "message": "Hubul raportează dispozitivul ca deconectat"
+    },
+    "child_removed": {
+      "message": "Dispozitivul nu mai este asociat cu hubul său și poate fi șters de pe pagina dispozitivului"
     },
     "invalid_auth": {
       "message": "Dispozitivul a refuzat datele de autentificare"
@@ -521,6 +766,9 @@
     },
     "update_install_interrupted": {
       "message": "Entitatea de firmware a fost eliminată înainte de încheierea actualizării firmware-ului"
+    },
+    "update_check_installing": {
+      "message": "Dispozitivul instalează o actualizare a firmware-ului, caută firmware nou după ce se încheie"
     },
     "motor_busy": {
       "message": "Motorul camerei este ocupat, încearcă din nou după ce se oprește"
@@ -602,6 +850,57 @@
     },
     "camera_account_refused": {
       "message": "Dispozitivul a refuzat contul camerei, verifică-l în aplicația Tapo și reconfigurează intrarea"
+    },
+    "unsupported_setting": {
+      "message": "Dispozitivul nu acceptă această setare"
+    },
+    "invalid_params": {
+      "message": "Dispozitivul a refuzat valorile trimise cu cererea {method}"
+    },
+    "child_failure": {
+      "message": "Dispozitivul nu a finalizat cererea {method} transmisă de hubul său"
+    },
+    "third_party_compatibility": {
+      "message": "Dispozitivul refuză autentificarea până când Compatibilitatea cu terțe părți este activată în aplicația Tapo"
+    },
+    "summer_mode_active": {
+      "message": "Robinetul este în modul de vară și nu încălzește până când modul de vară nu este dezactivat în aplicația Tapo"
+    },
+    "unknown_tone": {
+      "message": "Sirena nu are niciun sunet numit {tone}"
+    },
+    "siren_duration_range": {
+      "message": "Durata sirenei trebuie să fie între {min} și {max} secunde"
+    },
+    "siren_volume_zero": {
+      "message": "Volumul sirenei trebuie să fie mai mare decât 0 pe acest dispozitiv"
+    },
+    "pairing_in_progress": {
+      "message": "Hubul caută deja dispozitive de asociat"
+    },
+    "firmware_download_failed": {
+      "message": "Dispozitivul nu a putut descărca noul firmware"
+    },
+    "firmware_check_failed": {
+      "message": "Noul firmware nu a trecut verificarea de instalare a dispozitivului"
+    },
+    "firmware_transfer_failed": {
+      "message": "Hubul nu a putut transfera noul firmware către dispozitiv"
+    },
+    "firmware_failed": {
+      "message": "Actualizarea firmware-ului a eșuat cu codul de eroare {code}"
+    },
+    "remove_root_device": {
+      "message": "Dispozitivul {device} reprezintă intrarea sa de configurare și nu poate fi șters separat: șterge în schimb intrarea de configurare"
+    },
+    "remove_paired_device": {
+      "message": "Dispozitivul {device} este încă asociat cu hubul {hub}: disociază-l cu butonul său Disociază dispozitivul sau în aplicația Tapo, iar apoi va dispărea singur din Home Assistant sau va putea fi șters"
+    },
+    "remove_paired_camera": {
+      "message": "Dispozitivul {device} este încă asociat cu hubul {hub}: disociază-l de hub în aplicația Tapo, iar apoi va dispărea singur din Home Assistant sau va putea fi șters"
+    },
+    "remove_listed_camera": {
+      "message": "Hubul {hub} încă listează dispozitivul {device}: elimină-l din hub în aplicația Tapo, iar apoi va dispărea singur din Home Assistant sau va putea fi șters"
     }
   },
   "config": {
@@ -609,7 +908,7 @@
     "step": {
       "user": {
         "title": "Adaugă un dispozitiv TP-Link",
-        "description": "Introdu adresa unei camere, a unei sonerii, a unui hub pentru camere sau a unei sonerii de interior Tapo. Dispozitivul este apoi identificat, fără nicio dată de autentificare, pentru a afla cum se autentifică.",
+        "description": "Introdu adresa unei camere, a unei sonerii, a unei sonerii de interior sau a unui hub Tapo ori a unui hub Kasa. Dispozitivul este apoi identificat, fără nicio dată de autentificare, pentru a afla cum se autentifică.",
         "data": {
           "host": "Gazdă (host)",
           "port": "Port"
@@ -656,6 +955,14 @@
       "discovery_confirm": {
         "title": "Dispozitiv TP-Link descoperit",
         "description": "Dorești să configurezi {name} ({host})? Vei introduce apoi datele de autentificare cu care se autentifică dispozitivul."
+      },
+      "discovery_confirm_hub": {
+        "title": "Dispozitiv TP-Link descoperit",
+        "description": "Dorești să configurezi {name} ({host}) separat? Este accesibil și prin {hub}: odată adăugat aici, este accesat direct, cu tot ce oferă, iar {hub} nu îl mai afișează. Vei introduce apoi datele de autentificare cu care se autentifică dispozitivul."
+      },
+      "hub_confirm": {
+        "title": "Dispozitiv TP-Link descoperit",
+        "description": "Dorești să configurezi {name} ({host}) separat? Este accesibil și prin {hub}: odată adăugat aici, este accesat direct, cu tot ce oferă, iar {hub} nu îl mai afișează."
       },
       "reauth_confirm": {
         "title": "Reautentificare",
@@ -713,11 +1020,16 @@
       "invalid_auth": "Dispozitivul a refuzat datele de autentificare. Verifică-le și, pentru o cameră, o sonerie sau un hub, verifică dacă este activată compatibilitatea cu terțe părți în aplicația Tapo",
       "invalid_host": "Introdu o adresă IP sau un nume de gazdă valid",
       "invalid_stream_auth": "Dispozitivul a refuzat contul camerei, verifică numele de utilizator și parola",
+      "login_scheme": "Dispozitivul a trecut la o altă metodă de autentificare, de exemplu după o actualizare de firmware, și a refuzat autentificarea și cu aceasta. Asigură-te că integrarea este actualizată, apoi introdu din nou adresa dispozitivului pentru ca acesta să fie identificat din nou",
+      "third_party_compatibility": "Dispozitivul respinge aplicațiile locale. În aplicația Tapo, cu dispozitivul online, activează Compatibilitatea cu terțe părți din Eu > Servicii terțe sau, dacă este deja activată, dezactiveaz-o și activeaz-o din nou, apoi încearcă din nou. Repornește dispozitivul dacă refuză în continuare",
       "unsupported_device": "Dispozitivul sau metoda sa de autentificare nu este acceptată"
     },
     "abort": {
+      "account_locked": "Dispozitivul a suspendat autentificările după prea multe încercări eșuate, încearcă din nou peste {minutes} min",
       "already_configured": "Dispozitivul a fost configurat deja",
       "cannot_connect": "Dispozitivul nu este accesibil sau nu a răspuns la timp",
+      "invalid_auth": "Dispozitivul a refuzat datele de autentificare. Verifică-le și, pentru o cameră, o sonerie sau un hub, verifică dacă este activată compatibilitatea cu terțe părți în aplicația Tapo",
+      "third_party_compatibility": "Dispozitivul respinge aplicațiile locale. În aplicația Tapo, cu dispozitivul online, activează Compatibilitatea cu terțe părți din Eu > Servicii terțe sau, dacă este deja activată, dezactiveaz-o și activeaz-o din nou, apoi încearcă din nou. Repornește dispozitivul dacă refuză în continuare",
       "unique_id_mismatch": "Dispozitivul de la această adresă nu este cel al acestei intrări",
       "unsupported_device": "Dispozitivul sau metoda sa de autentificare nu este acceptată"
     }
@@ -732,9 +1044,12 @@
         },
         "data_description": {
           "rtsp_transport": "Modul în care fluxurile video sunt transportate de la dispozitiv. TCP funcționează în orice rețea: modifică-l doar dacă fluxurile nu sunt redate.",
-          "time_sync": "Menține ceasul dispozitivului aliniat cu Home Assistant, pentru un dispozitiv ținut fără acces la internet, care nu poate ajunge la un server de timp. Ceasul este setat prin ONVIF, motiv pentru care această opțiune necesită contul camerei."
+          "time_sync": "Menține ceasul dispozitivului aliniat cu Home Assistant, pentru un dispozitiv ținut fără acces la internet, care nu poate ajunge la un server de timp. O cameră sau o sonerie primește ora prin ONVIF, motiv pentru care necesită contul camerei; un hub Tapo H100 sau H110 și un hub Kasa KH100 o primesc direct."
         }
       }
+    },
+    "abort": {
+      "camera_account_required": "Opțiunile unei camere sau ale unei sonerii, transportul fluxului și sincronizarea ceasului, necesită contul camerei. Adaugă contul reconfigurând dispozitivul. O cameră sau o sonerie alimentată de la baterie nu acceptă contul camerei și, prin urmare, nu are opțiuni"
     }
   },
   "selector": {
@@ -782,6 +1097,26 @@
     "onvif_failed": {
       "title": "Detectările de la {name} nu sunt primite",
       "description": "{name} refuză în continuare abonarea la detectările sale. Repornește dispozitivul. Home Assistant continuă să încerce, iar această problemă dispare de îndată ce detectările sunt primite din nou."
+    },
+    "login_scheme": {
+      "title": "{name} și-a schimbat metoda de autentificare",
+      "description": "{name} și-a schimbat modul în care acceptă autentificările, de exemplu după o actualizare de firmware, iar Home Assistant nu s-a putut autentifica prin noua metodă. Actualizează integrarea, reconfigureaz-o pentru a te asigura că adresa dispozitivului este în continuare corectă și verifică contul în aplicația Tapo. Această problemă dispare la următoarea autentificare reușită."
+    },
+    "third_party_compatibility": {
+      "title": "{name} refuză autentificarea Home Assistant",
+      "description": "{name} refuză autentificarea aplicațiilor locale. În aplicația Tapo, deschide pagina Servicii terțe și activează Compatibilitatea cu terțe părți; dacă este deja activată, dezactiveaz-o și activeaz-o din nou. Această problemă dispare la următoarea autentificare reușită."
+    },
+    "sd_card": {
+      "title": "Cardul SD al dispozitivului {name} necesită atenție",
+      "description": "{name} raportează o problemă cu cardul său SD, așa că înregistrările sale s-ar putea să nu fie salvate. Verifică cardul în aplicația Tapo, apoi formatează-l sau înlocuiește-l. Această problemă dispare imediat ce cardul funcționează din nou corect."
+    },
+    "device_locked": {
+      "title": "{name} a suspendat autentificările",
+      "description": "{name} refuză autentificările timp de {minutes} minute după prea multe încercări eșuate, iar Home Assistant așteaptă până atunci înainte de a se autentifica din nou. Asigură-te că nicio altă aplicație nu încearcă să se autentifice pe dispozitiv cu date de autentificare greșite. Această problemă dispare imediat ce o autentificare este acceptată."
+    },
+    "device_unreachable": {
+      "title": "{name} nu poate fi accesat",
+      "description": "{name} nu a mai răspuns de câteva ore. Asigură-te că este pornit și conectat la rețea și că adresa sa nu s-a schimbat; dacă s-a schimbat, reconfigurează integrarea cu noua adresă. Această problemă dispare imediat ce dispozitivul răspunde din nou."
     }
   },
   "services": {

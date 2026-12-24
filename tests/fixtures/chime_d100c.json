@@ -1,6 +1,74 @@
 {
   "dialect": "smart",
   "responses": {
+    "component_nego": {
+      "component_list": [
+        {
+          "id": "device",
+          "ver_code": 2
+        },
+        {
+          "id": "firmware",
+          "ver_code": 2
+        },
+        {
+          "id": "quick_setup",
+          "ver_code": 3
+        },
+        {
+          "id": "time",
+          "ver_code": 1
+        },
+        {
+          "id": "wireless",
+          "ver_code": 1
+        },
+        {
+          "id": "schedule",
+          "ver_code": 2
+        },
+        {
+          "id": "countdown",
+          "ver_code": 2
+        },
+        {
+          "id": "antitheft",
+          "ver_code": 1
+        },
+        {
+          "id": "account",
+          "ver_code": 1
+        },
+        {
+          "id": "synchronize",
+          "ver_code": 1
+        },
+        {
+          "id": "sunrise_sunset",
+          "ver_code": 1
+        },
+        {
+          "id": "led",
+          "ver_code": 1
+        },
+        {
+          "id": "cloud_connect",
+          "ver_code": 1
+        },
+        {
+          "id": "iot_cloud",
+          "ver_code": 1
+        },
+        {
+          "id": "device_local_time",
+          "ver_code": 1
+        },
+        {
+          "id": "default_states",
+          "ver_code": 1
+        }
+      ]
+    },
     "get_device_info": {
       "device_id": "a6225f9ea3c08a44827d6d4f9b3b3ed8ee059271",
       "type": "SMART.TAPOCHIME",
@@ -86,6 +154,15 @@
       "status": 0,
       "upgrade_time": 5,
       "reboot_time": 5
-    }
+    },
+    "get_connect_cloud_state": {
+      "status": 0
+    },
+    "get_auto_update_info": {
+      "enable": true,
+      "random_range": 120,
+      "time": 180
+    },
+    "set_auto_update_info": 0
   }
 }

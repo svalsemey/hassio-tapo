@@ -25,7 +25,7 @@ This document describes the system functions of the Tapo cameras and doorbells t
 | Restart | `rebootDevice` | all | Implemented for devices reached directly; Not implemented for children | button `restart` |
 | Scheduled restart | `getReboot`, `setReboot` | most cameras and doorbells, hubs | Partially implemented: switch, time and last restart; the day is neither shown nor written | switch `auto_reboot`, select `reboot_time`, sensor `last_automatic_reboot` |
 | Factory reset | none known on the control channel | all | Not implemented | none |
-| Clock | `getClockStatus` | all | Partially implemented: read at every refresh, shown by no entity | none |
+| Clock | `getClockStatus` | all | Implemented | sensor `device_time` (disabled by default) |
 | Time zone | `getTimezone`, `setTimezone` | all | Implemented | select `time_zone` |
 | Daylight saving rule | `getDstRule` | cameras, doorbells, hubs | Partially implemented: read at every refresh, used by nothing but the diagnostics | none |
 | Time source (NTP or manual) | `timing_mode` member of `getTimezone` | cameras, doorbells | Not implemented | none |
@@ -189,15 +189,16 @@ Implemented in `custom_components/tapo_kasa/update.py` (`UPDATES`, `TapoKasaUpda
 |---|---|
 | Reads | `FIRMWARE_LATEST` (`getCloudConfig`), `FIRMWARE_STATUS` (`getFirmwareUpdateStatus`) and `AUTO_UPGRADE` (`getFirmwareAutoUpgradeConfig`, root only) in `client/catalog.py`, at every refresh. |
 | Installed version | `sw_version` of the identity. |
-| Latest version | `upgrade_info.version` when it is a non-empty text; an offer that is not newer than the installed version (numbers, then build date with six-digit dates prefixed `20`, `_VERSION` and `_version_key`) is shown as the installed version, so it cannot be installed again. |
+| Latest version | `upgrade_info.version` when it is a non-empty text, cut to 128 characters (`LABEL_LENGTH` in `custom_components/tapo_kasa/client/models.py`, as for every name, model and version a device sends); an offer that is not newer than the installed version (numbers, then build date with six-digit dates prefixed `20`, `_VERSION` and `_version_key`) is shown as the installed version, so it cannot be installed again. |
 | Release notes | `release_log` with each backslash-`n` turned into a line break, stripped; the release summary is cut to 255 characters (254 and an ellipsis). The `release notes` feature is offered only when there are notes. |
 | In progress | `upgrade_status.state` present and not `normal`, or `basic_info.updating` true (children), or an install started from the entity. No percentage is shown for the camera dialect. |
 | Automatic update | The entity reports `auto_update` when `auto_upgrade.common.enabled` is `on`. |
-| Check | `checkFirmwareVersionByCloud` five minutes after the entity is added (`_FIRST_CHECK_DELAY`), then every 24 hours (`_CHECK_INTERVAL`), followed by a refresh. Skipped while installing or while the device is offline; a refusal is logged at debug level ("Firmware check of %s refused") and the offer stays as it is. This is the only request of the integration that makes a device contact the vendor cloud. |
-| Install | Native `do` `{"cloud_config": {"fw_download": "null"}}`, then a refresh every 15 seconds (`_INSTALL_POLL`). The entity stays available while the device restarts. It succeeds when `sw_version` changes; it fails, with the translated error `update_install_failed` ("The device did not install the new firmware"), when after 60 seconds (`_INSTALL_GRACE`) the device reports no upgrade and either went down meanwhile or newly reports `lastUpgradingSuccess` false; it gives up after 30 minutes (`_INSTALL_TIMEOUT`, error `update_install_timeout`). `-90404` gives `update_low_battery` ("The battery is too low to update the firmware"); a reload of the entry during the wait gives `update_install_interrupted`. The check is sent again after a success. |
+| Check | `checkFirmwareVersionByCloud` five minutes after the entity is added (`_FIRST_CHECK_DELAY`), then every 24 hours (`_CHECK_INTERVAL`), followed by a refresh. Skipped while installing, while the device is offline, and while the entry is due to reload, as after an installation on the device reached directly (the reloaded entity plans its own checks); a refusal is logged at debug level ("Firmware check of %s refused") and the offer stays as it is. This is the only request of the integration that makes a device contact the vendor cloud. |
+| Install | Native `do` `{"cloud_config": {"fw_download": "null"}}`, then a refresh every 15 seconds (`_INSTALL_POLL`). The entity stays available while the device restarts. It succeeds when `sw_version` changes; it fails, with the translated error `update_install_failed` ("The device did not install the new firmware"), when after 60 seconds (`_INSTALL_GRACE`) the device reports no upgrade and either went down meanwhile or newly reports `lastUpgradingSuccess` false; it gives up after 30 minutes (`_INSTALL_TIMEOUT`, error `update_install_timeout`). `-90404` gives `update_low_battery` ("The battery is too low to update the firmware"). A wait ended by the removal of the entity, as when the entry reloads, succeeds when the device was last read with another firmware, as after a planned refresh that saw the new firmware and reloaded the entry for it, and fails with `update_install_interrupted` otherwise. The check is sent again after a success, unless the entry reloads for the new firmware, whose new entity plans its own checks. |
 | Children | Same entity, requests relayed through the hub; no `auto_update` (the read is root only). |
 | Chime | Latest version `fw_ver` when `need_to_upgrade` is true, notes `release_note`, percentage `download_progress` while `status` is not 0 or the progress is between 1 and 99; no check and no install (Not implemented). |
-| Login change after an update | A device that answers with another login scheme has its entry reloaded (`async_schedule_reload` in `custom_components/tapo_kasa/coordinator.py`, reason "its login scheme changed"). |
+| New firmware | A refresh of the device reached directly that reports another `sw_version` than the one the setup of its entry read reloads the entry, once, outside the setup and the unload, logged at info level ("Reloading <entry title> because its firmware changed from <old> to <new>", `_async_follow_firmware` in `custom_components/tapo_kasa/coordinator.py`): the component list, which decides the reads and the entities, is read only when the device is connected. Whether Home Assistant, the Tapo app or the device installed the firmware makes no difference. A camera paired with a hub needs no reload: the hub reads its components again once it lists it with another firmware. |
+| Login change after an update | A device that answers with another login scheme, or that turns local applications away, has its entry reloaded once (`async_schedule_reload` in `custom_components/tapo_kasa/coordinator.py`); the setup then identifies it again, and raises the repair issue `login_scheme` when the scheme cannot be used, or `third_party_compatibility` (see [integration/architecture.md](../../integration/architecture.md#repairs)). |
 
 The automatic update switch is described in [Integration entities](#integration-entities). The update time (`time`): Not implemented.
 
@@ -342,14 +343,14 @@ The camera dialect has no request that sets the clock. Mains cameras and doorbel
 </tds:SetSystemDateAndTime>
 ```
 
-- The time is given in UTC and the `TimeZone` element is left out, so that the device keeps its own zone and applies its own DST rule. Sending the local time, or the local time with DST added, puts the clock one or two hours off.
+- The time is given in UTC and the `TimeZone` element is left out, so that the device keeps its own zone and applies its own DST rule. Sending the local time, or the local time with DST added, puts the clock one or two hours off. Unconfirmed: that a UTC time set while daylight saving time is in force gives the right local time on every model; a setting made in summer and read back with `getClockStatus` would confirm it.
 - `DaylightSavings` is sent back as `GetSystemDateAndTime` reported it just before.
 - `GetSystemDateAndTime` needs no credentials on most devices; its `UTCDateTime` block is optional in ONVIF and may be absent.
 - Some firmware (C200 hardware 3 on 1.4.5, C120 on 1.4.3 and 1.9.1) refuses `SetSystemDateAndTime` with a fault whose text is `error time` during the whole month of February, every year, whatever the time sent. The setting works again from March.
 - The network diagnosis reports `-69061` (ONVIF_SET_WRONG_TIME) for a time set through ONVIF that it considers wrong.
-- Battery cameras, battery doorbells, children and hubs serve no ONVIF: nothing local sets their clock. Unconfirmed: whether a child takes its time from its hub; the clock of a child compared with the clock of its hub after the hub was set would tell.
+- Battery cameras, battery doorbells, children and camera hubs serve no ONVIF: nothing local sets their clock. Unconfirmed: whether a child takes its time from its hub; the clock of a child compared with the clock of its hub after the hub was set would tell.
 
-Unconfirmed: whether a manual setting through ONVIF changes `timing_mode` to `manual`; a `getTimezone` after the setting would tell.
+Unconfirmed: whether every mains model applies the setting, and whether a manual setting through ONVIF changes `timing_mode` to `manual`; a `GetSystemDateAndTime` and a `getTimezone` after the setting would tell.
 
 ### Chime and hubs
 
@@ -361,7 +362,7 @@ The chime reads its time with `get_device_time` (`timestamp`, `time_diff` in min
 |---|---|---|
 | Time zone read | Implemented | `TIMEZONE` (`getTimezone`, every kind) in `client/catalog.py`. `_async_time_zone` in `custom_components/tapo_kasa/coordinator.py` turns `zone_id` into the time zone of the device, falling back to the time zone of Home Assistant when the device tells none or one unknown to the host; that zone dates the recordings (see [storage-and-recordings.md](storage-and-recordings.md)). |
 | Time zone write | Implemented | Select `time_zone` ("Time zone", category configuration, disabled by default), `TapoKasaTimeZoneSelect` and `TIME_ZONE` in `custom_components/tapo_kasa/select.py`: options are every IANA zone known to the host, plus the device zone when the host does not know it; the current option is `zone_id`. The write is `setTimezone` with `zone_id` and the *standard* offset of the zone as `UTC±HH:MM` (`_time_zone_setting`, `_standard_offset`): the offset in force less the DST in force, and for a zone whose DST is negative in winter (Ireland) the lower of the offsets seen over the coming year. A zone unknown to the host is written back with the `timezone` the device reported. `timing_mode` is never written. |
-| Clock read | Partially implemented | `CLOCK` (`getClockStatus`, every kind) in `client/catalog.py`, read at every refresh; it only decides whether the button `sync_clock` exists. No entity shows the device time. |
+| Clock read | Implemented | `CLOCK` (`getClockStatus`, every kind) in `client/catalog.py`, read at every refresh while an entity wants it. Sensor `device_time` ("Device time", device class timestamp, diagnostic, disabled by default) in `custom_components/tapo_kasa/sensor.py` shows `system.clock_status.seconds_from_1970`; the read also decides whether the button `sync_clock` exists, and gives a camera hub the time by which the trigger logs of its sub-GHz devices are aged. |
 | DST rule | Partially implemented | `DST` (`getDstRule`, root only) in `client/catalog.py`, read at every refresh, shown only in the diagnostics, where `start` and `end` are redacted together with `timezone`, `zone_id` and `local_time`, since they reveal the location (`TO_REDACT` in `custom_components/tapo_kasa/diagnostics.py`). |
 | Time source | Not implemented | `timing_mode` is neither shown nor written. |
 | Clock setting, on demand | Implemented | Button `sync_clock` ("Synchronize clock", category configuration, disabled by default), `CLOCK_BUTTONS` and `TapoKasaClockButton` in `custom_components/tapo_kasa/button.py`, for a device reached directly whose entry has ONVIF access (`onvif_factory` in `custom_components/tapo_kasa/events.py`: a device with RTSP streams, that is a mains camera or doorbell, and a camera account in the entry). It calls `async_set_clock` of `custom_components/tapo_kasa/clock.py`; an ONVIF authentication fault gives the translated error `camera_account_refused`. |
@@ -447,7 +448,7 @@ The five members other than `password` are copied unchanged from the scan entry 
 | Link and signal | Implemented | `CONNECTION` (`getConnectionType`, root only) in `client/catalog.py`. Sensors in `custom_components/tapo_kasa/sensor.py`, all diagnostic: `signal_strength` (device class signal strength, dBm, measurement, disabled by default) from `rssiValue`, only negative values kept (`_dbm`); `signal_level` ("Signal level", bars, measurement) from `rssi`, `-1` read as no value (`_level`); `link_type` ("Link type", enumeration `wifi` "Wi-Fi", `ethernet` "Ethernet", `TapoKasaLinkType`); `ssid` ("SSID", disabled by default) Base64-decoded by `decode_text` of `client/device.py`, which keeps the text as it is when it is not Base64. |
 | Signal of a child | Implemented | Sensor `signal_strength` from `device_info.basic_info.rssi` of the identity of the child (`exists_fn=is_child`). |
 | Signal of the chime | Implemented | `signal_strength` from `rssi`, `signal_level` from `signal_level`, `ssid` of `get_device_info` (see [chimes.md](../chimes.md)). |
-| IP address | Partially implemented | `IP_ADDRESS` (`getDeviceIpAddress`, root only) in `client/catalog.py`, read at every refresh, shown only in the diagnostics (`ipaddr`, `netmask` and `gateway` redacted). No entity. |
+| IP address | Implemented | `IP_ADDRESS` (`getDeviceIpAddress`, root only) in `client/catalog.py`, read at every refresh while the entity is enabled. Sensor `ip_address` ("IP address", diagnostic, disabled by default) in `custom_components/tapo_kasa/sensor.py` shows `network.wan.ipaddr`; the diagnostics redact `ipaddr`, `netmask` and `gateway`. |
 | Wi-Fi backup, scan, join | Not implemented | none |
 
 ## Cloud connection and services
@@ -460,7 +461,7 @@ The camera dialect has no known request that tells whether the device is connect
 
 Unconfirmed: the members of that answer; a read on a camera with and without a subscription would give them.
 
-The network diagnosis (see [Diagnose mode and logs](#diagnose-mode-and-logs)) reports `-69060` (CLOUD_LINK_DOWN) when the cloud link is down. The chime has its own cloud state read, `get_connect_cloud_state` (`status` 0 when connected; see [chimes.md](../chimes.md)).
+The network diagnosis (see [Diagnose mode and logs](#diagnose-mode-and-logs)) reports `-69060` (CLOUD_LINK_DOWN) when the cloud link is down. The chime has its own cloud state read, `get_connect_cloud_state` (`status` 0, Unconfirmed as meaning connected; see [chimes.md](../chimes.md)).
 
 A device works on the local network without the cloud: the control channel, the media service, RTSP and ONVIF need no internet access. What stops without it: the firmware check and install, the DST rule (see [Daylight saving rule](#daylight-saving-rule)), the time from time servers, the push notifications of the Tapo app, cloud recordings and remote access from the app.
 
@@ -596,7 +597,7 @@ Baby monitors (C840) hold tracks of their own (lullabies) and play them on their
 
 Unconfirmed: the music configuration also holds `timeoutperiod`, a timer after which the music stops by itself; its unit and its values are unknown, and a read after the timer is changed in the Tapo app would give them. Unconfirmed: whether the cameras paired with a hub answer these requests.
 
-Integration: the media player `music_player` (`TapoKasaMusicPlayer` and `MUSIC_PLAYERS` in `custom_components/tapo_kasa/media_player.py`, reads `MUSIC_CONFIG` and `MUSIC_LIST` in `client/catalog.py`) exists on any camera or doorbell whose music configuration reports a `play_state` text, and shows no state for a `play_state` other than the two above. It plays, pauses, picks a track by its name (as a source), moves to the next or previous track around the list in the order of the indexes, sets the volume and the repeat mode (repeat off is written as 1, list repeat), and reads the device again after each action. Status: Implemented. The auto-off timer (`timeoutperiod`) and the capability read: Not implemented.
+Integration: the media player `music_player` (`TapoKasaMusicPlayer` and `MUSIC_PLAYERS` in `custom_components/tapo_kasa/media_player.py`, reads `MUSIC_CONFIG` and `MUSIC_LIST` in `client/catalog.py`) exists on any camera or doorbell whose music configuration reports a `play_state` text, and shows no state for a `play_state` other than the two above. It plays, pauses, picks a track by its name (as a source; since the list comes from the device, at most the first 64 names are offered as sources, any name longer than 255 characters is left out, and a list cut either way is logged once at debug level, `_offered` in `custom_components/tapo_kasa/entity.py`), moves to the next or previous track around the list in the order of the indexes, sets the volume and the repeat mode (repeat off is written as 1, list repeat), and reads the device again after each action. Status: Implemented. The auto-off timer (`timeoutperiod`) and the capability read: Not implemented.
 
 ## Notifications
 
@@ -763,7 +764,7 @@ Behaviours seen:
 
 ## Capabilities
 
-The system functions a device has are told by its component list, read once when the device is connected:
+The system functions a device has are told by its component list, read once when the device is connected (at the setup of its entry and at each reload, a new firmware reloading the entry once):
 
 ```json
 {"method": "getAppComponentList", "params": {"app_component": {"name": "app_component_list"}}}
@@ -814,9 +815,9 @@ Codes of the system functions. The integration turns a refusal into a translated
 
 | Code | Name | Where | Integration |
 |---|---|---|---|
-| -40106, -40210, -1001, -1002, -1008 | method not supported, protocol format error, unspecific error, unknown method, wrong parameters | any read or write the firmware lacks (`getReboot` on the C100 answers `-40210`) | `UNSUPPORTED_CODES` in `custom_components/tapo_kasa/client/const.py`; refused reads are held back, then dropped (see [README.md](README.md)); writes give `method_refused` |
-| -40109 | ONE_SECOND_REPEAT_REQUEST | the same request repeated within one second (a write sent twice) | `method_refused` |
-| -40211 | MISSING_NECESSARY_PARAMS | first login request: a firmware that only accepts the TPAP login, or a device that did not get the third-party compatibility setting | taken as a device that only accepts the TPAP login (`CODE_MISSING_PARAMS` in `client/const.py`), see [tpap.md](../../protocols/tpap.md) |
+| -40106, -40210, -1001, -1002, -1008 | method not supported, protocol format error, unspecific error, unknown method, wrong parameters | any read or write the firmware lacks (`getReboot` on the C100 answers `-40210`) | `UNSUPPORTED_CODES` in `custom_components/tapo_kasa/client/const.py`; refused reads are held back, then given up (see [README.md](README.md)); a refused write gives `unsupported_setting` for `-40106` and `-1002` (`METHOD_CODES`), `invalid_params` for `-40210` and `-1008` (`INVALID_PARAMS_CODES`), `method_refused` for `-1001` |
+| -40109 | ONE_SECOND_REPEAT_REQUEST | the same request repeated within one second (a write sent twice) | nothing ran: sent again once after a pause (`RATE_CODES`), then `method_refused` |
+| -40211 | MISSING_NECESSARY_PARAMS | first login request: a firmware that only accepts the TPAP login, or a device that did not get the third-party compatibility setting | followed by the discover request of the TPAP login (`CODE_MISSING_PARAMS` in `client/const.py`): an offer of the SPAKE2+ login means a firmware that only accepts it (`TapoKasaUnsupportedError` naming `tpap`), no offer means third-party compatibility is off (`TapoKasaCompatibilityError`, repair issue `third_party_compatibility`); see [tpap.md](../../protocols/tpap.md) |
 | -40321 | IP_CONFLICT | network settings | `method_refused` |
 | -40405 | DEVICE_FACTORY | login to a device in its factory state | login failure |
 | -60506 | LOCAL_ACCOUNT_OLD_PWD_ERROR | `changeAdminPassword` | not sent |

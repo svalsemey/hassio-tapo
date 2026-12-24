@@ -14,7 +14,16 @@ env:
   ZIP_NAME: tapo_kasa.zip
 
 jobs:
+  # A tag that fails the replay of the python-kasa fixtures is not released.
+  conformance:
+    name: Conformance replay
+    uses: ./.github/workflows/conformance.yml
+    permissions:
+      contents: read
+      issues: write
+
   build-and-release:
+    needs: conformance
     runs-on: ubuntu-latest
 
     steps:

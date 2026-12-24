@@ -228,9 +228,10 @@ The KLAP transport of the integration already supports HTTPS and port 4433:
 The RV20 Max Plus firmware 1.3.0 announces TPAP with `tls` 2, which means
 that the TPAP exchange runs inside TLS on port 4433 (`tls` 0 is plain HTTP on
 port 80 for plugs and switches, `tls` 1 is HTTPS on port 443 for cameras),
-and with `dac` 1 and `noc` 1, two flags that plug and switch firmware leave
-at 0. The SPAKE2+ login with `pake` suite 2 uses the account password; the
-exchange is described in [protocols/tpap.md](../protocols/tpap.md).
+and with `dac` 1 and `noc` 1, two flags that some plug and switch firmware
+also sets (KP125M 1.4.1, P110M FR 1.4.1, S505D 1.4.0) and other plug firmware
+leaves at 0. The SPAKE2+ login with `pake` suite 2 uses the account password;
+the exchange is described in [protocols/tpap.md](../protocols/tpap.md).
 Unconfirmed: the meaning of `dac` 1 and `noc` 1 and what they require from a
 client (their names suggest a device attestation certificate and a node
 operational certificate, as in Matter), and whether the certificate of the
@@ -839,17 +840,20 @@ identification, before any account is asked for.
   error into the form error or abort reason `unsupported_device` ("The device
   or its login scheme is not supported", `strings.json`).
 - When the UDP discovery stays silent, `async_probe` falls back to
-  `_async_probe_http`: the first request of the camera login over HTTPS on
-  port 443, then the first KLAP exchange over plain HTTP on port 80. A robot
-  listens on neither, so the flow ends in `cannot_connect`. With port 4433
-  typed by the user, the camera login request reaches the robot over HTTPS
-  and the KLAP exchange is sent in plain HTTP to a TLS port. Unconfirmed: how
+  `_async_probe_http`, which sends the requests of `_HTTP_PROBES` in order:
+  the discover request of the SPAKE2+ login, the first KLAP exchange and the
+  AES handshake over plain HTTP on port 80, then the first request of the
+  camera login over HTTPS on port 443. A robot listens on neither port, so
+  the flow ends in `cannot_connect`. With port 4433 typed by the user, the
+  camera login request reaches the robot over HTTPS and the plain HTTP
+  requests are sent to a TLS port. Unconfirmed: how
   a robot answers the camera login request; unless it answers one of the
   codes in `_CAMERA_CODES` (`-40413`, `-40401`) or `-40211`, the flow ends in
   `unsupported_device`.
 - If a robot ever reached the login step, `device_kind` of
   `custom_components/tapo_kasa/client/device.py` would refuse it: in the
-  smart dialect only a family containing `CHIME` has a kind.
+  smart dialect only a family ending with `HUB` or containing `CHIME` has a
+  kind.
 - `custom_components/tapo_kasa/manifest.json` declares no DHCP matcher for
   the `E0:D3:62` vendor block or for the host names of the robots, so a
   robot is never offered by DHCP discovery.
@@ -873,9 +877,9 @@ Every feature of this document is **Not implemented**.
    and `noc`.
 3. **Device kind.** Add a vacuum kind to `TapoKasaDeviceKind` and accept
    `SMART.TAPOROBOVAC` in `device_kind`.
-4. **Negotiation.** Send `component_nego` and parse its `id`/`ver_code`
-   items (the device layer parses only the `name`/`version` items of the
-   camera dialect today); decide each entity from the components.
+4. **Negotiation.** Send `component_nego` (`SMART_COMPONENTS`, whose
+   `id`/`ver_code` items the device layer already parses for hubs and
+   chimes); decide each entity from the components.
 5. **Catalogue of queries.** Add the reads of this document to
    `client/catalog.py`, grouped into the cycles of
    [Refresh strategy](#refresh-strategy); accept the nested shape of

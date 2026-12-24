@@ -27,7 +27,9 @@ failure never chains an error of the HTTP library whose text quotes them.
 
 An answer is read completely, within the time limit and up to a size no
 device comes near, so that a host posing as a device cannot exhaust the
-memory.
+memory. Its JSON text is refused beyond a nesting no device comes near
+either, so that such a host cannot exhaust the stack of the code that walks
+answers.
 """
 
 import asyncio
@@ -38,7 +40,7 @@ from json import dumps, loads
 import logging
 import ssl
 from time import monotonic
-from typing import Final
+from typing import Any, Final
 
 from aiohttp import (
     ClientConnectionError,
@@ -83,6 +85,14 @@ _NO_LIMITS: Final = ClientTimeout(
 # for a batch of reads or a list of events.
 _MAX_BODY: Final = 4 * 1024 * 1024
 
+# Deepest nesting of arrays and objects accepted in a JSON text. Answers nest
+# about ten levels, twice that when a hub relays them in its own envelope.
+# The code that tidies, stores and redacts answers walks them one call per
+# level, and the decoder of the platform accepts thousands of levels well
+# within the largest answer, so a deeper answer would exhaust the stack of
+# the interpreter there instead of being refused here.
+_MAX_DEPTH: Final = 64
+
 # Attributes of a Set-Cookie header that take a value, in lower case. Any
 # other name=value part of such a header is a cookie: some devices send
 # several cookies in one header, separated like attributes.
@@ -100,17 +110,39 @@ def encode_json(value: JsonObject) -> bytes:
     return dumps(value, separators=(",", ":")).encode()
 
 
+def _shallow(value: JsonObject) -> bool:
+    """Tell whether arrays and objects nest at most _MAX_DEPTH levels deep in an object.
+
+    The object is walked one level at a time rather than recursively, so
+    that the check holds whatever the depth.
+    """
+    level: list[JsonObject | list[Any]] = [value]
+    for _ in range(_MAX_DEPTH):
+        if not (
+            level := [
+                child
+                for item in level
+                for child in (item.values() if isinstance(item, dict) else item)
+                if isinstance(child, dict | list)
+            ]
+        ):
+            return True
+    return False
+
+
 def decode_json(data: bytes | str) -> JsonObject:
     """Decode JSON text that must hold an object.
 
-    A text that is not valid JSON, is nested beyond what the decoder accepts
-    or holds anything else than an object raises TapoKasaResponseError.
+    A text that is not valid JSON, nests arrays and objects deeper than any
+    device answer does or holds anything else than an object raises
+    TapoKasaResponseError.
     """
     try:
-        if isinstance(value := loads(data), dict):
-            return value
+        value = loads(data)
     except (ValueError, RecursionError) as err:
         raise TapoKasaResponseError from err
+    if isinstance(value, dict) and _shallow(value):
+        return value
     raise TapoKasaResponseError
 
 

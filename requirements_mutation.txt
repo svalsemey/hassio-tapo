@@ -1,0 +1,4 @@
+# Requirements of the mutation workflow: the test requirements plus mutmut,
+# configured under [tool.mutmut] in pyproject.toml.
+-r requirements_test.txt
+mutmut==3.10.0

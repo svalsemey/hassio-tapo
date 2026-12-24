@@ -11,10 +11,11 @@ the device announced must name it in its WS-Addressing headers.
 
 The device keeps a clock of its own (now), which the time requests read and
 set, and any number of pull-point subscriptions with their termination
-times, each served up to its termination time included. It writes its addresses with another host than the one it is reached
-at, as cameras behind a translated address do, so that the tests see the
-client keep its own host. Notification messages queued in messages are
-served by the pulls, as many as each pull allows.
+times, each served up to its termination time included. It writes its
+addresses with another host than the one it is reached at, as cameras
+behind a translated address do, so that the tests see the client keep its
+own host. Notification messages queued in messages are served by the pulls,
+as many as each pull allows.
 
 What can be changed: the account, the clock and its daylight saving flag,
 whether GetCapabilities and GetServices are answered (capabilities,
@@ -32,8 +33,8 @@ fail() queues faults for the next calls of one operation, one per call:
 
 hold() makes the next call of an operation wait until the returned event is
 set, so that a test can act while the request is pending; waiting names the
-operations held at the moment. calls logs every
-call with what the client sent.
+operations held at the moment. calls logs every call with what the client
+sent.
 """
 
 import asyncio

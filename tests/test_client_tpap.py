@@ -11,6 +11,7 @@ import asyncio
 from base64 import b64encode
 from collections.abc import Callable, Generator
 from dataclasses import dataclass, replace
+import hashlib
 from itertools import count, repeat
 from json import loads
 import logging
@@ -23,6 +24,11 @@ from custom_components.tapo_kasa.client import (
     tpap as tpap_module,
     transport as transport_module,
 )
+from custom_components.tapo_kasa.client.const import (
+    CONNECTION_PAUSE,
+    HIGHEST_PORT,
+    LOCKOUT_DELAY,
+)
 from custom_components.tapo_kasa.client.errors import (
     TapoKasaAuthError,
     TapoKasaConnectionError,
@@ -34,18 +40,24 @@ from custom_components.tapo_kasa.client.errors import (
     TapoKasaTimeoutError,
     TapoKasaUnsupportedError,
 )
+from custom_components.tapo_kasa.client.http import TapoKasaHttpResponse, encode_json
 from custom_components.tapo_kasa.client.models import (
     JsonObject,
+    TapoKasaConnection,
+    TapoKasaCredentials,
     TapoKasaDialect,
     TapoKasaEncryption,
+    TapoKasaPriority,
 )
 from custom_components.tapo_kasa.client.protocol import TapoKasaProtocol
 from custom_components.tapo_kasa.client.tpap import TapoKasaTpapTransport
 from custom_components.tapo_kasa.client.transport import create_transport
+from hypothesis import example, given, strategies as st
 import pytest
 from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 
 from .fake_device import FakeDevice
+from .strategies import FINITE_VALUES, JSON_OBJECTS
 from .wire_tpap import (
     DISCOVER,
     FRAME,
@@ -53,6 +65,8 @@ from .wire_tpap import (
     PASSWORD,
     REGISTER,
     SHARE,
+    SMART_DISCOVERY,
+    SMART_USERNAME,
     Scripted,
     Sealed,
     Status,
@@ -676,20 +690,24 @@ async def test_compressed_share(
 async def test_wrong_password(
     session: ClientSession, wire: TpapWire, refusal_code: int
 ) -> None:
-    """Test that both forms are presented once, then the credentials refused."""
+    """Test that both forms are presented once, then the credentials refused.
+
+    No other proof follows on the transport: every later attempt fails at
+    once with the same refusal.
+    """
     wire.refusal_code = refusal_code
     transport = TapoKasaTpapTransport(
         session, wire.connection, replace(wire.credentials, password="wrong")
     )
 
-    for proofs in (2, 4):
+    for _ in range(3):
         with pytest.raises(TapoKasaAuthError) as raised:
             await transport.async_send(LED_REQUEST)
 
         assert type(raised.value) is TapoKasaAuthError
         assert (raised.value.code, raised.value.method) == (refusal_code, "login")
         assert str(raised.value) == f"login failed with code {refusal_code}"
-        assert wire.proofs == [False] * proofs
+        assert wire.proofs == [False] * 2
     assert not wire.frames
     assert transport.media_hash is None
 
@@ -820,17 +838,26 @@ async def test_lockout_is_reported_and_respected(
     ],
 )
 async def test_lockout_of_unknown_length(
-    transport: TapoKasaTpapTransport, wire: TpapWire, answer: JsonObject
+    transport: TapoKasaTpapTransport, wire: TpapWire, clock: Clock, answer: JsonObject
 ) -> None:
-    """Test that a lockout without a usable duration does not silence the client."""
+    """Test a lockout without a usable duration, raised with the delay assumed."""
     wire.script(SHARE, answer)
 
     with pytest.raises(TapoKasaLockoutError) as raised:
         await transport.async_send(LED_REQUEST)
 
-    assert (raised.value.seconds, raised.value.code) == (0, -40404)
+    assert (raised.value.seconds, raised.value.code) == (LOCKOUT_DELAY, -40404)
     # The lockout was not taken for a refused proof: no other form was tried.
     assert len(wire.steps(SHARE)) == 1
+    requests = len(wire.exchanges)
+
+    clock.now += LOCKOUT_DELAY - 0.5
+    with pytest.raises(TapoKasaLockoutError) as raised:
+        await transport.async_send(LED_REQUEST)
+    assert (raised.value.seconds, raised.value.code) == (1, -40404)
+    assert len(wire.exchanges) == requests
+
+    clock.now += 0.5
     assert await transport.async_send(LED_REQUEST) == LED_ANSWER
 
 
@@ -869,7 +896,11 @@ async def test_login_refusals(
     error: type[TapoKasaDeviceError],
     code: int,
 ) -> None:
-    """Test the errors of a refused step, after which no other form is tried."""
+    """Test the errors of a refused step, after which no other form is tried.
+
+    Refused credentials stop the logins of the transport for good; another
+    refusal leaves the next attempt free to log in.
+    """
     wire.script(step, answer)
 
     with pytest.raises(TapoKasaDeviceError) as raised:
@@ -881,6 +912,14 @@ async def test_login_refusals(
     assert len(wire.steps(SHARE)) == (step == SHARE)
     assert not wire.frames
     assert transport.media_hash is None
+
+    if error is TapoKasaAuthError:
+        with pytest.raises(TapoKasaAuthError) as raised:
+            await transport.async_send(LED_REQUEST)
+        assert (raised.value.code, raised.value.method) == (code, "login")
+        assert len(wire.steps(REGISTER)) == 1
+    else:
+        assert await transport.async_send(LED_REQUEST) == LED_ANSWER
 
 
 @pytest.mark.parametrize("step", [DISCOVER, REGISTER, SHARE])
@@ -1320,6 +1359,60 @@ async def test_frame_the_device_cannot_verify(
     assert await transport.async_send(LED_REQUEST) == LED_ANSWER
 
 
+@pytest.mark.parametrize(
+    ("answer", "seconds", "code"),
+    [
+        ({"error_code": -40404, "data": {"sec_left": 120}}, 120, -40404),
+        ({"error_code": -2101, "error_info": {"lockedMinute": 3}}, 180, -2101),
+        ({"error_code": -2101}, 0, -2101),
+        (Status(401, b'{"error_code":-40404}'), 0, -40404),
+    ],
+    ids=["seconds", "minutes", "untold", "unauthorized"],
+)
+async def test_lockout_answered_to_a_frame(
+    session: ClientSession,
+    transport: TapoKasaTpapTransport,
+    wire: TpapWire,
+    clock: Clock,
+    answer: Scripted,
+    seconds: int,
+    code: int,
+) -> None:
+    """Test a frame refused because the device suspended its logins.
+
+    The request layer hands the lockout to the transport, after which no
+    login reaches the device while it lasts, from this transport or another.
+    One of unknown length is raised with the delay the client assumes.
+    """
+    protocol = TapoKasaProtocol(transport, TapoKasaDialect.CAMERA)
+    await transport.async_send(LED_REQUEST)
+    wire.script(FRAME, answer)
+
+    with pytest.raises(TapoKasaLockoutError) as raised:
+        await protocol.async_call("getLedStatus", LED_PARAMS)
+
+    assert (raised.value.seconds, raised.value.code, raised.value.method) == (
+        seconds or LOCKOUT_DELAY,
+        code,
+        None,
+    )
+    assert transport._channel is None
+    requests = len(wire.exchanges)
+
+    clock.now += (seconds or LOCKOUT_DELAY) - 1
+    for attempt in (
+        transport,
+        TapoKasaTpapTransport(session, wire.connection, wire.credentials),
+    ):
+        with pytest.raises(TapoKasaLockoutError) as raised:
+            await attempt.async_send(LED_REQUEST)
+        assert (raised.value.seconds, raised.value.code) == (1, code)
+    assert len(wire.exchanges) == requests
+
+    clock.now += 1
+    assert await transport.async_send(LED_REQUEST) == LED_ANSWER
+
+
 @pytest.mark.parametrize("code", [-40209, -40106, 40108, -71103])
 async def test_refusal_a_new_session_cannot_clear(
     transport: TapoKasaTpapTransport, wire: TpapWire, code: int
@@ -1339,6 +1432,32 @@ async def test_refusal_a_new_session_cannot_clear(
 
 @pytest.mark.parametrize(
     "answer",
+    [Status(500), Status(502, b"<html></html>"), Status(503, b"\x00\x00\x00\x07")],
+    ids=["http_500", "http_502", "http_503"],
+)
+async def test_server_error_keeps_the_session(
+    transport: TapoKasaTpapTransport, wire: TpapWire, answer: Scripted
+) -> None:
+    """Test that a server error without a code is a failure of the connection.
+
+    A device too busy to answer has not lost the session: the next frame
+    goes under it, with the next sequence number.
+    """
+    await transport.async_send(LED_REQUEST)
+    wire.script(FRAME, answer)
+
+    with pytest.raises(TapoKasaConnectionError) as raised:
+        await transport.async_send(LED_REQUEST)
+
+    assert type(raised.value) is TapoKasaConnectionError
+    assert transport._channel is not None
+    assert await transport.async_send(LED_REQUEST) == LED_ANSWER
+    assert wire.logins == 1
+    assert _sequence_numbers(wire) == [7, 8, 9]
+
+
+@pytest.mark.parametrize(
+    "answer",
     [
         *BAD_ANSWERS.values(),
         b"",
@@ -1348,7 +1467,6 @@ async def test_refusal_a_new_session_cannot_clear(
         b'{"error_code":"-40401"}',
         b'{"error_code":null}',
         b'{"error_code":-40401',
-        Status(500),
         Status(404, b"<html></html>"),
         Sealed(b""),
         Sealed(b"not json"),
@@ -1365,7 +1483,6 @@ async def test_refusal_a_new_session_cannot_clear(
         "text_code",
         "null_code",
         "cut_object",
-        "http_500",
         "http_404",
         "sealed_empty",
         "sealed_text",
@@ -1446,46 +1563,94 @@ async def test_broken_exchange(
     failure: Exception,
     error: type[TapoKasaError],
 ) -> None:
-    """Test that a failure of the exchange is raised once, at any step."""
+    """Test that a failure of the exchange is raised once, at any step.
+
+    A login that fails opens no session, and a frame that fails keeps the
+    session the login opened.
+    """
     wire.script(step, failure)
 
     with pytest.raises(error):
         await transport.async_send(LED_REQUEST)
 
-    assert transport._channel is None
+    assert (transport._channel is None) is (step != FRAME)
     assert await transport.async_send(LED_REQUEST) == LED_ANSWER
+    assert wire.logins == 1
     # A discovery that failed is asked again, a successful one never.
     assert len(wire.steps(DISCOVER)) == 1 + (step == DISCOVER)
 
 
-async def test_broken_exchange_ends_the_session(
-    transport: TapoKasaTpapTransport, wire: TpapWire
+@pytest.mark.parametrize(
+    ("failure", "error"),
+    [
+        (ClientConnectionError("synthetic"), TapoKasaConnectionError),
+        (TimeoutError(), TapoKasaTimeoutError),
+        (asyncio.CancelledError(), asyncio.CancelledError),
+    ],
+)
+async def test_broken_exchange_keeps_the_session(
+    transport: TapoKasaTpapTransport,
+    wire: TpapWire,
+    failure: BaseException,
+    error: type[BaseException],
 ) -> None:
-    """Test that a frame of unknown fate is never followed by the next number."""
-    await transport.async_send(LED_REQUEST)
-    wire.script(FRAME, ClientConnectionError("synthetic"))
+    """Test that a frame that fails or is cancelled on its way keeps the session.
 
-    with pytest.raises(TapoKasaConnectionError):
+    The device binds the session to its token, not to the connection: the
+    next frame takes the next number, without a new login.
+    """
+    await transport.async_send(LED_REQUEST)
+    wire.script(FRAME, failure)
+
+    with pytest.raises(error):
         await transport.async_send(LED_REQUEST)
 
+    assert transport._channel is not None
     assert await transport.async_send(LED_REQUEST) == LED_ANSWER
-    assert wire.logins == 2
-    assert _sequence_numbers(wire) == [7, 8, 7]
+    assert wire.logins == 1
+    assert _sequence_numbers(wire) == [7, 8, 9]
 
 
-async def test_cancelled_exchange_ends_the_session(
+async def test_frame_lost_before_the_device(
     transport: TapoKasaTpapTransport, wire: TpapWire
 ) -> None:
-    """Test that a request cancelled on its way drops the session as well."""
-    await transport.async_send(LED_REQUEST)
-    wire.script(FRAME, asyncio.CancelledError())
+    """Test a frame that never reached the device, whose number it still expects.
 
-    with pytest.raises(asyncio.CancelledError):
-        await transport.async_send(LED_REQUEST)
+    The read is tried again on the same session after a short pause, and the
+    device refuses the next number as a session it no longer knows. The read,
+    which has no attempt left, fails and forgets the session, and the next
+    read opens a new one at once.
+    """
+    pauses: list[float] = []
 
-    assert transport._channel is None
-    assert await transport.async_send(LED_REQUEST) == LED_ANSWER
-    assert wire.logins == 2
+    async def pause(delay: float) -> None:
+        """Record one pause of the request layer."""
+        pauses.append(delay)
+
+    async def post(*args: Any, **kwargs: Any) -> TapoKasaHttpResponse:
+        """Lose the first frame on its way, and post the others."""
+        if not lost:
+            lost.append(kwargs["data"])
+            raise TapoKasaConnectionError
+        return await real_post(*args, **kwargs)
+
+    protocol = TapoKasaProtocol(transport, TapoKasaDialect.CAMERA, pause=pause)
+    assert await protocol.async_call("getLedStatus", LED_PARAMS) == LED_RESULT
+    lost: list[bytes] = []
+    real_post = tpap_module.async_post
+
+    with (
+        patch.object(tpap_module, "async_post", post),
+        pytest.raises(TapoKasaRetryableError) as raised,
+    ):
+        await protocol.async_call("getLedStatus", LED_PARAMS)
+    assert raised.value.code == -40401
+    assert await protocol.async_call("getLedStatus", LED_PARAMS) == LED_RESULT
+
+    assert int.from_bytes(lost[0][:4]) == 8
+    assert _sequence_numbers(wire) == [7, 9, 7]
+    assert wire.replies[1] == b'{"error_code":-40401}'
+    assert (wire.logins, pauses) == (2, [CONNECTION_PAUSE])
 
 
 async def test_reset_and_close(
@@ -1616,3 +1781,775 @@ async def test_channel_is_represented_without_its_secrets(
 
     assert (channel := transport._channel) is not None
     assert repr(channel) == f"_Channel(deadline={channel.deadline!r})"
+
+
+# Connection to a hub that logs in with SPAKE2+ on plain HTTP.
+SMART_CONNECTION: Final = TapoKasaConnection(
+    host=HOST,
+    port=80,
+    encryption=TapoKasaEncryption.TPAP,
+    dialect=TapoKasaDialect.SMART,
+    https=False,
+    login_version=2,
+)
+
+# A read of a device of the SMART dialect and its answer.
+INFO: Final = {"method": "get_device_info"}
+INFO_ANSWER: Final = {"error_code": 0, "result": {"model": "H100"}}
+
+# Credential of a SMART device that names no shadow form, and the SHA-1 form
+# of the password, computed apart from both sides.
+SMART_JOINED: Final = "user@example.com/synthetic-password"
+SMART_SHA1: Final = "df77a6b3e1381f280f62cc2eceea74ec575efde6"
+
+
+@pytest.fixture
+def smart_device() -> FakeDevice:
+    """Return a hub of the SMART dialect that knows a few methods."""
+    return FakeDevice(
+        TapoKasaDialect.SMART,
+        {"get_device_info": {"model": "H100"}, "set_device_info": 0},
+    )
+
+
+@pytest.fixture
+def smart_wire(
+    aioclient_mock: AiohttpClientMocker, smart_device: FakeDevice
+) -> TpapWire:
+    """Return the device side of a hub that logs in with SPAKE2+ on plain HTTP."""
+    return TpapWire(aioclient_mock, smart_device, dialect=TapoKasaDialect.SMART)
+
+
+@pytest.fixture
+def smart_transport(
+    session: ClientSession, smart_wire: TpapWire
+) -> TapoKasaTpapTransport:
+    """Return the transport of the hub, not logged in yet."""
+    return TapoKasaTpapTransport(session, smart_wire.connection, smart_wire.credentials)
+
+
+def test_smart_known_answers() -> None:
+    """Test the SHA-1 form of the password against a digest computed apart."""
+    assert hashlib.sha1(b"synthetic-password", usedforsecurity=False).hexdigest() == (
+        SMART_SHA1
+    )
+
+
+async def test_smart_login_on_plain_http(
+    smart_transport: TapoKasaTpapTransport,
+    smart_wire: TpapWire,
+    aioclient_mock: AiohttpClientMocker,
+) -> None:
+    """Test a hub reached on port 80 without TLS, its requests sent as they are."""
+    assert await smart_transport.async_send(INFO) == INFO_ANSWER
+    assert await smart_transport.async_send(INFO) == INFO_ANSWER
+
+    assert [exchange.step for exchange in smart_wire.exchanges] == [
+        DISCOVER,
+        REGISTER,
+        SHARE,
+    ]
+    assert smart_wire.proofs == [True]
+    assert [(url.scheme, url.host, url.port, url.path) for url in smart_wire.urls] == [
+        *[("http", HOST, 80, "/")] * 3,
+        *[("http", HOST, 80, "/stok=stok0001/ds")] * 2,
+    ]
+    assert smart_wire.device.wire == [INFO, INFO]
+    assert smart_wire.steps(REGISTER)[0].params["username"] == USERNAME_MD5
+    assert aioclient_mock.mock_calls[-1][3]["Referer"] == f"http://{HOST}:80"
+    assert smart_transport.media_hash is None
+
+
+async def test_smart_requests_are_never_wrapped(
+    smart_transport: TapoKasaTpapTransport, smart_wire: TpapWire
+) -> None:
+    """Test that a batch and a refused method come back exactly as answered."""
+    batch = {
+        "method": "multipleRequest",
+        "params": {"requests": [INFO, {"method": "set_device_info", "params": {}}]},
+    }
+
+    answer = await smart_transport.async_send(batch)
+    refusal = await smart_transport.async_send({"method": "get_unknown"})
+
+    assert [response["method"] for response in answer["result"]["responses"]] == [
+        "get_device_info",
+        "set_device_info",
+    ]
+    assert refusal == {"error_code": -1002}
+    assert smart_wire.device.wire == [batch, {"method": "get_unknown"}]
+
+
+@pytest.mark.parametrize(
+    "extra_crypt",
+    [
+        None,
+        {},
+        {"type": "password_shadow", "params": {"passwd_id": 4}},
+        {"type": "password_shadow", "params": {"passwd_id": "4"}},
+        {"type": "Password_Shadow", "params": {"passwd_id": 4}},
+        {"type": "password_shadow", "params": {"passwd_id": 2}},
+        {
+            "type": "password_shadow",
+            "params": {"passwd_id": 5, "passwd_prefix": "$5$rounds=1000$saltsalt$"},
+        },
+    ],
+    ids=[
+        "none",
+        "empty",
+        "unchanged",
+        "unchanged_text",
+        "unchanged_case",
+        "sha1",
+        "crypt",
+    ],
+)
+async def test_smart_credential_forms(
+    aioclient_mock: AiohttpClientMocker,
+    session: ClientSession,
+    smart_device: FakeDevice,
+    extra_crypt: JsonObject | None,
+) -> None:
+    """Test every form of the password a hub may keep, each with a single proof."""
+    wire = TpapWire(
+        aioclient_mock,
+        smart_device,
+        dialect=TapoKasaDialect.SMART,
+        extra_crypt=extra_crypt or None,
+    )
+    transport = TapoKasaTpapTransport(session, wire.connection, wire.credentials)
+
+    assert await transport.async_send(INFO) == INFO_ANSWER
+    assert wire.proofs == [True]
+
+
+@pytest.mark.parametrize(
+    ("extra_crypt", "credential"),
+    [
+        (None, SMART_JOINED),
+        ({}, SMART_JOINED),
+        ({"type": "password_shadow", "params": {"passwd_id": 4}}, PASSWORD),
+        ({"type": "password_shadow", "params": {"passwd_id": "4"}}, PASSWORD),
+        ({"type": "PASSWORD_SHADOW", "params": {"passwd_id": 4}}, PASSWORD),
+        ({"type": "password_shadow", "params": {"passwd_id": " 4"}}, None),
+        ({"type": "password_shadow", "params": {"passwd_id": True}}, None),
+        ({"type": "password_shadow", "params": {"passwd_id": [4]}}, None),
+        ({"type": "password_shadow", "params": {"passwd_id": 2}}, SMART_SHA1),
+        ({"type": "password_shadow", "params": {"passwd_id": 1}}, None),
+        ({"type": "password_shadow", "params": {"passwd_id": 3}}, None),
+        ({"type": "password_authkey", "params": {"passwd_id": 4}}, None),
+        ({"type": 4, "params": {"passwd_id": 4}}, None),
+        ({"type": "password_sha_with_salt", "params": {}}, None),
+    ],
+)
+def test_smart_credential_table(
+    extra_crypt: JsonObject | None, credential: str | None
+) -> None:
+    """Test the credential of a SMART device for each form it may name."""
+    assert (
+        tpap_module._smart_credential(
+            TapoKasaCredentials(username=SMART_USERNAME, password=PASSWORD),
+            extra_crypt,
+        )
+        == credential
+    )
+
+
+def test_smart_credential_plain_form_is_the_named_one() -> None:
+    """Test that the shadow form taken as the password is the one the module names."""
+    credentials = TapoKasaCredentials(username=SMART_USERNAME, password=PASSWORD)
+
+    with patch.object(tpap_module, "_PLAIN_SHADOW", 7):
+        assert [
+            tpap_module._smart_credential(
+                credentials, {"type": "password_shadow", "params": {"passwd_id": form}}
+            )
+            for form in (7, "7", 4, "4")
+        ] == [PASSWORD, PASSWORD, None, None]
+
+
+@pytest.mark.parametrize(
+    "extra_crypt",
+    [
+        {"type": "password_shadow", "params": {"passwd_id": 1}},
+        {"type": "password_shadow", "params": {"passwd_id": 3}},
+        {"type": "password_authkey", "params": {"authkey_tmpkey": "x"}},
+        {"type": "password_sha_with_salt", "params": {"sha_name": 0}},
+    ],
+)
+async def test_smart_unknown_credential_forms(
+    smart_transport: TapoKasaTpapTransport,
+    smart_wire: TpapWire,
+    extra_crypt: JsonObject,
+) -> None:
+    """Test that a form the client does not know ends the login before any proof."""
+    smart_wire.register_extra = {"extra_crypt": extra_crypt}
+
+    with pytest.raises(TapoKasaUnsupportedError) as raised:
+        await smart_transport.async_send(INFO)
+
+    assert raised.value.scheme is TapoKasaEncryption.TPAP
+    assert len(smart_wire.steps(REGISTER)) == 1
+    assert not smart_wire.steps(SHARE)
+
+
+@pytest.mark.parametrize(
+    "discovery",
+    [
+        SMART_DISCOVERY,
+        {
+            "error_code": 0,
+            "result": {"sub_method": "discover", "tpap_preferred": False},
+        },
+        {"result": {"tpap": {"pake": [2, 5]}}},
+        {"error_code": 0, "result": {"tpap": "unexpected"}},
+        {"error_code": 0, "result": {"tpap": {"pake": [2], "tls": 0, "dac": 0}}},
+    ],
+    ids=["offered", "compatibility_on", "defaults", "not_an_object", "no_port"],
+)
+async def test_smart_discover_offers_the_login(
+    smart_transport: TapoKasaTpapTransport, smart_wire: TpapWire, discovery: JsonObject
+) -> None:
+    """Test the discover answers under which a hub is logged in, once."""
+    smart_wire.discovery = discovery
+
+    assert await smart_transport.async_send(INFO) == INFO_ANSWER
+    smart_transport.reset()
+    assert await smart_transport.async_send(INFO) == INFO_ANSWER
+
+    assert len(smart_wire.steps(DISCOVER)) == 1
+    assert smart_wire.logins == 2
+
+
+@pytest.mark.parametrize(
+    "discovery",
+    [
+        {"error_code": 1003},
+        {"error_code": -40211},
+        {"error_code": 0, "result": []},
+        {},
+        {"result": {"tpap": {"pake": [0]}}},
+        {"result": {"tpap": {"pake": [0, 2]}}},
+        {"result": {"tpap": {"pake": [1]}}},
+        {"result": {"tpap": {"pake": [3, 5]}}},
+        {"result": {"tpap": {"pake": "2"}}},
+        {"result": {"tpap": {"pake": None}}},
+        {"result": {"tpap": {"pake": [2], "tls": 2, "port": 4433}}},
+        {"result": {"tpap": {"pake": [2], "tls": 2}}},
+        {"result": {"tpap": {"pake": [2], "tls": 1}}},
+        {"result": {"tpap": {"pake": [2], "tls": "0"}}},
+        {"result": {"tpap": {"pake": [2], "tls": False}}},
+        {"result": {"tpap": {"pake": [2], "tls": None}}},
+        {"result": {"tpap": {"pake": [2], "dac": 1}}},
+        {"result": {"tpap": {"pake": [2], "port": 443}}},
+        {"result": {"tpap": {"pake": [2], "port": "80"}}},
+    ],
+)
+async def test_smart_discover_refuses_the_login(
+    smart_transport: TapoKasaTpapTransport, smart_wire: TpapWire, discovery: JsonObject
+) -> None:
+    """Test the discover answers under which nothing is proved to a hub."""
+    smart_wire.discovery = discovery
+
+    for attempt in range(1, 3):
+        with pytest.raises(TapoKasaUnsupportedError) as raised:
+            await smart_transport.async_send(INFO)
+        assert raised.value.scheme is TapoKasaEncryption.TPAP
+        assert [exchange.step for exchange in smart_wire.exchanges] == (
+            [DISCOVER] * attempt
+        )
+
+
+# Port the user chose to reach a hub, such as one a router forwards to it,
+# which is none of the usual ports of the control channels.
+FORWARDED_PORT: Final = 8080
+
+
+@pytest.mark.parametrize(
+    "discovery",
+    [
+        SMART_DISCOVERY,
+        {"error_code": 0, "result": {"tpap": {"pake": [2]}}},
+        {"error_code": 0, "result": {"tpap": {"pake": [2], "tls": 0, "port": 443}}},
+        {
+            "error_code": 0,
+            "result": {"tpap": {"pake": [2], "tls": 0, "port": FORWARDED_PORT}},
+        },
+    ],
+    ids=["usual_port", "defaults", "other_usual_port", "same_port"],
+)
+async def test_smart_login_through_a_port_of_the_user(
+    session: ClientSession, smart_wire: TpapWire, discovery: JsonObject
+) -> None:
+    """Test that a hub reached through a port the user chose is logged in there.
+
+    The hub offers its own port, which the connection does not use, so only
+    the transport security of its offer is checked.
+    """
+    smart_wire.discovery = discovery
+    transport = TapoKasaTpapTransport(
+        session,
+        replace(smart_wire.connection, port=FORWARDED_PORT),
+        smart_wire.credentials,
+    )
+
+    assert await transport.async_send(INFO) == INFO_ANSWER
+
+    assert [exchange.step for exchange in smart_wire.exchanges] == [
+        DISCOVER,
+        REGISTER,
+        SHARE,
+    ]
+    assert {(url.scheme, url.port) for url in smart_wire.urls} == {
+        ("http", FORWARDED_PORT)
+    }
+
+
+@pytest.mark.parametrize(
+    "discovery",
+    [
+        {"error_code": 0, "result": {"tpap": {"pake": [2], "tls": 1}}},
+        {
+            "error_code": 0,
+            "result": {"tpap": {"pake": [2], "tls": 1, "port": FORWARDED_PORT}},
+        },
+        {"error_code": 0, "result": {"tpap": {"pake": [0, 2]}}},
+        {"error_code": 0, "result": {"tpap": {"pake": [2], "dac": 1}}},
+        {"error_code": 0, "result": {"tpap": {"pake": [2], "port": 0}}},
+        {"error_code": 0, "result": {"tpap": {"pake": [2], "port": HIGHEST_PORT + 1}}},
+        {"error_code": -40211},
+    ],
+    ids=[
+        "tls",
+        "tls_same_port",
+        "setup_mode",
+        "certificate",
+        "no_port",
+        "port_out_of_range",
+        "refused",
+    ],
+)
+async def test_smart_port_of_the_user_keeps_the_other_checks(
+    session: ClientSession, smart_wire: TpapWire, discovery: JsonObject
+) -> None:
+    """Test that a port the user chose only exempts the port from the checks."""
+    smart_wire.discovery = discovery
+    transport = TapoKasaTpapTransport(
+        session,
+        replace(smart_wire.connection, port=FORWARDED_PORT),
+        smart_wire.credentials,
+    )
+
+    with pytest.raises(TapoKasaUnsupportedError) as raised:
+        await transport.async_send(INFO)
+
+    assert raised.value.scheme is TapoKasaEncryption.TPAP
+    assert [exchange.step for exchange in smart_wire.exchanges] == [DISCOVER]
+
+
+@pytest.mark.parametrize(
+    ("port", "channel"),
+    [
+        (1, (False, 1)),
+        (HIGHEST_PORT, (False, HIGHEST_PORT)),
+        (0, None),
+        (-80, None),
+        (HIGHEST_PORT + 1, None),
+    ],
+)
+def test_offered_port_is_a_tcp_port(
+    port: int, channel: tuple[bool, int] | None
+) -> None:
+    """Test that an offered port only counts when it is a TCP port number."""
+    assert tpap_module.offered_channel({"pake": [2], "port": port}) == channel
+
+
+@pytest.mark.parametrize(
+    ("https", "port", "offer"),
+    [
+        (False, 80, {"pake": [2], "tls": 0, "port": 4433}),
+        (False, 80, {"pake": [2], "tls": 0, "port": FORWARDED_PORT}),
+        (True, 4433, {"pake": [2], "tls": 1, "port": 443}),
+        (True, 443, {"pake": [2], "tls": 1, "port": 4433}),
+    ],
+)
+def test_discover_check_compares_a_usual_port(
+    https: bool, port: int, offer: JsonObject
+) -> None:
+    """Test that a hub moving its login off a usual port is identified again."""
+    connection = replace(SMART_CONNECTION, https=https, port=port)
+
+    with pytest.raises(TapoKasaUnsupportedError):
+        tpap_module._check_offer(
+            {"error_code": 0, "result": {"tpap": offer}}, connection
+        )
+
+    tpap_module._check_offer(
+        {"error_code": 0, "result": {"tpap": offer | {"port": port}}}, connection
+    )
+
+
+@pytest.mark.parametrize("step", [DISCOVER, REGISTER, SHARE])
+@pytest.mark.parametrize(
+    ("answer", "seconds"),
+    [
+        (
+            {
+                "error_code": -2101,
+                "error_info": {"lockedMinute": 30, "remainAttempts": 0},
+            },
+            1800,
+        ),
+        ({"error_code": -2101}, 0),
+        ({"error_code": -2101, "error_info": {"lockedMinute": "30"}}, 0),
+    ],
+    ids=["told", "untold", "unusable"],
+)
+async def test_smart_lockout(
+    smart_transport: TapoKasaTpapTransport,
+    smart_wire: TpapWire,
+    clock: Clock,
+    step: str,
+    answer: JsonObject,
+    seconds: int,
+) -> None:
+    """Test a hub that suspends its logins, at any step, and the silence kept.
+
+    A hub that does not tell for how long is left alone for the delay the
+    client assumes, which the lockout raised tells.
+    """
+    smart_wire.script(step, answer)
+
+    with pytest.raises(TapoKasaLockoutError) as raised:
+        await smart_transport.async_send(INFO)
+
+    assert (raised.value.seconds, raised.value.code) == (
+        seconds or LOCKOUT_DELAY,
+        -2101,
+    )
+    assert len(smart_wire.steps(SHARE)) == (step == SHARE)
+    requests = len(smart_wire.exchanges)
+
+    clock.now += (seconds or LOCKOUT_DELAY) - 0.5
+    with pytest.raises(TapoKasaLockoutError) as raised:
+        await smart_transport.async_send(INFO)
+    assert (raised.value.seconds, raised.value.code) == (1, -2101)
+    assert len(smart_wire.exchanges) == requests
+
+    clock.now += 0.5
+    assert await smart_transport.async_send(INFO) == INFO_ANSWER
+
+
+async def test_smart_wrong_password(
+    session: ClientSession, smart_wire: TpapWire, pauses: list[float]
+) -> None:
+    """Test that a refused proof costs one attempt, never repeated, before and after.
+
+    The transport sends no other proof afterwards, even once the device
+    would accept it.
+    """
+    credentials = replace(smart_wire.credentials, password="wrong")
+    transport = TapoKasaTpapTransport(session, smart_wire.connection, credentials)
+
+    with pytest.raises(TapoKasaAuthError) as raised:
+        await transport.async_send(INFO)
+    assert (raised.value.code, raised.value.method) == (-2203, "login")
+    smart_wire.password = "wrong"
+    with pytest.raises(TapoKasaAuthError) as raised:
+        await transport.async_send(INFO)
+    assert (raised.value.code, raised.value.method) == (-2203, "login")
+    assert smart_wire.proofs == [False]
+
+    transport = TapoKasaTpapTransport(session, smart_wire.connection, credentials)
+    assert await transport.async_send(INFO) == INFO_ANSWER
+    transport.reset()
+    smart_wire.password = PASSWORD
+    for _ in range(2):
+        with pytest.raises(TapoKasaAuthError):
+            await transport.async_send(INFO)
+
+    assert smart_wire.proofs == [False, True, False]
+    assert pauses == []
+
+
+@pytest.mark.parametrize("code", [-2201, -2202])
+async def test_smart_register_turned_down(
+    smart_transport: TapoKasaTpapTransport, smart_wire: TpapWire, code: int
+) -> None:
+    """Test that a hub taking none of the settings offered is unsupported."""
+    smart_wire.script(REGISTER, {"error_code": code})
+
+    with pytest.raises(TapoKasaUnsupportedError) as raised:
+        await smart_transport.async_send(INFO)
+
+    assert raised.value.scheme is TapoKasaEncryption.TPAP
+    assert not smart_wire.steps(SHARE)
+
+
+@pytest.mark.parametrize(
+    "answer", [{"error_code": -2402}, {"error_code": -40421}, {"error_code": -40401}]
+)
+async def test_smart_session_lost(
+    smart_transport: TapoKasaTpapTransport, smart_wire: TpapWire, answer: JsonObject
+) -> None:
+    """Test that a hub that no longer knows the session gets a new login next time."""
+    await smart_transport.async_send(INFO)
+    smart_wire.script(FRAME, answer)
+
+    with pytest.raises(TapoKasaRetryableError) as raised:
+        await smart_transport.async_send(INFO)
+
+    assert raised.value.code == answer["error_code"]
+    assert smart_transport._channel is None
+    assert await smart_transport.async_send(INFO) == INFO_ANSWER
+    assert [exchange.step for exchange in smart_wire.exchanges] == [
+        DISCOVER,
+        REGISTER,
+        SHARE,
+        REGISTER,
+        SHARE,
+    ]
+
+
+async def test_smart_session_ended_by_the_hub(
+    smart_transport: TapoKasaTpapTransport, smart_wire: TpapWire
+) -> None:
+    """Test the code a hub answers to a frame of a session it ended."""
+    await smart_transport.async_send(INFO)
+    smart_wire.expire()
+
+    with pytest.raises(TapoKasaRetryableError) as raised:
+        await smart_transport.async_send(INFO)
+
+    assert raised.value.code == -2402
+    assert smart_wire.replies[-1] == b'{"error_code":-2402}'
+
+
+async def test_smart_child_out_of_reach_times_out(
+    session: ClientSession, aioclient_mock: AiohttpClientMocker
+) -> None:
+    """Test that a hub that never answers a relayed write times the request out.
+
+    The hub keeps its session, as it was waiting for its paired device.
+    """
+    hub = FakeDevice.load("hub_h100_tpap")
+    wire = TpapWire(aioclient_mock, hub, dialect=TapoKasaDialect.SMART)
+    transport = TapoKasaTpapTransport(session, wire.connection, wire.credentials)
+    hub.offline(child_id := next(iter(hub.children)))
+
+    with pytest.raises(TapoKasaTimeoutError):
+        await transport.async_send(
+            {
+                "method": "control_child",
+                "params": {
+                    "device_id": child_id,
+                    "requestData": {"method": "set_device_info", "params": {}},
+                },
+            }
+        )
+
+    assert transport._channel is not None
+    assert (await transport.async_send(INFO))["error_code"] == 0
+    assert wire.logins == 1
+
+
+async def test_smart_relay_timeout_keeps_the_session(
+    session: ClientSession, aioclient_mock: AiohttpClientMocker
+) -> None:
+    """Test that the request layer keeps the session of a hub that timed a relay out.
+
+    The next request of the hub goes on under the next number, without a new
+    login.
+    """
+    hub = FakeDevice.load("hub_h100_tpap")
+    wire = TpapWire(aioclient_mock, hub, dialect=TapoKasaDialect.SMART)
+    protocol = TapoKasaProtocol(
+        TapoKasaTpapTransport(session, wire.connection, wire.credentials),
+        TapoKasaDialect.SMART,
+    )
+    hub.offline(child_id := next(iter(hub.children)))
+    await protocol.async_call("get_device_info")
+
+    with pytest.raises(TapoKasaTimeoutError):
+        await protocol.async_call(
+            "set_device_info",
+            {},
+            child_id=child_id,
+            priority=TapoKasaPriority.WRITE,
+        )
+
+    await protocol.async_call("get_device_info")
+    assert wire.logins == 1
+    assert _sequence_numbers(wire) == [7, 8, 9]
+
+
+@pytest.mark.parametrize(
+    "extra",
+    [
+        {"cipher_suites": 2},
+        {"cipher_suites": [2]},
+        {"cipher_suites": [1, 2]},
+        {"cipher_suites": "1"},
+        {"encryption": "aes_256_ccm"},
+        {"encryption": ["chacha20_poly1305"]},
+        {"encryption": ["aes_128_ccm", "aes_256_ccm"]},
+        {"encryption": 1},
+    ],
+)
+@pytest.mark.parametrize("dialect", list(TapoKasaDialect))
+async def test_register_settings_the_client_does_not_know(
+    aioclient_mock: AiohttpClientMocker,
+    session: ClientSession,
+    dialect: TapoKasaDialect,
+    extra: JsonObject,
+) -> None:
+    """Test that a cipher the client does not offer ends the login before any proof."""
+    wire = TpapWire(aioclient_mock, dialect=dialect)
+    wire.register_extra = extra
+    transport = TapoKasaTpapTransport(session, wire.connection, wire.credentials)
+
+    with pytest.raises(TapoKasaUnsupportedError) as raised:
+        await transport.async_send(INFO)
+
+    assert raised.value.scheme is TapoKasaEncryption.TPAP
+    assert len(wire.steps(REGISTER)) == 1
+    assert not wire.steps(SHARE)
+
+
+@pytest.mark.parametrize(
+    "extra",
+    [
+        {"cipher_suites": [1], "encryption": ["aes_128_ccm"]},
+        {"cipher_suites": None, "encryption": None},
+        {"iterations": 100_000},
+    ],
+    ids=["lists", "absent", "most_iterations"],
+)
+async def test_register_settings_the_client_takes(
+    smart_transport: TapoKasaTpapTransport, smart_wire: TpapWire, extra: JsonObject
+) -> None:
+    """Test the register answers a login goes on with."""
+    smart_wire.register_extra = extra
+    smart_wire.iterations = extra.get("iterations", smart_wire.iterations)
+
+    assert await smart_transport.async_send(INFO) == INFO_ANSWER
+
+
+@pytest.mark.parametrize(
+    "extra",
+    [
+        {"iterations": 100_001},
+        {"dev_random": b64encode(bytes(31)).decode()},
+        {"dev_random": b64encode(bytes(33)).decode()},
+        {"dev_random": ""},
+        {"dev_random": "%%%"},
+    ],
+)
+async def test_smart_unusable_register_answer(
+    smart_transport: TapoKasaTpapTransport, smart_wire: TpapWire, extra: JsonObject
+) -> None:
+    """Test that an exchange a hub describes wrongly is given up before any proof."""
+    smart_wire.register_extra = extra
+
+    with pytest.raises(TapoKasaResponseError):
+        await smart_transport.async_send(INFO)
+
+    assert not smart_wire.steps(SHARE)
+
+
+@given(FINITE_VALUES)
+@example(100_000)
+@example(100_001)
+@example(True)
+def test_iterations_are_total(value: Any) -> None:
+    """Test that any number of iterations is taken within bounds or refused."""
+    try:
+        iterations = tpap_module._iterations(value)
+    except ValueError:
+        return
+    assert type(iterations) is int
+    assert 0 < iterations <= 100_000
+
+
+@given(
+    st.fixed_dictionaries(
+        {}, optional={"error_code": FINITE_VALUES, "result": FINITE_VALUES}
+    )
+)
+@example(SMART_DISCOVERY)
+def test_discover_check_is_total(reply: JsonObject) -> None:
+    """Test that a discover answer is taken or refused as unsupported, nothing else."""
+    refusal: TapoKasaUnsupportedError | None = None
+    try:
+        tpap_module._check_offer(reply, SMART_CONNECTION)
+    except TapoKasaUnsupportedError as err:
+        refusal = err
+
+    assert refusal is None or refusal.scheme is TapoKasaEncryption.TPAP
+
+
+@given(st.text(max_size=30), st.text(max_size=30))
+def test_smart_credential_agrees_with_the_device(username: str, password: str) -> None:
+    """Test that the client and the device derive the same credential."""
+    device = TpapWire(
+        AiohttpClientMocker(),
+        dialect=TapoKasaDialect.SMART,
+        username=username,
+        password=password,
+    )
+    credentials = TapoKasaCredentials(username=username, password=password)
+    for extra_crypt in (
+        None,
+        {"type": "password_shadow", "params": {"passwd_id": 4}},
+        {"type": "password_shadow", "params": {"passwd_id": 2}},
+    ):
+        device.extra_crypt = extra_crypt
+        assert tpap_module._smart_credential(credentials, extra_crypt) == (
+            device.credential()
+        )
+
+
+@given(
+    JSON_OBJECTS,
+    st.binary(min_size=16, max_size=16),
+    st.binary(min_size=8, max_size=8),
+    st.integers(0, 2**32 - 1),
+)
+def test_frame_round_trip(
+    value: JsonObject, key: bytes, prefix: bytes, start: int
+) -> None:
+    """Test that a frame sealed by the client opens on the device and back."""
+    channel = tpap_module._Channel(
+        url="",
+        cipher=AESCCM(key, tag_length=16),
+        nonce_prefix=prefix,
+        sequence=count(start),
+        deadline=0.0,
+    )
+    device = AESCCM(key, tag_length=16)
+
+    frame = channel.seal(encode_json(value))
+    number = frame[:4]
+    answer = number + device.encrypt(
+        prefix + number, encode_json({"echo": value}), None
+    )
+
+    assert int.from_bytes(number) == start
+    assert loads(device.decrypt(prefix + number, frame[4:], None)) == value
+    assert channel.open(
+        TapoKasaHttpResponse(status=200, body=answer, cookies={}), frame
+    ) == {"echo": value}
+
+
+@pytest.mark.parametrize("fixture", ["hub_h100_tpap", "hub_kh100_tpap"])
+async def test_hub_fixtures_on_the_wire(
+    session: ClientSession, aioclient_mock: AiohttpClientMocker, fixture: str
+) -> None:
+    """Test that every hub fixture of the scheme answers through a real session."""
+    hub = FakeDevice.load(fixture)
+    wire = TpapWire(aioclient_mock, hub, dialect=hub.dialect)
+    transport = TapoKasaTpapTransport(session, wire.connection, wire.credentials)
+
+    assert (hub.encryption, hub.dialect) == ("tpap", TapoKasaDialect.SMART)
+    assert await transport.async_send(INFO) == {"error_code": 0, "result": hub.identity}
+    assert wire.proofs == [True]

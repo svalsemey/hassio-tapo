@@ -111,6 +111,9 @@
       },
       "alarm_trigger_person": {
         "name": "Alarm ob zaznavanju oseb"
+      },
+      "child_lock": {
+        "name": "Otroška zaščita"
       }
     },
     "siren": {
@@ -156,6 +159,89 @@
       },
       "last_alert": {
         "name": "Zadnje opozorilo"
+      },
+      "alarm_source": {
+        "name": "Vir alarma"
+      },
+      "clock_offset": {
+        "name": "Odstopanje ure"
+      },
+      "memory_usage": {
+        "name": "Poraba pomnilnika"
+      },
+      "jamming_signal_strength": {
+        "name": "Raven radijskega šuma"
+      },
+      "report_interval": {
+        "name": "Interval poročanja"
+      },
+      "leak_status": {
+        "name": "Stanje puščanja",
+        "state": {
+          "normal": "Normalno",
+          "water_leak": "Puščanje vode",
+          "water_dry": "Posušeno"
+        }
+      },
+      "last_leak": {
+        "name": "Zadnje puščanje"
+      },
+      "temperature_comfort": {
+        "name": "Temperaturno udobje",
+        "state": {
+          "too_cold": "Prehladno",
+          "comfortable": "Udobno",
+          "too_hot": "Prevroče"
+        }
+      },
+      "humidity_comfort": {
+        "name": "Udobje vlažnosti",
+        "state": {
+          "too_dry": "Presuho",
+          "comfortable": "Udobno",
+          "too_humid": "Prevlažno"
+        }
+      },
+      "temperature_comfort_deviation": {
+        "name": "Odstopanje od temperaturnega udobja"
+      },
+      "usage_today": {
+        "name": "Uporaba danes"
+      },
+      "usage_past_7_days": {
+        "name": "Uporaba v zadnjih 7 dneh"
+      },
+      "usage_past_30_days": {
+        "name": "Uporaba v zadnjih 30 dneh"
+      },
+      "valve_state": {
+        "name": "Stanje ventila",
+        "state": {
+          "error": "Napaka",
+          "calibrating": "Umerjanje",
+          "summer_mode": "Poletni način",
+          "hold": "Zadržana nastavljena temperatura",
+          "heating": "Ogrevanje",
+          "idle": "Nedejavno"
+        }
+      },
+      "next_schedule": {
+        "name": "Naslednji urnik"
+      },
+      "humidity_offset": {
+        "name": "Popravek vlažnosti"
+      },
+      "boost_end": {
+        "name": "Konec načina povečanja"
+      },
+      "hold_end": {
+        "name": "Konec zadržane nastavljene temperature"
+      },
+      "device_time": {
+        "name": "Čas naprave"
+      },
+      "ip_address": {
+        "name": "Naslov IP"
       }
     },
     "light": {
@@ -196,6 +282,12 @@
       },
       "sync_clock": {
         "name": "Sinhroniziraj uro"
+      },
+      "pair": {
+        "name": "Seznani novo napravo"
+      },
+      "unpair": {
+        "name": "Prekliči seznanitev naprave"
       }
     },
     "number": {
@@ -231,6 +323,15 @@
       },
       "ring_duration": {
         "name": "Trajanje zvonjenja"
+      },
+      "temperature_offset": {
+        "name": "Popravek temperature"
+      },
+      "minimum_temperature": {
+        "name": "Najnižja temperatura"
+      },
+      "maximum_temperature": {
+        "name": "Najvišja temperatura"
       }
     },
     "select": {
@@ -393,6 +494,30 @@
           "15_minutes": "15 minut",
           "30_minutes": "30 minut"
         }
+      },
+      "siren_volume": {
+        "name": "Glasnost sirene",
+        "state": {
+          "mute": "Utišano",
+          "low": "Nizka",
+          "normal": "Običajna",
+          "high": "Visoka"
+        }
+      },
+      "led_mode": {
+        "name": "Način lučke LED",
+        "state": {
+          "always": "Vedno vklopljena",
+          "never": "Vedno izklopljena",
+          "night_mode": "Ponoči izklopljena"
+        }
+      },
+      "temperature_unit": {
+        "name": "Enota temperature",
+        "state": {
+          "celsius": "Stopinje Celzija",
+          "fahrenheit": "Stopinje Fahrenheita"
+        }
       }
     },
     "event": {
@@ -402,6 +527,78 @@
           "event_type": {
             "state": {
               "ring": "Zvonjenje"
+            }
+          }
+        }
+      },
+      "motion": {
+        "name": "Gibanje",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "motion": "Gibanje"
+            }
+          }
+        }
+      },
+      "contact": {
+        "name": "Kontakt",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "opened": "Odprto",
+              "closed": "Zaprto",
+              "left_open": "Puščeno odprto"
+            }
+          }
+        }
+      },
+      "leak": {
+        "name": "Puščanje",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "leak_detected": "Zaznano puščanje",
+              "leak_cleared": "Puščanje je prenehalo"
+            }
+          }
+        }
+      },
+      "comfort": {
+        "name": "Udobje",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "too_dry": "Presuho",
+              "too_humid": "Prevlažno",
+              "too_hot": "Prevroče",
+              "too_cold": "Prehladno"
+            }
+          }
+        }
+      },
+      "button": {
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "single_press": "Enojni pritisk",
+              "double_press": "Dvojni pritisk",
+              "rotate_clockwise": "Zasukano v smeri urnega kazalca",
+              "rotate_counterclockwise": "Zasukano v nasprotni smeri urnega kazalca"
+            }
+          },
+          "degrees": {
+            "name": "Stopinje"
+          }
+        }
+      },
+      "press": {
+        "name": "Pritisk",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "turned_on": "Vklopljeno",
+              "turned_off": "Izklopljeno"
             }
           }
         }
@@ -442,6 +639,51 @@
           "off": "Čisto",
           "on": "Zaznano"
         }
+      },
+      "overheated": {
+        "name": "Pregretje"
+      },
+      "cloud_connection": {
+        "name": "Povezava z oblakom"
+      },
+      "battery_low": {
+        "name": "Prazna baterija"
+      },
+      "leak_alarm": {
+        "name": "Alarm puščanja"
+      },
+      "temperature_warning": {
+        "name": "Opozorilo o temperaturi"
+      },
+      "humidity_warning": {
+        "name": "Opozorilo o vlažnosti"
+      },
+      "double_press": {
+        "name": "Zaznavanje dvojnega pritiska"
+      },
+      "valve_error": {
+        "name": "Napaka ventila"
+      },
+      "summer_mode": {
+        "name": "Poletni način"
+      },
+      "external_sensor": {
+        "name": "Zunanje tipalo temperature"
+      },
+      "boost": {
+        "name": "Način povečanja"
+      },
+      "hold": {
+        "name": "Zadržana nastavljena temperatura"
+      },
+      "hub_recording": {
+        "name": "Snemanje v shrambo zvezdišča"
+      },
+      "continuous_recording": {
+        "name": "Neprekinjeno snemanje"
+      },
+      "backup_wifi": {
+        "name": "Rezervni Wi-Fi"
       }
     },
     "media_player": {
@@ -470,6 +712,9 @@
     },
     "child_offline": {
       "message": "Zvezdišče poroča, da naprava ni povezana"
+    },
+    "child_removed": {
+      "message": "Naprava ni več seznanjena s svojim zvezdiščem in jo je mogoče izbrisati na strani naprave"
     },
     "invalid_auth": {
       "message": "Naprava je zavrnila poverilnice"
@@ -521,6 +766,9 @@
     },
     "update_install_interrupted": {
       "message": "Entiteta vdelane programske opreme je bila odstranjena pred koncem posodobitve vdelane programske opreme"
+    },
+    "update_check_installing": {
+      "message": "Naprava namešča posodobitev vdelane programske opreme, novo vdelano programsko opremo preverite, ko se konča"
     },
     "motor_busy": {
       "message": "Motor kamere je zaseden, poskusite znova, ko se ustavi"
@@ -602,6 +850,57 @@
     },
     "camera_account_refused": {
       "message": "Naprava je zavrnila račun kamere, preverite ga v aplikaciji Tapo in znova konfigurirajte vnos"
+    },
+    "unsupported_setting": {
+      "message": "Naprava ne podpira te nastavitve"
+    },
+    "invalid_params": {
+      "message": "Naprava je zavrnila vrednosti, poslane z zahtevo {method}"
+    },
+    "child_failure": {
+      "message": "Naprava ni dokončala zahteve {method}, ki ji jo je posredovalo njeno zvezdišče"
+    },
+    "third_party_compatibility": {
+      "message": "Naprava zavrača prijavo, dokler v aplikaciji Tapo ni vklopljena združljivost z drugimi ponudniki"
+    },
+    "summer_mode_active": {
+      "message": "Ventil je v poletnem načinu in ne ogreva, dokler poletnega načina ne izklopite v aplikaciji Tapo"
+    },
+    "unknown_tone": {
+      "message": "Sirena nima zvoka z imenom {tone}"
+    },
+    "siren_duration_range": {
+      "message": "Trajanje sirene mora biti med {min} in {max} sekundami"
+    },
+    "siren_volume_zero": {
+      "message": "Glasnost sirene mora biti pri tej napravi večja od 0"
+    },
+    "pairing_in_progress": {
+      "message": "Zvezdišče že išče naprave za seznanitev"
+    },
+    "firmware_download_failed": {
+      "message": "Naprava ni mogla prenesti nove vdelane programske opreme"
+    },
+    "firmware_check_failed": {
+      "message": "Nova vdelana programska oprema ni prestala preverjanja namestitve naprave"
+    },
+    "firmware_transfer_failed": {
+      "message": "Zvezdišče ni moglo prenesti nove vdelane programske opreme v napravo"
+    },
+    "firmware_failed": {
+      "message": "Posodobitev vdelane programske opreme ni uspela, koda napake {code}"
+    },
+    "remove_root_device": {
+      "message": "Naprava {device} predstavlja svoj konfiguracijski vnos in je ni mogoče izbrisati posebej: namesto tega izbrišite konfiguracijski vnos"
+    },
+    "remove_paired_device": {
+      "message": "Naprava {device} je še vedno seznanjena z zvezdiščem {hub}: prekličite seznanitev z gumbom Prekliči seznanitev naprave ali v aplikaciji Tapo, nato bo sama izginila iz Home Assistanta ali pa jo bo mogoče izbrisati"
+    },
+    "remove_paired_camera": {
+      "message": "Naprava {device} je še vedno seznanjena z zvezdiščem {hub}: prekličite njeno seznanitev z zvezdiščem v aplikaciji Tapo, nato bo sama izginila iz Home Assistanta ali pa jo bo mogoče izbrisati"
+    },
+    "remove_listed_camera": {
+      "message": "Zvezdišče {hub} še vedno navaja napravo {device}: odstranite jo iz zvezdišča v aplikaciji Tapo, nato bo sama izginila iz Home Assistanta ali pa jo bo mogoče izbrisati"
     }
   },
   "config": {
@@ -609,7 +908,7 @@
     "step": {
       "user": {
         "title": "Dodaj napravo TP-Link",
-        "description": "Vnesite naslov kamere, zvonca, zvezdišča za kamere ali gonga Tapo. Naprava se nato brez kakršnih koli poverilnic prepozna, da se ugotovi, kako se prijavlja.",
+        "description": "Vnesite naslov kamere, zvonca, gonga ali zvezdišča Tapo ali zvezdišča Kasa. Naprava se nato brez kakršnih koli poverilnic prepozna, da se ugotovi, kako se prijavlja.",
         "data": {
           "host": "Gostitelj",
           "port": "Vrata"
@@ -656,6 +955,14 @@
       "discovery_confirm": {
         "title": "Odkrita naprava TP-Link",
         "description": "Ali želite nastaviti {name} ({host})? Nato boste vnesli poverilnice, s katerimi se naprava prijavlja."
+      },
+      "discovery_confirm_hub": {
+        "title": "Odkrita naprava TP-Link",
+        "description": "Ali želite {name} ({host}) nastaviti samostojno? Naprava je dosegljiva tudi prek {hub}: ko jo dodate tukaj, je dosegljiva neposredno, z vsem, kar ponuja, {hub} pa je ne prikazuje več. Nato boste vnesli poverilnice, s katerimi se naprava prijavlja."
+      },
+      "hub_confirm": {
+        "title": "Odkrita naprava TP-Link",
+        "description": "Ali želite {name} ({host}) nastaviti samostojno? Naprava je dosegljiva tudi prek {hub}: ko jo dodate tukaj, je dosegljiva neposredno, z vsem, kar ponuja, {hub} pa je ne prikazuje več."
       },
       "reauth_confirm": {
         "title": "Ponovno preverjanje pristnosti",
@@ -713,11 +1020,16 @@
       "invalid_auth": "Naprava je zavrnila poverilnice. Preverite jih, pri kameri, zvoncu ali zvezdišču pa tudi, ali je v aplikaciji Tapo omogočena združljivost z drugimi ponudniki",
       "invalid_host": "Vnesite veljaven IP-naslov ali ime gostitelja",
       "invalid_stream_auth": "Naprava je zavrnila račun kamere, preverite njegovo uporabniško ime in geslo",
+      "login_scheme": "Naprava je prešla na drug način prijave, na primer po posodobitvi vdelane programske opreme, in je zavrnila prijavo tudi z njim. Prepričajte se, da je integracija posodobljena, nato znova vnesite naslov naprave, da se znova prepozna",
+      "third_party_compatibility": "Naprava zavrača lokalne aplikacije. V aplikaciji Tapo, ko je naprava povezana, vklopite združljivost z drugimi ponudniki v meniju Jaz > Storitve drugih ponudnikov ali jo izklopite in znova vklopite, če je že vklopljena, nato poskusite znova. Če naprava še vedno zavrača, jo znova zaženite",
       "unsupported_device": "Naprava ali njen način prijave ni podprt"
     },
     "abort": {
+      "account_locked": "Naprava je po preveč neuspelih poskusih začasno onemogočila prijave, poskusite znova čez {minutes} min",
       "already_configured": "Naprava je že konfigurirana",
       "cannot_connect": "Naprava ni dosegljiva ali ni pravočasno odgovorila",
+      "invalid_auth": "Naprava je zavrnila poverilnice. Preverite jih, pri kameri, zvoncu ali zvezdišču pa tudi, ali je v aplikaciji Tapo omogočena združljivost z drugimi ponudniki",
+      "third_party_compatibility": "Naprava zavrača lokalne aplikacije. V aplikaciji Tapo, ko je naprava povezana, vklopite združljivost z drugimi ponudniki v meniju Jaz > Storitve drugih ponudnikov ali jo izklopite in znova vklopite, če je že vklopljena, nato poskusite znova. Če naprava še vedno zavrača, jo znova zaženite",
       "unique_id_mismatch": "Naprava na tem naslovu ni naprava tega vnosa",
       "unsupported_device": "Naprava ali njen način prijave ni podprt"
     }
@@ -732,9 +1044,12 @@
         },
         "data_description": {
           "rtsp_transport": "Način prenosa video tokov iz naprave. TCP deluje v vsakem omrežju: spremenite ga le, če se tokovi ne predvajajo.",
-          "time_sync": "Ohranja uro naprave usklajeno s Home Assistantom pri napravi brez dostopa do interneta, ki ne more doseči časovnega strežnika. Ura se nastavlja prek ONVIF, zato ta možnost potrebuje račun kamere."
+          "time_sync": "Ohranja uro naprave usklajeno s Home Assistantom pri napravi brez dostopa do interneta, ki ne more doseči časovnega strežnika. Kamera ali zvonec prejme čas prek ONVIF, zato potrebuje račun kamere; zvezdišče Tapo H100 ali H110 in zvezdišče Kasa KH100 ga prejmeta neposredno."
         }
       }
+    },
+    "abort": {
+      "camera_account_required": "Možnosti kamere ali zvonca, prenos toka in sinhronizacija ure, potrebujejo račun kamere. Račun dodajte s ponovno konfiguracijo naprave. Kamera ali zvonec na baterije ne podpira računa kamere, zato nima možnosti"
     }
   },
   "selector": {
@@ -782,6 +1097,26 @@
     "onvif_failed": {
       "title": "Zaznave naprave {name} ne prihajajo",
       "description": "Naprava {name} še naprej zavrača naročnino na svoje zaznave. Znova zaženite napravo. Home Assistant poskuša znova in ta težava izgine, ko zaznave spet začnejo prihajati."
+    },
+    "login_scheme": {
+      "title": "Naprava {name} je spremenila način prijave",
+      "description": "Naprava {name} je spremenila način sprejemanja prijav, na primer po posodobitvi vdelane programske opreme, in Home Assistant se z novim načinom ni mogel prijaviti. Posodobite integracijo, jo znova konfigurirajte, da se prepričate, da je naslov naprave še vedno pravilen, in preverite račun v aplikaciji Tapo. Ta težava izgine ob naslednji uspešni prijavi."
+    },
+    "third_party_compatibility": {
+      "title": "Naprava {name} zavrača prijavo Home Assistanta",
+      "description": "Naprava {name} zavrača prijavo lokalnih aplikacij. V aplikaciji Tapo odprite stran Storitve drugih ponudnikov in vklopite združljivost z drugimi ponudniki; če je že vklopljena, jo izklopite in znova vklopite. Ta težava izgine ob naslednji uspešni prijavi."
+    },
+    "sd_card": {
+      "title": "Kartica SD naprave {name} potrebuje pozornost",
+      "description": "Naprava {name} poroča o težavi s svojo kartico SD, zato se njeni posnetki morda ne shranjujejo. Preverite kartico v aplikaciji Tapo, nato jo formatirajte ali zamenjajte. Ta težava izgine, ko kartica znova deluje pravilno."
+    },
+    "device_locked": {
+      "title": "Naprava {name} je začasno onemogočila prijave",
+      "description": "Naprava {name} po preveč neuspelih poskusih {minutes} minut zavrača prijave, Home Assistant pa do takrat čaka, preden se znova prijavi. Prepričajte se, da se nobena druga aplikacija ne poskuša prijaviti v napravo z napačnimi poverilnicami. Ta težava izgine, ko je prijava sprejeta."
+    },
+    "device_unreachable": {
+      "title": "Naprava {name} ni dosegljiva",
+      "description": "Naprava {name} se že več ur ne odziva. Prepričajte se, da je vklopljena in povezana v omrežje ter da se njen naslov ni spremenil; če se je, znova konfigurirajte integracijo z novim naslovom. Ta težava izgine, ko se naprava znova odzove."
     }
   },
   "services": {

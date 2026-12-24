@@ -327,7 +327,7 @@ class TapoKasaLight(TapoKasaEntity, LightEntity):
         await self._async_send(last)
 
     def _level_requests(self, brightness: int | None) -> list[TapoKasaRequest]:
-        """Return the request that writes the level of a brightness, if it changes it."""
+        """Return the request that sets the level of a brightness, if it changes it."""
         if (
             brightness is None
             or (level := self.entity_description.level) is None

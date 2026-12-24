@@ -15,9 +15,11 @@ announces login generation 4 or a `tpap` offer on port 443 (for example a
 C101 hardware 5.0 on firmware 1.4.3, a C510W on firmware 1.3.4), and plugs,
 switches, hubs and robot vacuums of the SMART family on recent firmware (for
 example P110 EU 1.4.0, P100 UK 1.4.0, EP25 1.4.1, KP125M 1.4.1, HS200 1.4.0,
-S505D 1.4.0, H110 1.5.4, RV20 1.3.0). The integration
+S505D 1.4.0, RV20 1.3.0; Unconfirmed: H110 1.5.4). The integration
 (`custom_components/tapo_kasa`, version 0.0.1) implements TPAP for the camera
-dialect only.
+dialect and for the devices of the SMART dialect it drives (smart hubs and
+chimes), with the password forms and the channel cipher listed below; the
+other forms and ciphers are refused as unsupported.
 
 The older camera logins on the same port are described in
 [Camera HTTPS control channel](camera-channel.md); the JSON requests carried
@@ -53,8 +55,8 @@ Scalars are big-endian unsigned integers.
 | Device type | How it announces TPAP | Port and URL scheme | Status in the integration |
 |---|---|---|---|
 | `SMART.IPCAMERA`, `SMART.TAPODOORBELL`, camera hubs (`SMART.TAPOHUB` with `is_support_https: true`) | Discovery: top-level `encrypt_type: ["4"]` with `tpap: {"noc":1,"pake":[2],"port":443,"tls":1}`, or management scheme `TPAP`. HTTP: the first request of the older login answered `{"error_code":-40211}` | 443, `https` | Supported (`TapoKasaEncryption.TPAP`, `TapoKasaDialect.CAMERA`) |
-| `SMART.TAPOPLUG`, `SMART.KASAPLUG`, `SMART.KASASWITCH`, `SMART.TAPOSWITCH` on recent firmware | Discovery: `tpap` with `tls: 0`, `port: 80`, `pake: [2]`, `dac: 0`, `noc: 0`, and `tpap_preferred: true` | 80, `http` | Not supported: the identification refuses a SMART family whose scheme is not KLAP (`_identify` in `client/probe.py`). |
-| `SMART.TAPOHUB` (H100, H110), `SMART.KASAHUB` (KH100) | KH100 1.7.5 lists the component `tpap` and announces `tpap_preferred: false` while it speaks KLAP; H110 1.5.4 asks the `passwd_id` 4 password form | 80, `http` | Not supported (see [Hubs](../devices/hubs.md)). |
+| `SMART.TAPOPLUG`, `SMART.KASAPLUG`, `SMART.KASASWITCH`, `SMART.TAPOSWITCH` on recent firmware | Discovery: `tpap` with `tls: 0`, `port: 80`, `pake: [2]` (or `[2, 5]`), `dac` and `noc` both 0 or both 1, and `tpap_preferred: true` | 80, `http` | The login is implemented for the SMART dialect, but these families are not supported as devices: `device_kind` refuses them after the identification. |
+| `SMART.TAPOHUB` (H100, H110), `SMART.KASAHUB` (KH100), `SMART.TAPOCHIME` | Discovery: management scheme `TPAP`, or a `tpap` offer holding `pake` `2`. KH100 1.7.5 lists the component `tpap` and announces `tpap_preferred: false` while it speaks KLAP. Unconfirmed: that an H110 on 1.5.4 asks the `passwd_id` 4 password form. Unconfirmed: an H100 on firmware 1.7.10 speaks TPAP, and which `passwd_id` and channel ciphers it asks for | 80, `http` | Supported (`TapoKasaEncryption.TPAP`, `TapoKasaDialect.SMART`); see [Hubs](../devices/hubs.md). |
 | `SMART.TAPOROBOVAC` (RV20 1.3.0) | `tpap` with `tls: 2`, `port: 4433`, `dac: 1` | 4433, `https` with a certificate of the vendor authority | Not supported. |
 
 A firmware update can move a device from one transport to another (AES or
@@ -71,40 +73,68 @@ The `tpap` object appears in the UDP discovery answer (see
 |---|---|---|
 | `pake` | array of integers | Login secrets the device accepts: `2` the account password (`passcode_type` `userpw`); `0` the default passcode (setup mode, before the device is bound to an account); `1` a setup code; `3` a shared token; `5` seen as the account password on some devices of the IoT range. A device in normal operation lists `[2]`; `[0]` means setup mode. |
 | `port` | integer | Port of the TPAP login and channel. |
-| `tls` | integer | `0`: plain HTTP; `1`: HTTPS with a certificate nobody can verify; `2`: HTTPS with a certificate issued by the vendor authority. |
-| `dac` | integer | `0` or `1`. Unconfirmed: meaning (`1` seen together with `tls` 2). |
-| `noc` | integer | `0` or `1`. Unconfirmed: meaning (`1` on cameras, `0` on plugs). |
+| `tls` | integer | `0`: plain HTTP; `1`: HTTPS with a certificate nobody can verify; `2`: HTTPS with a certificate signed by the vendor authority. |
+| `dac` | integer | `0` or `1`. Unconfirmed: meaning (`1` seen with `tls` 2 on a robot vacuum and with `tls` 0 on some plugs and switches). |
+| `noc` | integer | `0` or `1`. Unconfirmed: meaning (`1` on cameras and robot vacuums, `0` or `1` on plugs and switches, always equal to `dac` where `dac` is sent). |
 | `user_hash_type` | integer | Present in the `discover` answer of some cameras: `1` when the device expects the account name as `HEX(SHA256("admin"))`; absent or another value for `hex(MD5("admin"))`. |
 | `tpap_preferred` (top level of the discovery answer, next to `tpap`) | boolean | `true` when the device prefers TPAP; `false` when *Third-Party Compatibility* keeps the older scheme available. |
 
 ### How the integration chooses TPAP
 
-Implemented in `client/probe.py`:
+Implemented in `client/probe.py` (see [Discovery](discovery.md) for the
+whole identification):
 
-- `_identify` (UDP discovery): a device of the camera dialect uses
-  `TapoKasaEncryption.TPAP` when `tpap.pake` holds `2` (`_SPAKE_SUITE`) or
-  the management scheme is `TPAP`. The port is the port the user typed, else
-  `tpap.port`, else `mgt_encrypt_schm.http_port`, else 443. The connection is
-  HTTPS when `mgt_encrypt_schm.is_support_https` is `true` or `tpap.tls` is a
-  positive integer. The login generation is left as announced (4 in
-  `encrypt_type`).
-- `_async_probe_camera` (HTTP fallback): the first request of the older
-  camera login (account `admin`, no password) answered `-40211`, or answered
-  with a `result.tpap.pake` list holding `2`, selects TPAP over HTTPS on the
-  probed port (443 unless the user typed one), login generation unknown.
-- A device of the SMART dialect is taken by its management scheme
-  (`mgt_encrypt_schm.encrypt_type`): `KLAP` is accepted, and then spoken,
-  even when a `tpap` offer stands next to it; any other scheme, `TPAP`
-  included, is refused with `TapoKasaUnsupportedError` carrying the scheme in
-  lower case (`"tpap"`).
+- `_identify` (UDP discovery), camera dialect: a camera, doorbell or camera
+  hub uses `TapoKasaEncryption.TPAP` when `tpap.pake` holds `2`
+  (`_SPAKE_SUITE`) or the management scheme is `TPAP`. The port is the port
+  the user typed, else `tpap.port`, else `mgt_encrypt_schm.http_port`, else
+  443. The connection is HTTPS when `mgt_encrypt_schm.is_support_https` is
+  `true` or `tpap.tls` is a positive integer. The login generation is left
+  as announced (4 in `encrypt_type`).
+- `_identify`, SMART dialect: the device uses the scheme its management
+  block announces (`AES`, `KLAP` or `TPAP`, `_SMART_SCHEMES`); a scheme
+  missing from the block is taken as `TPAP` when `tpap.pake` holds `2`. A
+  device that announces `KLAP` or `AES` with a `tpap` offer next to it, as
+  it does while *Third-Party Compatibility* keeps the older scheme, speaks
+  the older scheme; `tpap_preferred: false` without a `tpap` object selects
+  nothing. For `TPAP`, the channel comes from the offer (`offered_channel` in
+  `client/tpap.py`): settings the offer leaves out are those of
+  `_SMART_OFFER` (`tls` 0, port 80, `pake` `[2]`); an offer whose `pake` lacks
+  `2` or holds `0` (setup mode), whose `tls` is neither 0 nor 1, that asks
+  for a device certificate (`dac` 1) or that names no usable port is
+  refused with `TapoKasaUnsupportedError(scheme="tpap")`. A port the user
+  typed wins over the offered one.
+- `_async_probe_tpap` (HTTP identification, first request): the `discover`
+  request on plain HTTP, port 80 unless the user typed one. A `tpap` offer,
+  or `tpap_preferred: true` without one, selects TPAP for the SMART dialect
+  with the offered (or usual) settings. Any other answer passes to the next
+  request.
+- `_async_probe_aes`: an AES key exchange answered `1003` selects TPAP for
+  the SMART dialect, on the probed port, with the usual settings.
+  Unconfirmed: that a firmware that moved to TPAP answers the AES key
+  exchange so.
+- `_async_probe_camera` (HTTP identification, last request): the first
+  request of the older camera login (account `admin`, no password) answered
+  `-40211` is followed by `discover` on the same HTTPS port: an offer
+  selects TPAP for the camera dialect, nothing raises
+  `TapoKasaCompatibilityError`. A first answer with a `result.tpap.pake`
+  list holding `2` selects TPAP at once. The connection is HTTPS unless the
+  offer names `tls` 0; the port is the typed one, else the offered one, else
+  443 (80 over plain HTTP).
+- `async_probe_spake`: a device already configured that refuses its stored
+  scheme is asked `discover` alone, on the channel of its dialect; see
+  [How the integration follows a change of scheme](#how-the-integration-follows-a-change-of-scheme).
 
 ### Third-party compatibility
 
 The Tapo app switch *Me > Third-Party Services > Third-Party Compatibility*
 decides whether a device keeps its older login next to TPAP. Cameras with the
 switch off answer the older login with `-40211`; plugs and hubs with the
-switch on announce `tpap_preferred: false` and keep KLAP or AES. See
-[Camera HTTPS control channel](camera-channel.md#third-party-compatibility-in-the-tapo-app).
+switch on announce `tpap_preferred: false` and keep KLAP or AES. A SMART
+device whose switch is off answers the KLAP `handshake1` and `handshake2`
+with HTTP 403. See
+[Camera HTTPS control channel](camera-channel.md#third-party-compatibility-in-the-tapo-app)
+and [Transports](transports.md#first-exchange-handshake1).
 
 ## Endpoints and HTTP conventions
 
@@ -162,24 +192,33 @@ Posted to the login URL, without any credential.
 |---|---|---|
 | Camera offering TPAP | `{"error_code":0,"result":{"tpap":{"noc":1,"pake":[2],"port":443,"tls":1}}}`, possibly with `user_hash_type` | Offer, and form of the account name. |
 | Camera with firmware that refuses discover (C510W 1.3.4) | `{"error_code":-40209}` | No information; the older login answers `-40211`. |
+| Camera without TPAP firmware | Unconfirmed: `{"error_code":-40210}` | No offer. |
 | Camera speaking the older secure login | `{"error_code":-40413,"result":{"data":{"code":-40401,"encrypt_type":["3"],"time":10,"max_time":10}}}` | Older login offered; this reply counts towards the lockout of the older login. |
-| SMART device without TPAP firmware | `{"error_code":1003}` | TPAP not available. |
+| SMART device without TPAP firmware | Unconfirmed: `{"error_code":1003}` | TPAP not available. |
 | SMART device, compatibility off | `{"error_code":0,"result":{"sub_method":"discover","tpap":{"tls":0,"port":80,"pake":[2],"dac":0,"noc":0},"mac":"00-00-5E-00-53-01"}}` | Offer and MAC address. |
 | SMART device, compatibility on | `result.tpap_preferred: false` without `tpap` | Older scheme kept. |
 | SMART device locked after failed logins | `{"error_code":-2101,…}` | See [Lockout](#lockout). |
 
-On SMART devices, `discover` does not count towards the lockout.
-Unconfirmed: whether it counts on cameras that offer TPAP.
+Unconfirmed: that `discover` does not count towards the lockout of SMART
+devices, and whether it counts on cameras that offer TPAP.
 
 Integration (`_async_login` in `client/tpap.py`): the transport sends
 `discover` once, before its first login (`_username` still `None`), through
-`_async_login_step`, so a lockout announced in the reply is honoured. A reply
+`_async_login_step`, so a lockout announced in the reply is honoured, and
+nothing is sent while a suspension of the device is known. A
+SMART device must grant the request and offer the login the connection
+holds (`_check_offer`): no result, an offer `offered_channel` refuses, a
+transport security other than the connection's, or another port while the
+connection uses one of the usual ports (`AUTOMATIC_PORTS`) raise
+`TapoKasaUnsupportedError(scheme="tpap")`, so that the device is identified
+again; a port the user chose (a forwarded one) is not compared. A reply
 matching `{"result":{"tpap":{"user_hash_type":1}}}` sets the account name to
 `HEX(SHA256("admin"))`; any other reply, refusals included, sets
 `hex(MD5("admin"))`. The result is kept for the life of the transport (until
-the config entry is reloaded). Implemented. The probe does not send
-`discover`; the SMART uses of the reply (`mac`, `tpap_preferred`, `1003`) are
-Not implemented.
+the config entry is reloaded). Implemented. The identification sends
+`discover` as well (`_async_probe_tpap`, `_async_probe_camera`,
+`async_probe_spake` in `client/probe.py`); the `mac` of a SMART reply is not
+read.
 
 ## Register request
 
@@ -190,7 +229,7 @@ Not implemented.
 | Member | JSON type | Value |
 |---|---|---|
 | `sub_method` | string | `pake_register`. |
-| `username` | string | Account name in hash form: `hex(MD5("admin"))` = `21232f297a57a5a743894a0e4a801fc3`, or `HEX(SHA256("admin"))` = `8C6976E5B5410415BDE908BD4DEE15DFB167A9C873FC4BB8A81F6F2AB448A918` when `discover` announced `user_hash_type` 1. Cameras know no other account than `admin`, whatever the account the password belongs to. |
+| `username` | string | Account name in hash form: `hex(MD5("admin"))` = `21232f297a57a5a743894a0e4a801fc3`, or `HEX(SHA256("admin"))` = `8C6976E5B5410415BDE908BD4DEE15DFB167A9C873FC4BB8A81F6F2AB448A918` when `discover` announced `user_hash_type` 1. Cameras know no other account than `admin`, whatever the account the password belongs to. The integration sends the same name to SMART devices (Unconfirmed: that smart hubs and chimes expect the hashed `admin` name too, and not a hash of the account e-mail). |
 | `user_random` | string | `B64` of 32 random bytes `r_u` drawn for this login. |
 | `cipher_suites` | array of integers | `[1]`: SPAKE2+ on P-256 with SHA-256, HKDF-SHA-256 and HMAC-SHA-256. |
 | `encryption` | array of strings | Channel ciphers the client accepts: `aes_128_ccm`; devices also know `aes_256_ccm` and `chacha20_poly1305`. |
@@ -198,7 +237,8 @@ Not implemented.
 
 Integration: `_async_handshake` (`_CIPHER_SUITES`, `_CHANNEL_CIPHERS`,
 `_PASSCODE_TYPE`, `_RANDOM_BYTES`); the members are written in the order
-above. Implemented, with `aes_128_ccm` only.
+above. Implemented, with `aes_128_ccm` only: `aes_256_ccm` and
+`chacha20_poly1305` are Not implemented.
 
 ### Register reply
 
@@ -219,17 +259,24 @@ above. Implemented, with `aes_128_ccm` only.
 Integration (`_prove`, run in a worker thread with `asyncio.to_thread`
 because PBKDF2 and the point arithmetic take tens of milliseconds):
 
-- A missing member, a member that cannot be Base64-decoded, an iteration count that is
-  not an integer between 1 and 1 000 000 (`_MAX_ITERATIONS`, a bound on the
-  work a device that has proved nothing yet can impose), or a `dev_share`
-  that is not a point of the curve raise `TapoKasaResponseError`.
-  Implemented.
-- `cipher_suites`, `encryption` and the length of `dev_random` are not
-  checked; the channel is always AES-128-CCM. Partially implemented: a device
-  that picks another cipher fails at the first frame.
+- A missing member, a member that cannot be Base64-decoded, a `dev_random`
+  of another size than 32 bytes, an iteration count that is not an integer
+  between 1 and 100 000 (`_MAX_ITERATIONS`, a bound on the work a device
+  that has proved nothing yet can impose; no device was seen to ask for
+  more than a few thousand), or a `dev_share` that is not a point of the
+  curve raise `TapoKasaResponseError`. Implemented.
+- `cipher_suites` and `encryption` are checked, for cameras and SMART
+  devices alike, before anything is proved (`_offered`): each must be absent
+  or name the client's choice (`1`, `aes_128_ccm`), alone or as a list of
+  one. Any other choice, such as `aes_256_ccm` or `chacha20_poly1305`, raises
+  `TapoKasaUnsupportedError(scheme="tpap")` before `pake_share`, so no
+  proof is spent and no attempt counts towards the lockout. Implemented.
 - An `extra_crypt` the client does not know raises
-  `TapoKasaUnsupportedError(scheme="tpap")` before `pake_share`, so no proof
-  is spent. Implemented.
+  `TapoKasaUnsupportedError(scheme="tpap")` before `pake_share` as well.
+  Implemented.
+- A register refused with `-2201` or `-2202` (`_UNSUPPORTED_CODES`: the
+  device takes none of the suites, or not the passcode type, the client
+  offers) raises `TapoKasaUnsupportedError(scheme="tpap")`. Implemented.
 
 ## Password forms
 
@@ -243,7 +290,7 @@ hash form of the account password chosen by the device family, then the
 |---|---|---|
 | Cameras, doorbells, camera hubs | `hex(MD5(P))`, 32 lower-case characters | Implemented (first form tried). |
 | Cameras, doorbells, camera hubs | `HEX(SHA256(P))`, 64 upper-case characters | Implemented (second form tried). Unconfirmed: which firmware holds this form. |
-| SMART devices (plugs, switches, hubs) | The account password `P` itself | Not implemented. |
+| SMART devices (plugs, switches, hubs, chimes) | The account password `P` itself | Implemented (`_smart_credential`). |
 | Any device with `pake` `[0]` (setup mode) | The default passcode (see [Default passcode](#default-passcode)) | Not implemented. |
 
 Nothing tells the client which camera form the device holds before a proof
@@ -255,19 +302,23 @@ on the first login of a transport, then only the form that worked
 
 | `type` | `params` | Credential fed to PBKDF2 | Status in the integration |
 |---|---|---|---|
-| absent, `null` or empty | — | The passcode unchanged (cameras). Unconfirmed: SMART devices without `extra_crypt` may use the text `<username>/<password>`. | Implemented for cameras. |
+| absent, `null` or empty | — | The passcode unchanged (cameras). SMART devices: the text `<username>/<password>`, the e-mail address of the account as typed, a slash, and the password. Unconfirmed: that SMART devices without `extra_crypt` use that text. | Implemented. |
 | `password_shadow` | `passwd_id` 1 | MD5-crypt (`$1$`) text of the passcode | Not implemented: `TapoKasaUnsupportedError`. |
-| `password_shadow` | `passwd_id` 2 | `hex(SHA1(passcode))`, 40 characters | Implemented. Seen on P100 1.4.0. |
+| `password_shadow` | `passwd_id` 2 | `hex(SHA1(passcode))`, 40 characters | Implemented. Seen on P100 1.4.0. Unconfirmed: which `passwd_id` each hub asks for. |
 | `password_shadow` | `passwd_id` 3 | `hex(SHA1(hex(MD5(username)) ‖ "_" ‖ MAC))`, MAC in upper case with colons. Unconfirmed: whether the password really takes no part in this form. | Not implemented. |
-| `password_shadow` | `passwd_id` 4 | The passcode unchanged (H110 1.5.4) | Not implemented. |
+| `password_shadow` | `passwd_id` 4 | The passcode unchanged. Unconfirmed: that an H110 on 1.5.4 asks for it. | Implemented for SMART devices (`_PLAIN_SHADOW`). |
 | `password_shadow` | `passwd_id` 5 | SHA-256-crypt (`$5$`) text of the passcode under `passwd_prefix` (and `passwd_rounds`) | Implemented, see below. |
 | `password_authkey` | `authkey_tmpkey`, `authkey_dictionary` | The password masked by exclusive or with the temporary key over the dictionary | Not implemented. Unconfirmed: exact algorithm. |
 | `password_sha_with_salt` | `sha_name` (0 → `admin`, otherwise `user`), `sha_salt` (Base64) | `hex(SHA256(name ‖ salt ‖ password))` | Not implemented. |
 
-Integration: `shadow_credential` in `client/spake2p.py`. The `type` is
-compared without regard to case; `passwd_id` is accepted as an integer or as
-its decimal text. Anything else returns `None`, which `_async_handshake`
-turns into `TapoKasaUnsupportedError(scheme="tpap")`.
+Integration: `shadow_credential` in `client/spake2p.py`, preceded for SMART
+devices by `_smart_credential` in `client/tpap.py` (no `extra_crypt`: the
+user name and password text; `passwd_id` 4: the password; anything else:
+`shadow_credential` applied to the password). The `type` is compared without
+regard to case (`SHADOW_TYPE`); `passwd_id` is accepted as an integer or as
+its decimal text. Anything else (`passwd_id` 1 and 3, `password_authkey`,
+`password_sha_with_salt`) returns `None`, which `_async_handshake` turns into
+`TapoKasaUnsupportedError(scheme="tpap")`.
 
 ### SHA-256-crypt (`passwd_id` 5)
 
@@ -466,9 +517,15 @@ first byte of its sequence number has that value, so the body is read as a
 refusal only when it parses as a JSON object with a non-zero integer
 `error_code`.
 
-Integration (`_refusal_code`, `_Channel.open`): HTTP 401, or a refusal code
-in `RETRYABLE_CODES` or `-40420`, raises `TapoKasaRetryableError` with that
-code; any other refusal code raises `TapoKasaDeviceError`. Implemented.
+Integration (`_refusal_code`, `_Channel.open`): a refusal code of
+`LOCKOUT_CODES` (`-40404`, `-2101`) raises `TapoKasaLockoutError` with the
+duration the refusal tells, which the request layer hands to the transport
+so that the suspension is remembered (see [Lockout](#lockout)); HTTP 401,
+or a refusal code in `RETRYABLE_CODES` or `-40420` (`_SESSION_CODES` of
+`client/tpap.py`, `-2402` included), raises `TapoKasaRetryableError` with
+that code; any other refusal code raises `TapoKasaDeviceError`. A server error (HTTP 500 or
+above) without a refusal code comes from a device too busy to serve the
+frame and raises `TapoKasaConnectionError`. Implemented.
 
 ## Request wrapping
 
@@ -493,8 +550,8 @@ is not `multipleRequest` is sent as a batch of one, and the first element of
 element is returned whole when it carries a non-zero `error_code`, and
 replaced by `{"error_code":-100001}` (`CODE_NOT_QUERIED`, "method left
 unanswered") when it reports a success. A batch request is sent and answered
-as it is. Implemented for the camera dialect; the SMART behaviour is Not
-implemented.
+as it is. A request to a device of the SMART dialect is sent as it is, and
+its answer returned as it is. Implemented.
 
 ## Session lifetime and renewal
 
@@ -509,12 +566,20 @@ Integration:
 - The transport logs in again before a frame when no session exists or the
   lifetime is over (`_Channel.deadline` on the monotonic clock, no margin).
   Implemented.
-- Any failure of an exchange, and a cancellation, forgets the session
-  (`reset`), because the number the device expects next is then unknown. A
-  lost session is reported as `TapoKasaRetryableError`; the request layer
-  pauses 1 s and repeats the query on a new session, up to 3 more times
-  (`TapoKasaProtocol._async_run`, see [Request dialects](requests.md)). The
-  transport itself never repeats a frame. Implemented.
+- A refusal, an answer that cannot be used (wrong sequence number,
+  reflection, tag not verified, no JSON object) and a failed login forget the
+  session (`reset`). A lost session is reported as `TapoKasaRetryableError`;
+  the request layer forgets it as well and repeats a read once, on a new
+  session, after 1 s; a write is not repeated (see
+  [Request dialects](requests.md#retries)). Implemented.
+- A frame whose exchange fails on the way (connection refused or reset, time
+  limit reached), that is cancelled, or that a busy device answers with a
+  server error leaves the session in place: the device binds a session to
+  its token, not to the connection, and a hub that answers late was waiting
+  for a paired device. The next frame takes the next sequence number; a
+  device that refuses it reports the session lost like any other refusal.
+  Implemented.
+- The transport itself never repeats a frame.
 - `reset` keeps what was learned about the device: the account name form
   and the passcode form. Implemented.
 
@@ -527,39 +592,43 @@ Integration:
 
 A proof refusal is a `pake_share` answered with `-40401` or `-40418`
 (`_PROOF_CODES`). When every attempt is refused, the last refusal is raised
-as `TapoKasaAuthError`. Any other failure (lockout, connection, other code)
-ends the login at once, since it says nothing about the passcode form. An
-empty password is refused with `TapoKasaAuthError` without any traffic.
-Implemented.
+as `TapoKasaAuthError`, and the transport then lets no other login out
+until the credentials change (see
+[Transports](transports.md#login-guard-and-suspended-logins)). Any other
+failure (lockout, connection, other code) ends the login at once, since it
+says nothing about the passcode form. An empty password is refused with
+`TapoKasaAuthError` without any traffic. Implemented.
 
 ## Error codes
 
 | Code | Where | Meaning | Integration reaction |
 |---|---|---|---|
-| `-40211` | Older camera login | Firmware that only offers TPAP. | Switch to TPAP (see [Camera HTTPS control channel](camera-channel.md#login-error-codes)). |
-| `-40209` | `discover` on some cameras | Discover refused. | Account name `hex(MD5("admin"))` assumed. |
+| `-40211` | Older camera login | Firmware that only offers TPAP, or *Third-Party Compatibility* off. | `discover` follows: an offer switches to TPAP, no offer raises `TapoKasaCompatibilityError` (see [Camera HTTPS control channel](camera-channel.md#login-error-codes)). |
+| `-40209` | `discover` on some cameras | Discover refused. | Account name `hex(MD5("admin"))` assumed; no offer. |
+| `-40210` | `discover` on a camera without TPAP | Unconfirmed: the answer of such a camera. | No offer. |
 | `-40401` | `pake_share` | Proof refused: wrong password or wrong passcode form. | Next passcode form, then `TapoKasaAuthError` (translation key `invalid_auth`, reauthentication). |
 | `-40401` | Frame | Session unknown. | `TapoKasaRetryableError`, new login. |
 | `-40418` | `pake_share` | TPAP authentication failed. | As `-40401` at `pake_share`. |
 | `-40420` | Frame | TPAP tag signature check failed. | `TapoKasaRetryableError`, new login. |
 | `-40421` | Frame | TPAP session token invalid. | `TapoKasaRetryableError`, new login. |
 | `-40210` | Login request | Protocol format error (request the device cannot use). | `TapoKasaDeviceError` during a login; `TapoKasaRetryableError` on a frame. |
-| `-40404` with `sec_left` | Any login request | Logins suspended (cameras). | `TapoKasaLockoutError`; see [Lockout](#lockout). |
-| `-1501`, `1111`, `1100`, `1003`, `-1005`, `-40412`, `-40411`, `-60502` | Login request | Credentials or account refused. | `TapoKasaAuthError` (`_CREDENTIAL_CODES`), raised at once; no other passcode form is tried. |
-| `1003` | `discover` on SMART devices | TPAP not available on this firmware. | Not implemented (SMART TPAP). |
-| `-2101` | Any login request, `discover` included (SMART devices) | Attempt limit reached: logins locked. `error_info.lockedMinute` (minutes) and `error_info.remainAttempts`. | `TapoKasaDeviceError` (translation key `method_refused`); the lock duration is not read. Partially implemented. |
-| `-2201` | `pake_register` | Cipher suites not supported. | `TapoKasaDeviceError`. |
-| `-2202` | `pake_register` | Passcode type not supported. | `TapoKasaDeviceError`. |
-| `-2203` | `pake_share` | Wrong credentials (SMART devices). | `TapoKasaDeviceError`. Not handled as refused credentials. |
-| `-2402` | Frame | Session invalid (SMART devices). | `TapoKasaDeviceError`. Not handled as a lost session. |
-| Other non-zero | Login request | — | `TapoKasaDeviceError` with the top-level code (or the detail code when the top level has none); `TapoKasaResponseError` when the reply has neither a result nor a code. |
+| `-40404` with `sec_left` | Any login request, or a frame refused in clear text | Logins suspended (cameras). | `TapoKasaLockoutError`; see [Lockout](#lockout). |
+| `-2101` | Any login request, `discover` included, or a frame refused in clear text (SMART devices) | Attempt limit reached: logins suspended. `lockedMinute` (minutes) and `remainAttempts` under `error_info`. | `TapoKasaLockoutError`; see [Lockout](#lockout). |
+| `-1501`, `1111`, `1100`, `1003`, `-1005`, `-40412`, `-2203`, `-40411`, `-60502` | Login request | Credentials or account refused (`-2203`: wrong credentials on SMART devices). | `TapoKasaAuthError` (`_CREDENTIAL_CODES`), raised at once; no other passcode form is tried. |
+| `1003` | `discover` on SMART devices | TPAP not available on this firmware. | No offer: the transport raises `TapoKasaUnsupportedError(scheme="tpap")` (`_check_offer`), the identification passes to the next request. |
+| `-2201` | `pake_register` | Cipher suites not supported. | `TapoKasaUnsupportedError(scheme="tpap")`. |
+| `-2202` | `pake_register` | Passcode type not supported. | `TapoKasaUnsupportedError(scheme="tpap")`. |
+| `-2402` | Frame | Session invalid (SMART devices). | `TapoKasaRetryableError`, new login. |
+| Other non-zero | Login request | — | `TapoKasaDeviceError` with the top-level code (or the last detail code when the top level has none); `TapoKasaResponseError` when the reply has neither a result nor a code. |
 | Other non-zero | Frame | — | `TapoKasaRetryableError` for codes of `RETRYABLE_CODES`, `TapoKasaDeviceError` otherwise. |
 
-Reading order of a login reply (`_login_result`): a `result` object with
-`error_code` 0 or absent is a success; otherwise the detail codes
-(`error_info.code`, `data.code`, `result.code`, `result.data.code`) and then
-the top-level code are searched for a code of `_CREDENTIAL_CODES`; otherwise
-the top-level code, else the last detail code, makes a `TapoKasaDeviceError`.
+Reading order of a login reply: a lockout first (`lockout_of` in
+`client/transport.py`, see [Lockout](#lockout)); then (`_login_result`) a
+`result` object with `error_code` 0 or absent is a success; otherwise the
+detail codes (`error_info.code`, `data.code`, `result.code`,
+`result.data.code`) and the top-level code are searched for `-2201` or
+`-2202`, then for a code of `_CREDENTIAL_CODES`; otherwise the top-level
+code, else the last detail code, makes a `TapoKasaDeviceError`.
 
 ## Lockout
 
@@ -572,12 +641,29 @@ the top-level code, else the last detail code, makes a `TapoKasaDeviceError`.
   after 15 wrong passwords. Unconfirmed: lock duration when `lockedMinute`
   is absent.
 
-Integration: every TPAP login request goes through `_async_login_step` of
-`client/transport.py`, which reads `sec_left` and `-40404` anywhere in the
-reply, raises `TapoKasaLockoutError` and sends nothing until the announced
-end (same behaviour and same translation keys as for the older camera
-login). Implemented for the camera form; `-2101` Not implemented as a
-lockout.
+Integration: every TPAP login request, `discover` included, goes through
+`_async_login_step` and `async_login_request` of `client/transport.py`, and
+every login of the transport through the guard `_async_logged_in`. A reply
+that grants nothing and carries a code of `LOCKOUT_CODES` (`-40404`,
+`-2101`) anywhere, or a duration, raises `TapoKasaLockoutError`, and so does
+a frame refused in clear text with such a code. The duration is the
+largest of `sec_left` (seconds) and `lockedMinute` (minutes) found under
+`error_info`, `data`, `result` or `result.data`, capped at 86 400 s
+(`_MAX_LOCKOUT`); a lockout told without a duration is remembered for
+`LOCKOUT_DELAY` (1800 s), which the log tells once at warning level, and
+raised with those seconds, or with the seconds left of a suspension
+already remembered, which it leaves as it is. `remainAttempts` is not
+read. The suspension is remembered for the device, by the origin of its
+logins, for every transport
+and identification that share the HTTP session of the client, the
+configuration flow included: no login request reaches the device until it
+ends, and the lockout is raised again with the seconds left (see
+[Transports](transports.md#login-guard-and-suspended-logins)). The Home
+Assistant layer raises the repair issue `device_locked` with the minutes
+left (1 800 s, `LOCKOUT_DELAY` in `custom_components/tapo_kasa/client/const.py`,
+when the device told no duration),
+translates the failure as `login_suspended` and retries the setup after the
+lockout. Implemented.
 
 ## Default passcode
 
@@ -597,28 +683,52 @@ are supported.
 One exchange at a time per device: the transport holds `_lock` around the
 login and around each frame, since the sequence numbers only make sense in
 the order the device receives them and two logins would cancel each other.
-The request layer serialises whole queries, and the cameras paired with a
-hub share the session of the hub. Implemented.
+The request layer serialises whole queries behind its priority gate, and
+the devices paired with a hub share the session of the hub. Implemented.
 
 ## How the integration follows a change of scheme
 
-- A camera that answers the older login with `-40211` is switched to TPAP:
-  the config flow logs in again with TPAP once (`_announced_scheme` in
-  `config_flow.py`); a loaded entry is reloaded and the device identified
-  again (`TapoKasaCoordinator.async_handle_failure`, `_async_connect` in
-  `__init__.py`), and the new connection parameters are stored in the entry.
-  Implemented.
-- A TPAP device whose `extra_crypt` is unknown raises
-  `TapoKasaUnsupportedError(scheme="tpap")`; the same path then ends with the
-  translation key `unsupported_device`. Implemented.
-- `renewed_connection` (`coordinator.py`) counts a device known to speak TPAP
-  as speaking the secure camera generation at least, so that a later
-  identification that announces the older login never leads to the
-  plain-hash login. Implemented.
+A firmware update can move a device from AES or KLAP to TPAP, or turn
+*Third-Party Compatibility* off, while the device is configured. The
+integration notices it by the login, never by a timer:
+
+- At a refresh, a device that refuses its stored scheme raises
+  `TapoKasaUnsupportedError` with a scheme (KLAP `handshake1` answered by a
+  web page, AES key exchange answered `1003`, an offer the SMART transport
+  can no longer take) or `TapoKasaCompatibilityError` (KLAP 403, camera
+  `-40211` without an offer). The coordinator schedules one reload of the
+  entry (`async_handle_failure`, info record "Reloading %s because it no
+  longer accepts its login scheme"). Implemented.
+- At setup, `_async_connect` in `__init__.py` meets the same failure and
+  identifies the device again (info record "Identifying %s again because it
+  refuses its stored login scheme"). A device not yet stored with TPAP that
+  named TPAP, or that turned the client away, is first asked `discover`
+  alone on the channel of its dialect (`async_probe_spake`): its UDP
+  announcement may still name the older scheme. When that gives nothing, or
+  the login it gives is refused as well, the full identification follows
+  (`async_probe`). Implemented.
+- The parameters found go through `renewed_connection` (`coordinator.py`):
+  another dialect, or a scheme weaker than the stored one (SMART: AES, then
+  KLAP, then TPAP; camera: passthrough, then TPAP; `_STRENGTHS`), is refused
+  with `TapoKasaUnsupportedError`, since whatever answers in place of the
+  device could announce a weaker scheme to learn the password; the higher of
+  the stored and found login generations is kept. The new parameters are
+  stored in the entry only after a successful login with them. Implemented.
+- A device that still refuses raises a repair issue: `third_party_compatibility`
+  at once for a compatibility refusal, with a setup retry after 30 s at
+  least (`_COMPATIBILITY_RETRY`); `login_scheme` once the identification
+  ended so at `_SCHEME_FAILURES` (2) setup attempts, counted as described
+  under
+  [Identification again after a firmware update](discovery.md#identification-again-after-a-firmware-update).
+  Both are deleted at the next successful login. Implemented.
+- The configuration flow tries the login once more with the scheme a
+  refusal announces (`_announced_scheme` in `config_flow.py`), and otherwise
+  shows `third_party_compatibility` or `login_scheme`. Implemented.
 - The upper-case SHA-256 form of the password is exposed as `media_hash`
-  after a successful TPAP login, whichever passcode form the login used, on
-  the assumption that the media service of these devices takes that form
-  (Unconfirmed). Nothing reads it yet (see [Media](media.md)).
+  after a successful TPAP login of a camera, whichever passcode form the
+  login used, on the assumption that the media service of these devices
+  takes that form (Unconfirmed). Nothing reads it yet (see [Media](media.md)).
+  A SMART device has no `media_hash`.
 
 ## Logging and redaction
 
@@ -635,26 +745,31 @@ hub share the session of the hub. Implemented.
 
 | Feature | Status | Where |
 |---|---|---|
-| TPAP selection for cameras, doorbells and camera hubs (discovery, HTTP probe, `-40211`) | Implemented | `client/probe.py`, `client/passthrough.py` (`_verdict`), `config_flow.py`, `__init__.py` |
-| TPAP for SMART devices (plugs, switches, hubs) | Not implemented | Refused at identification. |
+| TPAP selection for cameras, doorbells and camera hubs (discovery, HTTP probe, `-40211` with `discover`) | Implemented | `client/probe.py`, `client/passthrough.py` (`_async_refusal`), `config_flow.py`, `__init__.py` |
+| TPAP for SMART devices (smart hubs, chimes) | Partially implemented: `passwd_id` 1 and 3, `password_authkey`, `password_sha_with_salt`, `aes_256_ccm` and `chacha20_poly1305` are refused as unsupported | `client/probe.py`, `client/tpap.py` |
 | `discover` and account name form (`user_hash_type`) | Implemented | `TapoKasaTpapTransport._async_login` |
+| Check of the SMART offer against the connection | Implemented | `_check_offer`, `offered_channel` |
 | Register request, `aes_128_ccm` offer | Implemented | `_async_handshake` |
-| Check of `cipher_suites`, `encryption`, `dev_random` length in the register reply | Not implemented | — |
+| Check of `cipher_suites`, `encryption`, `dev_random` length and iteration cap (100 000) in the register reply | Implemented | `_prove`, `_offered`, `_random`, `_iterations` |
 | Camera passcode forms (MD5 lower case, SHA-256 upper case) and memory of the form | Implemented | `_PASSCODE_FORMS`, `_passcode_form` |
+| SMART credential: `<username>/<password>` without `extra_crypt`, password for `passwd_id` 4 | Implemented | `_smart_credential` |
 | `extra_crypt` none, `password_shadow` 2 and 5 | Implemented | `shadow_credential`, `sha256_crypt` |
 | `passwd_rounds` member | Not implemented | Rounds taken from `passwd_prefix`. |
-| `password_shadow` 1, 3, 4, `password_authkey`, `password_sha_with_salt`, SMART raw password | Not implemented | Unknown forms raise `TapoKasaUnsupportedError`. |
+| `password_shadow` 1, 3, `password_authkey`, `password_sha_with_salt` | Not implemented | Unknown forms raise `TapoKasaUnsupportedError`. |
 | SPAKE2+ prover (RFC 9383), point validation | Implemented | `client/spake2p.py` |
 | Constant-time check of `dev_confirm` | Implemented | `_async_handshake` (`bytes_eq`) |
 | AES-128-CCM channel, sequence numbers, reflection and replay refusal | Implemented | `_Channel` |
-| `aes_256_ccm`, `chacha20_poly1305` | Not implemented | — |
+| `aes_256_ccm`, `chacha20_poly1305` | Not implemented | Refused before any proof. |
 | Session lifetime from `expired` | Implemented | `_Channel.deadline` |
-| Lost session detection and new login | Implemented | `_Channel.open`, `TapoKasaProtocol._async_run` |
+| Lost session detection and new login; session kept across connection failures | Implemented | `_Channel.open`, `TapoKasaProtocol._async_attempts` |
 | Camera lockout (`-40404`, `sec_left`) | Implemented | `_async_login_step` |
-| SMART lockout `-2101` (`lockedMinute`) | Not implemented | Reported as a refused request. |
-| `-2203`, `-2402` | Not implemented | Reported as a refused request. |
+| SMART lockout `-2101` (`lockedMinute`, 1800 s when untold), at a login or a frame | Implemented | `lockout_of`, `suspend`, `_Channel.open` |
+| `remainAttempts` | Not implemented | Nothing reads it. |
+| `-2203` as refused credentials, `-2402` as a lost session | Implemented | `AUTH_CODES`, `RETRYABLE_CODES` |
+| `-2201`, `-2202` as an unsupported login | Implemented | `_UNSUPPORTED_CODES` |
+| Change of scheme followed after a firmware update | Implemented | `__init__.py` (`_async_connect`), `async_probe_spake` |
 | Default passcode (`pake` 0), setup code, shared token | Not implemented | On purpose. |
-| `tls` 2 with the vendor certificate authority | Not implemented | — |
+| `tls` 2 with the vendor certificate authority | Not implemented | Offers asking for it are refused. |
 
 ## Known-answer vectors
 
@@ -883,3 +998,7 @@ second frame):
   form of the password whatever the login passcode form.
 - The default passcode formula has not been checked against a device in
   setup mode.
+- Whether an H100 on firmware 1.7.10 speaks TPAP, which `passwd_id` values
+  other than 2 it asks for, and whether it chooses another channel cipher
+  than `aes_128_ccm`.
+- What a camera without TPAP answers to `discover` (`-40210` is assumed).

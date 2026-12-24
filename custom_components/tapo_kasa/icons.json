@@ -150,6 +150,12 @@
       },
       "alarm_trigger_person": {
         "default": "mdi:alarm-light-outline"
+      },
+      "child_lock": {
+        "default": "mdi:lock-open-variant-outline",
+        "state": {
+          "on": "mdi:lock"
+        }
       }
     },
     "siren": {
@@ -204,6 +210,86 @@
       },
       "last_alert": {
         "default": "mdi:motion-sensor"
+      },
+      "alarm_source": {
+        "default": "mdi:alarm-light-outline"
+      },
+      "clock_offset": {
+        "default": "mdi:clock-alert-outline"
+      },
+      "memory_usage": {
+        "default": "mdi:memory"
+      },
+      "jamming_signal_strength": {
+        "default": "mdi:signal-off"
+      },
+      "report_interval": {
+        "default": "mdi:timer-sync-outline"
+      },
+      "leak_status": {
+        "default": "mdi:water-check",
+        "state": {
+          "water_leak": "mdi:water-alert",
+          "water_dry": "mdi:water-off-outline"
+        }
+      },
+      "last_leak": {
+        "default": "mdi:water-alert"
+      },
+      "temperature_comfort": {
+        "default": "mdi:thermometer-check",
+        "state": {
+          "too_cold": "mdi:snowflake-thermometer",
+          "too_hot": "mdi:sun-thermometer"
+        }
+      },
+      "humidity_comfort": {
+        "default": "mdi:water-check",
+        "state": {
+          "too_dry": "mdi:water-off",
+          "too_humid": "mdi:water-alert"
+        }
+      },
+      "temperature_comfort_deviation": {
+        "default": "mdi:thermometer-alert"
+      },
+      "usage_today": {
+        "default": "mdi:timer-outline"
+      },
+      "usage_past_7_days": {
+        "default": "mdi:timer-outline"
+      },
+      "usage_past_30_days": {
+        "default": "mdi:timer-outline"
+      },
+      "valve_state": {
+        "default": "mdi:radiator",
+        "state": {
+          "error": "mdi:alert-circle-outline",
+          "calibrating": "mdi:tune-vertical",
+          "summer_mode": "mdi:radiator-off",
+          "hold": "mdi:pause-circle-outline",
+          "heating": "mdi:fire",
+          "idle": "mdi:radiator-disabled"
+        }
+      },
+      "next_schedule": {
+        "default": "mdi:calendar-clock"
+      },
+      "humidity_offset": {
+        "default": "mdi:water-percent"
+      },
+      "boost_end": {
+        "default": "mdi:timer-sand"
+      },
+      "hold_end": {
+        "default": "mdi:timer-sand"
+      },
+      "device_time": {
+        "default": "mdi:clock-outline"
+      },
+      "ip_address": {
+        "default": "mdi:ip-network"
       }
     },
     "light": {
@@ -256,6 +342,12 @@
       },
       "sync_clock": {
         "default": "mdi:timer-sync-outline"
+      },
+      "pair": {
+        "default": "mdi:link-plus"
+      },
+      "unpair": {
+        "default": "mdi:link-off"
       }
     },
     "number": {
@@ -291,6 +383,9 @@
       },
       "ring_duration": {
         "default": "mdi:timer-music-outline"
+      },
+      "temperature_offset": {
+        "default": "mdi:thermometer-plus"
       }
     },
     "select": {
@@ -385,6 +480,30 @@
       },
       "spotlight_duration": {
         "default": "mdi:timer-outline"
+      },
+      "siren_volume": {
+        "default": "mdi:volume-high",
+        "state": {
+          "mute": "mdi:volume-off",
+          "low": "mdi:volume-low",
+          "normal": "mdi:volume-medium",
+          "high": "mdi:volume-high"
+        }
+      },
+      "led_mode": {
+        "default": "mdi:led-on",
+        "state": {
+          "always": "mdi:led-on",
+          "never": "mdi:led-off",
+          "night_mode": "mdi:weather-night"
+        }
+      },
+      "temperature_unit": {
+        "default": "mdi:thermometer",
+        "state": {
+          "celsius": "mdi:temperature-celsius",
+          "fahrenheit": "mdi:temperature-fahrenheit"
+        }
       }
     },
     "binary_sensor": {
@@ -429,6 +548,69 @@
         "state": {
           "on": "mdi:alert-circle-outline"
         }
+      },
+      "leak_alarm": {
+        "default": "mdi:bell-outline",
+        "state": {
+          "on": "mdi:bell-ring"
+        }
+      },
+      "temperature_warning": {
+        "default": "mdi:thermometer-check",
+        "state": {
+          "on": "mdi:thermometer-alert"
+        }
+      },
+      "humidity_warning": {
+        "default": "mdi:water-check",
+        "state": {
+          "on": "mdi:water-alert"
+        }
+      },
+      "double_press": {
+        "default": "mdi:gesture-tap",
+        "state": {
+          "on": "mdi:gesture-double-tap"
+        }
+      },
+      "summer_mode": {
+        "default": "mdi:radiator",
+        "state": {
+          "on": "mdi:radiator-off"
+        }
+      },
+      "external_sensor": {
+        "default": "mdi:thermometer-lines"
+      },
+      "boost": {
+        "default": "mdi:fire-off",
+        "state": {
+          "on": "mdi:fire"
+        }
+      },
+      "hold": {
+        "default": "mdi:pause-circle-outline",
+        "state": {
+          "on": "mdi:pause-circle"
+        }
+      },
+      "hub_recording": {
+        "default": "mdi:harddisk",
+        "state": {
+          "off": "mdi:harddisk-remove"
+        }
+      },
+      "continuous_recording": {
+        "default": "mdi:record-rec",
+        "state": {
+          "off": "mdi:record"
+        }
+      },
+      "backup_wifi": {
+        "default": "mdi:wifi-sync",
+        "state": {
+          "off": "mdi:wifi-cancel"
+        }
       }
     },
     "media_player": {
@@ -452,6 +634,68 @@
       },
       "second_lens_sd_stream": {
         "default": "mdi:video-outline"
+      }
+    },
+    "event": {
+      "contact": {
+        "default": "mdi:door",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "opened": "mdi:door-open",
+              "closed": "mdi:door-closed",
+              "left_open": "mdi:door-open"
+            }
+          }
+        }
+      },
+      "leak": {
+        "default": "mdi:water",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "leak_detected": "mdi:water-alert",
+              "leak_cleared": "mdi:water-check"
+            }
+          }
+        }
+      },
+      "comfort": {
+        "default": "mdi:home-thermometer",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "too_dry": "mdi:water-off",
+              "too_humid": "mdi:water-alert",
+              "too_hot": "mdi:sun-thermometer",
+              "too_cold": "mdi:snowflake-thermometer"
+            }
+          }
+        }
+      },
+      "button": {
+        "default": "mdi:gesture-tap-button",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "single_press": "mdi:gesture-tap",
+              "double_press": "mdi:gesture-double-tap",
+              "rotate_clockwise": "mdi:rotate-right",
+              "rotate_counterclockwise": "mdi:rotate-left"
+            }
+          }
+        }
+      },
+      "press": {
+        "default": "mdi:light-switch",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "turned_on": "mdi:toggle-switch",
+              "turned_off": "mdi:toggle-switch-off"
+            }
+          }
+        }
       }
     }
   },

@@ -289,7 +289,7 @@ and doorbells paired with a hub.
 |---|---|---|---|---|
 | Motion detection on or off | `switch` | `motion_detection` (Motion detection) | Two `motion_detection` descriptions of `SWITCHES` in `custom_components/tapo_kasa/switch.py`: one for devices reached directly (`exists_fn=is_root`, per lens), one for hub children (`exists_fn=is_child`, `params_fn=_child_motion_params`) | Implemented |
 | Motion sensitivity level | `select` | `motion_detection_sensitivity` (Motion detection sensitivity) | `motion_detection_sensitivity` of `SELECTS` in `custom_components/tapo_kasa/select.py`; writes the word with 20, 50 or 80 | Implemented |
-| Motion digital sensitivity | `number` | `motion_detection_sensitivity` (Motion detection digital sensitivity) | `motion_detection_sensitivity` of `NUMBERS` in `custom_components/tapo_kasa/number.py`; slider 1 to 100 | Implemented (the device also accepts 0, which the slider does not offer) |
+| Motion digital sensitivity | `number` | `motion_detection_sensitivity` (Motion detection digital sensitivity) | `motion_detection_digital_sensitivity` (description key, translation key `motion_detection_sensitivity`) of `NUMBERS` in `custom_components/tapo_kasa/number.py`; slider 1 to 100 | Implemented (the device also accepts 0, which the slider does not offer) |
 | Motion detection of the camera entity | `camera` | `motion_detection_enabled`, actions `camera.enable_motion_detection` and `camera.disable_motion_detection` | `TapoKasaCamera` in `custom_components/tapo_kasa/camera.py`, which writes through the `motion_detection` switch description | Implemented |
 | Motion | `binary_sensor` | `motion` (Motion) | `motion` of `BINARY_SENSORS` in `custom_components/tapo_kasa/binary_sensor.py` | Implemented, for mains powered devices with the camera account |
 | `people_enabled`, `vehicle_enabled`, `enhanced` | none | none | none | Not implemented |
@@ -705,7 +705,7 @@ account (`onvif_factory`). The topics and items are mapped by `ONVIF_TOPICS`
 and `TapoKasaOnvifDetection` in `custom_components/tapo_kasa/client/onvif.py`.
 Each binary sensor of `BINARY_SENSORS` (`custom_components/tapo_kasa/binary_sensor.py`)
 is on while any of the properties of its detection (topic and source items)
-is on; the line crossing and package sensors, whose detections are instants,
+is on, at most 16 of them kept at once; the line crossing and package sensors, whose detections are instants,
 turn off 30 s after the last detection unless the device reports the end
 first, and the `Initialized` messages never turn them on. A sensor is
 unavailable while the subscription fails. A sensor exists when the device
@@ -935,7 +935,7 @@ sensors to 0.
 
 | Feature | Read and write | Entities | Status |
 |---|---|---|---|
-| Motion detection on or off, level, digital sensitivity | `getDetectionConfig` / `setDetectionConfig` | `switch` `motion_detection`, `select` `motion_detection_sensitivity`, `number` `motion_detection_sensitivity`, camera motion detection | Implemented |
+| Motion detection on or off, level, digital sensitivity | `getDetectionConfig` / `setDetectionConfig` | `switch` `motion_detection`, `select` `motion_detection_sensitivity`, `number` `motion_detection_digital_sensitivity`, camera motion detection | Implemented |
 | Motion sub-filters (`people_enabled`, `vehicle_enabled`, `enhanced`) | Same | none | Not implemented |
 | Person detection | `getPersonDetectionConfig` / `setPersonDetectionConfig` | `switch` `person_detection`, `select` `person_detection_sensitivity` | Implemented |
 | Vehicle detection | `getVehicleDetectionConfig` / `setVehicleDetectionConfig` | `switch` `vehicle_detection`, `select` `vehicle_detection_sensitivity` | Implemented |

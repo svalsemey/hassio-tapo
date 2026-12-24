@@ -9,16 +9,24 @@ a sub-GHz sensor hub with a siren, like the H100: that side is described in
 [hubs.md](hubs.md), and its sensors and buttons in
 [hub-children.md](hub-children.md).
 
-**Status: Not supported.** Version 0.0.1 of the integration refuses the H110
+**Status: Supported as a sensor hub; the infrared functions are Not
+implemented.** Version 0.0.1 of the integration drives the H110 as it
+drives the H100 (siren, LED, firmware, pairing, trigger logs and the
+sub-GHz devices paired with it) and leaves its infrared remotes to the hub
 (see [What the integration does today](#what-the-integration-does-today)).
 
 **How much is known.** The knowledge of the H110 is thin: no answer set of
 an H110 or of one of its remotes has been captured, so there is no observed
 `component_nego` or `get_device_info` answer, and no observed value of most
-members. What follows comes from descriptions of the requests that drive the
-IR functions, which agree with each other on method names, parameters and
-member names. The value ranges, the components and every point that still
-needs a hub are marked "Unconfirmed:" and gathered in
+members. The test data of this repository holds an H110 (EU) on firmware
+1.5.4 that announces KLAP, lists no component for its infrared functions,
+and lists two `ir.remote` entries next to its sensors; it is test data, not
+a capture, and confirms none of the infrared facts below. Unconfirmed: every
+request, parameter and member of the infrared functions described from
+[How remotes are stored](#how-remotes-are-stored) to
+[Summary of the requests](#summary-of-the-requests); none of them was seen
+on a hub. The value ranges and every point that still needs a hub are also
+marked "Unconfirmed:" one by one and gathered in
 [Unconfirmed points](#unconfirmed-points).
 
 ## Contents
@@ -41,7 +49,7 @@ needs a hub are marked "Unconfirmed:" and gathered in
 - [Sensor hub and siren](#sensor-hub-and-siren)
 - [Entities a Home Assistant implementation would expose](#entities-a-home-assistant-implementation-would-expose)
 - [What the integration does today](#what-the-integration-does-today)
-- [What an implementation needs](#what-an-implementation-needs)
+- [What the infrared side needs](#what-the-infrared-side-needs)
 - [Unconfirmed points](#unconfirmed-points)
 - [Related documents](#related-documents)
 
@@ -49,13 +57,17 @@ needs a hub are marked "Unconfirmed:" and gathered in
 
 | Model | Family (`device_type`) | Dialect | Transport | Firmware known | Children | Status |
 |---|---|---|---|---|---|---|
-| H110 | `SMART.TAPOHUB` | smart, with camel-case IR methods | KLAP version 2 on HTTP port 80; TPAP on firmware 1.5.4 | 1.5.4 (TPAP) | IR remotes (`SMART.TAPOREMOTE`), and the sub-GHz children of [hub-children.md](hub-children.md) | Not supported |
+| H110 | `SMART.TAPOHUB` | smart, with camel-case IR methods | KLAP version 2 on HTTP port 80. Unconfirmed: TPAP on firmware 1.5.4 | 1.5.4 | IR remotes (`SMART.TAPOREMOTE`), and the sub-GHz children of [hub-children.md](hub-children.md) | Supported as a sensor hub; IR remotes Not implemented |
 
 - The H110 shares its family `SMART.TAPOHUB` with the H100 sensor hub and
   with the H200 and H500 camera hubs. Only the model (`H110`) tells it
   apart; see [hubs.md](hubs.md) for how the smart and camera hubs differ.
-- A variant named H110C appears once, with no protocol fact. Unconfirmed:
-  whether it exists and behaves as the H110.
+- Unconfirmed: a variant named H110C, with no known protocol fact, and
+  whether it behaves as the H110. The catalogue lists it as *Supported* (kind
+  `hub`) because the integration decides on the announcement, not on the
+  model: an H110C that announces `SMART.TAPOHUB` with KLAP, as the H110
+  does, is driven exactly as the H110 (see
+  [README.md](README.md#reading-the-tables)).
 - No other Tapo or Kasa product with an infrared blaster is known.
 
 ## What an IR hub does
@@ -81,14 +93,15 @@ app shows as the state of an air conditioner is the last state the hub sent.
   `device_type` `SMART.TAPOHUB` and a `device_model` starting with `H110`.
   Unconfirmed: the region suffix and the exact members of its answer.
 - **KLAP.** Most firmware speaks KLAP version 2 on HTTP port 80, as the H100
-  does (see [protocols/transports.md](../protocols/transports.md)). Some EU
-  firmware is not identified correctly from its discovery answer, while
-  forcing KLAP version 2 on port 80 works. Unconfirmed: what that firmware
-  announces.
-- **TPAP.** Firmware 1.5.4 moved to TPAP: its login answers with
-  `extra_crypt` of type `password_shadow` and `passwd_id` 4, which means
-  that the SPAKE2+ secret is built from the password unchanged (see
-  [protocols/tpap.md](../protocols/tpap.md)).
+  does (see [protocols/transports.md](../protocols/transports.md)).
+  Unconfirmed: some EU firmware is not identified correctly from its
+  discovery answer, while KLAP version 2 on port 80 works; what that
+  firmware announces is not known either.
+- **TPAP.** Unconfirmed: firmware 1.5.4 moved to TPAP, and its login
+  answers with `extra_crypt` of type `password_shadow` and `passwd_id` 4,
+  which means that the SPAKE2+ secret is built from the password unchanged
+  (see [protocols/tpap.md](../protocols/tpap.md)). The test data of this
+  repository describes an H110 on 1.5.4 that announces KLAP.
 - **Credentials.** The Tapo account e-mail and password, as for every smart
   device. Unconfirmed: that an H110 can refuse both the account and the factory
   credentials on KLAP while answering the first KLAP exchange, possibly
@@ -96,7 +109,11 @@ app shows as the state of an air conditioner is the last state the hub sent.
   depends on the "Third-Party Compatibility" setting of the Tapo app or on
   the app version used for pairing; the `handshake1` proof of such a hub,
   checked against each candidate pair, would confirm it.
-- **DHCP.** Unconfirmed: the host name of the H110.
+- **DHCP.** The integration matches host names starting with `h1` from MAC
+  addresses starting with `3C:52:A1` (see
+  [hubs.md](hubs.md#what-the-integration-does-today)). Unconfirmed: the
+  host name and the MAC range of the H110, and therefore whether that
+  matcher finds it.
 
 ## How remotes are stored
 
@@ -122,8 +139,10 @@ apart by its type and category, never by its model:
 | `key_list[]` | list of objects | | keys, see [Keys](#keys) |
 | `ac_status` | string | | air conditioners only, see [Air conditioners](#air-conditioners) |
 
-A remote has no battery, no signal strength and no `status`: none of the
-members of the sub-GHz children about radio and battery apply.
+Unconfirmed: a remote has no battery, no signal strength and no `status`,
+so none of the members of the sub-GHz children about radio and battery
+apply (the test data of this repository gives its remotes a `status`
+`online`).
 
 ## Listing the remotes
 
@@ -143,9 +162,10 @@ whether `get_child_device_list` already carries `key_list` for each remote,
 or only the identity members; reading each remote gives the keys in any
 case.
 
-Once remotes are programmed, the H110 is reported to list an internal child
+Unconfirmed: once remotes are programmed, the H110 lists an internal child
 whose `device_id` derives from the hub's own identifier, besides the
-remotes and the sensors. Unconfirmed: its type, category and members. A
+remotes and the sensors; its type, category and members are not known
+either. A
 client must skip children of an unknown type or category instead of
 failing.
 
@@ -350,12 +370,15 @@ child's answer is `result.responseData.result.responses[0]`, whose
 The H110 also relays for the sub-GHz sensors, buttons and switches of
 [hub-children.md](hub-children.md), with the same child list, relay, trigger
 logs and siren (`play_alarm`, `stop_alarm`, `get_support_alarm_type_list`)
-as the H100; see [hubs.md](hubs.md). Two differences are known:
+as the H100; see [hubs.md](hubs.md). Unconfirmed: that every H110 firmware
+takes sub-GHz children; no child list of an H110 holding one is known, and
+a child list read from an H110 with a paired sensor would confirm it. Two
+differences apply:
 
 - the child list mixes sub-GHz children and IR remotes, so a client must
   dispatch on `type` and `category` before reading child members;
-- on the H110, the rotation records of an S200D dimmer appear in
-  `get_trigger_logs` only after the turn ends, as a batch of steps (see
+- Unconfirmed: on the H110, the rotation records of an S200D dimmer appear
+  in `get_trigger_logs` only after the turn ends, as a batch of steps (see
   [hub-children.md](hub-children.md)).
 
 Unconfirmed: the components the H110 announces (in particular the component
@@ -364,69 +387,92 @@ them.
 
 ## Entities a Home Assistant implementation would expose
 
-None of these entities exists in version 0.0.1: the integration has no
-`remote` or `climate` platform. The translation keys are proposals. Each
-remote is a device of its own, attached to the hub with `via_device`.
+None of the remote entities exists in version 0.0.1: the integration has no
+`remote` platform, and its `climate` platform drives the thermostatic
+valves of [hub-children.md](hub-children.md) only. The translation keys are
+proposals. Each remote would be a device of its own, attached to the hub
+with `via_device`.
 
 | Device | Platform | Proposed translation key | Source | Notes |
 |---|---|---|---|---|
 | each remote | `remote` | none (main entity) | `key_list[]` | `send_command` with key names or labels, `num_repeats`, `delay_secs`; `learn_command` runs the learning requests and stores the key with `setKeyInfo`; `delete_command` removes keys; `turn_on` and `turn_off` send the power key when one exists, with an assumed state |
 | each remote | `button` (one per key) | name from the key label | `sendIrCmdById` | the label comes from the device (`display_name`), so the entity name is taken from it, with a generic fallback |
 | `AC` remotes | `climate` | `air_conditioner` | `sendIrCmdByStatus`, `ac_status` | HVAC modes off, cool, heat, fan only, dry; target temperature 16 to 30 °C, step 1; fan modes auto, low, high; swing modes auto and fixed; no current temperature; assumed state |
-| hub | the entities of [hubs.md](hubs.md) | | | siren, sensors of the sub-GHz children |
+
+The hub itself and its sub-GHz children get the entities that exist today,
+listed in [hubs.md](hubs.md#hub-entities) and
+[hub-children.md](hub-children.md#summary-of-the-entities).
 
 ## What the integration does today
 
-- **H110 announcing KLAP.** `_identify` in
-  `custom_components/tapo_kasa/client/probe.py` accepts a `SMART.*` family
-  that announces KLAP over HTTP. `_async_identify` in
-  `custom_components/tapo_kasa/config_flow.py` then calls `device_kind` of
-  `client/device.py`, which raises `TapoKasaUnsupportedError` for any family
-  of the smart dialect that does not contain `CHIME`: the flow stops with
-  `unsupported_device` ("The device or its login scheme is not supported")
-  before any account is asked for.
-- **H110 announcing TPAP** (firmware 1.5.4). `_identify` refuses it: outside
-  the camera dialect only KLAP is accepted. `client/tpap.py` speaks TPAP for
-  cameras only.
-- **No discovery answer.** `async_probe` falls back to the camera login on
-  HTTPS port 443, then to the first KLAP exchange on port 80, which the
-  H110 answers. The flow then asks for the account, logs in, reads
-  `get_device_info` and `get_pair_list` (the queries `CHIME_INFO` and
-  `CHIME_PAIRS` of `client/catalog.py`), and `device_kind` refuses the
-  family: the flow ends with `unsupported_device` after one successful
-  login.
-- **DHCP.** The hub matchers of `custom_components/tapo_kasa/manifest.json`
-  are `h[2-9][0-9][0-9]*_*` (camera hubs H200 and H500): host names starting
-  with `h1` are never matched.
-- **Children.** The child handling of `client/device.py` keeps only the
-  children of category `camera` (`_CAMERA_CATEGORY`), for camera hubs; no
-  code reads `ir.remote` children. The smart relay of
-  `client/protocol.py` (`_smart_relay`, `control_child` with `requestData`,
-  stamped with `request_time_milis` and `terminal_uuid`) exists but is used
-  for no H110 request.
+The H110 is driven as a smart hub of the SMART dialect (kind `hub`), along
+the same code path as the H100 and KH100, together with the sub-GHz
+sensors, buttons, switches and valves paired with it. Its infrared side is
+left alone: the remotes it stores, their keys and the sending of codes are
+not implemented.
 
-Every feature of this document is **Not implemented**.
+- **Identification.** `_identify` in
+  `custom_components/tapo_kasa/client/probe.py` accepts a family of the
+  smart dialect that announces AES, KLAP or TPAP over HTTP, and
+  `device_kind` of `client/device.py` gives the hub kind to any family that
+  ends in `HUB`: the H110 is accepted from its discovery answer, whatever
+  its model. A TPAP login whose shadow is `passwd_id` 4 is built from the
+  password unchanged (`client/tpap.py`), so a firmware that moved to TPAP
+  is accepted as well.
+- **No discovery answer.** `async_probe` then tries, on port 80 or the port
+  given, the TPAP discover request, the first KLAP exchange, the AES key
+  exchange and the camera login, in that order, and keeps the first one
+  answered by a device of its scheme (see
+  [hubs.md](hubs.md#third-party-compatibility)).
+- **DHCP.** The `h1*` matcher of `custom_components/tapo_kasa/manifest.json`
+  is bound to MAC addresses starting with `3C:52:A1`. Unconfirmed: that an
+  H110 announces such a host name from such an address.
+- **Hub side.** The siren, the LED, the firmware, the restart, the clock,
+  pairing and unpairing, the trigger logs and the diagnostics are those of
+  the H100 (see [hubs.md](hubs.md#what-the-integration-does-today)).
+- **Children.** `_child_kind` in `client/device.py` gives a sub-GHz child
+  (category starting with `subg.`) the kind of its category. An entry of
+  any other category, `ir.remote` included, gets no kind: it is left to the
+  hub, logged once at debug level ("Paired device of category ir.remote
+  left to the hub"), and listed under `skipped` in the diagnostics with its
+  category and model only. Unconfirmed: the internal entry the H110 lists
+  for its infrared side, whose `device_id` is the one of the hub with its
+  last two characters replaced by `FF` in the test data of this repository;
+  it has the `ir.remote` category there and is skipped the same way.
+- **Relay.** The sub-GHz children are reached through `control_child` with
+  `requestData` (`_smart_relay` in `client/protocol.py`); no infrared
+  request is sent.
 
-## What an implementation needs
+| Feature | Status |
+|---|---|
+| Identification over AES, KLAP or TPAP, and the config flow | Implemented (TPAP: Partially implemented, as for the H100) |
+| DHCP discovery | Implemented. Unconfirmed: the host name and MAC range of the H110 |
+| Siren, LED, firmware, restart, clock, pairing, trigger logs | Implemented, as for the H100 |
+| Sub-GHz sensors, buttons, switches and valves | Implemented, see [hub-children.md](hub-children.md) |
+| IR remotes as devices, keys, sending | Not implemented |
+| Air conditioners driven by state | Not implemented |
+| Learning a code, creating, renaming and deleting remotes and keys | Not implemented |
 
-1. **Kind.** Accept the H110 (model `H110` in the family `SMART.TAPOHUB`)
-   in `device_kind`, as a sensor hub with IR functions, and extend
-   `client/tpap.py` to the smart dialect for firmware 1.5.4 (`passwd_id`
-   4).
-2. **Discovery.** Add a DHCP matcher for the H110 once its host name is
-   known.
-3. **Children.** Read the paged child list, dispatch on `type` and
-   `category`, and skip unknown children.
-4. **Remotes.** Add the IR requests of this document to
+## What the infrared side needs
+
+1. **Remotes.** Adopt the `ir.remote` children as devices of their own,
+   attached to the hub, without the battery and radio entities of the
+   sub-GHz children, and add the IR requests of this document to
    `client/catalog.py`, with sends and changes never retried.
-5. **Platforms.** Add `remote` and `climate`, the buttons per key, and the
-   learning flow behind `learn_command`.
-6. **Hub side.** Everything [hubs.md](hubs.md) lists for the H100.
+2. **Platforms.** Add `remote`, the buttons per key, `climate` for the
+   `AC` remotes, and the learning flow behind `learn_command`.
+3. **Captures.** Confirm the requests and members of this document on a
+   hub first: none of them was seen on a device.
 
 ## Unconfirmed points
 
 - Discovery answer, components and `get_device_info` members of the H110,
-  its region suffixes and DHCP host name.
+  its region suffixes, DHCP host name and MAC range.
+- Whether firmware 1.5.4 announces TPAP, KLAP, or either depending on the
+  region.
+- Whether a remote reports a `status`, and the internal entry whose
+  `device_id` ends in `FF`.
+- Every request and member of the infrared functions.
 - What the EU firmware that needs KLAP version 2 forced announces.
 - Whether some H110 units refuse the account credentials, and why.
 - Existence of an H110C.

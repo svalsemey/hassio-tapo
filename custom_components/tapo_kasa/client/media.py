@@ -49,7 +49,6 @@ from collections.abc import (
 )
 from contextlib import aclosing, asynccontextmanager, suppress
 from dataclasses import dataclass
-import json
 import logging
 import re
 from secrets import randbelow, token_hex
@@ -69,6 +68,7 @@ from .errors import (
     TapoKasaTimeoutError,
     TapoKasaUnsupportedError,
 )
+from .http import decode_json, encode_json
 from .models import JsonObject, as_object
 from .mpegts import TALK_SAMPLE_RATE, talk_header, talk_packets
 
@@ -395,16 +395,14 @@ def _decrypt(cipher: tuple[bytes, bytes] | None, body: bytes) -> bytes:
 
 
 def _message(body: bytes) -> JsonObject:
-    """Return the JSON object of a message body."""
+    """Return the JSON object of a message body.
+
+    A body longer than any control message, or that decode_json refuses as
+    the answer of any device, raises TapoKasaResponseError.
+    """
     if len(body) > _MAX_MESSAGE:
         raise TapoKasaResponseError
-    try:
-        message = json.loads(body)
-    except (ValueError, RecursionError) as err:
-        raise TapoKasaResponseError from err
-    if not isinstance(message, dict):
-        raise TapoKasaResponseError
-    return message
+    return decode_json(body)
 
 
 @asynccontextmanager
@@ -919,14 +917,13 @@ class TapoKasaMediaSession:
         self._seq = _FIRST_SEQ + (self._seq - _FIRST_SEQ + 1) % _SEQ_SPAN
         method = link.channel.method
         exchange = _Exchange(seq=self._seq, method=method, window=link.channel.window)
-        body = json.dumps(
+        body = encode_json(
             {
                 "type": "request",
                 "seq": exchange.seq,
                 "params": {method: values, "method": "get"},
-            },
-            separators=(",", ":"),
-        ).encode()
+            }
+        )
         async with _guard(self._timeout):
             await _async_send(
                 link,

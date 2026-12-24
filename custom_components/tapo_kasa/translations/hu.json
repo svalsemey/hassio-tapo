@@ -111,6 +111,9 @@
       },
       "alarm_trigger_person": {
         "name": "Riasztás személyérzékeléskor"
+      },
+      "child_lock": {
+        "name": "Gyerekzár"
       }
     },
     "siren": {
@@ -156,6 +159,89 @@
       },
       "last_alert": {
         "name": "Utolsó riasztás"
+      },
+      "alarm_source": {
+        "name": "Riasztás forrása"
+      },
+      "clock_offset": {
+        "name": "Óraeltérés"
+      },
+      "memory_usage": {
+        "name": "Memóriahasználat"
+      },
+      "jamming_signal_strength": {
+        "name": "Rádiózaj szintje"
+      },
+      "report_interval": {
+        "name": "Jelentési időköz"
+      },
+      "leak_status": {
+        "name": "Szivárgás állapota",
+        "state": {
+          "normal": "Normál",
+          "water_leak": "Vízszivárgás",
+          "water_dry": "Kiszáradt"
+        }
+      },
+      "last_leak": {
+        "name": "Utolsó szivárgás"
+      },
+      "temperature_comfort": {
+        "name": "Hőkomfort",
+        "state": {
+          "too_cold": "Túl hideg",
+          "comfortable": "Kellemes",
+          "too_hot": "Túl meleg"
+        }
+      },
+      "humidity_comfort": {
+        "name": "Páratartalom-komfort",
+        "state": {
+          "too_dry": "Túl száraz",
+          "comfortable": "Kellemes",
+          "too_humid": "Túl párás"
+        }
+      },
+      "temperature_comfort_deviation": {
+        "name": "Eltérés a hőkomforttól"
+      },
+      "usage_today": {
+        "name": "Mai használat"
+      },
+      "usage_past_7_days": {
+        "name": "Az elmúlt 7 nap használata"
+      },
+      "usage_past_30_days": {
+        "name": "Az elmúlt 30 nap használata"
+      },
+      "valve_state": {
+        "name": "Szelep állapota",
+        "state": {
+          "error": "Hiba",
+          "calibrating": "Kalibrálás",
+          "summer_mode": "Nyári üzemmód",
+          "hold": "Beállított hőmérséklet tartása",
+          "heating": "Fűtés",
+          "idle": "Tétlen"
+        }
+      },
+      "next_schedule": {
+        "name": "Következő ütemezés"
+      },
+      "humidity_offset": {
+        "name": "Páratartalom-korrekció"
+      },
+      "boost_end": {
+        "name": "Turbó üzemmód vége"
+      },
+      "hold_end": {
+        "name": "Hőmérséklet-tartás vége"
+      },
+      "device_time": {
+        "name": "Eszköz ideje"
+      },
+      "ip_address": {
+        "name": "IP-cím"
       }
     },
     "light": {
@@ -196,6 +282,12 @@
       },
       "sync_clock": {
         "name": "Óra szinkronizálása"
+      },
+      "pair": {
+        "name": "Új eszköz párosítása"
+      },
+      "unpair": {
+        "name": "Eszköz párosításának megszüntetése"
       }
     },
     "number": {
@@ -231,6 +323,15 @@
       },
       "ring_duration": {
         "name": "Csengetés időtartama"
+      },
+      "temperature_offset": {
+        "name": "Hőmérséklet-korrekció"
+      },
+      "minimum_temperature": {
+        "name": "Minimális hőmérséklet"
+      },
+      "maximum_temperature": {
+        "name": "Maximális hőmérséklet"
       }
     },
     "select": {
@@ -393,6 +494,30 @@
           "15_minutes": "15 perc",
           "30_minutes": "30 perc"
         }
+      },
+      "siren_volume": {
+        "name": "Sziréna hangereje",
+        "state": {
+          "mute": "Némítva",
+          "low": "Halk",
+          "normal": "Normál",
+          "high": "Hangos"
+        }
+      },
+      "led_mode": {
+        "name": "LED üzemmódja",
+        "state": {
+          "always": "Mindig be",
+          "never": "Mindig ki",
+          "night_mode": "Éjjel ki"
+        }
+      },
+      "temperature_unit": {
+        "name": "Hőmérséklet mértékegysége",
+        "state": {
+          "celsius": "Celsius-fok",
+          "fahrenheit": "Fahrenheit-fok"
+        }
       }
     },
     "event": {
@@ -402,6 +527,78 @@
           "event_type": {
             "state": {
               "ring": "Csengő"
+            }
+          }
+        }
+      },
+      "motion": {
+        "name": "Mozgás",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "motion": "Mozgás"
+            }
+          }
+        }
+      },
+      "contact": {
+        "name": "Nyitásérzékelés",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "opened": "Kinyitva",
+              "closed": "Becsukva",
+              "left_open": "Nyitva hagyva"
+            }
+          }
+        }
+      },
+      "leak": {
+        "name": "Szivárgás",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "leak_detected": "Szivárgás észlelve",
+              "leak_cleared": "Szivárgás megszűnt"
+            }
+          }
+        }
+      },
+      "comfort": {
+        "name": "Komfort",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "too_dry": "Túl száraz",
+              "too_humid": "Túl párás",
+              "too_hot": "Túl meleg",
+              "too_cold": "Túl hideg"
+            }
+          }
+        }
+      },
+      "button": {
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "single_press": "Egyszeri megnyomás",
+              "double_press": "Dupla megnyomás",
+              "rotate_clockwise": "Elforgatva az óramutató járásával megegyezően",
+              "rotate_counterclockwise": "Elforgatva az óramutató járásával ellentétesen"
+            }
+          },
+          "degrees": {
+            "name": "Fok"
+          }
+        }
+      },
+      "press": {
+        "name": "Megnyomás",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "turned_on": "Bekapcsolva",
+              "turned_off": "Kikapcsolva"
             }
           }
         }
@@ -442,6 +639,51 @@
           "off": "Nincs észlelés",
           "on": "Észlelve"
         }
+      },
+      "overheated": {
+        "name": "Túlmelegedés"
+      },
+      "cloud_connection": {
+        "name": "Felhőkapcsolat"
+      },
+      "battery_low": {
+        "name": "Alacsony töltöttség"
+      },
+      "leak_alarm": {
+        "name": "Szivárgási riasztás"
+      },
+      "temperature_warning": {
+        "name": "Hőmérséklet-figyelmeztetés"
+      },
+      "humidity_warning": {
+        "name": "Páratartalom-figyelmeztetés"
+      },
+      "double_press": {
+        "name": "Dupla megnyomás érzékelése"
+      },
+      "valve_error": {
+        "name": "Szelephiba"
+      },
+      "summer_mode": {
+        "name": "Nyári üzemmód"
+      },
+      "external_sensor": {
+        "name": "Külső hőmérséklet-érzékelő"
+      },
+      "boost": {
+        "name": "Turbó üzemmód"
+      },
+      "hold": {
+        "name": "Hőmérséklet-tartás"
+      },
+      "hub_recording": {
+        "name": "Rögzítés a hub tárhelyére"
+      },
+      "continuous_recording": {
+        "name": "Folyamatos rögzítés"
+      },
+      "backup_wifi": {
+        "name": "Tartalék Wi-Fi"
       }
     },
     "media_player": {
@@ -470,6 +712,9 @@
     },
     "child_offline": {
       "message": "A hub szerint az eszköz offline"
+    },
+    "child_removed": {
+      "message": "Az eszköz már nincs párosítva a hubjával, és törölhető az eszköz oldaláról"
     },
     "invalid_auth": {
       "message": "Az eszköz elutasította a hitelesítő adatokat"
@@ -521,6 +766,9 @@
     },
     "update_install_interrupted": {
       "message": "A firmware-entitást a firmware frissítésének befejezése előtt eltávolították"
+    },
+    "update_check_installing": {
+      "message": "Az eszköz firmware-frissítést telepít, a befejeződése után keressen új firmware-t"
     },
     "motor_busy": {
       "message": "A kamera motorja foglalt, próbálja újra, amikor megállt"
@@ -602,6 +850,57 @@
     },
     "camera_account_refused": {
       "message": "Az eszköz elutasította a kamerafiókot, ellenőrizze a Tapo alkalmazásban, és konfigurálja újra a bejegyzést"
+    },
+    "unsupported_setting": {
+      "message": "Az eszköz nem támogatja ezt a beállítást"
+    },
+    "invalid_params": {
+      "message": "Az eszköz elutasította a(z) {method} kéréssel küldött értékeket"
+    },
+    "child_failure": {
+      "message": "Az eszköz nem hajtotta végre a hubja által továbbított {method} kérést"
+    },
+    "third_party_compatibility": {
+      "message": "Az eszköz addig elutasítja a bejelentkezést, amíg a Tapo alkalmazásban nincs engedélyezve a harmadik féltől származó kompatibilitás"
+    },
+    "summer_mode_active": {
+      "message": "A szelep nyári üzemmódban van, és nem fűt, amíg a nyári üzemmódot ki nem kapcsolják a Tapo alkalmazásban"
+    },
+    "unknown_tone": {
+      "message": "A szirénának nincs {tone} nevű hangja"
+    },
+    "siren_duration_range": {
+      "message": "A sziréna időtartamának {min} és {max} másodperc között kell lennie"
+    },
+    "siren_volume_zero": {
+      "message": "Ezen az eszközön a sziréna hangerejének 0-nál nagyobbnak kell lennie"
+    },
+    "pairing_in_progress": {
+      "message": "A hub már keresi a párosítandó eszközöket"
+    },
+    "firmware_download_failed": {
+      "message": "Az eszköz nem tudta letölteni az új firmware-t"
+    },
+    "firmware_check_failed": {
+      "message": "Az új firmware nem ment át az eszköz telepítési ellenőrzésén"
+    },
+    "firmware_transfer_failed": {
+      "message": "A hub nem tudta átvinni az új firmware-t az eszközre"
+    },
+    "firmware_failed": {
+      "message": "A firmware frissítése sikertelen, hibakód: {code}"
+    },
+    "remove_root_device": {
+      "message": "A(z) {device} eszköz a saját konfigurációs bejegyzését képviseli, ezért önmagában nem törölhető: törölje helyette a konfigurációs bejegyzést"
+    },
+    "remove_paired_device": {
+      "message": "A(z) {device} eszköz még párosítva van a(z) {hub} hubbal: szüntesse meg a párosítást az Eszköz párosításának megszüntetése gombbal vagy a Tapo alkalmazásban, ezután magától eltűnik a Home Assistantból, vagy törölhető lesz"
+    },
+    "remove_paired_camera": {
+      "message": "A(z) {device} eszköz még párosítva van a(z) {hub} hubbal: szüntesse meg a párosítását a hubbal a Tapo alkalmazásban, ezután magától eltűnik a Home Assistantból, vagy törölhető lesz"
+    },
+    "remove_listed_camera": {
+      "message": "A(z) {hub} hub még listázza a(z) {device} eszközt: távolítsa el a hubról a Tapo alkalmazásban, ezután magától eltűnik a Home Assistantból, vagy törölhető lesz"
     }
   },
   "config": {
@@ -609,7 +908,7 @@
     "step": {
       "user": {
         "title": "TP-Link eszköz hozzáadása",
-        "description": "Adja meg egy Tapo kamera, ajtócsengő, kamerahub vagy gong címét. Az integráció ezután hitelesítő adatok nélkül azonosítja az eszközt, hogy kiderítse, hogyan jelentkezik be.",
+        "description": "Adja meg egy Tapo kamera, ajtócsengő, gong vagy hub, illetve egy Kasa hub címét. Az integráció ezután hitelesítő adatok nélkül azonosítja az eszközt, hogy kiderítse, hogyan jelentkezik be.",
         "data": {
           "host": "Hoszt",
           "port": "Port"
@@ -656,6 +955,14 @@
       "discovery_confirm": {
         "title": "TP-Link eszköz felfedezve",
         "description": "Szeretné beállítani a következőt: {name} ({host})? Ezután megadja azokat a hitelesítő adatokat, amelyekkel az eszköz bejelentkezik."
+      },
+      "discovery_confirm_hub": {
+        "title": "TP-Link eszköz felfedezve",
+        "description": "Szeretné külön beállítani a következőt: {name} ({host})? Az eszköz ezen keresztül is elérhető: {hub}. Ha itt hozzáadja, közvetlenül éri el, minden funkciójával együtt, és {hub} többé nem jeleníti meg. Ezután megadja azokat a hitelesítő adatokat, amelyekkel az eszköz bejelentkezik."
+      },
+      "hub_confirm": {
+        "title": "TP-Link eszköz felfedezve",
+        "description": "Szeretné külön beállítani a következőt: {name} ({host})? Az eszköz ezen keresztül is elérhető: {hub}. Ha itt hozzáadja, közvetlenül éri el, minden funkciójával együtt, és {hub} többé nem jeleníti meg."
       },
       "reauth_confirm": {
         "title": "Újrahitelesítés",
@@ -713,11 +1020,16 @@
       "invalid_auth": "Az eszköz elutasította a hitelesítő adatokat. Ellenőrizze őket, kamera, ajtócsengő vagy hub esetén pedig azt is, hogy a harmadik féltől származó kompatibilitás engedélyezve van-e a Tapo alkalmazásban",
       "invalid_host": "Adjon meg érvényes IP-címet vagy gépnevet",
       "invalid_stream_auth": "Az eszköz elutasította a kamerafiókot, ellenőrizze a felhasználónevét és a jelszavát",
+      "login_scheme": "Az eszköz másik bejelentkezési módra váltott, például egy firmware-frissítés után, és azzal is elutasította a bejelentkezést. Győződjön meg róla, hogy az integráció naprakész, majd adja meg újra az eszköz címét, hogy újból azonosítható legyen",
+      "third_party_compatibility": "Az eszköz elutasítja a helyi alkalmazásokat. A Tapo alkalmazásban, miközben az eszköz online, engedélyezze a harmadik féltől származó kompatibilitást az Én > Harmadik féltől származó szolgáltatások menüpontban, vagy ha már engedélyezve van, kapcsolja ki, majd újra be, és próbálja újra. Ha az eszköz továbbra is elutasítja, indítsa újra",
       "unsupported_device": "Az eszköz vagy annak bejelentkezési módja nem támogatott"
     },
     "abort": {
+      "account_locked": "Az eszköz túl sok sikertelen próbálkozás után felfüggesztette a bejelentkezéseket, próbálja újra {minutes} perc múlva",
       "already_configured": "Az eszköz már konfigurálva van",
       "cannot_connect": "Az eszköz nem érhető el, vagy nem válaszolt időben",
+      "invalid_auth": "Az eszköz elutasította a hitelesítő adatokat. Ellenőrizze őket, kamera, ajtócsengő vagy hub esetén pedig azt is, hogy a harmadik féltől származó kompatibilitás engedélyezve van-e a Tapo alkalmazásban",
+      "third_party_compatibility": "Az eszköz elutasítja a helyi alkalmazásokat. A Tapo alkalmazásban, miközben az eszköz online, engedélyezze a harmadik féltől származó kompatibilitást az Én > Harmadik féltől származó szolgáltatások menüpontban, vagy ha már engedélyezve van, kapcsolja ki, majd újra be, és próbálja újra. Ha az eszköz továbbra is elutasítja, indítsa újra",
       "unique_id_mismatch": "Az ezen a címen lévő eszköz nem ennek a bejegyzésnek az eszköze",
       "unsupported_device": "Az eszköz vagy annak bejelentkezési módja nem támogatott"
     }
@@ -732,9 +1044,12 @@
         },
         "data_description": {
           "rtsp_transport": "A videostreamek eszközről történő átvitelének módja. A TCP minden hálózaton működik: csak akkor módosítsa, ha a streamek nem játszhatók le.",
-          "time_sync": "Az eszköz óráját a Home Assistanthoz igazítja olyan eszköz esetén, amely el van zárva az internettől, és nem éri el az időszervert. Az óra beállítása ONVIF-en keresztül történik, ezért ehhez az opcióhoz kamerafiók szükséges."
+          "time_sync": "Az eszköz óráját a Home Assistanthoz igazítja olyan eszköz esetén, amely el van zárva az internettől, és nem éri el az időszervert. A kamera vagy az ajtócsengő ONVIF-en keresztül kapja meg az időt, ezért kamerafiók szükséges hozzá; a Tapo H100 vagy H110 hub és a Kasa KH100 hub közvetlenül kapja meg."
         }
       }
+    },
+    "abort": {
+      "camera_account_required": "A kamera vagy ajtócsengő beállításaihoz, a stream átviteléhez és az óra szinkronizálásához kamerafiók szükséges. Adja hozzá a fiókot az eszköz újrakonfigurálásával. Az akkumulátoros kamera vagy ajtócsengő nem támogat kamerafiókot, ezért nincsenek beállításai"
     }
   },
   "selector": {
@@ -782,6 +1097,26 @@
     "onvif_failed": {
       "title": "{name} észlelései nem érkeznek meg",
       "description": "{name} továbbra is elutasítja az észleléseire való feliratkozást. Indítsa újra az eszközt. A Home Assistant tovább próbálkozik, és ez a probléma eltűnik, amint az észlelések ismét megérkeznek."
+    },
+    "login_scheme": {
+      "title": "{name} megváltoztatta a bejelentkezési módját",
+      "description": "{name} megváltoztatta, hogyan fogadja a bejelentkezéseket, például egy firmware-frissítés után, és a Home Assistant nem tudott bejelentkezni az új móddal. Frissítse az integrációt, konfigurálja újra, hogy megbizonyosodjon arról, hogy az eszköz címe továbbra is helyes, és ellenőrizze a fiókot a Tapo alkalmazásban. Ez a probléma a következő sikeres bejelentkezéskor megszűnik."
+    },
+    "third_party_compatibility": {
+      "title": "{name} elutasítja a Home Assistant bejelentkezését",
+      "description": "{name} elutasítja a helyi alkalmazások bejelentkezését. A Tapo alkalmazásban nyissa meg a Harmadik féltől származó szolgáltatások oldalt, és engedélyezze a harmadik féltől származó kompatibilitást; ha már engedélyezve van, kapcsolja ki, majd újra be. Ez a probléma a következő sikeres bejelentkezéskor megszűnik."
+    },
+    "sd_card": {
+      "title": "{name} SD-kártyája figyelmet igényel",
+      "description": "{name} problémát jelez az SD-kártyájával, ezért előfordulhat, hogy a felvételei nem mentődnek. Ellenőrizze a kártyát a Tapo alkalmazásban, majd formázza meg vagy cserélje ki. Ez a probléma megszűnik, amint a kártya ismét megfelelően működik."
+    },
+    "device_locked": {
+      "title": "{name} felfüggesztette a bejelentkezéseket",
+      "description": "{name} túl sok sikertelen próbálkozás után {minutes} percig elutasítja a bejelentkezéseket, és a Home Assistant addig vár, mielőtt újra bejelentkezne. Győződjön meg róla, hogy egyetlen más alkalmazás sem próbál hibás hitelesítő adatokkal bejelentkezni az eszközre. Ez a probléma megszűnik, amint egy bejelentkezést elfogad."
+    },
+    "device_unreachable": {
+      "title": "{name} nem érhető el",
+      "description": "{name} több órája nem válaszol. Győződjön meg róla, hogy be van kapcsolva és csatlakozik a hálózathoz, és hogy a címe nem változott meg; ha megváltozott, konfigurálja újra az integrációt az új címmel. Ez a probléma megszűnik, amint az eszköz ismét válaszol."
     }
   },
   "services": {

@@ -101,22 +101,72 @@ Children answer `-1001` to `qs_component_nego`.
 
 ## What the integration does with components
 
-Status: **Not implemented** for the smart dialect.
+Status: **Implemented** for smart hubs (H100, H110, KH100), their sub-GHz
+children and the chime; **Not implemented** for the other families of the
+smart dialect, which `device_kind` of
+`custom_components/tapo_kasa/client/device.py` refuses.
 
-- `custom_components/tapo_kasa/client/device.py` never sends
-  `component_nego`. Its negotiation for the smart dialect (`_NEGOTIATIONS`)
-  is limited to the chime: `get_device_info` (`CHIME_INFO`) and
-  `get_pair_list` (`CHIME_PAIRS`) of `client/catalog.py`.
-- The parser of component lists in `client/device.py` (`_components`)
-  reads only items of the form `{name, version}` of the camera dialect; a
-  `{id, ver_code}` item of the smart dialect would be ignored.
-- The entities of the chime are therefore decided from the answers of the
-  chime queries (`CHIME_QUERIES` of `client/catalog.py`), not from
-  components.
-- A client that adds a family of the smart dialect needs: `component_nego`
-  in the negotiation of the smart dialect, a parser of `{id, ver_code}`,
-  and entity descriptions that test a component and, where the members
-  differ, its version.
+- **Negotiation.** `async_connect` sends, in one query, `get_device_info`
+  (`SMART_INFO`, required), `component_nego` (`SMART_COMPONENTS`) and
+  `get_pair_list` (`CHIME_PAIRS`, which a hub refuses) of
+  `client/catalog.py`. The component parser of `client/device.py`
+  (`_components`) reads both the `{id, ver_code}` items of the smart
+  dialect and the `{name, version}` items of the camera dialect, so a
+  camera hub listing sub-GHz children in either shape is read too.
+- **When the component list is read.** The negotiation is the only read
+  of `component_nego` for a device reached directly
+  (`TapoKasaReadMoment.CONNECTION` in `UNREFRESHED_QUERIES` of
+  `client/catalog.py`): it is sent when the entry is set up and at each
+  reload of the entry, never by a refresh, even when the device reports a
+  new firmware. A component a firmware update adds therefore gates its
+  reads and entities only from the next reload; the same holds for
+  `getAppComponentList` in the camera dialect. Children are not sent
+  `component_nego`: their components come from the list of their hub
+  (below).
+- **Children.** A hub's children are read with `get_child_device_list`
+  (`SMART_CHILD_DEVICES`) and their components with
+  `get_child_device_component_list` (`SMART_CHILD_COMPONENTS`), both paged
+  with `start_index`. The child list is read at every refresh of the hub;
+  the component list on demand: with the first list, when a child appears,
+  when a child reports another `fw_ver`, and again for a child the list
+  left out, at the next refresh when it is new and otherwise after a hold
+  that grows with each list that leaves it out. The categories a hub can
+  pair (`get_support_child_device_category`, `SMART_CHILD_CATEGORIES`) are
+  read when a pairing starts (`TapoKasaReadMoment.PAIRING`). The entry a hub lists for each child is kept as the
+  child's `CHILD_ENTRY`: its members (`detected`, `open`,
+  `water_leak_status`, `current_temp`, `target_temp`, `trv_states`,
+  `battery_percentage`, `at_low_battery`, `rssi`...) are the state of the
+  child; nothing is asked of the child for them. `get_device_info` is not
+  sent to a child, except to a valve with `boost_mode`, `holdon_mode` or
+  `smart_control_schedule` (`SMART_CHILD_INFO`) for its remaining times.
+- **Reads gated by a component** (the query is sent only when the device or
+  child announced it): `alarm` (`get_alarm_configure`, and
+  `get_support_alarm_type_list`, which the chime is sent without the
+  component), `led` (`get_led_info`), `cloud_connect`
+  (`get_connect_cloud_state`), `firmware` (`get_latest_fw`, which the chime
+  is sent without the component, `get_fw_download_state`,
+  `get_auto_update_info`), `device_load` (`get_device_load_info`),
+  `double_click` (`get_double_click_info`), `temperature_correction`
+  (`get_temperature_correction`) and `child_quick_setup`
+  (`get_support_child_device_category`, read when pairing).
+- **Entities gated by a component**: the siren (`alarm`), the clock button
+  (`time`), the pair button (`child_quick_setup`), the firmware entity of a
+  hub or child (`firmware`), the temperature and humidity sensors
+  (`temperature`, `humidity`), the comfort sensors and warnings
+  (`comfort_temperature`, `comfort_humidity`), the trigger log events
+  (`trigger_log`), the thermostat (`temp_control`, whose version 2 gives
+  half-degree steps), the child lock (`child_protection`), and the summer
+  mode, boost and hold flags (`shutdown_mode`, `boost_mode`,
+  `holdon_mode`).
+- **Reads without a component**: `get_device_time` (`SMART_TIME` for a hub,
+  `CHIME_TIME` for the chime), `get_fw_download_state` of the chime
+  (`CHIME_FW_DOWNLOAD`), `get_device_usage` of a battery switch
+  (`SMART_USAGE`), and the chime reads `get_pair_list` and
+  `get_chime_alarm_configure` (`CHIME_ALARMS`).
+- Reads with an interval are only sent once it has passed (one hour for
+  most settings, one day for `get_latest_fw`, `get_support_alarm_type_list`
+  and `get_temperature_correction`); see
+  [integration/architecture.md](../integration/architecture.md#query-catalogue).
 
 ## General methods
 
@@ -236,7 +286,12 @@ zone, sometimes a short code or empty). `set_device_time` takes
 `{"timestamp": <epoch seconds>, "time_diff": <minutes>, "region": "<IANA zone>"}`.
 Some children answer `-1001`. Component
 `device_local_time` has no method of its own (Unconfirmed: what it
-changes).
+changes). The integration reads `get_device_time` of a hub hourly
+(`SMART_TIME`: clock offset sensor, hub time of the trigger log poller)
+and of the chime at every refresh (`CHIME_TIME`: device time sensor), and
+sends `set_device_time` to a hub with `time_diff` and `region` as last
+read (clock button and `time_sync` option): **Implemented** for hubs and
+the chime.
 
 ### Firmware (component `firmware`)
 
@@ -250,11 +305,16 @@ changes).
 
 - `firmware` version 2 adds `get_auto_update_info`; children answer `-1001`
   to it.
-- The integration reads `get_latest_fw` and `get_fw_download_state` for the
-  chime (`CHIME_LATEST_FW`, `CHIME_FW_DOWNLOAD` of `client/catalog.py`),
-  shown by the chime firmware entity of
-  `custom_components/tapo_kasa/update.py`: **Partially implemented** (the
-  chime entity never sends `fw_download`, so it offers no installation).
+- The integration reads `get_latest_fw` daily (`SMART_LATEST_FW` of
+  `client/catalog.py`) for hubs, their children and the chime, and
+  `get_fw_download_state` hourly for hubs and children
+  (`SMART_FW_DOWNLOAD`) and at every refresh for the chime
+  (`CHIME_FW_DOWNLOAD`), shown by the firmware entity of
+  `custom_components/tapo_kasa/update.py`, which installs with
+  `fw_download` on hubs and their children: **Implemented** for hubs and
+  children, **Partially implemented** for the chime (no installation is
+  offered). `get_auto_update_info` (`SMART_AUTO_UPDATE`) of hubs and the
+  chime is the switch `auto_update`, written with `set_auto_update_info`.
 
 ### Wi-Fi (component `wireless`)
 
@@ -281,7 +341,9 @@ first page shorter than `sum`); a client reads the following pages with
 `get_connect_cloud_state` answers `status` (integer, -1001 to 2 seen): the
 state of the connection to the vendor cloud. Unconfirmed: the meaning of
 each value; reading it with the cloud reachable and then blocked would give
-them. Component `iot_cloud` (binding to the account) has no read method.
+them. The integration reads it hourly (`SMART_CLOUD`) for hubs, their
+children and the chime, and shows `status` 0 as connected (binary sensor
+`cloud_connection`). Component `iot_cloud` (binding to the account) has no read method.
 
 ### Settings carried over (component `inherit`)
 
@@ -352,18 +414,22 @@ Unconfirmed: the item members.
 | `night_mode.sunrise_offset`, `night_mode.sunset_offset` | integer, minutes | 0 to 62 | offsets (versions 1 and 2) |
 | `bri_config.bri_type`, `bri_config.overall_bri` | string, integer | `overall`, 50 | LED brightness (some devices) |
 
-`set_led_info` takes the whole object read, with `led_rule` changed.
+`set_led_info` takes the whole object read, with `led_rule` changed (the
+select `led_mode` of hubs reads `get_led_info` hourly, `SMART_LED`, and
+writes it that way: **Implemented** for hubs).
 Version 3 (HS200 5.26, HS220 3.26) drops `sunrise_offset` and
 `sunset_offset` from `night_mode`. The answer set of the chime has no
 `get_led_info`: the chime reports `led_off` in `get_device_info` and takes
 `set_led_off` `{"led_off": 0|1}` (switch `led` of
-`custom_components/tapo_kasa/switch.py`: **Implemented** for the chime).
+`custom_components/tapo_kasa/switch.py`: **Implemented** for the chime and
+for battery switches, whose `led_off` the hub lists).
 
 ### Restart
 
 `device_reboot` takes `{"delay": <seconds>}`. The integration sends it to
-the chime with a delay of 1 s (button `restart` of
-`custom_components/tapo_kasa/button.py`): **Implemented** for the chime.
+hubs and the chime, and relayed to sub-GHz children, with a delay of 1 s
+(button `restart` of `custom_components/tapo_kasa/button.py`):
+**Implemented** for hubs, children and the chime.
 
 ### Matter (component `matter`)
 
@@ -642,7 +708,7 @@ The methods of the general components are described in
 | `get_support_alarm_type_list` | none | `alarm_type_list[]`: 19 tone names (`Alarm 1` to `Alarm 5`, `Connection 1`, `Connection 2`, `Doorbell Ring 1` to `Doorbell Ring 10`, `Dripping Tap`, `Phone Ring`) |
 | `get_alarm_configure` | none | `type` (tone name), `volume` (`mute`, `low`, `normal`, `high`), `duration` (seconds, 10 to 300 seen) |
 | `set_alarm_configure` | the whole object `{type, volume, duration}` | |
-| `play_alarm` | `{alarm_type, alarm_volume, alarm_duration}`, each optional | plays the siren; `alarm_duration` 0 plays once (Unconfirmed: behaviour without a duration) |
+| `play_alarm` | `{alarm_type, alarm_volume, alarm_duration}`, each optional | plays the siren (Unconfirmed: that `alarm_duration` 0 plays the tone once, and the behaviour without a duration) |
 | `stop_alarm` | none | stops the siren |
 
 ### Sensors and valves

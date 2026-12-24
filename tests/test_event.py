@@ -1,17 +1,46 @@
 """Tests of the event platform of the Tapo / Kasa integration."""
 
 import asyncio
+from collections.abc import Iterator
 from copy import deepcopy
+from datetime import timedelta
 import logging
 from typing import Any, Final
 from unittest.mock import patch
 
-from custom_components.tapo_kasa.client import TapoKasaDeviceKind, TapoKasaEncryption
-from custom_components.tapo_kasa.const import DOMAIN
+from aiohttp import ClientConnectionError
+from custom_components.tapo_kasa import async_remove_config_entry_device
+from custom_components.tapo_kasa.client import (
+    JsonObject,
+    TapoKasaDeviceKind,
+    TapoKasaDialect,
+    TapoKasaEncryption,
+    TapoKasaPriority,
+    TapoKasaTriggerLog,
+    category_kind,
+    device_kind,
+)
+from custom_components.tapo_kasa.client.catalog import (
+    GENERAL_CAMERAS,
+    GENERAL_LIST_PATH,
+    nest,
+)
+from custom_components.tapo_kasa.client.ring import _async_addresses
+from custom_components.tapo_kasa.const import (
+    ATTR_DEGREES,
+    CHILD_REMOVAL_LISTS,
+    DOMAIN,
+    EVENT_MIN_DELAY,
+    HUB_UPDATE_INTERVAL,
+    SIGNAL_NEW_DEVICE,
+)
+from custom_components.tapo_kasa.event import TRIGGER_EVENTS, TapoKasaTriggerEventType
 from freezegun.api import FrozenDateTimeFactory
+from hypothesis import given, strategies as st
 import pytest
 from pytest_homeassistant.common import (
     MockConfigEntry,
+    async_capture_events,
     mock_restore_cache_with_extra_data,
     snapshot_platform,
 )
@@ -20,15 +49,71 @@ from syrupy.assertion import SnapshotAssertion
 
 from homeassistant.components.event import ATTR_EVENT_TYPE, DoorbellEventType
 from homeassistant.config_entries import ConfigEntryState
-from homeassistant.const import EVENT_HOMEASSISTANT_STOP, STATE_UNKNOWN, Platform
-from homeassistant.core import HomeAssistant, State
+from homeassistant.const import (
+    EVENT_HOMEASSISTANT_STOP,
+    EVENT_STATE_CHANGED,
+    STATE_UNKNOWN,
+    Platform,
+)
+from homeassistant.core import Event, EventStateChangedData, HomeAssistant, State
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.device_registry import format_mac
+from homeassistant.helpers.dispatcher import async_dispatcher_send
+from homeassistant.helpers.update_coordinator import REQUEST_REFRESH_DEFAULT_COOLDOWN
 from homeassistant.util import dt as dt_util
 
-from .conftest import HUB_CAMERA_ID, HUB_FIXTURE, advance, entry_data, setup_integration
-from .fake_device import FakeDevice, FakeSelection
+from .conftest import (
+    ENTRY_ID,
+    HUB_CAMERA_ID,
+    HUB_FIXTURE,
+    advance,
+    entry_data,
+    fixtures_to_set_up,
+    setup_integration,
+)
+from .fake_device import (
+    COMPONENT_LIST,
+    COMPONENT_LIST_KEY,
+    GENERAL_FIXTURES,
+    HUB_FIXTURES,
+    FakeDevice,
+    FakeSelection,
+    general_entries,
+    listed_entries,
+)
+from .platform_layers import assert_state_follows_device
+from .strategies import DECODED_VALUES
 from .wire_passthrough import HOST, PassthroughWire
 from .wire_ring import RingWire
+
+# Kinds of the paired devices whose trigger logs fire events.
+TRIGGER_KINDS: Final = frozenset[TapoKasaDeviceKind]().union(
+    *(description.kinds or () for description in TRIGGER_EVENTS)
+)
+
+
+def _fires_events(fixture_name: str) -> bool:
+    """Tell whether a fixture is or pairs a doorbell, or pairs a device of triggers."""
+    device = FakeDevice.load(fixture_name)
+    return any(
+        (
+            isinstance(device_type := item.get("device_type"), str)
+            and device_kind(device_type, TapoKasaDialect.CAMERA)
+            is TapoKasaDeviceKind.DOORBELL
+        )
+        or (
+            isinstance(category := item.get("category"), str)
+            and category_kind(category) in TRIGGER_KINDS
+        )
+        for item in (device.identity, *listed_entries(device.responses, device.dialect))
+    )
+
+
+# Fixtures of the devices without any event: no doorbell and no paired device
+# that logs triggers.
+WITHOUT_ENTITIES: Final = frozenset(
+    name for name in fixtures_to_set_up() if not _fires_events(name)
+)
 
 # Rings of the doorbell reached directly and of the doorbells paired with
 # the hub.
@@ -44,6 +129,22 @@ DOORBELL_FIXTURE: Final = "doorbell_d225"
 BACK_DOOR_ID: Final = "802D2F3325F8A1F69C83DD4972D9FF8BCE07D231"
 BACK_DOOR_MAC: Final = "02:00:00:00:D2:31"
 BACK_DOOR: Final = "Back door"
+
+# Identifier, MAC address and name of a doorbell the hub lists apart from its
+# child list, all made up.
+GATE_ID: Final = "6B" * 20
+GATE_MAC: Final = "02-00-00-00-D2-41"
+GATE: Final = "Gate"
+
+# Family and model a doorbell paired with a camera hub reports.
+DOORBELL_MODEL: Final = {"device_type": "SMART.TAPODOORBELL", "device_model": "D230"}
+
+# Child list and component list of a camera hub, each with the member that
+# holds its entries.
+HUB_LISTS: Final = (
+    ("getChildDeviceList", "child_device_list"),
+    ("getChildDeviceComponentList", "child_component_list"),
+)
 
 # Address of a second doorbell reached directly, and of a host that is not a
 # device of the integration.
@@ -61,6 +162,53 @@ LATEST: Final = LATER + 100
 
 # Warning logged when the ring port cannot be opened.
 PORT_WARNING: Final = "Doorbell rings cannot be received on UDP port"
+
+# Fixtures of a SMART hub with a device of every kind, and of a camera hub
+# with sensors and buttons.
+SMART_HUB: Final = "hub_h100"
+CAMERA_HUB: Final = "hub_h200_sensors"
+
+# Devices paired with the SMART hub: a motion sensor, a contact sensor the
+# hub lists out of reach, a leak sensor, a climate sensor, a button without
+# a dial, one with a dial and a battery light switch.
+MOTION_ID: Final = "499F30543B78E71EFBB8DF3EF846EC961FA1034F"
+CONTACT_ID: Final = "37E279D0509A9E70E675512520AF02A19BC59F89"
+LEAK_ID: Final = "BCFCF0EF317E5AB8A6F764F73A37338A5E1D01A1"
+CLIMATE_ID: Final = "AA1A37E82DEA6B08E29A34136F519AD6AFEE3863"
+BUTTON_ID: Final = "99AB37C7338780BBAC9AE2B39D1FE22D548CD2E6"
+DIAL_ID: Final = "2565656D96605F5C8BED4449851F7E7922BAEE91"
+SWITCH_ID: Final = "4D7A0CD210C36156AFC8A69287AEEC8EA76F1AE4"
+
+# Event entities of these devices.
+MOTION_EVENT: Final = "event.hallway_motion_motion"
+CONTACT_EVENT: Final = "event.back_door_contact"
+LEAK_EVENT: Final = "event.laundry_leak_leak"
+COMFORT_EVENT: Final = "event.garage_climate_comfort"
+BUTTON_EVENT: Final = "event.bedside_button"
+DIAL_EVENT: Final = "event.lounge_dial"
+PRESS_EVENT: Final = "event.porch_light_press"
+
+# Key of the event entity of each category of paired device, when its hub
+# keeps a trigger log for it.
+TRIGGER_KEYS: Final = {
+    "subg.trigger.motion-sensor": "motion_event",
+    "subg.trigger.contact-sensor": "contact_event",
+    "subg.trigger.water-leak-sensor": "leak",
+    "subg.trigger.temp-hmdt-sensor": "comfort",
+    "subg.trigger.button": "button",
+    "subg.plugswitch.switch": "press",
+}
+
+# One cycle of the poller of the trigger logs at its shortest pause, and the
+# time after which an entity enabled in the registry is set up.
+CYCLE: Final = timedelta(seconds=EVENT_MIN_DELAY)
+ENABLE_DELAY: Final = timedelta(seconds=31)
+
+# Event types of a turn of a dial.
+TURNS: Final = {
+    TapoKasaTriggerEventType.ROTATE_CLOCKWISE,
+    TapoKasaTriggerEventType.ROTATE_COUNTERCLOCKWISE,
+}
 
 pytestmark = pytest.mark.usefixtures("freezer")
 
@@ -86,35 +234,76 @@ def paired_doorbells_fixture() -> int:
 def _pair_doorbells(hub: FakeDevice, count: int) -> None:
     """Pair a number of doorbells, at most two, with a hub.
 
-    The camera paired with the hub becomes the porch doorbell. The second
-    doorbell is a copy of it with its own identifier, address and name.
-    Without any doorbell, the hub keeps its camera.
+    The camera paired with the hub becomes the porch doorbell, and the back
+    door doorbell is the second one. Without any doorbell, the hub keeps its
+    camera.
     """
     if count < 1:
         return
     listed = hub.responses["getChildDeviceList"]["child_device_list"]
-    components = hub.responses["getChildDeviceComponentList"]["child_component_list"]
-    porch = hub.children[HUB_CAMERA_ID]
-    identity = porch.responses["getDeviceInfo"]["device_info"]["basic_info"]
+    identity = hub.children[HUB_CAMERA_ID].responses["getDeviceInfo"]["device_info"][
+        "basic_info"
+    ]
     for item in (listed[0], identity):
-        item.update({"device_type": "SMART.TAPODOORBELL", "device_model": "D230"})
+        item.update(DOORBELL_MODEL)
     listed[0]["alias"] = identity["device_alias"] = "Porch"
-    if count < 2:
-        return
-    back_door = deepcopy(porch)
+    if count > 1:
+        _pair_back_door(hub)
+
+
+def _pair_back_door(hub: FakeDevice) -> None:
+    """Pair the back door doorbell with a hub, before its setup or while it runs.
+
+    It is a doorbell copy of the device first paired with the hub, with its
+    own identifier, address and name.
+    """
+    back_door = deepcopy(hub.children[HUB_CAMERA_ID])
     back_door.responses["getDeviceInfo"]["device_info"]["basic_info"].update(
-        {"dev_id": BACK_DOOR_ID, "mac": BACK_DOOR_MAC, "device_alias": BACK_DOOR}
+        DOORBELL_MODEL, dev_id=BACK_DOOR_ID, mac=BACK_DOOR_MAC, device_alias=BACK_DOOR
     )
-    listed.append(
-        {
-            **listed[0],
-            "device_id": BACK_DOOR_ID,
-            "mac": BACK_DOOR_MAC,
-            "alias": BACK_DOOR,
-        }
-    )
-    components.append({**components[0], "device_id": BACK_DOOR_ID})
     hub.children[BACK_DOOR_ID] = back_door
+    listed, components = (
+        hub.responses[response][member] for response, member in HUB_LISTS
+    )
+    for entries, changes in (
+        (listed, DOORBELL_MODEL | {"mac": BACK_DOOR_MAC, "alias": BACK_DOOR}),
+        (components, {}),
+    ):
+        entries.append(
+            next(item for item in entries if item["device_id"] == HUB_CAMERA_ID)
+            | changes
+            | {"device_id": BACK_DOOR_ID}
+        )
+
+
+def _list_gate_apart(hub: FakeDevice) -> None:
+    """Make a hub list the gate doorbell apart from its child list.
+
+    The entry is the one of a camera a camera hub lists that way, with the
+    identifier, address, name and family of the gate doorbell.
+    """
+    camera = next(general_entries(FakeDevice.load(GENERAL_FIXTURES[0]).responses))
+    hub.set(
+        GENERAL_CAMERAS.method,
+        nest(
+            *GENERAL_LIST_PATH,
+            value=[
+                camera
+                | DOORBELL_MODEL
+                | {"device_id": GATE_ID, "mac": GATE_MAC, "alias": GATE}
+            ],
+        ),
+    )
+
+
+def _unpair_porch(hub: FakeDevice) -> None:
+    """Make a hub stop listing the device first paired with it, the porch doorbell."""
+    for response, member in HUB_LISTS:
+        hub.responses[response][member] = [
+            item
+            for item in hub.responses[response][member]
+            if item["device_id"] != HUB_CAMERA_ID
+        ]
 
 
 @pytest.fixture(name="fake_device")
@@ -170,16 +359,35 @@ async def _ring(hass: HomeAssistant, ring_port: RingWire, source: str) -> None:
 
 @pytest.mark.parametrize(
     ("fixture_name", "paired_doorbells"),
-    [(DOORBELL_FIXTURE, 1), (HUB_FIXTURE, 1), (HUB_FIXTURE, 2)],
+    [
+        *((name, 1) for name in sorted(set(fixtures_to_set_up()) - WITHOUT_ENTITIES)),
+        (HUB_FIXTURE, 0),
+        (HUB_FIXTURE, 2),
+    ],
 )
+@pytest.mark.usefixtures("entity_registry_enabled_by_default")
 async def test_entities(
     hass: HomeAssistant,
     init_integration: MockConfigEntry,
     entity_registry: er.EntityRegistry,
     snapshot: SnapshotAssertion,
 ) -> None:
-    """Test the rings of a doorbell and of the doorbells paired with a hub."""
+    """Test the rings of the doorbells, and the events of the devices of a hub."""
     await snapshot_platform(hass, entity_registry, snapshot, init_integration.entry_id)
+
+
+@pytest.mark.parametrize("fixture_name", sorted(WITHOUT_ENTITIES))
+@pytest.mark.usefixtures("entity_registry_enabled_by_default")
+async def test_no_entities(
+    hass: HomeAssistant,
+    init_integration: MockConfigEntry,
+    entity_registry: er.EntityRegistry,
+) -> None:
+    """Test that a device without doorbell or device of triggers gets no event."""
+    assert not er.async_entries_for_config_entry(
+        entity_registry, init_integration.entry_id
+    )
+    assert not hass.states.async_entity_ids(Platform.EVENT)
 
 
 @pytest.mark.parametrize(
@@ -438,6 +646,121 @@ async def test_hub_with_one_doorbell(
     assert _rang_now(hass, PORCH_EVENT)
 
 
+@pytest.mark.parametrize("fixture_name", [HUB_FIXTURE])
+async def test_hub_with_one_doorbell_and_one_listed_apart(
+    hass: HomeAssistant,
+    fake_device: FakeDevice,
+    mock_config_entry: MockConfigEntry,
+    ring_port: RingWire,
+) -> None:
+    """Test that a doorbell the hub lists apart leaves the ring to the other one.
+
+    The hub relays nothing to a doorbell it lists apart from its child list,
+    so the announcement rings the only doorbell it relays to at once,
+    without reading it.
+    """
+    _list_gate_apart(fake_device)
+    await setup_integration(hass, mock_config_entry)
+    gate = mock_config_entry.runtime_data.coordinators[GATE_ID].device
+    assert (gate.general, gate.info.kind) == (True, TapoKasaDeviceKind.DOORBELL)
+    porch = fake_device.children[HUB_CAMERA_ID]
+    reads = len(porch.requests("getLastAlarmInfo"))
+
+    await _ring(hass, ring_port, HOST)
+
+    assert _rang_now(hass, PORCH_EVENT)
+    assert len(porch.requests("getLastAlarmInfo")) == reads
+
+
+@pytest.mark.parametrize("fixture_name", [HUB_FIXTURE])
+@pytest.mark.parametrize("paired_doorbells", [0])
+async def test_hub_with_a_doorbell_listed_apart_only(
+    hass: HomeAssistant,
+    fake_device: FakeDevice,
+    mock_config_entry: MockConfigEntry,
+    ring_port: RingWire,
+) -> None:
+    """Test that a hub whose only doorbell is listed apart opens no socket.
+
+    Such a doorbell has no ring to fire, so the entry does not register
+    for the announcements of its hub.
+    """
+    _list_gate_apart(fake_device)
+    await setup_integration(hass, mock_config_entry)
+
+    assert GATE_ID in mock_config_entry.runtime_data.coordinators
+    assert hass.states.async_entity_ids(Platform.EVENT) == []
+    assert ring_port.transports == []
+
+
+@pytest.mark.parametrize(("fixture_name", "paired_doorbells"), [(HUB_FIXTURE, 2)])
+async def test_hub_doorbells_held_by_their_own_entries(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    freezer: FrozenDateTimeFactory,
+    fake_device: FakeDevice,
+    mock_config_entry: MockConfigEntry,
+    ring_port: RingWire,
+) -> None:
+    """Test that the announcements of a hub count the doorbells other entries hold.
+
+    Once the porch doorbell has an entry of its own, here one whose device
+    does not answer, the back door is the only doorbell the entry of the
+    hub holds, but not the only one the hub pairs: an announcement of the
+    hub has the back door read rather than rung at once, and rings it only
+    when its last alarm reports a new ring, since the porch may be the one
+    that rang. The porch is never read through the hub. Once the back door
+    has an entry of its own too, the entry of the hub holds no doorbell and
+    withdraws from the ring listener, which closes its socket.
+    """
+    await setup_integration(hass, mock_config_entry)
+    doorbells = [
+        fake_device.children[HUB_CAMERA_ID],
+        fake_device.children[BACK_DOOR_ID],
+    ]
+    porch, back_door = doorbells
+
+    async def hand_over(doorbell: FakeDevice, host: str) -> None:
+        """Add an entry of its own for a doorbell, whose device does not answer."""
+        PassthroughWire(aioclient_mock, doorbell, host=host).fail_login(
+            *[ClientConnectionError()] * 1000
+        )
+        await hass.config_entries.async_add(
+            MockConfigEntry(
+                domain=DOMAIN,
+                unique_id=format_mac(doorbell.identity["mac"]),
+                data=entry_data(doorbell, TapoKasaEncryption.PASSTHROUGH, host=host),
+            )
+        )
+        await hass.async_block_till_done(wait_background_tasks=True)
+
+    await hand_over(porch, "192.0.2.43")
+    porch_reads, back_door_reads = (
+        len(doorbell.requests("getLastAlarmInfo")) for doorbell in doorbells
+    )
+
+    await _ring(hass, ring_port, HOST)
+
+    assert _state(hass, BACK_DOOR_EVENT).state == STATE_UNKNOWN
+    assert hass.states.get(PORCH_EVENT) is None
+    assert len(back_door.requests("getLastAlarmInfo")) == back_door_reads + 1
+
+    # A refresh asked for within the cooldown of the one before waits for its
+    # end, so the next announcement comes once it is over.
+    await advance(hass, freezer, timedelta(seconds=REQUEST_REFRESH_DEFAULT_COOLDOWN))
+    _report_alarm(back_door, str(LATEST))
+    await _ring(hass, ring_port, HOST)
+
+    assert _rang_now(hass, BACK_DOOR_EVENT)
+    assert len(back_door.requests("getLastAlarmInfo")) == back_door_reads + 2
+    assert len(porch.requests("getLastAlarmInfo")) == porch_reads
+    assert ring_port.listening
+
+    await hand_over(back_door, "192.0.2.44")
+
+    assert not ring_port.listening
+
+
 @pytest.mark.parametrize(("fixture_name", "paired_doorbells"), [(HUB_FIXTURE, 2)])
 async def test_hub_with_several_doorbells(
     hass: HomeAssistant,
@@ -460,6 +783,47 @@ async def test_hub_with_several_doorbells(
     await _ring(hass, ring_port, HOST)
 
     assert len(porch.requests("getLastAlarmInfo")) == reads + 1
+    assert _rang_now(hass, BACK_DOOR_EVENT)
+    assert _state(hass, PORCH_EVENT).state == STATE_UNKNOWN
+
+
+@pytest.mark.parametrize(("fixture_name", "paired_doorbells"), [(HUB_FIXTURE, 2)])
+async def test_hub_ring_behind_another_slow_read(
+    hass: HomeAssistant,
+    fake_device: FakeDevice,
+    init_integration: MockConfigEntry,
+    ring_port: RingWire,
+) -> None:
+    """Test a hub announcement that comes while another slow read holds the hub.
+
+    A scheduled refresh of a doorbell would leave the doorbell for its next
+    turn, minutes later; the reads the announcement starts wait for their
+    turn instead, and the doorbell that rang fires.
+    """
+    back_door = fake_device.children[BACK_DOOR_ID]
+    reads = len(back_door.requests("getLastAlarmInfo"))
+    gate = init_integration.runtime_data.device.protocol.gate
+    release = asyncio.Event()
+
+    async def hold() -> None:
+        """Hold the connection of the hub as a slow read until released."""
+        async with gate.async_hold(TapoKasaPriority.SLOW):
+            await release.wait()
+
+    holder = asyncio.create_task(hold())
+    await asyncio.sleep(0)
+    assert gate.locked
+    _report_alarm(back_door, str(LATEST))
+
+    ring_port.ring(HOST)
+    for _ in range(10):
+        await asyncio.sleep(0)
+    assert len(back_door.requests("getLastAlarmInfo")) == reads
+    release.set()
+    await holder
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+    assert len(back_door.requests("getLastAlarmInfo")) == reads + 1
     assert _rang_now(hass, BACK_DOOR_EVENT)
     assert _state(hass, PORCH_EVENT).state == STATE_UNKNOWN
 
@@ -521,6 +885,194 @@ async def test_read_cancelled_on_unload(
     assert init_integration.state is ConfigEntryState.NOT_LOADED
 
 
+async def _list_without_porch(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, lists: int
+) -> None:
+    """Let a hub list its devices a number of times, after it no longer pairs the porch."""
+    for _ in range(lists):
+        await advance(hass, freezer, HUB_UPDATE_INTERVAL)
+
+
+@pytest.mark.parametrize(("fixture_name", "paired_doorbells"), [(HUB_FIXTURE, 0)])
+async def test_doorbell_paired_while_running(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    fake_device: FakeDevice,
+    init_integration: MockConfigEntry,
+    ring_port: RingWire,
+) -> None:
+    """Test that a doorbell paired with a hub that had none rings on announcements.
+
+    The socket opens once the hub lists the doorbell, without a reload, and
+    the announcement goes to that doorbell at once.
+    """
+    assert ring_port.transports == []
+    _pair_back_door(fake_device)
+    await advance(hass, freezer, HUB_UPDATE_INTERVAL)
+
+    assert ring_port.listening
+    back_door = fake_device.children[BACK_DOOR_ID]
+    reads = len(back_door.requests("getLastAlarmInfo"))
+    await _ring(hass, ring_port, HOST)
+
+    assert _rang_now(hass, BACK_DOOR_EVENT)
+    assert len(back_door.requests("getLastAlarmInfo")) == reads
+    assert init_integration.state is ConfigEntryState.LOADED
+
+
+@pytest.mark.parametrize("fixture_name", [HUB_FIXTURE])
+async def test_second_doorbell_paired_while_running(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    fake_device: FakeDevice,
+    init_integration: MockConfigEntry,
+    ring_port: RingWire,
+) -> None:
+    """Test that a hub announcement reads both doorbells once a second one is paired.
+
+    Only the doorbell whose last alarm is a new ring fires, the one paired
+    while the entry runs, and the socket stays the one opened at the setup.
+    """
+    _pair_back_door(fake_device)
+    await advance(hass, freezer, HUB_UPDATE_INTERVAL)
+    porch = fake_device.children[HUB_CAMERA_ID]
+    reads = len(porch.requests("getLastAlarmInfo"))
+    _report_alarm(fake_device.children[BACK_DOOR_ID], str(LATEST))
+
+    await _ring(hass, ring_port, HOST)
+
+    assert len(porch.requests("getLastAlarmInfo")) == reads + 1
+    assert _rang_now(hass, BACK_DOOR_EVENT)
+    assert _state(hass, PORCH_EVENT).state == STATE_UNKNOWN
+    assert len(ring_port.transports) == 1
+
+
+@pytest.mark.parametrize("fixture_name", [HUB_FIXTURE])
+async def test_doorbell_replaced_while_running(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    fake_device: FakeDevice,
+    init_integration: MockConfigEntry,
+    ring_port: RingWire,
+) -> None:
+    """Test that a hub announcement rings the doorbell that replaced the only one.
+
+    The hub lists the back door doorbell in place of the porch one; once the
+    porch one is gone, an announcement goes to the back door one at once.
+    """
+    _pair_back_door(fake_device)
+    _unpair_porch(fake_device)
+    await _list_without_porch(hass, freezer, CHILD_REMOVAL_LISTS)
+    assert HUB_CAMERA_ID not in init_integration.runtime_data.coordinators
+
+    await _ring(hass, ring_port, HOST)
+
+    assert _rang_now(hass, BACK_DOOR_EVENT)
+    assert hass.states.get(PORCH_EVENT) is None
+    assert ring_port.listening
+
+
+@pytest.mark.parametrize("fixture_name", [HUB_FIXTURE])
+async def test_socket_closed_with_the_last_doorbell(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    fake_device: FakeDevice,
+    init_integration: MockConfigEntry,
+    ring_port: RingWire,
+) -> None:
+    """Test that the socket closes once the hub let its only doorbell go.
+
+    It stays open while the hub may still list the doorbell again.
+    """
+    _unpair_porch(fake_device)
+    await _list_without_porch(hass, freezer, CHILD_REMOVAL_LISTS - 1)
+    assert ring_port.listening
+
+    await _list_without_porch(hass, freezer, 1)
+
+    assert HUB_CAMERA_ID not in init_integration.runtime_data.coordinators
+    assert not ring_port.listening
+
+
+@pytest.mark.parametrize("fixture_name", [HUB_FIXTURE])
+async def test_ring_handled_once_the_last_doorbell_left(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    fake_device: FakeDevice,
+    init_integration: MockConfigEntry,
+    ring_port: RingWire,
+) -> None:
+    """Test that an announcement handled once the last doorbell left is dropped.
+
+    The datagram arrives just before the user removes the doorbell the hub
+    no longer lists, and is handled right after: nothing is read nor fired.
+    """
+    porch = init_integration.runtime_data.coordinators[HUB_CAMERA_ID]
+    doorbell = fake_device.children[HUB_CAMERA_ID]
+    reads = len(doorbell.requests("getLastAlarmInfo"))
+    _unpair_porch(fake_device)
+    await _list_without_porch(hass, freezer, 1)
+    assert (device_entry := porch.async_device_entry()) is not None
+
+    with patch.object(
+        init_integration,
+        "async_create_background_task",
+        wraps=init_integration.async_create_background_task,
+    ) as create_task:
+        ring_port.ring(HOST)
+        assert await async_remove_config_entry_device(
+            hass, init_integration, device_entry
+        )
+        await hass.async_block_till_done(wait_background_tasks=True)
+
+    assert f"{DOMAIN} doorbell ring" not in [
+        call.args[2] for call in create_task.call_args_list
+    ]
+    assert len(doorbell.requests("getLastAlarmInfo")) == reads
+    assert not _rang_now(hass, PORCH_EVENT)
+    assert not ring_port.listening
+
+
+@pytest.mark.parametrize("fixture_name", [HUB_FIXTURE])
+async def test_overlapping_changes_register_once(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    ring_port: RingWire,
+) -> None:
+    """Test that changes of the devices of an entry that overlap register it once.
+
+    The port is taken at the setup, then freed, and two changes come while
+    the address of the hub is still being resolved: the doorbell rings, and
+    the socket closes with the entry, so that no registration is left over.
+    """
+    ring_port.error = OSError("Address already in use")
+    await setup_integration(hass, mock_config_entry)
+    ring_port.error = None
+    release = asyncio.Event()
+
+    async def resolve_later(host: str) -> frozenset[str]:
+        """Resolve the address of a host once released."""
+        await release.wait()
+        return await _async_addresses(host)
+
+    with patch(
+        "custom_components.tapo_kasa.client.ring._async_addresses", resolve_later
+    ):
+        for _ in range(2):
+            async_dispatcher_send(hass, SIGNAL_NEW_DEVICE.format(ENTRY_ID))
+        await asyncio.sleep(0)
+        assert not ring_port.transports
+        release.set()
+        await hass.async_block_till_done(wait_background_tasks=True)
+
+    assert len(ring_port.transports) == 1
+    await _ring(hass, ring_port, HOST)
+    assert _rang_now(hass, PORCH_EVENT)
+    await hass.config_entries.async_unload(mock_config_entry.entry_id)
+    await hass.async_block_till_done()
+    assert not ring_port.listening
+
+
 async def test_rings_learned_by_polling_without_socket(
     hass: HomeAssistant,
     freezer: FrozenDateTimeFactory,
@@ -544,19 +1096,23 @@ async def test_rings_learned_by_polling_without_socket(
 
 
 async def _add_second_doorbell(
-    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, wires: list[object]
 ) -> MockConfigEntry:
-    """Set up a second doorbell reached directly, on another address."""
+    """Set up a second doorbell reached directly, on another address.
+
+    Its wire fake joins those of the test, so that the log hunt covers its
+    sessions and its identifiers.
+    """
     device = FakeDevice.load(DOORBELL_FIXTURE)
     basic = device.responses["getDeviceInfo"]["device_info"]["basic_info"]
     basic.update({"device_alias": BACK_DOOR, "mac": BACK_DOOR_MAC.replace(":", "-")})
-    PassthroughWire(aioclient_mock, device, host=OTHER_HOST)
+    wires.append(PassthroughWire(aioclient_mock, device, host=OTHER_HOST))
     entry = MockConfigEntry(
         domain=DOMAIN,
         entry_id=OTHER_ENTRY_ID,
         unique_id=BACK_DOOR_MAC.lower(),
         title=BACK_DOOR,
-        data=entry_data(TapoKasaEncryption.PASSTHROUGH, host=OTHER_HOST),
+        data=entry_data(device, TapoKasaEncryption.PASSTHROUGH, host=OTHER_HOST),
     )
     await setup_integration(hass, entry)
     return entry
@@ -568,9 +1124,10 @@ async def test_one_socket_for_every_entry(
     aioclient_mock: AiohttpClientMocker,
     init_integration: MockConfigEntry,
     ring_port: RingWire,
+    wires: list[object],
 ) -> None:
     """Test that the entries share one socket, closed with the last of them."""
-    other = await _add_second_doorbell(hass, aioclient_mock)
+    other = await _add_second_doorbell(hass, aioclient_mock, wires)
 
     assert len(ring_port.transports) == 1
     await _ring(hass, ring_port, OTHER_HOST)
@@ -590,13 +1147,14 @@ async def test_port_warning_logged_once(
     aioclient_mock: AiohttpClientMocker,
     mock_config_entry: MockConfigEntry,
     ring_port: RingWire,
+    wires: list[object],
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     """Test that a port that cannot be opened is reported once for every entry."""
     ring_port.error = OSError("Address already in use")
     with caplog.at_level(logging.WARNING):
         await setup_integration(hass, mock_config_entry)
-        other = await _add_second_doorbell(hass, aioclient_mock)
+        other = await _add_second_doorbell(hass, aioclient_mock, wires)
 
     assert other.state is ConfigEntryState.LOADED
     assert caplog.text.count(PORT_WARNING) == 1
@@ -609,6 +1167,7 @@ async def test_port_warning_logged_again_after_recovery(
     aioclient_mock: AiohttpClientMocker,
     mock_config_entry: MockConfigEntry,
     ring_port: RingWire,
+    wires: list[object],
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     """Test that the port is reported again when it fails after it was opened."""
@@ -616,7 +1175,7 @@ async def test_port_warning_logged_again_after_recovery(
     with caplog.at_level(logging.WARNING):
         await setup_integration(hass, mock_config_entry)
         ring_port.error = None
-        other = await _add_second_doorbell(hass, aioclient_mock)
+        other = await _add_second_doorbell(hass, aioclient_mock, wires)
         assert ring_port.listening
         await hass.config_entries.async_unload(other.entry_id)
         ring_port.error = OSError("Address already in use")
@@ -638,3 +1197,386 @@ async def test_socket_closed_when_home_assistant_stops(
     await hass.config_entries.async_unload(init_integration.entry_id)
     await hass.async_block_till_done()
     assert init_integration.state is ConfigEntryState.NOT_LOADED
+
+
+def _components(hub: FakeDevice) -> dict[str, set[str]]:
+    """Return the components the component list of a hub names for each device."""
+    value = hub.responses.get(COMPONENT_LIST[hub.dialect])
+    return {
+        item["device_id"]: {
+            component.get("id", component.get("name"))
+            for component in item.get("component_list", ())
+        }
+        for result in (value if isinstance(value, list) else [value])
+        if isinstance(result, dict)
+        for item in result.get(COMPONENT_LIST_KEY, ())
+    }
+
+
+def _trigger_unique_ids(hub: FakeDevice) -> set[str]:
+    """Return the unique ids of the event entities the trigger logs of a hub call for.
+
+    Each device of a category with events whose hub keeps its trigger log
+    calls for one, as the fixture of the hub tells.
+    """
+    components = _components(hub)
+    return {
+        f"{ENTRY_ID}_{device_id}_{TRIGGER_KEYS[category]}"
+        for entry in listed_entries(hub.responses, hub.dialect)
+        if (category := entry.get("category")) in TRIGGER_KEYS
+        and "trigger_log" in components.get(device_id := entry["device_id"], ())
+    }
+
+
+def _fired(events: list[Event[EventStateChangedData]], entity_id: str) -> Iterator[Any]:
+    """Yield the event type of each event an entity fired, with its angle if any."""
+    for event in events:
+        if (
+            event.data["entity_id"] == entity_id
+            and (new := event.data["new_state"]) is not None
+            and new.attributes.get(ATTR_EVENT_TYPE) is not None
+        ):
+            yield (
+                new.attributes[ATTR_EVENT_TYPE]
+                if (degrees := new.attributes.get(ATTR_DEGREES)) is None
+                else (new.attributes[ATTR_EVENT_TYPE], degrees)
+            )
+
+
+def _log(
+    hub: FakeDevice, child_id: str, *entries: tuple[str, JsonObject | None]
+) -> None:
+    """Record entries in the log of a device paired with a hub, oldest first."""
+    for event, params in entries:
+        hub.log(child_id, event, params)
+
+
+def _trigger_reads(hub: FakeDevice, child_id: str) -> int:
+    """Return how many times the log of a device paired with a hub was read."""
+    return len(hub.children[child_id].requests("get_trigger_logs"))
+
+
+@pytest.mark.parametrize("fixture_name", fixtures_to_set_up(HUB_FIXTURES))
+@pytest.mark.usefixtures("entity_registry_enabled_by_default")
+async def test_trigger_entities_of_every_hub(
+    hass: HomeAssistant,
+    fake_device: FakeDevice,
+    init_integration: MockConfigEntry,
+    entity_registry: er.EntityRegistry,
+) -> None:
+    """Test that each device a hub keeps a trigger log for gets its event entity."""
+    assert {
+        entry.unique_id
+        for entry in er.async_entries_for_config_entry(
+            entity_registry, init_integration.entry_id
+        )
+        if not entry.unique_id.endswith("_doorbell")
+    } == _trigger_unique_ids(fake_device)
+
+
+@pytest.mark.parametrize("fixture_name", [SMART_HUB])
+async def test_only_buttons_enabled_by_default(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    fake_device: FakeDevice,
+    init_integration: MockConfigEntry,
+    entity_registry: er.EntityRegistry,
+) -> None:
+    """Test that only the buttons are enabled and read by default."""
+    enabled = {
+        entry.entity_id
+        for entry in er.async_entries_for_config_entry(
+            entity_registry, init_integration.entry_id
+        )
+        if entry.disabled_by is None
+    }
+    assert enabled == {BUTTON_EVENT, DIAL_EVENT}
+    for _ in range(3):
+        await advance(hass, freezer, CYCLE)
+
+    assert {
+        child_id
+        for child_id in fake_device.children
+        if fake_device.children[child_id].requests("get_trigger_logs")
+    } == {BUTTON_ID, DIAL_ID}
+
+
+@pytest.mark.parametrize("fixture_name", [SMART_HUB])
+async def test_entity_enabled_later(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    fake_device: FakeDevice,
+    init_integration: MockConfigEntry,
+    entity_registry: er.EntityRegistry,
+) -> None:
+    """Test that an entity enabled later reads the log from then on.
+
+    What the log held before is history.
+    """
+    events = async_capture_events(hass, EVENT_STATE_CHANGED)
+    _log(fake_device, MOTION_ID, ("motion", None))
+    await advance(hass, freezer, CYCLE)
+    assert _trigger_reads(fake_device, MOTION_ID) == 0
+
+    entity_registry.async_update_entity(MOTION_EVENT, disabled_by=None)
+    await advance(hass, freezer, ENABLE_DELAY)
+    await advance(hass, freezer, CYCLE)
+    assert _trigger_reads(fake_device, MOTION_ID) > 0
+    assert list(_fired(events, MOTION_EVENT)) == []
+
+    _log(fake_device, MOTION_ID, ("motion", None))
+    await advance(hass, freezer, CYCLE)
+    assert list(_fired(events, MOTION_EVENT)) == [TapoKasaTriggerEventType.MOTION]
+
+
+@pytest.mark.parametrize("fixture_name", [SMART_HUB])
+async def test_button_events(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    fake_device: FakeDevice,
+    init_integration: MockConfigEntry,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Test the presses and the turns of a button with a dial.
+
+    A turn carries its angle; a turn of no angle, a low battery alert and an
+    entry of an unknown name fire nothing and are logged once by name.
+    """
+    caplog.set_level(logging.DEBUG, logger="custom_components.tapo_kasa.event")
+    events = async_capture_events(hass, EVENT_STATE_CHANGED)
+    await advance(hass, freezer, CYCLE)
+    _log(
+        fake_device,
+        DIAL_ID,
+        ("singleClick", None),
+        ("doubleClick", None),
+        ("rotation", {"rotate_deg": 30}),
+        ("rotation", {"rotate_deg": -60}),
+        ("rotation", {"rotate_deg": 0}),
+        ("rotation", None),
+        ("rotation", {"rotate_deg": "a lot"}),
+        ("lowBattery", None),
+        ("longPress", None),
+    )
+    await advance(hass, freezer, CYCLE)
+    _log(fake_device, DIAL_ID, ("lowBattery", None))
+    await advance(hass, freezer, CYCLE)
+
+    assert list(_fired(events, DIAL_EVENT)) == [
+        TapoKasaTriggerEventType.SINGLE_PRESS,
+        TapoKasaTriggerEventType.DOUBLE_PRESS,
+        (TapoKasaTriggerEventType.ROTATE_CLOCKWISE, 30),
+        (TapoKasaTriggerEventType.ROTATE_COUNTERCLOCKWISE, 60),
+    ]
+    assert [
+        record.getMessage()
+        for record in caplog.records
+        if record.name == "custom_components.tapo_kasa.event"
+    ] == [
+        f"Trigger log entry {name} of Lounge dial fires no button event"
+        for name in ("rotation", "lowBattery", "longPress")
+    ]
+    state = hass.states.get(DIAL_EVENT)
+    assert state is not None
+    assert "timestamp" not in state.attributes
+    assert "eventId" not in state.attributes
+
+
+@pytest.mark.parametrize("fixture_name", [SMART_HUB])
+async def test_unknown_entries_logged_within_bounds(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    fake_device: FakeDevice,
+    init_integration: MockConfigEntry,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Test that a hub inventing entry names neither lengthens the log nor fills memory.
+
+    Each name is logged cut to the length of a line. The names logged are
+    remembered up to a bound, so that a name logged long ago, then pushed
+    out by newer ones, is logged again.
+    """
+    caplog.set_level(logging.DEBUG, logger="custom_components.tapo_kasa.event")
+    await advance(hass, freezer, CYCLE)
+    names = [f"invented{index:03}{'z' * 100}" for index in range(70)]
+    for start in range(0, len(names), 5):
+        _log(fake_device, DIAL_ID, *((name, None) for name in names[start : start + 5]))
+        await advance(hass, freezer, CYCLE)
+    _log(fake_device, DIAL_ID, (names[0], None), (names[-1], None))
+    await advance(hass, freezer, CYCLE)
+
+    logged = [
+        record.getMessage()
+        for record in caplog.records
+        if record.name == "custom_components.tapo_kasa.event"
+    ]
+    assert logged == [
+        f"Trigger log entry {name[:40]} of Lounge dial fires no button event"
+        for name in (*names, names[0])
+    ]
+
+
+@pytest.mark.parametrize("fixture_name", [SMART_HUB])
+async def test_button_without_dial(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    fake_device: FakeDevice,
+    init_integration: MockConfigEntry,
+) -> None:
+    """Test that a button without a dial offers no turn, and fires none."""
+    events = async_capture_events(hass, EVENT_STATE_CHANGED)
+    state = hass.states.get(BUTTON_EVENT)
+    assert state is not None
+    assert not TURNS & set(state.attributes["event_types"])
+    await advance(hass, freezer, CYCLE)
+    _log(
+        fake_device,
+        BUTTON_ID,
+        ("rotation", {"rotate_deg": 30}),
+        ("doubleClick", None),
+    )
+    await advance(hass, freezer, CYCLE)
+
+    assert list(_fired(events, BUTTON_EVENT)) == [TapoKasaTriggerEventType.DOUBLE_PRESS]
+
+
+@pytest.mark.parametrize("fixture_name", [SMART_HUB])
+@pytest.mark.parametrize(
+    ("child_id", "entity_id", "entries", "fired"),
+    [
+        (MOTION_ID, MOTION_EVENT, [("motion", None)], ["motion"]),
+        (
+            CONTACT_ID,
+            CONTACT_EVENT,
+            [("open", None), ("close", None), ("keepOpen", None)],
+            ["opened", "closed", "left_open"],
+        ),
+        (
+            LEAK_ID,
+            LEAK_EVENT,
+            [("waterLeak", None), ("waterDry", None)],
+            ["leak_detected", "leak_cleared"],
+        ),
+        (
+            CLIMATE_ID,
+            COMFORT_EVENT,
+            [
+                ("tooDry", None),
+                ("tooWet", None),
+                ("tooHumid", None),
+                ("tooHot", None),
+                ("tooCold", None),
+            ],
+            ["too_dry", "too_humid", "too_humid", "too_hot", "too_cold"],
+        ),
+        (
+            SWITCH_ID,
+            PRESS_EVENT,
+            [
+                ("singleClick", {"on_off": True}),
+                ("singleClick", {"on_off": False}),
+                ("singleClick", None),
+                ("singleClick", {"on_off": 1}),
+            ],
+            ["turned_on", "turned_off"],
+        ),
+    ],
+)
+@pytest.mark.usefixtures("entity_registry_enabled_by_default")
+async def test_sensor_and_switch_events(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    fake_device: FakeDevice,
+    mock_config_entry: MockConfigEntry,
+    child_id: str,
+    entity_id: str,
+    entries: list[tuple[str, JsonObject | None]],
+    fired: list[str],
+) -> None:
+    """Test the events of the sensors and of the battery light switches."""
+    fake_device.online(CONTACT_ID)
+    await setup_integration(hass, mock_config_entry)
+    events = async_capture_events(hass, EVENT_STATE_CHANGED)
+    await advance(hass, freezer, CYCLE)
+    _log(fake_device, child_id, *entries)
+    await advance(hass, freezer, CYCLE)
+
+    assert list(_fired(events, entity_id)) == fired
+
+
+@pytest.mark.parametrize("fixture_name", [SMART_HUB])
+async def test_trigger_events_not_replayed_after_reload(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    fake_device: FakeDevice,
+    init_integration: MockConfigEntry,
+) -> None:
+    """Test that a press logged while the entry reloads is never fired."""
+    events = async_capture_events(hass, EVENT_STATE_CHANGED)
+    await advance(hass, freezer, CYCLE)
+    _log(fake_device, DIAL_ID, ("singleClick", None))
+    assert await hass.config_entries.async_reload(init_integration.entry_id)
+    await hass.async_block_till_done()
+    await advance(hass, freezer, CYCLE)
+    _log(fake_device, DIAL_ID, ("doubleClick", None))
+    await advance(hass, freezer, CYCLE)
+
+    assert list(_fired(events, DIAL_EVENT)) == [TapoKasaTriggerEventType.DOUBLE_PRESS]
+
+
+@given(
+    st.sampled_from(TRIGGER_EVENTS),
+    st.sampled_from(
+        ["rotation", "singleClick", "doubleClick", "motion", "open", "tooDry"]
+    )
+    | st.text(max_size=12),
+    st.dictionaries(
+        st.sampled_from(["rotate_deg", "on_off"]) | st.text(max_size=8),
+        DECODED_VALUES,
+        max_size=3,
+    ),
+)
+def test_trigger_description_of_any_entry(
+    description: Any, event: str, params: JsonObject
+) -> None:
+    """Test that any entry fires a type the entity offers, or nothing.
+
+    Only a turn carries attributes: its angle, of at least one degree.
+    """
+    log = TapoKasaTriggerLog(log_id=1, event=event, timestamp=0, params=params)
+
+    event_type = description.event_type(log)
+    attributes = description.attributes(log)
+
+    assert event_type is None or event_type in description.event_types
+    assert attributes == {} or (
+        event_type in TURNS
+        and set(attributes) == {ATTR_DEGREES}
+        and type(attributes[ATTR_DEGREES]) is int
+        and attributes[ATTR_DEGREES] >= 1
+    )
+
+
+def test_turn_angle_attribute() -> None:
+    """Test that the angle of a turn has the attribute name automations read."""
+    assert ATTR_DEGREES == "degrees"
+
+
+@pytest.mark.parametrize(
+    "fixture_name", sorted(set(fixtures_to_set_up()) - WITHOUT_ENTITIES)
+)
+@pytest.mark.usefixtures("entity_registry_enabled_by_default")
+async def test_state_follows_device(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    init_integration: MockConfigEntry,
+    fake_device: FakeDevice,
+) -> None:
+    """Test that every event goes unavailable with its device, and comes back.
+
+    An event shows when it last fired, which only a new ring or a new
+    entry of a trigger log changes.
+    """
+    await assert_state_follows_device(
+        hass, freezer, init_integration, fake_device, Platform.EVENT
+    )

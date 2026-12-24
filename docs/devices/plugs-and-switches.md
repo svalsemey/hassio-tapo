@@ -26,10 +26,11 @@ and the dimmer outputs seen as lights are described from the lighting side in
 [lighting.md](lighting.md).
 
 **Status: Not supported.** Version 0.0.1 of the integration refuses every
-device of this document during the configuration flow (see
-[What the integration does today](#what-the-integration-does-today)). No
-feature listed here is implemented: every feature status below is "Not
-implemented" unless stated otherwise. This document is written so that
+device of this document that is reached directly, during the configuration
+flow (see [What the integration does today](#what-the-integration-does-today)).
+No feature listed here is implemented: every feature status below is "Not
+implemented" unless stated otherwise. The S210 and S220, paired with a hub,
+are Supported through it (see [hub-children.md](hub-children.md)). This document is written so that
 support can be implemented from it alone.
 
 ## Contents
@@ -130,12 +131,14 @@ dimmer; it is listed with the dimmers.
 | HS220 (hw 3.26) | Kasa | `SMART.KASASWITCH` | dimmer | US, hw 3.26 | no | AES (1.0.1) | Not supported |
 | KS225 | Kasa | `SMART.KASASWITCH` | dimmer | US, hw 1.0 | yes | AES (1.0.2); KLAP (1.1.0, 1.1.1) | Not supported |
 | KS240 | Kasa | `SMART.KASASWITCH`, children `SMART.KASASWITCH` | fan speed control and dimmer in one wall plate, as two children | US, hw 1.0 | no (HomeKit) | AES (1.0.4, 1.0.5); KLAP (1.0.7) | Not supported |
-| S210, S220 | Tapo | `SMART.TAPOSWITCH` | battery-free hub children | EU | no | through the hub | see [hub-children.md](hub-children.md) |
+| S210, S220 | Tapo | `SMART.TAPOSWITCH` | battery-free hub children | EU | no | through the hub | Supported through the hub, see [hub-children.md](hub-children.md) |
 
 ### Legacy IOT dialect (first-generation Kasa)
 
-Every model below has the family `IOT.SMARTPLUGSWITCH` and was observed on
-the XOR channel on TCP port 9999 unless stated otherwise.
+Every model below has the family `IOT.SMARTPLUGSWITCH`. Unless stated
+otherwise, it answered without announcing a TDP description, so it is taken
+to speak the XOR channel on TCP port 9999 (Unconfirmed: the channel of each
+observed answer is not recorded).
 
 | Model | Kind | Hardware seen (firmware) | Particularities | Status |
 |---|---|---|---|---|
@@ -215,8 +218,13 @@ matter here, with placeholder values:
   1.4.0, S505D 1.4.0; [2, 5] on P110M FR 1.4.1; `dac` and `noc` 1 on KP125M
   1.4.1, P110M FR 1.4.1 and S505D 1.4.0, 0 elsewhere. A P125M on 1.4.4 announces
   `tpap_preferred: false` with KLAP.
-- `owner` is the lower-case hexadecimal MD5 of the user name of the account
-  the device is bound to.
+- `owner` is a 32-character hexadecimal value tied to the account the device
+  is bound to. Unconfirmed: it is the lower-case hexadecimal MD5 of the user
+  name of that account.
+- `obd_src` (where the device was set up) was seen as `tplink`, `apple` (EP25
+  1.0.3), `matter` (EP40M, KS225 1.1.1, P110M EU, S505D 1.1.0) and `tss`
+  (P110M FR 1.4.1); P100 and P110 EU 1.0.7 do not send it. Unconfirmed: the
+  meaning of each value.
 
 A first-generation Kasa device answers the legacy probe on UDP port 9999: the
 datagram is `{"system":{"get_sysinfo":{}}}` obfuscated with the autokey XOR
@@ -224,7 +232,9 @@ datagram is `{"system":{"get_sysinfo":{}}}` obfuscated with the autokey XOR
 (hex `d0f281f88bff9af7d5ef94b6d1b4c09fec95e68fe187e8caf08bf68bf6`). The answer
 is the whole `get_sysinfo` object described in
 [Legacy IOT dialect](#legacy-iot-dialect), obfuscated the same way, so an IOT
-device is identified without credentials. IOT devices whose firmware moved to
+device is identified without credentials (Unconfirmed: no answer to this
+datagram was captured; the form is the one commonly used for these devices).
+IOT devices whose firmware moved to
 KLAP (HS100 hardware 4.1, KS230 hardware 2.0 firmware 1.1.4) answer the TDP
 probe instead, with `device_type` `IOT.SMARTPLUGSWITCH` and
 `encrypt_type` `KLAP`; `new_klap: 1` or `lv` 2 selects KLAP version 2.
@@ -235,13 +245,14 @@ probe instead, with `device_type` `IOT.SMARTPLUGSWITCH` and
 |---|---|---|---|
 | KLAP v2 | HTTP 80, `/app/handshake1`, `/app/handshake2`, `/app/request` | Tapo or Kasa cloud account (user name and password) | most current firmware |
 | KLAP v1 | same paths | same | IOT firmware without `lv` (HS100 hardware 4.1 1.1.0) |
-| AES `securePassthrough` | HTTP 80, `POST /app`, then `/app?token=<token>` | same; `login_device` with `username` = Base64 of the lower-case hexadecimal SHA-1 of the user name and `password2` = Base64 of the lower-case hexadecimal SHA-1 of the password (`lv` 2) or `password` = Base64 of the password (no `lv`) | RSA-1024 handshake; `TP_SESSIONID` cookie; session lifetime from the `TIMEOUT` cookie, 86400 s when absent; the handshake must carry `Content-Length` (HTTP 500 otherwise) |
-| TPAP | HTTP 80 (`tls` 0) | same; the SPAKE2+ credential of these devices is derived from the raw password (`extra_crypt` `password_shadow` with `passwd_id` 2 means the lower-case hexadecimal SHA-1 of the password) | requests of the smart dialect travel unwrapped; see [../protocols/tpap.md](../protocols/tpap.md) |
-| XOR | TCP 9999, 4-byte big-endian length then obfuscated JSON | none | one connection at a time; a refused connection means the device is busy (three attempts two seconds apart) |
+| AES `securePassthrough` | HTTP 80, `POST /app`, then `/app?token=<token>` | same; `login_device` with `username` = Base64 of the lower-case hexadecimal SHA-1 of the user name and `password2` = Base64 of the lower-case hexadecimal SHA-1 of the password (`lv` 2) or `password` = Base64 of the password (no `lv`) | RSA-1024 handshake; `TP_SESSIONID` cookie; session lifetime from the `TIMEOUT` cookie. Unconfirmed: the session lasts 86400 s when the cookie is absent; Unconfirmed: the handshake must carry `Content-Length` (HTTP 500 otherwise) |
+| TPAP | HTTP 80 (`tls` 0) | same. Unconfirmed: the SPAKE2+ credential of these devices. The integration, which logs in to smart hubs this way, uses the account name and the password joined by `/` when the device asks for no extra derivation, the password itself for `extra_crypt` `password_shadow` with `passwd_id` 4, and the lower-case hexadecimal SHA-1 of the password for `passwd_id` 2 | requests of the smart dialect travel unwrapped; see [../protocols/tpap.md](../protocols/tpap.md) |
+| XOR | TCP 9999, 4-byte big-endian length then obfuscated JSON | none | Unconfirmed: the device serves one connection at a time, and a refused connection means it is busy (three attempts two seconds apart) |
 
-Factory accounts, accepted only by a device that was never bound to an
-account: `kasa@tp-link.net` / `kasaSetup` for Kasa KLAP devices and
-`test@tp-link.net` / `test` for Tapo devices.
+Unconfirmed: factory accounts. A device that was never bound to an account
+is expected to accept a blank account, a bound Kasa KLAP device at times
+`kasa@tp-link.net` / `kasaSetup`, and a Tapo device `test@tp-link.net` /
+`test`.
 
 ### Kind of a device
 
@@ -289,20 +300,20 @@ IOT dialect, from the `get_sysinfo` answer, first match wins:
 
 Firmware 1.4.x of several devices replaces the AES login by TPAP: EP25 1.4.1,
 KP125M 1.4.1, P110 EU 1.4.0, P110M FR 1.4.1, HS200 1.4.0 and S505D 1.4.0 were
-observed announcing `TPAP`. Such a firmware may keep a compatibility mode
-(called third-party compatibility in the vendor app): with it on, the device
-keeps announcing `AES` but refuses the AES handshake with error 1003; with it
-off, it announces `TPAP`. A client must therefore read the scheme from every
-discovery answer, not only at setup, and must be able to move an existing
-device from AES or KLAP to TPAP. Unconfirmed: the same move on P100, P115 and
+observed announcing `TPAP`. Unconfirmed: such a firmware keeps a
+compatibility mode (called third-party compatibility in the vendor app); with
+it on, the device keeps announcing `AES` but refuses the AES handshake with
+error 1003, and with it off, it announces `TPAP`. A client must therefore read
+the scheme from every discovery answer, not only at setup, and must be able to
+move an existing device from AES or KLAP to TPAP. Unconfirmed: the same move on P100, P115 and
 bulbs (login refusals with HTTP 403 after firmware 1.4.x); a
 discovery answer of each on 1.4.x would confirm it.
 
 An unauthenticated `POST http://<host>:80/` with
 `{"method":"login","params":{"sub_method":"discover"}}` tells a TPAP firmware
-apart without counting towards the lockout: firmware without TPAP answers
-`{"error_code":1003}`, a TPAP firmware answers `result.tpap` and `result.mac`,
-and a locked device answers `-2101`.
+apart: a TPAP firmware answers `result.tpap` and `result.mac`. Unconfirmed:
+this request does not count towards the lockout, firmware without TPAP
+answers `{"error_code":1003}`, and a locked device answers `-2101`.
 
 ## Smart dialect: requests every device answers
 
@@ -313,14 +324,18 @@ The smart dialect is described in full in
 
 - A request is `{"method":<name>,"request_time_milis":<ms since 1970>,"terminal_uuid":<id>,"params":{...}}`;
   `params` is left out when empty, and an optional parameter is left out
-  rather than sent as null. `terminal_uuid` is the Base64 of the MD5 of 16
-  random bytes, drawn once per client (24 characters ending in `==`).
+  rather than sent as null. `terminal_uuid` identifies the client and stays
+  the same for its whole life; the integration sends the Base64 of 16 random
+  bytes (24 characters ending in `==`). Unconfirmed: whether the device checks
+  its form.
 - An answer is `{"error_code":0,"result":{...}}`; most writes answer
   `{"error_code":0}` without `result`.
-- Several reads travel in one `multipleRequest` of at most five
-  sub-requests; sub-responses are matched by their echoed `method`, not by
-  position, and each carries its own `error_code`. A method the device does
-  not know comes back as a sub-response with `-1001`, `-1002` or `-1008`.
+- Several reads travel in one `multipleRequest`; the integration puts at
+  most five sub-requests in one (Unconfirmed: the largest batch each device
+  accepts). Sub-responses are matched by their echoed `method`, not by
+  position, and each carries its own `error_code`. Unconfirmed: a method the
+  device does not know comes back as a sub-response with `-1002`, and `-1001`
+  or `-1008` on some firmware.
 - Lists come in pages: the result holds `start_index`, `sum` and the list,
   and the next page is asked with `{"start_index": <elements received>}`.
   Paged methods of this document: `get_child_device_list`
@@ -374,35 +389,42 @@ switches and dimmers:
 | `ip` | string | dotted IPv4 | current address | all |
 | `nickname` | string | Base64 of the UTF-8 name given in the app | name | all |
 | `ssid` | string | Base64 of the network name | Wi-Fi network | all |
-| `rssi` | integer | dBm, −66 to −23 seen | Wi-Fi signal | all |
-| `signal_level` | integer | 1 to 3 | Wi-Fi signal in bars | all |
-| `region` | string | IANA time zone (`Europe/Paris`) | time zone | all |
-| `time_diff` | integer | minutes, −600 to 720 seen | offset of the time zone from UTC | all |
-| `lang` | string | `en_US`, `de_DE`, `it_IT`, `zh_TW`, or empty | language of the app | all |
+| `rssi` | integer | dBm, −66 to −23 seen | Wi-Fi signal | all but P100 1.1.3 |
+| `signal_level` | integer | 2 and 3 seen (Unconfirmed: 1 to 3) | Wi-Fi signal in bars | all |
+| `region` | string | IANA time zone (`Europe/Paris`) | time zone | all but P100 1.1.3 |
+| `time_diff` | integer | minutes, −600 to 720 seen | offset of the time zone from UTC | all but P100 1.1.3 |
+| `lang` | string | `en_US`, `de_DE`, `it_IT`, `zh_TW`, or empty | language of the app | all but P100 1.1.3 |
 | `specs` | string | `""`, `IN`, `IT`, `US` | regional hardware variant | all |
-| `latitude`, `longitude` | integer | degrees × 10000 | location set in the app, used for sunrise and sunset | all |
+| `latitude`, `longitude` | integer | Unconfirmed: degrees × 10000 | location set in the app, used for sunrise and sunset | all |
 | `has_set_location_info` | boolean | | the location was set | all |
 | `avatar` | string | plugs: `""`, `coffee_maker`, `egg_boiler`, `fan`, `house`, `plug`, `table_lamp`, `wall_lamp`; switches: `hang_lamp_1`, `switch_s500`, `switch`, `switch_s500d`, `table_lamp_5`, `switch_ks240`, `ceiling_fan` | icon chosen in the app | all |
 | `device_on` | boolean | | relay closed (load powered) | plugs, switches, dimmers, sockets; absent on strips and on the KS240 parent |
-| `on_time` | integer | seconds, 0 to 936394 seen | time since the relay was last closed; 0 while off | same as `device_on` |
+| `on_time` | integer | seconds, 0 to 936394 seen | time since the relay was last closed (Unconfirmed: 0 while off) | same as `device_on` |
 | `auto_off_status` | string | `off` seen; `on` while a timer runs (Unconfirmed) | state of the auto-off timer | all with `auto_off` |
 | `auto_off_remain_time` | integer | seconds | time left before auto-off | all with `auto_off` |
-| `default_states` | object | see [Power-on state after an outage](#power-on-state-after-an-outage) | behaviour after an outage | all |
+| `default_states` | object | see [Power-on state after an outage](#power-on-state-after-an-outage) | behaviour after an outage | all but P100 1.1.3, the KS240 parent and the strips' top level |
 | `overheated` | boolean | | overheat protection tripped (older firmware) | P100, P105, P110, P115, P125M, TP10, TP15, EP25, KP125M, KS205, S500, S505 |
-| `overheat_status` | string | `normal` seen; see [Protections](#protections) | overheat protection state (newer firmware) | P110, P110M, P115, EP25, KP125M, HS200, KS205, TS15, dimmers, strip sockets |
+| `overheat_status` | string | `normal` seen; see [Protections](#protections) | overheat protection state (newer firmware) | P110 AU 1.3.1, P110M 1.2.3, P115 US, EP25 1.0.3, KP125M 1.2.3, HS200 1.0.3, HS220, KS205 1.1.0, KS225, P135, S500D, S505D, TS15, strip sockets |
 | `power_protection_status` | string | `normal` seen | overload protection state | energy models |
 | `overcurrent_status` | string | `normal` seen | over-current protection state | energy models, S515D |
 | `charging_status` | string | `normal` seen | charging protection state | energy models |
-| `brightness` | integer | %, 1 to 100 | dimmer level | dimmers |
-| `smart_switch_state` | boolean | | Unconfirmed meaning (component `smart_switch`) | HS200 hw 5.26, HS220 hw 3.26 |
+| `brightness` | integer | %, 5 to 100 seen (Unconfirmed: 1 is the lowest accepted value) | dimmer level | dimmers |
+| `smart_switch_state` | boolean | | Unconfirmed meaning (component `smart_switch`) | HS200 hw 5.26 firmware 1.0.3, HS220 hw 3.26 |
 | `accessory_at_low_battery` | boolean | | battery of a paired accessory remote is low (Unconfirmed) | P135 |
 | `dc_state` | integer | 0 seen | Unconfirmed meaning | S515D |
 | `cloud_proxy` | boolean | | Unconfirmed meaning | P116M |
-| `time_usage_today`, `time_usage_past7`, `time_usage_past30` | integer | minutes | on-time statistics inside the identity read | P100 only |
+| `time_usage_today`, `time_usage_past7`, `time_usage_past30` | integer | minutes | on-time statistics inside the identity read | P100 1.1.3 only |
 | `location` | string | | free text | P100 only |
 
-The P100 on firmware 1.x uses the earliest member set: no `auto_off_*`, no
-`*_status` members, usage statistics inside `get_device_info`.
+The P100 uses the earliest member set: no `auto_off_*` and no `*_status`
+members on any firmware seen (1.1.3, 1.3.7, 1.4.0), and a `fw_ver` without a
+build part. Firmware 1.1.3 also lacks `region`, `time_diff`, `rssi`, `lang`
+and `default_states`, and is the only one that puts the usage statistics
+inside `get_device_info`.
+
+Several firmware report neither `overheated` nor `overheat_status`: EP25
+1.4.1, HS200 1.4.0, KP125M 1.4.1, P110 EU 1.4.0, P110M FR 1.4.1, P116M 1.4.4,
+P125M 1.4.4, S515D, KS240 and the strips at their top level.
 
 ### Clock: get_device_time
 
@@ -421,7 +443,7 @@ schedules; the client never has to set it unless the device lost it
 | `time_usage.today`, `.past7`, `.past30` | integer | minutes | time the relay was closed today, over the last 7 days and the last 30 days |
 | `power_usage.today`, `.past7`, `.past30` | integer | Wh | energy drawn over the same periods |
 | `saved_power.today`, `.past7`, `.past30` | integer | Wh | energy saved compared with an always-on load, as the app counts it (Unconfirmed: how it is computed) |
-| `power_usage.*_mwh`, `saved_power.*_mwh` | integer | mWh | the same values in milliwatt-hours, on devices with the `energy_unit` component (EP25, KP125M, P116M) |
+| `power_usage.*_mwh`, `saved_power.*_mwh` | integer | mWh | the same values in milliwatt-hours, seen on EP25 1.4.1, KP125M 1.4.1 and P116M 1.4.4 |
 
 "Today" follows the local day of the device (`region`, `time_diff`). `past7`
 and `past30` are rolling windows ending now, not calendar weeks or months.
@@ -433,8 +455,9 @@ neither totals nor `total_increasing` values.
 The smart dialect restarts a device with `device_reboot` and params
 `{"delay": <seconds>}`; the device answers `{"error_code":0}` then goes
 offline for the delay plus its boot time. This is how the integration already
-restarts a chime (`button.py`, description `restart`); Unconfirmed on plugs
-and switches, where the same method is expected.
+restarts a SMART hub and a chime (a restart button that sends a delay of one
+second), and a hub child through its hub (a button disabled by default).
+Unconfirmed on plugs and switches, where the same method is expected.
 
 ## Components
 
@@ -581,8 +604,8 @@ The components of the sockets are listed in
 | `child_device` | `get_child_device_list`, `get_child_device_component_list` | none |
 | `control_child` | none | `control_child` relay |
 
-The writes follow one convention: a setting read with `get_<name>` is written
-with `set_<name>` and the members to change. The exact write methods above
+Unconfirmed: the writes follow one convention, a setting read with
+`get_<name>` being written with `set_<name>` and the members to change. The exact write methods above
 marked Unconfirmed were not observed on these devices; each needs one
 captured exchange with the vendor app to be confirmed.
 
@@ -594,8 +617,8 @@ captured exchange with the vendor app to be confirmed.
 | On since | `get_device_info.on_time`, seconds since the relay closed; the moment it closed is the time of the read minus `on_time` |
 | Write | `set_device_info` with `{"device_on": true}` or `{"device_on": false}`; answer `{"error_code":0}` |
 | Socket or KS240 output | the same write relayed with `control_child` (see [Power strips and their sockets](#power-strips-and-their-sockets)) |
-| Physical button | pressing the button of the device changes `device_on`; nothing is pushed to the client, so the change is seen at the next read |
-| Strip as a whole | the strip has no `device_on`: there is no request that switches all sockets at once; each socket is written in turn |
+| Physical button | pressing the button of the device changes `device_on`. Unconfirmed: nothing is pushed to the client, so the change is seen at the next read |
+| Strip as a whole | the strip has no `device_on`, so each socket is written in turn. Unconfirmed: no request switches all sockets at once |
 
 Status in the integration: Not implemented.
 
@@ -605,7 +628,8 @@ Energy is measured by the devices with the `energy_monitoring` component:
 P110, P110M, P115, P116M, EP25 (hardware 2.6), KP125M, every socket of the
 P210M, P304M and P316M strips (plus totals on the P316M itself) and the
 S515D dimmer. Version 1 of the component (P110 EU firmware 1.0.7) differs
-from version 2 as described below.
+from version 2 as described below; that firmware does not answer
+`get_current_power` either.
 
 ### Reads
 
@@ -626,7 +650,7 @@ from version 2 as described below.
 | `month_runtime` | integer | minutes | time on since the first day of the month | 1, 2 |
 | `local_time` | string | `YYYY-MM-DD HH:MM:SS`, local time of the device | moment of the reading | 1, 2 |
 | `electricity_charge` | array of 3 integers | Unconfirmed: cost in hundredths of the currency set in the app, for the previous month, the current month and today | cost computed from the price settings | 2 |
-| `today_energy_mwh`, `month_energy_mwh` | integer | mWh | the same counters in milliwatt-hours | 2, on firmware 1.4.x (EP25 1.4.1, KP125M 1.4.1, P110 1.4.0, P116M 1.4.4) |
+| `today_energy_mwh`, `month_energy_mwh` | integer | mWh | the same counters in milliwatt-hours | 2, on EP25 1.4.1, KP125M 1.4.1, P110 EU 1.4.0 and P116M 1.4.4 (not on P110M FR 1.4.1) |
 | `past24h` | array of 24 integers | Wh | energy of each of the last 24 hours | 1 only |
 | `past7d` | array of 7 arrays of 24 integers | Wh | hourly energy of each of the last 7 days | 1 only |
 | `past30d` | array of 30 integers | Wh | energy of each of the last 30 days | 1 only |
@@ -644,7 +668,8 @@ from version 2 as described below.
 
 `get_emeter_data` was answered on P110 AU 1.3.1, P110 EU 1.4.0, P110M EU 1.2.3
 and FR 1.4.1, P115 US 1.1.3, P116M, EP25 1.0.3 and later, KP125M 1.2.3 and
-later, P316M, P210M sockets and S515D. Older observed firmware did not answer
+later, P316M, P210M sockets and S515D. P304M sockets did not answer it: their
+power comes from `get_current_power`. Older observed firmware did not answer
 it (P110 EU 1.0.7 and 1.2.3, P110 UK 1.3.0, P110M AU 1.2.3, P115 EU 1.2.3, EP25
 1.0.1 and 1.0.2, KP125M 1.1.3). Unconfirmed: whether those firmware refuse it
 or were simply not asked; one request to each would tell. Voltage and current
@@ -678,8 +703,9 @@ from `get_emeter_data.power_mw`.
   fractions of a watt-hour).
 - `get_device_usage.power_usage` gives the same energy over rolling 7-day and
   30-day windows; it is a statistic, not a meter.
-- None of these devices reports a lifetime total: the counters reset at
-  local midnight and on the first day of the month. A Home Assistant energy
+- None of these devices reports a lifetime total. Unconfirmed: the counters
+  reset at local midnight and on the first day of the month, as their names
+  say. A Home Assistant energy
   sensor must therefore be `total` with a `last_reset`, or `total_increasing`
   with the reset accepted, never a lifetime meter.
 
@@ -699,7 +725,7 @@ Status in the integration: Not implemented.
 
 | Protection | Component | State | Settings | Models |
 |---|---|---|---|---|
-| Overheat | `overheat_protection` (some models report the state without the component) | `overheated` (boolean, older firmware) or `overheat_status` (string) in `get_device_info` | none | all plugs, sockets, switches and dimmers report one of the two |
+| Overheat | `overheat_protection` (some models report the state without the component) | `overheated` (boolean, older firmware) or `overheat_status` (string) in `get_device_info` | none | most plugs, sockets, switches and dimmers report one of the two; firmware 1.4.x of several plugs, S515D, KS240 and the strips' top level report neither (see [get_device_info](#identity-and-state-get_device_info)) |
 | Overload (power protection) | `power_protection` | `power_protection_status` in `get_device_info` | `get_protection_power`: `enabled` (boolean), `protection_power` (integer, W, 0 to 2960 seen); `get_max_power`: `max_power` (integer, W, 1363 to 3981 seen) | P110, P110M, P115, P116M, EP25, KP125M, sockets of P210M, P304M, P316M |
 | Over-current | `current_protection` | `overcurrent_status` in `get_device_info` | none known | same as overload, plus S515D |
 | Charging protection | `charging_protection` | `charging_status` in `get_device_info` | none known | same as overload |
@@ -708,16 +734,18 @@ Status in the integration: Not implemented.
   the values reported while a protection is tripped; a read taken during a
   trip would confirm them. An implementation treats any value other than
   `normal` as a problem and keeps the raw value for diagnostics.
-- When overload protection trips, the device opens its relay. Unconfirmed:
-  whether it refuses to close it again until the load is reduced or until
-  the user acknowledges it in the app.
+- Unconfirmed: when overload protection trips, the device opens its relay,
+  and it may refuse to close it again until the load is reduced or until the
+  user acknowledges it in the app.
 - `max_power` is the highest threshold the device accepts for
   `protection_power` (Unconfirmed); a threshold of 0 with `enabled` false
   means off.
 - Sockets of P210M and P304M also report `protection_enabled` and
-  `protection_power` in their child list entry, and their
-  `get_protection_power` answer holds both `enabled` and
-  `protection_enabled`.
+  `protection_power` in their child list entry. The `get_protection_power`
+  answer of a socket holds `enabled` and `protection_power` on P210M and
+  P304M, but `protection_enabled` and `protection_power` on P316M. The
+  P210M, P304M and P316M strips also answer `get_protection_power` at their
+  top level, and the P316M `get_max_power`.
 - Write: Unconfirmed: `set_protection_power` with
   `{"enabled": <bool>, "protection_power": <W>}`.
 - Charging protection (`charging_protection`, version 2) is expected to cut
@@ -733,10 +761,10 @@ on, every time.
 
 | Item | Fact |
 |---|---|
-| Read | `get_auto_off_config` (params `{"start_index":0}` accepted): `enable` (boolean), `delay_min` (integer, minutes; 120 seen on plugs, 20 to 120 on switches) |
+| Read | `get_auto_off_config` (params `{"start_index":0}` accepted): `enable` (boolean), `delay_min` (integer, minutes; 120 seen everywhere except 20 on the TS15) |
 | State while running | `get_device_info.auto_off_status` (`off` when idle) and `auto_off_remain_time` (seconds left) |
 | Write | Unconfirmed: `set_auto_off_config` with `{"enable": <bool>, "delay_min": <minutes>}` |
-| Models | every smart plug except the P100, sockets of P210M, P300, P304M, P306 and P316M, every smart wall switch |
+| Models | every smart plug except the P100 and the P135, sockets of P210M, P300, P304M, P306 and P316M (not the EP40M or the P306 lamp output), the on/off wall switches (HS200, KS205, S500, S505, TS15); not the dimmers or the KS240 |
 | Time left | the moment the relay will open is the time of the read plus `auto_off_remain_time` |
 
 Status in the integration: Not implemented.
@@ -750,9 +778,9 @@ delay.
 |---|---|
 | Read | `get_countdown_rules` (params `{"start_index":0}` accepted) |
 | Members | `countdown_rule_max_count` (integer, always 1), `enable` (boolean), `rule_list` (array of at most one rule) |
-| Rule | `id` (`C1`), `enable` (boolean), `delay` (integer, seconds: 300 seen on plugs, 120 on a bulb), `remain` (integer, seconds left; 0 when not running), `desired_states` (`{"on": <bool>}`; on dimmers and lamp outputs also `brightness`) |
+| Rule | `id` (`C1`), `enable` (boolean), `delay` (integer, seconds: 300 seen on a P110, 120 on a bulb), `remain` (integer, seconds left; 0 seen on a rule that was not running), `desired_states` (`{"on": <bool>}`; Unconfirmed: also `brightness` on dimmers and lamp outputs) |
 | Write | Unconfirmed: `add_countdown_rule` (first rule), `edit_countdown_rule` with the whole rule, `remove_countdown_rules`; errors −1901 to −1903 belong to this feature |
-| Models | every device of this document, and each socket and child |
+| Models | every device of this document, and each socket and child. Unconfirmed: the strips at their top level, which list the component but whose answer was never seen |
 
 Status in the integration: Not implemented.
 
@@ -762,11 +790,11 @@ Status in the integration: Not implemented.
 |---|---|
 | Read | `get_schedule_rules` with params `{"start_index":0,"schedule_mode":""}` accepted; paged |
 | List members | `enable` (boolean, all schedules on or off), `schedule_rule_max_count` (integer: 20 or 32 on plugs, 16, 24 or 32 on other devices), `start_index`, `sum`, `rule_list` |
-| Rule | `id` (`S1`, `S2`, …), `enable` (boolean), `mode` (`repeat` seen; Unconfirmed `once`), `week_day` (integer bit mask, bit 0 Sunday to bit 6 Saturday, 127 every day; Unconfirmed bit order), `day`, `month`, `year` (integers: creation date, or the date of a one-off rule), `s_type` (`normal` at a clock time, `sunset` seen, `sunrise` expected), `s_min` (integer, minutes after local midnight, 0 to 1439), `time_offset` (integer, minutes relative to sunrise or sunset, −30 to 0 seen), `e_type` (`normal`), `e_min`, `e_action` (`none`: no end action), `desired_states` (`{"on": <bool>}`, plus `brightness` on dimmers) |
-| Next event | `get_next_event` (params `{"start_index":0}` accepted): `id` (rule id), `type` (0 none, 1 scheduled), `s_time` (epoch seconds of the next action), `e_time`, `action` (−1 when none), `desired_states`. Many firmware answer `{}` when nothing is planned; error −1302 means the device could not compute it |
+| Rule | `id` (`S1`, `S2`, …), `enable` (boolean), `mode` (`repeat` seen; Unconfirmed `once`), `week_day` (integer bit mask, bit 0 Sunday to bit 6 Saturday, 127 every day; Unconfirmed bit order), `day`, `month`, `year` (integers: creation date, or the date of a one-off rule), `s_type` (`normal` at a clock time, the only value seen on plugs and switches; `sunset` seen on a bulb; Unconfirmed: `sunrise`), `s_min` (integer, minutes after local midnight, 0 to 1439), `time_offset` (integer, minutes relative to sunrise or sunset: 0 on plugs and switches, −30 seen on a bulb), `e_type` (`normal`), `e_min`, `e_action` (`none`: no end action), `desired_states` (`{"on": <bool>}`; Unconfirmed: plus `brightness` on dimmers) |
+| Next event | `get_next_event` (params `{"start_index":0}` accepted): `id` (rule id), `type` (0 none, 1 scheduled), `s_time` (epoch seconds of the next action), `e_time`, `action` (−1 when none), `desired_states`. Most firmware answer an empty object `{}` when nothing is planned; a P100 answers `id` `"0"`, `type` 0 and `action` −1. Unconfirmed: error −1302 means the device could not compute it |
 | Sun times | the `sunrise_sunset` component uses `latitude`, `longitude` and the time zone of `get_device_info` |
 | Write | Unconfirmed: `add_schedule_rule`, `edit_schedule_rule`, `remove_schedule_rules`, `set_schedule_all_enable`; errors −1801 (schedule error), −1802 (list full), −1803 (conflict), −1804 (not saved), −1805 (index error) |
-| Models | every device, socket and child of this document |
+| Models | every device, socket and child of this document. Unconfirmed: the strips at their top level, which list the component but whose answer was never seen |
 
 Status in the integration: Not implemented.
 
@@ -780,7 +808,7 @@ inside a window, to simulate presence.
 | Read | `get_antitheft_rules` (params `{"start_index":0}` accepted): `antitheft_rule_max_count` (1), `enable` (boolean), `rule_list` (empty on every observed device) |
 | Rule | Unconfirmed: a start and end time of the same form as a schedule rule; no capture holds one |
 | Write | Unconfirmed: `add_antitheft_rule`, `edit_antitheft_rule`, `remove_antitheft_rules`; errors −2001 to −2003 |
-| Models | every device, socket and child of this document |
+| Models | every device, socket and child of this document except the KS240 fan output. Unconfirmed: the strips at their top level, which list the component but whose answer was never seen |
 
 Status in the integration: Not implemented.
 
@@ -789,9 +817,9 @@ Status in the integration: Not implemented.
 | Item | Fact |
 |---|---|
 | Read | `get_led_info` (params `{}`) |
-| `led_rule` | string: `always` (on), `never` (off), `night_mode` (off during the night window), `toggle` (the LED follows the opposite of the load on switches: lit while off, as a locator), `auto` (KS240) |
+| `led_rule` | string: `always` (on), `never` (off), `night_mode` (off during the night window), `toggle` (seen on HS200 and HS220; Unconfirmed: the LED is lit while the load is off, as a locator), `auto` (KS240; Unconfirmed meaning) |
 | `led_status` | boolean: the LED is lit now |
-| `night_mode` | object: `night_mode_type` (`custom` or `sunrise_sunset`), `start_time` and `end_time` (integers, minutes after local midnight; for `sunrise_sunset` the computed sunset and sunrise), `sunrise_offset` and `sunset_offset` (integers, minutes) |
+| `night_mode` | object: `night_mode_type` (`custom` or `sunrise_sunset`), `start_time` and `end_time` (integers, minutes after local midnight; Unconfirmed: for `sunrise_sunset` the computed sunset and sunrise), `sunrise_offset` and `sunset_offset` (integers, minutes; 0 to 62 and 0 seen) |
 | `bri_config` | object on newer firmware: `bri_type` (`overall`), `overall_bri` (integer, %, 50 seen) |
 | Write | `set_led_info` with the whole object read and `led_rule` changed, so that `night_mode` and `bri_config` are kept. Unconfirmed: whether a partial object holding `led_rule` alone is accepted |
 | Models | every device of this document (component `led` version 1, 2 on KS240, 3 on HS200 and HS220) |
@@ -811,10 +839,10 @@ with `set_device_info`.
 
 | Form | Members | Values | Models |
 |---|---|---|---|
-| Plugs, switches, sockets | `type`, `state.on` | `type`: `last_states` (restore) or `custom`; with `custom`, `state.on` gives the state | plugs, on/off switches, strip sockets |
+| Plugs, switches, sockets | `type`, `state.on` | `type`: `last_states` (restore) or `custom`; with `custom`, `state.on` gives the state. Firmware 1.4.x of EP25, KP125M, P110 EU, P116M and P125M send `type` alone with `last_states`, and so does the S500D | plugs, on/off switches, strip sockets |
 | Dimmers, KS240 children | `type`, `re_power_type`, `re_power_type_capability` | `type`: `last_states`; `re_power_type`: `always_off`, `always_on` or `last_states`; `re_power_type_capability` lists the three accepted values | HS220 hw 3.26, KS225, P135, S505D, S515D, KS240 outputs |
-| KS240 fan | adds `re_power_fan_speed` | integer 1 to 4: speed restored with `always_on` | KS240 fan |
-| P306 lamp output | `re_power_type`, `brightness.type`, `brightness.value` | `last_states`; brightness 1 to 100 | P306 sub-bulb |
+| KS240 fan | adds `re_power_fan_speed` | integer, 1 seen; Unconfirmed: 1 to 4, the speed restored with `always_on` | KS240 fan, firmware 1.0.7 only |
+| P306 lamp output | `re_power_type`, `brightness.type`, `brightness.value` | `last_states`; brightness 100 seen (Unconfirmed: 1 to 100) | P306 sub-bulb |
 
 Write: `set_device_info` with `{"default_states": {"type": "custom", "state": {"on": false}}}`
 (plugs) or `{"default_states": {"re_power_type": "always_on"}}` (dimmers).
@@ -840,9 +868,9 @@ the feature).
 | `get_latest_fw` | `need_to_upgrade` (boolean), `fw_ver` (string), `fw_size` (integer, bytes), `release_date` (string, date of the release), `release_note` (string, may be empty), `type` (integer 0 to 3: Unconfirmed urgency), `hw_id`, `oem_id` | firmware offered by the cloud; an implementation compares `fw_ver` with `get_device_info.fw_ver` |
 | `get_fw_download_state` | `status` (integer: 0 idle, 3 seen during an upgrade; Unconfirmed other values), `download_progress` (integer, %, 0 to 100), `reboot_time` (integer, seconds: 5 or 10), `upgrade_time` (integer), `auto_upgrade` (boolean) | progress of an upgrade |
 | `get_auto_update_info` | `enable` (boolean), `time` (integer, minutes after midnight: 180 or 300), `random_range` (integer, minutes: 120) | automatic night upgrade |
-| `get_wireless_scan_info` | `ap_list[]` of `{ssid (Base64), bssid, channel, cipher_type (0 or 2), key_type (none, wpa_psk, wpa2_psk, wpa3_sae), signal_level (1 to 3)}`, `wep_supported`, `start_index`, `sum` | networks seen; paged; only useful during setup |
-| `get_connect_cloud_state` | `status` (integer: 0 connected; 1, 2 and −1001 seen; Unconfirmed meaning of each) | cloud connection |
-| `get_matter_setup_info` | `setup_code` (11 digits), `setup_payload` (`MT:` QR code text) | Matter models; secret: never logged or shown in diagnostics |
+| `get_wireless_scan_info` | `ap_list[]` of `{ssid (Base64), bssid, channel, cipher_type (0 to 2), key_type (none, wpa_psk, wpa2_psk, wpa3_sae), signal_level (1 to 3)}`, `wep_supported`, `start_index`, `sum` | networks seen; paged; only useful during setup |
+| `get_connect_cloud_state` | `status` (integer: 0 on most devices; 1 on P110 EU 1.2.3, P110M 1.2.3, P115 EU, P300 1.0.7 and S505D 1.1.0; 2 on P300 1.0.13; −1001 on P100 1.1.3. Unconfirmed: 0 means connected, and the meaning of the others) | cloud connection; not answered by KP125M 1.1.3 |
+| `get_matter_setup_info` | `setup_code` (11 digits), `setup_payload` (Unconfirmed: the `MT:` text of the QR code) | Matter models (EP40M, KP125M, KS205, KS225, P110M, P116M, P125M, P135, P210M, P304M, P316M, S505D, S515D, TS15); secret: never logged or shown in diagnostics |
 | `get_homekit_info` | `mfi_setup_code`, `mfi_setup_id`, `mfi_token_token`, `mfi_token_uuid` | EP25, P300, P306, KS240; secret |
 | `get_inherit_info` | `inherit_status` (boolean), or success without `result` | dimmers; settings inherited from a replaced device (Unconfirmed) |
 
@@ -853,7 +881,11 @@ reports progress in `get_fw_download_state` and restarts after
 with the members read.
 
 Status in the integration: Not implemented for these devices. The update
-entity of the integration (`update.py`) serves chimes and cameras only.
+entity of the integration (`update.py`) serves cameras, chimes, SMART hubs
+and the devices paired with a hub; for a hub and its children it reads
+`get_latest_fw`, `get_fw_download_state` and `get_auto_update_info` and
+installs with `fw_download`, the same requests a plug is expected to
+answer.
 
 ## Power strips and their sockets
 
@@ -876,15 +908,15 @@ on/off state:
 | `category` | string | `plug.powerstrip.sub-plug`, `plug.powerstrip.sub-bulb` | kind of output |
 | `type` | string | `SMART.TAPOPLUG`, `SMART.KASAPLUG`, `SMART.TAPOBULB` | family of the output |
 | `model`, `hw_ver`, `fw_ver`, `hw_id`, `fw_id`, `oem_id` | string | same as the strip | identity, shared with the strip |
-| `mac` | string | 12 hexadecimal digits, no separator | MAC of the strip |
+| `mac` | string | 12 hexadecimal digits, no separator | Unconfirmed: the MAC of the strip |
 | `position` | integer | 1 to 6 (5 for the P306 lamp output) | physical position on the strip |
 | `slot_number` | integer | 2 to 6 | number of outputs of the strip |
 | `nickname` | string | Base64 | name of the socket |
 | `avatar` | string | `""`, `house`, `plug`, `tape_lights`, `usb`, `bedside_lamp_1` | icon |
 | `device_on` | boolean | | socket powered |
 | `on_time` | integer | seconds | time since the socket was switched on |
-| `is_usb` | boolean | | the output is a USB port (P306) |
-| `on_off` | integer | 0 or 1 | Unconfirmed: same as `device_on`, reported by P316M |
+| `is_usb` | boolean | `false`, and `true` on one P306 socket | the output is a USB port (EP40M, P210M, P304M, P306, P316M) |
+| `on_off` | integer | 0 or 1 | Unconfirmed: same as `device_on`; seen on the P316M |
 | `default_states` | object | `type` `last_states` or `custom`, `state.on` (P300) | power-on state |
 | `auto_off_status`, `auto_off_remain_time` | string, integer | `off`; seconds | auto-off timer (P210M, P300, P304M, P306, P316M) |
 | `overheat_status` | string | `normal` | (EP40M, P210M, P300, P304M, P306, TP25) |
@@ -893,7 +925,7 @@ on/off state:
 | `status_follow_edge` | boolean | `true` | Unconfirmed meaning |
 | `bind_count` | integer | 1 | Unconfirmed meaning |
 | `region`, `latitude`, `longitude`, `has_set_location_info` | | | copied from the strip |
-| `brightness` | integer | %, 1 to 100 | P306 lamp output only |
+| `brightness` | integer | %, 100 seen (Unconfirmed: 1 to 100) | P306 lamp output only |
 
 `get_child_device_component_list` (params `{"start_index":0}`) answers
 `child_component_list`: one `{"device_id":..., "component_list":[{"id":...,"ver_code":...}]}`
@@ -932,15 +964,16 @@ Every per-socket read and write is relayed by the strip:
   `multipleRequest` of the strip (Unconfirmed: the outer batch then holds
   several sub-requests with the same method name `control_child`, which a
   client cannot match by name; send them one by one).
-- A paged list asked through the relay is not continued: ask the socket for
-  small lists only.
+- Unconfirmed: a paged list asked through the relay is not continued; ask
+  the socket for small lists only.
 - Methods answered by each socket through the relay: `component_nego`,
   `get_device_info`, `get_device_usage`, `get_countdown_rules`,
   `get_schedule_rules`, `get_next_event`, `get_antitheft_rules`,
   `get_connect_cloud_state`, and where the components allow
   `get_auto_off_config`, `get_energy_usage`, `get_current_power`,
   `get_emeter_data`, `get_emeter_vgain_igain`, `get_electricity_price_config`,
-  `get_protection_power`, `get_max_power`.
+  `get_protection_power`, `get_max_power`. P304M sockets answer neither
+  `get_emeter_data` nor `get_emeter_vgain_igain`.
 
 ### Per-socket energy
 
@@ -958,21 +991,25 @@ The P316M strip itself also answers `get_energy_usage`, `get_current_power`,
 The P306 has four sockets (`plug.powerstrip.sub-plug`, one of them reported
 with `is_usb: true` and `avatar` `usb`) and a fifth output of category
 `plug.powerstrip.sub-bulb` and type `SMART.TAPOBULB`, at position 5, with
-`brightness` (1 to 100), `default_states.brightness` and the
-`auto_light_control` component. Unconfirmed: the physical role of that output
+`brightness` (100 seen; Unconfirmed: 1 to 100), `default_states.brightness`
+and the `auto_light_control` component. Unconfirmed: the physical role of that output
 (a built-in night light or a dimmable socket); it is best exposed as a light
 with brightness only. See [lighting.md](lighting.md).
 
 ### Strip-level features
 
 The strip answers `get_device_info` (identity, Wi-Fi, no `device_on`),
-`get_led_info`, `get_device_time`, `get_latest_fw`,
-`get_fw_download_state`, `get_auto_update_info`, `get_wireless_scan_info`,
-`get_connect_cloud_state`, `get_matter_setup_info` (EP40M, P210M, P304M,
-P316M), `get_homekit_info` (P300, P306), `get_device_usage` (time only;
-energy on P210M and P304M) and its own `get_schedule_rules`,
-`get_countdown_rules` and `get_antitheft_rules`. The LED, the firmware and
-the Wi-Fi belong to the strip, not to the sockets.
+`get_led_info`, `get_device_time`, `get_latest_fw` (not P300 1.0.7 and
+1.0.13), `get_fw_download_state`, `get_auto_update_info`,
+`get_wireless_scan_info`, `get_connect_cloud_state`, `get_matter_setup_info`
+(EP40M, P210M, P304M, P316M), `get_homekit_info` (P300 1.0.15, P306) and
+`get_device_usage` (time only; energy on P210M and P304M; not answered by the
+P316M). The P210M, P304M and P316M strips also answer
+`get_electricity_price_config` and `get_protection_power`, the P210M and
+P316M `get_emeter_vgain_igain`. Unconfirmed: the strip answers its own
+`get_schedule_rules`, `get_countdown_rules` and `get_antitheft_rules`; it
+lists the components, but no answer of the strip itself was seen. The LED,
+the firmware and the Wi-Fi belong to the strip, not to the sockets.
 
 Status in the integration: Not implemented.
 
@@ -988,14 +1025,14 @@ these differences:
 | Item | Fact |
 |---|---|
 | Energy | none |
-| Overheat | `overheated` (KS205, S500, S505) or `overheat_status` (HS200, KS205, TS15) |
-| LED rules | `always`, `never`, `toggle` (lit while the load is off) |
+| Overheat | `overheated` (KS205 1.0.2, S500, S505) or `overheat_status` (HS200 1.0.3, KS205 1.1.0, TS15); neither on HS200 1.4.0 |
+| LED rules | `always`, `never`, `night_mode`; `toggle` seen on HS200 (Unconfirmed: lit while the load is off) |
 | `delay_action` | version 1 (version 2 on HS200): Unconfirmed: a delayed action triggered from the paddle; no read was observed |
 | `smart_switch` | HS200 only, with `get_device_info.smart_switch_state` (boolean, `false` seen). Unconfirmed: a mode where the paddle only sends an event and keeps the load powered (for smart bulbs) |
 | Matter | KS205, S505, TS15 |
 
-The paddle changes `device_on`; nothing is pushed to the client.
-Unconfirmed: wall switches may ignore the paddle briefly while answering a
+The paddle changes `device_on`. Unconfirmed: nothing is pushed to the
+client, and wall switches may ignore the paddle briefly while answering a
 request; a refresh interval of 30 seconds or more keeps that unnoticeable.
 
 ### Battery-free wall switches (hub children)
@@ -1023,7 +1060,7 @@ schedules, away mode, LED, power-on state; no `auto_off`) they expose:
 | Feature | Component | Read | Members | Write |
 |---|---|---|---|---|
 | Brightness | `brightness` | `get_device_info` | `brightness` (integer, %, 5 to 100 seen; 1 to 100 accepted per presets) | `set_device_info` `{"brightness": 1..100}`; Unconfirmed: whether setting a level also turns the load on, or whether `device_on: true` must be sent with it |
-| Gentle on and off | `on_off_gradually` version 2 | `get_on_off_gradually_info` (params `{}`) | `on_state` and `off_state`, each `{enable (boolean), duration (integer, seconds: 1 to 3 seen, 1 to 5 on KS240), max_duration (integer, 60)}` | Unconfirmed: `set_on_off_gradually_info` with `{"on_state": {...}, "off_state": {...}}` |
+| Gentle on and off | `on_off_gradually` version 2 | `get_on_off_gradually_info` (params `{}`) | `on_state` and `off_state`, each `{enable (boolean), duration (integer, seconds: 1 to 3 seen, 1 to 5 on KS240), max_duration (integer, 60; absent on S500D)}` | Unconfirmed: `set_on_off_gradually_info` with `{"on_state": {...}, "off_state": {...}}` |
 | Presets | `preset` version 1 | `get_preset_rules` | `brightness`: array of 5 integers (1 to 100), the levels of the five preset buttons of the app | Unconfirmed: `set_preset_rules` with the whole array |
 | Power-on state | `default_states` | `get_device_info` | `re_power_type` (`always_off`, `always_on`, `last_states`), `re_power_type_capability`, `type` (`last_states`) | `set_device_info` |
 | Calibration | `dimmer_calibration` version 1 (2 on S505D) | none observed | Unconfirmed: minimum level and bulb type set during calibration in the app | none known |
@@ -1040,8 +1077,8 @@ Notes:
   transition equal to the gentle on/off duration when enabled. The smart
   dialect has no per-request transition for dimmers (Unconfirmed: a
   `transition` member in `set_device_info` as on bulbs).
-- `max_duration` 60 means the vendor app allows up to 60 seconds of fade,
-  while observed values stay between 1 and 5.
+- Observed durations stay between 1 and 5 seconds. Unconfirmed: `max_duration`
+  60 means the device accepts up to 60 seconds of fade.
 
 ### Legacy IOT dialect
 
@@ -1064,16 +1101,16 @@ rule is `auto`. It negotiates `homekit`.
 | Member | JSON type | Unit, range, enumeration | Meaning |
 |---|---|---|---|
 | `device_on` | boolean | | fan running |
-| `fan_speed_level` | integer | 1 to 4 | speed; 1 slowest |
+| `fan_speed_level` | integer | 1, 3 and 4 seen (Unconfirmed: 1 to 4) | speed; Unconfirmed: 1 slowest |
 | `fan_sleep_mode_on` | boolean | | sleep mode: Unconfirmed behaviour (expected: lowest speed, LED off) |
-| `default_states` | object | `re_power_type` (`last_states` seen; capability `always_off`, `always_on`, `last_states`), `re_power_fan_speed` (1 to 4) | power-on state and speed |
+| `default_states` | object | `re_power_type` (`last_states` seen; capability `always_off`, `always_on`, `last_states`), `re_power_fan_speed` (1 seen); firmware 1.0.7 only | power-on state and speed |
 | `overheat_status` | string | `normal` | |
 | `avatar` | string | `ceiling_fan`, `switch_ks240` | |
-| `gc`, `la`, `lo` | integer | `gc` 1; `la` and `lo` location | Unconfirmed meaning of `gc` |
+| `gc`, `la`, `lo` | integer | `gc` 1 (firmware 1.0.5 and 1.0.7); Unconfirmed: `la` and `lo` location | Unconfirmed meaning of `gc` |
 
 Components: `fan_control`, `countdown`, `schedule`, `overheat_protection`,
 `default_states`, `device`, `firmware`, `time`, `cloud_connect` and the
-setup components. Writes: `set_device_info` relayed to the fan child with
+setup components; no `antitheft`. Writes: `set_device_info` relayed to the fan child with
 `{"device_on": <bool>}`, `{"fan_speed_level": 1..4}` and
 `{"fan_sleep_mode_on": <bool>}`. Unconfirmed: whether `fan_speed_level` 0 is
 accepted as off, and whether setting a speed turns the fan on.
@@ -1118,30 +1155,37 @@ these devices answer.
   together: `{"system":{"get_sysinfo":{}},"emeter":{"get_realtime":{}}}`.
 - The answer mirrors the request:
   `{"system":{"get_sysinfo":{...,"err_code":0}}}`. A non-zero `err_code`
-  (with `err_msg`) can appear at command or at module level. A module the
-  device does not have answers
+  (with `err_msg`) can appear at command or at module level. Unconfirmed: a
+  module the device does not have answers
   `{"<module>":{"err_code":-1,"err_msg":"module not support"}}`.
-- A socket of a strip is addressed by adding a top-level member next to the
-  module: `{"context":{"child_ids":["<socket id>"]},"system":{"set_relay_state":{"state":1}}}`
-  (the write itself is Unconfirmed, see below).
+- Unconfirmed: a socket of a strip is addressed by adding a top-level member
+  next to the module:
+  `{"context":{"child_ids":["<socket id>"]},"system":{"set_relay_state":{"state":1}}}`
+  (the write itself is Unconfirmed as well, see below).
 - There is no envelope, no batch method and no paging.
 
 ### Limits
 
 | Limit | Value |
 |---|---|
-| Answer size | devices cannot build large answers: keep a merged query under an estimated 16384 bytes in general, and under 2048 bytes over KLAP (some devices answer an HTML page instead of the result when the answer would pass about 4 KiB). Estimates: 1024 bytes for `get_sysinfo`, 256 per additional module, 2048 for usage statistics |
-| First contact | send `{"system":{"get_sysinfo":{}}}` alone: some devices crash when asked for a module they do not have |
-| Optional modules | probe each once without retry; a timeout means the module is absent |
-| Retries | three, with a one-second pause after a timeout only |
-| XOR channel | one connection at a time; a refused connection means busy: try three times, two seconds apart |
-| Concurrent requests | a strip with an energy meter per socket (HS300) needs one request per socket and copes badly with several at once: refresh the sockets in sequence, every 60 seconds or slower |
-| Motion switches | KS200M, KS220M and ES20M lock up when polled too often (Unconfirmed threshold; 30 seconds or slower is advised) |
+| Answer size | Unconfirmed: devices cannot build large answers, and some answer an HTML page instead of the result when the answer would pass about 4 KiB. Keep a merged query under an estimated 16384 bytes in general, and under 2048 bytes over KLAP. Estimates: 1024 bytes for `get_sysinfo`, 256 per additional module, 2048 for usage statistics |
+| First contact | send `{"system":{"get_sysinfo":{}}}` alone. Unconfirmed: some devices crash when asked for a module they do not have |
+| Optional modules | Unconfirmed: probe each once without retry; a timeout means the module is absent |
+| Retries | Unconfirmed: three, with a one-second pause after a timeout only |
+| XOR channel | Unconfirmed: one connection at a time; a refused connection means busy; try three times, two seconds apart |
+| Concurrent requests | Unconfirmed: a strip with an energy meter per socket (HS300) needs one request per socket and copes badly with several at once; refresh the sockets in sequence, every 60 seconds or slower |
+| Motion switches | Unconfirmed: KS200M, KS220M and ES20M lock up when polled too often, below a threshold that is not known; 30 seconds or slower is advised |
 
 ### get_sysinfo
 
 `{"system":{"get_sysinfo":{}}}` answers the whole identity and state of the
 device; it needs no account on the XOR channel.
+
+Members seen in a device answer: `mic_type` or `type`, `model` (with the
+region), `dev_name`, `feature` and, on strips, `children` (one entry per
+outlet). Unconfirmed: the other members of the table below, which are the
+names commonly used for these devices; a capture of each family would
+confirm them.
 
 | Member | JSON type | Meaning |
 |---|---|---|
@@ -1177,7 +1221,7 @@ device; it needs no account on the XOR channel.
 | Module | Command | Answer | Devices |
 |---|---|---|---|
 | `system` | `get_sysinfo` | above | all |
-| `emeter` | `get_realtime` | instantaneous power, voltage, current and total energy. Unconfirmed member names: either `power`, `voltage`, `current` (W, V, A, floats) and `total` (kWh), or `power_mw`, `voltage_mv`, `current_ma` and `total_wh` depending on hardware | HS110, KP115, KP125, EP25 hw 1, each HS300 socket (with `context`) |
+| `emeter` | `get_realtime` | instantaneous power, voltage, current and total energy. Unconfirmed member names: either `power`, `voltage`, `current` (W, V, A, floats) and `total` (kWh), or `power_mw`, `voltage_mv`, `current_ma` and `total_wh` depending on hardware | HS110, KP115, KP125, EP25 hw 1 (`feature` `TIM:ENE`); Unconfirmed: each HS300 socket, with `context` |
 | `schedule` | Unconfirmed: `get_rules`, `get_next_action` | schedule rules | all |
 | `cnCloud` | Unconfirmed: `get_info` | cloud binding (Unconfirmed members: `binded`, `cld_connection`, `server`, `username`) | all |
 | `homekit` | `setup_info_get` | HomeKit setup data | EP25 hw 1 |
@@ -1230,17 +1274,19 @@ is dark); a client reads:
 | Ambient light level | `get_current_brt` | %, 0 to 100 |
 | Dark | `get_dark_status` | boolean |
 
-The motion state is only known by polling: no push exists on these devices.
-Because they lock up when polled too often, motion is a slow signal (one
-read every 30 seconds or more), unsuited to fast automations.
+The motion state is only known by polling: no push is known on these
+devices. Unconfirmed: they lock up when polled too often, which makes
+motion a slow signal (one read every 30 seconds or more), unsuited to fast
+automations.
 
 Status in the integration: Not implemented (the IOT dialect is absent from
 the client: `TapoKasaDialect` has no IOT member).
 
 ## Refresh plan and cost
 
-Nothing is pushed by these devices: every state change, including one made at
-the device or in the vendor app, is seen at the next read. The plan below
+Unconfirmed: nothing is pushed by these devices, so every state change,
+including one made at the device or in the vendor app, is seen at the next
+read. The plan below
 keeps the number of requests low while giving a responsive switch.
 
 | Data | Requests | Interval | Notes |
@@ -1249,7 +1295,7 @@ keeps the number of requests low while giving a responsive switch.
 | Power, voltage, current | `get_emeter_data` (or `get_current_power`), `get_energy_usage` | 30 s | same batch as `get_device_info`; one `multipleRequest` of up to five reads |
 | Usage statistics, price | `get_device_usage`, `get_electricity_price_config` | 15 min | slow-moving |
 | Strip sockets | `get_child_device_list` | 30 s | one read covers every socket's state |
-| Socket energy | one `control_child` per socket, inner `multipleRequest` of `get_emeter_data` and `get_energy_usage` | 60 s | 2 to 6 requests per cycle |
+| Socket energy | one `control_child` per socket, inner `multipleRequest` of `get_emeter_data` (`get_current_power` on P304M) and `get_energy_usage` | 60 s | 2 to 6 requests per cycle |
 | Auto-off, countdown, schedules, next event, away mode | `get_auto_off_config`, `get_countdown_rules`, `get_schedule_rules`, `get_next_event`, `get_antitheft_rules` | 5 min, and right after a write | rarely change |
 | LED, gentle on/off, presets, power-on state | `get_led_info`, `get_on_off_gradually_info`, `get_preset_rules` | 5 min, and right after a write | settings |
 | Firmware | `get_latest_fw`, `get_auto_update_info`, `get_fw_download_state` | 6 h; `get_fw_download_state` every 5 s during an install | `get_latest_fw` asks the cloud |
@@ -1266,38 +1312,46 @@ for each setting), and the state must match what the device reports.
   `get_energy_usage.current_power` in milliwatts, and `get_emeter_data.power_mw`
   in milliwatts.
 - **`_mwh` members** appear on firmware 1.4.x (EP25 1.4.1, KP125M 1.4.1, P110
-  1.4.0, P116M 1.4.4) beside the Wh members, and on `get_device_usage` of the
-  devices with `energy_unit`.
+  EU 1.4.0, P116M 1.4.4) beside the Wh members, and on `get_device_usage` of
+  EP25 1.4.1, KP125M 1.4.1 and P116M 1.4.4. P110M FR 1.4.1 has none.
 - **Energy monitoring version 1** (P110 EU 1.0.7) adds hourly, daily and
-  monthly history (`past24h`, `past7d`, `past30d`, `past1y`) and has no
-  `electricity_charge`; version 2 drops the history.
+  monthly history (`past24h`, `past7d`, `past30d`, `past1y`), has no
+  `electricity_charge` and does not answer `get_current_power`; version 2
+  drops the history.
 - **Overheat member.** Older firmware report `overheated` (boolean), newer
-  `overheat_status` (string); some report both.
-- **P100 first firmware** has `countdown`, `device`, `firmware`, `schedule`
-  version 1, no `auto_off`, no `device_local_time`, and puts usage
+  `overheat_status` (string); no firmware reports both, and several 1.4.x
+  firmware, the S515D, the KS240 and the strips' top level report neither.
+- **P100.** No firmware seen has `auto_off` or `device_local_time`. Firmware
+  1.1.3 has `countdown`, `device`, `firmware`, `quick_setup` and `schedule`
+  version 1, no `default_states` and no `iot_cloud`, and puts usage
   statistics inside `get_device_info`.
-- **P300 firmware 1.0.7** never answers a `multipleRequest` that holds both
-  `get_child_device_component_list` and `get_child_device_list`, while each
-  succeeds alone: ask them in separate requests.
+- **P300 batches.** Unconfirmed: a P300 never answers a `multipleRequest`
+  that holds both `get_child_device_component_list` and
+  `get_child_device_list`, while each succeeds alone; asking them in separate
+  requests avoids it.
 - **Join by `device_id`.** Socket lists and component lists must be joined by
   `device_id`, never by position.
 - **Incomplete pages.** `get_wireless_scan_info` can answer a page holding
-  fewer elements than `sum` announces (1 of 19 seen on a KS225); a client
+  fewer elements than `sum` announces (1 of 19 seen on KS225 1.1.1 and P300
+  1.0.15); a client
   must stop when a page is empty and keep what it has.
-- **Methods that succeed without result.** Dimmers answer some reads
-  (`get_inherit_info`, `get_next_event`) with `error_code` 0 and no `result`.
+- **Methods that succeed without result.** Dimmers answer `get_inherit_info`
+  with `error_code` 0 and no `result` (HS220, KS225, P135, S500D, S505D 1.1.0,
+  S515D); S505D 1.4.0 answers `inherit_status`. `get_next_event` answers an
+  empty object `{}` on most firmware when nothing is planned.
 - **Base64 texts.** `nickname` and `ssid` are Base64 in the smart dialect;
   `alias` is plain text in the IOT dialect.
 - **`model` without region.** `get_device_info.model` has no region; only the
   discovery answer carries it.
 - **TPAP firmware.** See [Firmware that moves to TPAP](#firmware-that-moves-to-tpap).
 - **IOT on KLAP.** HS100 hardware 4.1 and KS230 hardware 2.0 firmware 1.1.4
-  speak the IOT dialect over KLAP and need the account. Some IOT devices
-  answer the KLAP handshake with a proof that matches neither version for the
-  user's account (a secret provisioned by the cloud); those may still answer
-  the XOR channel without authentication.
-- **Offline socket or child.** A parent answers a write to an offline child
-  only after a long delay; check the child list before writing.
+  speak the IOT dialect over KLAP and need the account. Unconfirmed: some IOT
+  devices answer the KLAP handshake with a proof that matches neither version
+  for the user's account (a secret provisioned by the cloud), and those may
+  still answer the XOR channel without authentication.
+- **Offline socket or child.** Unconfirmed: a parent answers a write to an
+  offline child only after a long delay; checking the child list before
+  writing avoids the wait.
 
 ## Error codes
 
@@ -1307,7 +1361,7 @@ The codes specific to the features of this document:
 | Code | Meaning | Feature |
 |---|---|---|
 | 0 | success | all |
-| −1001 | unspecified error, also used for a method the device does not have | all |
+| −1001 | unspecified error (Unconfirmed: also used for a method the device does not have) | all |
 | −1002 | unknown method | all |
 | −1003 | JSON could not be decoded | all |
 | −1008 | invalid parameters | all |
@@ -1322,31 +1376,33 @@ The codes specific to the features of this document:
 | −2001 to −2003 | away mode error, conflict, not saved | away mode |
 | −2201, −2202 | statistics error, statistics not saved | usage and energy |
 | −2301, −2302 | daylight-saving error, not saved | clock |
-| 1003 | the transport does not know the credentials or the scheme (seen when a TPAP firmware refuses the AES handshake) | login |
+| 1003 | the transport does not know the credentials or the scheme (Unconfirmed: the answer of a TPAP firmware to the AES handshake) | login |
 | 9999 | session expired: open a new session and repeat | transport |
 | −2101 | locked after too many failed logins (TPAP; `error_info.lockedMinute`, `remainAttempts`) | login |
 | −2203 | wrong credentials (TPAP) | login |
 | −2402 | session invalid (TPAP) | transport |
-| −1 with `module not support` | IOT module absent | IOT |
+| −1 with `module not support` | IOT module absent (Unconfirmed) | IOT |
 
 ## What the integration does today
 
-Version 0.0.1 refuses every device of this document. The refusal is
-deliberate and happens at identification, before any account is asked
-whenever the device answers discovery.
+Version 0.0.1 refuses every device of this document that is reached
+directly; the S210 and S220, paired with a hub, are served through the hub
+(see [hub-children.md](hub-children.md)). The refusal is deliberate and
+happens at identification, before any account is asked whenever the device
+answers discovery.
 
 | Step | Code | What happens to a plug, strip, switch, dimmer or fan control |
 |---|---|---|
-| Discovery | `client/probe.py`, `async_probe` and `_async_discover` | sends the TDP probe to the host on UDP 20002 and 20004 (never the legacy probe on UDP 9999) |
+| Discovery | `client/probe.py`, `async_probe` and `_async_discover` | sends the TDP probe to the host on UDP 20002 and 20004 and the legacy datagram (`get_sysinfo` obfuscated with the autokey XOR) on UDP 9999, again at intervals until a description arrives. A host that answered only the legacy datagram at the end of an interval raises `TapoKasaUnsupportedError(scheme="xor")` at once; a device that answers both is taken from its TDP description |
 | Family check | `client/probe.py`, `_identify` with `_FAMILY_PREFIX` | a family not starting with `SMART` (`IOT.SMARTPLUGSWITCH` of HS100 hardware 4.1 and KS230 hardware 2.0 on KLAP) raises `TapoKasaUnsupportedError` with the announced scheme |
-| Scheme check | `client/probe.py`, `_identify` | a device outside `_CAMERA_FAMILIES` is only accepted with the KLAP scheme: an AES firmware raises `TapoKasaUnsupportedError(scheme="aes")` and a TPAP firmware `TapoKasaUnsupportedError(scheme="tpap")`, since `TapoKasaEncryption` has no AES member and the TPAP transport is only used in the camera dialect |
-| Kind check | `client/device.py`, `device_kind` | a KLAP device of the smart dialect passes `_identify` with `TapoKasaDialect.SMART`; `device_kind` accepts only a family containing `CHIME` in that dialect and raises `TapoKasaUnsupportedError` for `SMART.TAPOPLUG`, `SMART.KASAPLUG`, `SMART.TAPOSWITCH` and `SMART.KASASWITCH` |
+| Scheme check | `client/probe.py`, `_identify` | a device outside `_CAMERA_FAMILIES` is accepted with the AES, KLAP or TPAP scheme (`_SMART_SCHEMES`); a TPAP offer the client cannot take (`offered_channel` in `client/tpap.py`: `pake` without 2, `pake` holding 0, an unknown `tls`, `dac` 1 or no usable port) raises `TapoKasaUnsupportedError(scheme="tpap")`, before the kind check. KP125M 1.4.1, P110M FR 1.4.1 and S505D 1.4.0 announce `dac` 1, so they are refused at this step |
+| Kind check | `client/device.py`, `device_kind` | a device of the smart dialect passes `_identify` with `TapoKasaDialect.SMART` whatever its scheme; `device_kind` accepts only a family ending in `HUB` or containing `CHIME` in that dialect and raises `TapoKasaUnsupportedError` for `SMART.TAPOPLUG`, `SMART.KASAPLUG`, `SMART.TAPOSWITCH` and `SMART.KASASWITCH` |
 | Config flow | `config_flow.py`, `_async_identify` | calls `device_kind` right after the probe when the family is known, so the user step shows the error `unsupported_device` ("The device or its login scheme is not supported") and a DHCP discovery aborts with the same reason |
-| Silent device | `client/probe.py`, `_async_probe_http` with `_async_probe_camera` and `_async_probe_klap` | without a TDP answer the host is tried with a camera login on HTTPS 443, then with the first KLAP exchange on HTTP 80 (`/app/handshake1`, 48-byte answer expected). A KLAP device of the smart dialect is then accepted with an unknown family, and refused at login: `async_connect` in `client/device.py` reads `_NEGOTIATIONS[TapoKasaDialect.SMART]` (`CHIME_INFO`, which is `get_device_info`, and `CHIME_PAIRS`, which is `get_pair_list`), `_info` calls `device_kind`, and `_login_error` in `config_flow.py` turns the error into `unsupported_device`. That path costs one login on the device. A host that answers neither request gives `cannot_connect` |
-| XOR-only IOT device | same | never answers TDP; Unconfirmed: whether it listens on HTTP 80 or HTTPS 443. If it does not, the flow ends with `cannot_connect`, not `unsupported_device` |
-| DHCP | `manifest.json` | the host name matchers (`c[0-9][0-9][0-9]*_*`, `d[0-9][0-9][0-9]*_*`, `tc[0-9][0-9]*_*`, `h[2-9][0-9][0-9]*_*`) target cameras, doorbells and hubs; none is meant for plugs, switches or dimmers. Unconfirmed: the host names these devices announce (expected: the model followed by part of the MAC) |
-| Models | `client/models.py` | `TapoKasaDeviceKind` has `CAMERA`, `DOORBELL`, `HUB`, `CHIME`; `TapoKasaDialect` has `CAMERA` and `SMART`; `TapoKasaEncryption` has `PASSTHROUGH`, `TPAP`, `KLAP` |
-| Platforms | `light.py`, `switch.py`, `sensor.py`, `number.py`, `select.py`, `update.py`, `button.py` | serve cameras, doorbells, chimes and camera hubs only; there is no `fan` platform |
+| Silent device | `client/probe.py`, `_async_probe_http` with `_async_probe_tpap`, `_async_probe_klap`, `_async_probe_aes` and `_async_probe_camera` | without a TDP answer the host is tried, in that order, with the discover request of the TPAP login on HTTP 80, the first KLAP exchange on HTTP 80 (`/app/handshake1`, 48-byte answer expected), the RSA key exchange of the AES passthrough on HTTP 80, and a camera login on HTTPS 443. A device of the smart dialect is then accepted with an unknown family, and refused at login: `async_connect` in `client/device.py` reads `_NEGOTIATIONS[TapoKasaDialect.SMART]` (`SMART_INFO`, which is `get_device_info`, `SMART_COMPONENTS`, which is `component_nego`, and `CHIME_PAIRS`, which is `get_pair_list`), `_info` calls `device_kind`, and `_error` in `config_flow.py` turns the error into `unsupported_device`. That path costs one login on the device. A host that answers none of the requests gives `cannot_connect`; a host that answers without being recognised gives `unsupported_device` |
+| XOR-only IOT device | `client/probe.py`, `_async_discover` | never answers TDP; once it answers the legacy datagram on UDP 9999 (Unconfirmed, see [How the device answers discovery](#how-the-device-answers-discovery)), it is refused at discovery with `unsupported_device`, before any account. Only when the UDP answer does not reach Home Assistant (a routed network) are the HTTP requests above tried: nothing reachable gives `cannot_connect`, an answer that is not recognised gives `unsupported_device`. Unconfirmed: whether such a device listens on HTTP 80 or HTTPS 443 |
+| DHCP | `manifest.json` | the host name matchers (`c[0-9][0-9][0-9]*_*`, `d[0-9][0-9][0-9]*_*`, `tc[0-9][0-9]*_*`, `td[0-9][0-9]*_*`, `h[2-9][0-9][0-9]*_*`, and `h1*` and `kh1*` bound to the MAC ranges of the smart hubs) target cameras, doorbells, the chime and hubs; none is meant for plugs, switches or dimmers. Unconfirmed: the host names these devices announce (expected: the model followed by part of the MAC) |
+| Models | `client/models.py` | `TapoKasaDeviceKind` has `CAMERA`, `DOORBELL`, `HUB`, `CHIME` and the kinds of the sub-GHz devices paired with a hub (`MOTION_SENSOR`, `CONTACT_SENSOR`, `LEAK_SENSOR`, `CLIMATE_SENSOR`, `BUTTON`, `SWITCH`, `THERMOSTAT`, `ACCESSORY`); `TapoKasaDialect` has `CAMERA` and `SMART`; `TapoKasaEncryption` has `PASSTHROUGH`, `TPAP`, `KLAP`, `AES` |
+| Platforms | `binary_sensor.py`, `button.py`, `camera.py`, `climate.py`, `event.py`, `light.py`, `media_player.py`, `number.py`, `select.py`, `sensor.py`, `siren.py`, `switch.py`, `update.py` | serve cameras, doorbells, chimes, hubs and the sub-GHz devices paired with a hub (the S210 and S220 switches included); `light.py` serves the lamps of cameras and doorbells only; there is no `fan` platform |
 
 What already exists and can be reused:
 
@@ -1354,12 +1410,16 @@ What already exists and can be reused:
   `TapoKasaDialect.SMART`: batches of five, matching by method, fallback to
   single requests, `control_child` relay with `responseData`, paging by
   `start_index`).
-- The KLAP transport, versions 1 and 2 (`client/klap.py`).
+- The KLAP transport, versions 1 and 2 (`client/klap.py`), and the AES
+  secure passthrough of older firmware (`client/aes.py`).
 - The TPAP transport and SPAKE2+ (`client/tpap.py`, `client/spake2p.py`),
-  written for the camera dialect.
-- The chime's use of `get_device_info`, `get_device_time`, `get_latest_fw`,
-  `get_fw_download_state` and `device_reboot` (`client/catalog.py`,
-  `button.py`, `update.py`), which plugs answer the same way.
+  used by the camera dialect and by the smart hubs and the chime.
+- The use the hubs and the chime make of `get_device_info`,
+  `get_device_time`, `get_latest_fw`, `get_fw_download_state`, `fw_download`,
+  `get_auto_update_info` and `device_reboot` (`client/catalog.py`,
+  `button.py`, `update.py`, `switch.py`), which plugs are expected to answer
+  the same way. Unconfirmed: that a plug answers these reads with the same
+  members.
 
 ## Home Assistant entities an implementation would expose
 
@@ -1450,23 +1510,24 @@ write, since a device and its sockets share one connection.
 ## Implementation checklist
 
 1. Client models (`client/models.py`): add the kinds (plug, strip, socket,
-   switch, dimmer, fan) to `TapoKasaDeviceKind`, an `AES` member to
-   `TapoKasaEncryption` (and `XOR` with an `IOT` dialect for the first
-   generation).
-2. Transports: the AES `securePassthrough` transport over HTTP 80 (see
-   [../protocols/transports.md](../protocols/transports.md)), the TPAP
-   transport for the smart dialect over plain HTTP with unwrapped requests
-   (see [../protocols/tpap.md](../protocols/tpap.md)), and later the XOR
-   transport and the IOT request builder with its size budget.
+   switch, dimmer, fan) to `TapoKasaDeviceKind`; `TapoKasaEncryption`
+   already has `AES`, `KLAP` and `TPAP`. Later, an `XOR` member with an
+   `IOT` dialect for the first generation.
+2. Transports: the KLAP, AES `securePassthrough` and TPAP transports exist
+   (see [../protocols/transports.md](../protocols/transports.md) and
+   [../protocols/tpap.md](../protocols/tpap.md)); later the XOR transport and
+   the IOT request builder with its size budget.
 3. Identification (`client/probe.py`, `_identify`): accept the families of
    this document with KLAP, AES and TPAP; keep refusing `IOT` until the IOT
-   dialect exists; read `tpap` and `tpap_preferred` to prefer TPAP.
+   dialect exists; read `tpap` and `tpap_preferred` to prefer TPAP; accept a
+   TPAP offer with `dac` 1 once it is confirmed that such a plug takes the
+   password login without device attestation.
 4. Kinds (`client/device.py`, `device_kind`): map the families and
    components to the new kinds; decide per feature from the components.
 5. Negotiation (`_NEGOTIATIONS`): for the smart dialect read
    `component_nego` and `get_device_info`, and for a parent
    `get_child_device_list` and `get_child_device_component_list` in separate
-   requests (P300 quirk).
+   requests (Unconfirmed P300 quirk).
 6. Catalogue (`client/catalog.py`): one query per read of this document,
    gated by component; relayed queries for sockets and KS240 outputs.
 7. Platforms: main switch, light and a new fan platform; the energy, state
@@ -1517,8 +1578,8 @@ Each point says what would confirm it.
   `dimmer_calibration`, `dimmer_custom_action`, `satellite_check`, `dc_state`,
   `cloud_proxy`, `bccp`, `status_follow_edge`, `bind_count`, `gc`, `led_off`
   and `on_off` on KS240 and P316M children, `inherit_status`.
-- `get_connect_cloud_state.status` values 1, 2 and −1001; `get_latest_fw.type`;
-  `get_fw_download_state.status` values.
+- `get_connect_cloud_state.status` values 0, 1, 2 and −1001 (whether 0 means
+  connected); `get_latest_fw.type`; `get_fw_download_state.status` values.
 - Physical role of the P306 `plug.powerstrip.sub-bulb` output.
 - Whether several `control_child` requests can share one outer
   `multipleRequest`.
@@ -1529,8 +1590,34 @@ Each point says what would confirm it.
 - Charging protection behaviour.
 - Firmware 1.4.x moving P100, P115 and other models to TPAP: discovery
   answers on those firmware.
-- XOR-only IOT devices listening on HTTP 80 or HTTPS 443 (decides whether the
-  current flow reports `cannot_connect` or `unsupported_device`).
+- XOR-only IOT devices listening on HTTP 80 or HTTPS 443 (matters only when
+  the legacy datagram does not reach Home Assistant: the flow then reports
+  `cannot_connect` or `unsupported_device`).
+- What `dac` 1 in a TPAP offer asks of the client (KP125M 1.4.1, P110M FR
+  1.4.1, S505D 1.4.0): one login to such a device with the account password.
+- The compatibility mode of TPAP firmware (AES announced, handshake refused
+  with 1003), and the answers of the discover request (1003 without TPAP,
+  −2101 when locked, no lockout count): one exchange with each firmware.
+- Factory accounts (blank, `kasa@tp-link.net`, `test@tp-link.net`): a login
+  to a device never bound and to a bound one.
+- `owner` as the MD5 of the user name; meaning of each `obd_src` value; AES
+  session lifetime without `TIMEOUT`; whether a device checks
+  `terminal_uuid`; the largest `multipleRequest` a device accepts; the error
+  code of an unknown method (−1002, −1001 or −1008).
+- `signal_level` 1, `on_time` while off, the scale of `latitude` and
+  `longitude`, the lowest accepted `brightness`: reads in those states.
+- Meaning of the LED rules `toggle` and `auto`, and of the `sunrise_sunset`
+  night window times.
+- Whether a strip answers `get_schedule_rules`, `get_countdown_rules` and
+  `get_antitheft_rules` at its top level; whether a socket `mac` is the
+  strip's MAC; whether a paged list continues through the relay; whether a
+  parent delays a write to an offline child; the P300 batch of both child
+  lists.
+- Whether any change is pushed to the client (a change at the device seen
+  before the next read).
+- IOT `get_sysinfo` members other than `mic_type`, `type`, `model`,
+  `dev_name`, `feature` and `children`, the `module not support` answer, the
+  XOR channel limits and the HS300 per-socket `emeter`.
 - Host names announced over DHCP by these devices.
 - IOT dialect: write commands (`set_relay_state`, `set_led_off`, `reboot`,
   `set_brightness`), statistics commands (`get_daystat`, `get_monthstat`),
@@ -1550,8 +1637,8 @@ Each point says what would confirm it.
 - [lighting.md](lighting.md): bulbs, light strips, the P306 lamp output.
 - [hubs.md](hubs.md) and [hub-children.md](hub-children.md): S210 and S220
   battery-free switches and their hub.
-- [chimes.md](chimes.md): the only smart-dialect device the integration
-  drives today.
+- [chimes.md](chimes.md): with the smart hubs, the smart-dialect devices the
+  integration drives today.
 - [../protocols/discovery.md](../protocols/discovery.md): TDP and legacy
   probes.
 - [../protocols/transports.md](../protocols/transports.md): XOR, KLAP, AES.

@@ -1,14 +1,24 @@
 """Tests of the number platform of the Tapo / Kasa integration."""
 
-from datetime import timedelta
+from contextlib import suppress
 import json
 from typing import Any, Final
 
 from aiohttp import ClientConnectionError
-from custom_components.tapo_kasa.client import JsonObject, catalog
+from custom_components.tapo_kasa import number
+from custom_components.tapo_kasa.client import (
+    JsonObject,
+    TapoKasaDeviceInfo,
+    TapoKasaDeviceKind,
+    TapoKasaDialect,
+    TapoKasaSnapshot,
+    catalog,
+)
 from custom_components.tapo_kasa.const import DOMAIN
+from custom_components.tapo_kasa.entity import MEMBER, integer
 from custom_components.tapo_kasa.number import NUMBERS
 from freezegun.api import FrozenDateTimeFactory
+from hypothesis import given, strategies as st
 import pytest
 from pytest_homeassistant.common import (
     MockConfigEntry,
@@ -19,34 +29,94 @@ from syrupy.assertion import SnapshotAssertion
 
 from homeassistant.components.number import (
     ATTR_MAX,
+    ATTR_MIN,
     ATTR_VALUE,
     DOMAIN as NUMBER_DOMAIN,
     SERVICE_SET_VALUE,
 )
-from homeassistant.const import ATTR_ENTITY_ID, STATE_UNAVAILABLE, Platform
+from homeassistant.const import (
+    ATTR_ENTITY_ID,
+    ATTR_UNIT_OF_MEASUREMENT,
+    STATE_UNAVAILABLE,
+    STATE_UNKNOWN,
+    Platform,
+    UnitOfTemperature,
+)
 from homeassistant.core import HomeAssistant, State
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.device_registry import format_mac
 
 from .conftest import (
+    ATTEMPTS,
     ENTRY_ID,
+    GIVEN_UP_RETRY,
     HUB_CAMERA_ID,
     HUB_FIXTURE,
     NO_SUCH_METHOD,
     REFUSED,
     advance,
+    fixtures_to_set_up,
+    give_up,
     setup_integration,
 )
 from .fake_device import FakeCall, FakeDevice
+from .platform_layers import assert_state_follows_device, assert_writes
 from .wire_passthrough import PassthroughWire
 
 pytestmark = pytest.mark.usefixtures("entity_registry_enabled_by_default")
+
+# Fixture of a hub with three paired radiator valves.
+VALVE_FIXTURE: Final = "hub_kh100"
+
+# Radiator valve paired with that hub, its sensor offset by -1 in the unit it
+# works in, and its settings.
+VALVE_ID: Final = "89AB3720A22E6035199777DA819185107D58DDE0"
+VALVE_OFFSET: Final = "number.bathroom_radiator_temperature_offset"
+VALVE_MINIMUM: Final = "number.bathroom_radiator_minimum_temperature"
+VALVE_MAXIMUM: Final = "number.bathroom_radiator_maximum_temperature"
+
+# Siren duration of the SMART hub.
+HUB_SIREN_DURATION: Final = "number.hallway_hub_siren_duration"
+
+# Identity of a radiator valve, made up for the tests of the range of its set
+# point.
+VALVE_INFO: Final = TapoKasaDeviceInfo(
+    device_id="0000000000000000000000000000000000000004",
+    mac="",
+    model="KE100",
+    name="Test valve",
+    device_type="SMART.KASAENERGY",
+    kind=TapoKasaDeviceKind.THERMOSTAT,
+    dialect=TapoKasaDialect.SMART,
+    hw_version=None,
+    sw_version=None,
+)
+
+# Any JSON value, the units a valve works in and whole numbers among them.
+JSON_VALUES: Final = st.recursive(
+    st.none()
+    | st.booleans()
+    | st.integers(-1000, 1000)
+    | st.integers(-1000, 1000).map(str)
+    | st.floats(allow_nan=False)
+    | st.text(max_size=8)
+    | st.sampled_from(["celsius", "fahrenheit"]),
+    lambda inner: (
+        st.lists(inner, max_size=3) | st.dictionaries(st.text(max_size=6), inner)
+    ),
+    max_leaves=6,
+)
 
 # Fixtures of a chime with two paired doorbells, of a dual-lens camera and of
 # a minimal camera on legacy firmware.
 CHIME_FIXTURE: Final = "chime_d100c"
 DUAL_LENS_FIXTURE: Final = "camera_c246d"
 LEGACY_FIXTURE: Final = "camera_c100"
+
+# Fixtures of the devices without any number: the SMART hub on a firmware
+# without alarm settings, which pairs no device with a numeric setting.
+WITHOUT_ENTITIES: Final = frozenset({"hub_h100_legacy"})
 
 # Numbers of the camera reached directly.
 SPEAKER_VOLUME: Final = "number.living_room_camera_speaker_volume"
@@ -113,6 +183,27 @@ def _alert(section: JsonObject, capability: JsonObject | None = None) -> JsonObj
     }
 
 
+def _list_valve(device: FakeDevice, **members: Any) -> None:
+    """Make a hub list its valve with members changed, those set to None left out."""
+    listing = device.responses["get_child_device_list"]
+    device.set(
+        "get_child_device_list",
+        listing
+        | {
+            "child_device_list": [
+                {
+                    key: value
+                    for key, value in (entry | members).items()
+                    if value is not None
+                }
+                if entry["device_id"] == VALVE_ID
+                else entry
+                for entry in listing["child_device_list"]
+            ]
+        },
+    )
+
+
 def _wire(calls: list[FakeCall]) -> list[str]:
     """Return calls as the JSON text they travel as, to tell 5 from 5.0 or "5"."""
     return [json.dumps(call, sort_keys=True) for call in calls]
@@ -129,15 +220,7 @@ async def _set_value(hass: HomeAssistant, entity_id: str, value: float) -> None:
 
 
 @pytest.mark.parametrize(
-    "fixture_name",
-    [
-        LEGACY_FIXTURE,
-        "camera_c225",
-        DUAL_LENS_FIXTURE,
-        "doorbell_d225",
-        HUB_FIXTURE,
-        CHIME_FIXTURE,
-    ],
+    "fixture_name", sorted(set(fixtures_to_set_up()) - WITHOUT_ENTITIES)
 )
 async def test_entities(
     hass: HomeAssistant,
@@ -149,15 +232,26 @@ async def test_entities(
     await snapshot_platform(hass, entity_registry, snapshot, init_integration.entry_id)
 
 
-@pytest.mark.parametrize("fixture_name", [LEGACY_FIXTURE])
+@pytest.mark.parametrize(
+    ("fixture_name", "unanswered"),
+    [
+        (LEGACY_FIXTURE, ("getAudioConfig", "getDetectionConfig")),
+        *((name, ()) for name in sorted(WITHOUT_ENTITIES)),
+    ],
+)
 async def test_no_entities(
     hass: HomeAssistant,
     entity_registry: er.EntityRegistry,
     mock_config_entry: MockConfigEntry,
     fake_device: FakeDevice,
+    unanswered: tuple[str, ...],
 ) -> None:
-    """Test that a camera reporting no numeric setting gets no number."""
-    for method in ("getAudioConfig", "getDetectionConfig"):
+    """Test that a device reporting no numeric setting gets no number.
+
+    A camera that does not answer the reads of its settings is one, and so
+    is every fixture of a device without numbers.
+    """
+    for method in unanswered:
         fake_device.set(method, NO_SUCH_METHOD)
 
     await setup_integration(hass, mock_config_entry)
@@ -500,7 +594,11 @@ async def test_alarm_section_read_alternately(
     mock_config_entry: MockConfigEntry,
     fake_device: FakeDevice,
 ) -> None:
-    """Test that the alarm stays one entity when only one of its reads answers."""
+    """Test that the alarm stays one entity when only one of its reads answers.
+
+    The settings read with their ranges keep their last answer while they
+    are refused, and give way to the basic read once they are given up.
+    """
     refused = False
 
     def answer(params: JsonObject) -> JsonObject | int:
@@ -517,6 +615,10 @@ async def test_alarm_section_read_alternately(
 
     refused = True
     await advance(hass, freezer)
+    assert hass.states.get(SIREN_DURATION).state == "0"
+    await give_up(
+        hass, freezer, mock_config_entry.runtime_data.device, catalog.ALERT_CONFIG
+    )
     assert hass.states.get(SIREN_DURATION).state == "15"
 
     await _set_value(hass, SIREN_DURATION, 20)
@@ -525,7 +627,7 @@ async def test_alarm_section_read_alternately(
     ]
 
     refused = False
-    await advance(hass, freezer, timedelta(minutes=5))
+    await advance(hass, freezer, GIVEN_UP_RETRY)
     assert hass.states.get(SIREN_DURATION).state == "0"
     assert [
         entry.entity_id
@@ -588,7 +690,10 @@ async def test_unavailable_while_device_does_not_answer(
     hass: HomeAssistant, freezer: FrozenDateTimeFactory, camera_wire: PassthroughWire
 ) -> None:
     """Test that the numbers follow a device that stops answering, then answers."""
-    camera_wire.fail(*[ClientConnectionError()] * 4)
+    # A single failed refresh keeps the readings: the next one in a row makes
+    # the entities unavailable.
+    camera_wire.fail(*[ClientConnectionError()] * (2 * ATTEMPTS))
+    await advance(hass, freezer)
     await advance(hass, freezer)
     assert hass.states.get(SPEAKER_VOLUME).state == STATE_UNAVAILABLE
     assert hass.states.get(MOVE_STEP).state == STATE_UNAVAILABLE
@@ -622,11 +727,8 @@ async def test_write_refused(hass: HomeAssistant, fake_device: FakeDevice) -> No
         await _set_value(hass, SPEAKER_VOLUME, 10)
 
     assert raised.value.translation_domain == DOMAIN
-    assert raised.value.translation_key == "method_refused"
-    assert raised.value.translation_placeholders == {
-        "method": "setSpeakerVolume",
-        "code": str(REFUSED),
-    }
+    assert raised.value.translation_key == "invalid_params"
+    assert raised.value.translation_placeholders == {"method": "setSpeakerVolume"}
     assert hass.states.get(SPEAKER_VOLUME).state == "70"
 
 
@@ -686,7 +788,9 @@ async def test_entities_per_doorbell(
 ) -> None:
     """Test the numbers of each doorbell paired with a chime, as pairs change."""
     assert entity_registry.async_get_entity_id(
-        NUMBER_DOMAIN, DOMAIN, f"{ENTRY_ID}_doorbell_volume_{BACK_DOORBELL}"
+        NUMBER_DOMAIN,
+        DOMAIN,
+        f"{ENTRY_ID}_doorbell_volume_{format_mac(BACK_DOORBELL)}",
     ) == (DOORBELL_VOLUME)
 
     def settings(params: JsonObject) -> JsonObject:
@@ -708,7 +812,9 @@ async def test_entities_per_doorbell(
     await advance(hass, freezer)
     assert hass.states.get(DOORBELL_VOLUME).state == "3"
     assert entity_registry.async_get_entity_id(
-        NUMBER_DOMAIN, DOMAIN, f"{ENTRY_ID}_doorbell_duration_{SIDE_DOORBELL}"
+        NUMBER_DOMAIN,
+        DOMAIN,
+        f"{ENTRY_ID}_doorbell_duration_{format_mac(SIDE_DOORBELL)}",
     ) == ("number.hallway_chime_doorbell_3_duration")
     assert hass.states.get("number.hallway_chime_doorbell_3_duration").state == "0"
 
@@ -735,7 +841,9 @@ async def test_parameter_kept_without_traffic(
         pytest.param("camera_c225", MOVE_STEP, 200, "15", id="move_step_too_high"),
         pytest.param("camera_c225", MOVE_STEP, None, "15", id="move_step_unknown"),
         pytest.param(CHIME_FIXTURE, RING_DURATION, 20, "20", id="ring_duration"),
-        pytest.param(CHIME_FIXTURE, RING_DURATION, 3, "0", id="ring_duration_short"),
+        pytest.param(
+            CHIME_FIXTURE, RING_DURATION, 3, STATE_UNKNOWN, id="ring_duration_short"
+        ),
     ],
 )
 async def test_parameter_restored(
@@ -771,14 +879,27 @@ async def test_parameter_restored(
 async def test_parameter_without_stored_data(
     hass: HomeAssistant, mock_config_entry: MockConfigEntry
 ) -> None:
-    """Test that a parameter stored without its number data takes its default."""
+    """Test that a parameter stored without its number data takes its default.
+
+    The ring has none and stays unset.
+    """
     mock_restore_cache_with_extra_data(hass, [(State(RING_DURATION, "20"), {})])
 
     await setup_integration(hass, mock_config_entry)
 
-    assert hass.states.get(RING_DURATION).state == "0"
+    assert hass.states.get(RING_DURATION).state == STATE_UNKNOWN
     await _set_value(hass, "number.hallway_chime_ring_volume", 7)
     assert hass.states.get("number.hallway_chime_ring_volume").state == "7"
+
+
+def test_move_step_with_the_presets() -> None:
+    """Test that the step of the motor buttons exists with the presets of the catalog."""
+    assert [
+        description.key
+        for description in number.PARAMETERS
+        if description.query is catalog.PRESETS
+        and description.path is catalog.PRESET_LIST
+    ] == ["move_step"]
 
 
 def test_per_lens() -> None:
@@ -794,5 +915,300 @@ def test_per_lens() -> None:
             for description in NUMBERS
             if description.query in catalog.LENS_QUERIES
         }
-        == {"motion_detection_sensitivity", "spotlight_intensity"}
+        == {"motion_detection_digital_sensitivity", "spotlight_intensity"}
     )
+
+
+@pytest.mark.parametrize("fixture_name", [VALVE_FIXTURE])
+@pytest.mark.parametrize(
+    ("entity_id", "value", "written"),
+    [
+        pytest.param(VALVE_OFFSET, -3, {"temp_offset": -3}, id="offset"),
+        pytest.param(VALVE_MINIMUM, 10, {"min_control_temp": 10}, id="minimum"),
+        pytest.param(VALVE_MAXIMUM, 25, {"max_control_temp": 25}, id="maximum"),
+    ],
+)
+async def test_valve_setting(
+    hass: HomeAssistant,
+    init_integration: MockConfigEntry,
+    fake_device: FakeDevice,
+    entity_id: str,
+    value: int,
+    written: JsonObject,
+) -> None:
+    """Test a setting of a valve, relayed by its hub and read back from its list."""
+    valve = fake_device.children[VALVE_ID]
+    lists = len(fake_device.requests("get_child_device_list"))
+
+    await _set_value(hass, entity_id, value)
+
+    assert _wire(valve.writes()) == _wire([FakeCall("set_device_info", written)])
+    assert len(fake_device.requests("get_child_device_list")) > lists
+    assert hass.states.get(entity_id).state == str(value)
+    assert hass.states.get(entity_id).attributes[ATTR_UNIT_OF_MEASUREMENT] == (
+        UnitOfTemperature.CELSIUS
+    )
+
+
+@pytest.mark.parametrize("fixture_name", [VALVE_FIXTURE])
+async def test_set_point_range(
+    hass: HomeAssistant, init_integration: MockConfigEntry, fake_device: FakeDevice
+) -> None:
+    """Test that each end of the set point range stops at the other one."""
+    for entity_id in (VALVE_MINIMUM, VALVE_MAXIMUM):
+        attributes = hass.states.get(entity_id).attributes
+        assert (attributes[ATTR_MIN], attributes[ATTR_MAX]) == (5, 30)
+    assert hass.states.get(VALVE_OFFSET).attributes[ATTR_MIN] == -10
+    assert hass.states.get(VALVE_OFFSET).attributes[ATTR_MAX] == 10
+
+    await _set_value(hass, VALVE_MINIMUM, 12)
+    await _set_value(hass, VALVE_MAXIMUM, 20)
+
+    assert hass.states.get(VALVE_MAXIMUM).attributes[ATTR_MIN] == 12
+    assert hass.states.get(VALVE_MINIMUM).attributes[ATTR_MAX] == 20
+    with pytest.raises(ServiceValidationError):
+        await _set_value(hass, VALVE_MINIMUM, 21)
+    assert len(fake_device.children[VALVE_ID].writes()) == 2
+
+
+@pytest.mark.parametrize("fixture_name", [VALVE_FIXTURE])
+async def test_set_point_range_unreported(
+    hass: HomeAssistant,
+    init_integration: MockConfigEntry,
+    fake_device: FakeDevice,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Test a valve that stops reporting an end of its range.
+
+    The other end then stops at the end of the widest range of the valve.
+    """
+    _list_valve(fake_device, min_control_temp=8, max_control_temp=None)
+
+    await advance(hass, freezer)
+
+    assert hass.states.get(VALVE_MAXIMUM).state == STATE_UNAVAILABLE
+    attributes = hass.states.get(VALVE_MINIMUM).attributes
+    assert (attributes[ATTR_MIN], attributes[ATTR_MAX]) == (5, 30)
+    assert hass.states.get(VALVE_MINIMUM).state == "8"
+
+
+@pytest.mark.parametrize("fixture_name", [VALVE_FIXTURE])
+async def test_valve_in_fahrenheit(
+    hass: HomeAssistant,
+    init_integration: MockConfigEntry,
+    fake_device: FakeDevice,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Test a valve working in Fahrenheit.
+
+    Its ends are shown in the unit of the system and written back in its own,
+    its offset is shown as it reports it.
+    """
+    _list_valve(
+        fake_device,
+        temp_unit="fahrenheit",
+        temp_offset=2,
+        min_control_temp=50,
+        max_control_temp=86,
+    )
+    await advance(hass, freezer)
+
+    offset = hass.states.get(VALVE_OFFSET)
+    assert offset.state == "2"
+    assert offset.attributes[ATTR_UNIT_OF_MEASUREMENT] == UnitOfTemperature.FAHRENHEIT
+    minimum = hass.states.get(VALVE_MINIMUM)
+    assert float(minimum.state) == 10
+    assert minimum.attributes[ATTR_UNIT_OF_MEASUREMENT] == UnitOfTemperature.CELSIUS
+    assert (minimum.attributes[ATTR_MIN], minimum.attributes[ATTR_MAX]) == (5, 30)
+
+    await _set_value(hass, VALVE_MINIMUM, 15)
+
+    assert _wire(fake_device.children[VALVE_ID].writes()) == _wire(
+        [FakeCall("set_device_info", {"min_control_temp": 59})]
+    )
+
+
+@pytest.mark.parametrize("fixture_name", [VALVE_FIXTURE])
+@pytest.mark.parametrize("unit", ["kelvin", None, ["celsius"]])
+async def test_valve_unit_unknown(
+    hass: HomeAssistant,
+    init_integration: MockConfigEntry,
+    fake_device: FakeDevice,
+    freezer: FrozenDateTimeFactory,
+    unit: Any,
+) -> None:
+    """Test that the settings of a valve in an unknown unit are not shown."""
+    _list_valve(fake_device, temp_unit=unit)
+
+    await advance(hass, freezer)
+
+    for entity_id in (VALVE_OFFSET, VALVE_MINIMUM, VALVE_MAXIMUM):
+        assert hass.states.get(entity_id).state == STATE_UNAVAILABLE
+
+
+@pytest.mark.parametrize("fixture_name", [VALVE_FIXTURE])
+async def test_valve_setting_refused(
+    hass: HomeAssistant, init_integration: MockConfigEntry, fake_device: FakeDevice
+) -> None:
+    """Test a setting the valve refuses: the refusal is reported, the value kept."""
+    fake_device.children[VALVE_ID].set("set_device_info", -1001)
+
+    with pytest.raises(HomeAssistantError) as raised:
+        await _set_value(hass, VALVE_OFFSET, 2)
+
+    assert raised.value.translation_key == "unsupported_setting"
+    assert hass.states.get(VALVE_OFFSET).state == "-1"
+
+
+@pytest.mark.parametrize("fixture_name", [VALVE_FIXTURE])
+async def test_valve_setting_applied_despite_failure(
+    hass: HomeAssistant, init_integration: MockConfigEntry, fake_device: FakeDevice
+) -> None:
+    """Test a setting the valve applies, yet reports as failed.
+
+    The hub, read at once, lists the valve with the value written: no error
+    is raised and the setting is not sent again.
+    """
+    valve = fake_device.children[VALVE_ID]
+    valve.applies_on_error.add("set_device_info")
+    valve.set("set_device_info", -1001)
+
+    await _set_value(hass, VALVE_OFFSET, 2)
+
+    assert valve.writes() == [FakeCall("set_device_info", {"temp_offset": 2})]
+    assert hass.states.get(VALVE_OFFSET).state == "2"
+
+
+@pytest.mark.parametrize("fixture_name", ["hub_h100"])
+async def test_hub_siren_duration(
+    hass: HomeAssistant, init_integration: MockConfigEntry, fake_device: FakeDevice
+) -> None:
+    """Test that the siren duration of a SMART hub is written within its settings.
+
+    The settings are read again right before the write, so that a member the
+    hub changed since the latest refresh is not set back.
+    """
+    assert hass.states.get(HUB_SIREN_DURATION).state == "300"
+    fake_device.set(
+        "get_alarm_configure",
+        {"duration": 300, "type": "Phone Ring", "volume": "low"},
+    )
+
+    await _set_value(hass, HUB_SIREN_DURATION, 60)
+
+    assert _wire(fake_device.requests("set_alarm_configure")) == _wire(
+        [
+            FakeCall(
+                "set_alarm_configure",
+                {"duration": 60, "type": "Phone Ring", "volume": "low"},
+            )
+        ]
+    )
+    assert hass.states.get(HUB_SIREN_DURATION).state == "60"
+
+
+def test_set_point_limits_disabled_by_default() -> None:
+    """Test that the ends of the set point range wait for the user to enable them."""
+    assert {
+        description.key
+        for description in NUMBERS
+        if not description.entity_registry_enabled_default
+    } == {"minimum_temperature", "maximum_temperature"}
+
+
+@given(unit=JSON_VALUES, other=JSON_VALUES, end=st.sampled_from([0, 1]))
+def test_set_point_limit_of_any_answer(unit: Any, other: Any, end: int) -> None:
+    """Test the limit of an end of the set point range for any answer of a hub.
+
+    Without a known unit there is none; otherwise it is the other end while
+    the valve reports it as a whole number, else the end of the widest range.
+    """
+    snapshot = TapoKasaSnapshot(
+        info=VALVE_INFO,
+        values={catalog.CHILD_ENTRY.key: {"temp_unit": unit, "other": other}},
+    )
+    limit = number._set_point_limit(end, "other", snapshot)
+    widest = {"celsius": (5, 30), "fahrenheit": (41, 86)}
+
+    if not isinstance(unit, str) or unit not in widest:
+        assert limit is None
+    elif (bound := integer(other)) is not None:
+        assert limit == bound
+    else:
+        assert limit == widest[unit][end]
+    assert number._set_point_limit(end, None, snapshot) == (
+        widest[unit][end] if isinstance(unit, str) and unit in widest else None
+    )
+
+
+def _set_bound(state: State) -> tuple[str, dict[str, Any]]:
+    """Return the action that sets a number to its minimum, or its maximum there."""
+    low, high = state.attributes[ATTR_MIN], state.attributes[ATTR_MAX]
+    with suppress(ValueError):
+        if float(state.state) == low:
+            return SERVICE_SET_VALUE, {ATTR_VALUE: high}
+    return SERVICE_SET_VALUE, {ATTR_VALUE: low}
+
+
+@pytest.mark.parametrize(
+    "fixture_name", sorted(set(fixtures_to_set_up()) - WITHOUT_ENTITIES)
+)
+async def test_state_follows_device(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    init_integration: MockConfigEntry,
+    fake_device: FakeDevice,
+) -> None:
+    """Test that every number of a setting follows the device, and its outage.
+
+    The numbers that keep a parameter of other actions show the value the
+    user set: they only go unavailable with the device.
+    """
+    await assert_state_follows_device(
+        hass,
+        freezer,
+        init_integration,
+        fake_device,
+        Platform.NUMBER,
+        (number.TapoKasaNumber,),
+    )
+
+
+@pytest.mark.parametrize(
+    "fixture_name", sorted(set(fixtures_to_set_up()) - WITHOUT_ENTITIES)
+)
+async def test_writes(
+    hass: HomeAssistant,
+    init_integration: MockConfigEntry,
+    fake_device: FakeDevice,
+    snapshot: SnapshotAssertion,
+) -> None:
+    """Test the writes of every number set to a bound, refused then accepted."""
+    await assert_writes(
+        hass, init_integration, fake_device, Platform.NUMBER, _set_bound, snapshot
+    )
+
+
+@pytest.mark.parametrize(
+    ("key", "setting"),
+    [
+        ("doorbell_volume", catalog.ALARM_SETTING_VOLUME),
+        ("doorbell_duration", catalog.ALARM_SETTING_DURATION),
+    ],
+)
+def test_doorbell_setting_read_where_written(
+    key: str, setting: tuple[str, ...]
+) -> None:
+    """Test that a ringtone setting of a doorbell is read under the member it is written to.
+
+    The chime takes the settings member by member, under the members the
+    siren settings of a hub hold them in.
+    """
+    description = next(description for description in NUMBERS if description.key == key)
+
+    assert (description.query, description.method, description.write_path) == (
+        catalog.CHIME_ALARMS,
+        catalog.SET_CHIME_ALARM_CONFIG,
+        setting,
+    )
+    assert description.path == (MEMBER, *setting)

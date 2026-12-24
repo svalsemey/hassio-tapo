@@ -1200,7 +1200,8 @@
         "get_connect_cloud_state": {
           "status": 0
         }
-      }
+      },
+      "trigger_logs": []
     }
   }
 }

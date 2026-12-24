@@ -3,35 +3,75 @@
 Each device gets one firmware entity. The version installed is the one the
 device reports about itself; the version offered is the one the vendor cloud
 gave the device at its last check, which the device keeps and answers
-without asking the cloud again. While the entity is enabled, it makes the
-device check for a new firmware once a day, a few minutes after Home
-Assistant starts and every day after that, then reads the device again. This
-is the only request of the integration that makes a device contact the
-vendor cloud.
+without asking the cloud again.
 
-Cameras, doorbells, hubs and the cameras paired with a hub speak the camera
-dialect: their firmware is installed from Home Assistant. The action waits
-for the end of the upgrade: it reads the device every few seconds, keeps the
-entity available while the device restarts, and ends when the device runs
-another firmware, when it came back from a restart or reported a failed
-upgrade still running the same firmware, or when the upgrade takes too long.
-Some cameras keep reporting an idle upgrade right after they accepted the
-request, so a failure is only concluded after a grace period.
+Cameras, doorbells, camera hubs and the cameras paired with a hub speak the
+camera dialect. While the entity is enabled, it makes the device check for a
+new firmware once a day, a few minutes after Home Assistant starts and every
+day after that, then reads the device again. This is the only request of the
+integration that makes a device of this dialect contact the vendor cloud.
 
-A chime only tells which firmware is offered and how far its download went:
-its entity shows them without offering an installation.
+SMART hubs and the battery devices they pair are asked for their firmware
+offer once a day, and for the state of its download every hour. The state
+tells whether the device downloads the firmware and how far it went,
+installs it, waits for its hub to transfer it, or failed and why. A chime
+tells the same without offering an installation; it installs new firmware
+by itself, so the state of its download is read at every refresh. The daily
+read of the offer of a hub or a paired device is cut short so that it never
+holds up the readings of the hub for long, whereas a hub may take longer to
+look the offer up in the vendor cloud. A chime holds up nothing else and is
+given as long as for any read.
+
+The user can ask for a check at any time with the update_entity action of
+Home Assistant, which the check for updates of its interface also calls. A
+device of the camera dialect is then made to check as it is daily, and a
+SMART device is asked for its offer ahead of every other request waiting
+for the connection, with as long as a write to answer; the offer it gives
+is kept. A check the user asks for fails with its reason when the device
+cannot be asked, refuses it or does not answer in time, whereas a planned
+check that fails leaves the offer as it is. A planned check runs as a
+background task of the config entry, which its unload cancels, so that it
+never reaches a device whose connection the unload closed.
+
+The checks of the devices of one config entry, which share a connection,
+take turns, planned or asked for. Home Assistant asks for the check of
+every device at once, and the devices of a camera hub plan theirs at the
+same time, whereas each check goes ahead of the reads of the connection and
+may last as long as a write. Before a check starts, the cycle of the
+trigger logs and the state poll of the hub waiting for the connection go
+first: however many checks wait, they hold up the readings of the hub for
+no longer than one check at a time.
+
+The firmware is installed from Home Assistant on the devices that allow it.
+The action waits for the end of the upgrade: it reads the device every few
+seconds, keeps the entity available while the device restarts, and ends
+when the device runs another firmware, when it came back from a restart or
+reported a failure still running the same firmware, or when the upgrade
+takes too long. Some cameras keep reporting an idle upgrade right after they
+accepted the request, so a failure is only concluded after a grace period.
+A battery device asleep gets its firmware from its hub when it wakes up,
+which may be after the wait ends: the wait then ends without an error. A
+device reached directly that runs another firmware, whoever installed it,
+has its config entry reloaded by its coordinator, which reads the components
+the new firmware brings; the firmware check that follows an installation is
+then left to the entity of the reloaded entry. The reload ends the wait
+without an error, even when a planned refresh reads the new firmware first
+and the reload removes the entity before the wait reads the device again.
 
 Firmware versions read as dotted numbers followed by a build date, such as
 1.0.11 Build 231019 Rel.42741n, the date having six or eight digits. Two
 versions of this form are compared by their numbers, then by their build
 date when both have one; any other pair is compared the way Home Assistant
 compares versions. An offer that is not newer than the installed firmware
-is shown as the installed version, so that it cannot be installed.
+is shown as the installed version, so that it cannot be installed. The
+version offered is cut to the length the client keeps of the installed one,
+so that the two compare alike and the offer cannot grow the state of the
+entity.
 """
 
 import asyncio
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 from functools import partial
 import logging
@@ -46,33 +86,46 @@ from homeassistant.components.update import (
     UpdateEntityFeature,
 )
 from homeassistant.const import EntityCategory
-from homeassistant.core import HassJob, HomeAssistant
+from homeassistant.core import HassJob, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.event import async_call_later, async_track_time_interval
 
 from .client import (
-    JsonObject,
+    CHIME_KINDS,
+    HUB_KINDS,
+    SUB_GHZ_KINDS,
     TapoKasaDeviceError,
     TapoKasaError,
+    TapoKasaPriority,
     TapoKasaQuery,
     TapoKasaRequest,
     TapoKasaSnapshot,
+    as_label,
+    as_text,
     catalog,
+    log_unknown,
 )
 from .const import DOMAIN
-from .coordinator import TapoKasaConfigEntry
+from .coordinator import (
+    TapoKasaConfigEntry,
+    TapoKasaCoordinator,
+    TapoKasaTranslation,
+    translation,
+)
 from .entity import (
     TapoKasaEntity,
     TapoKasaEntityDescription,
     async_execute,
     async_track_entities,
+    integer,
 )
 
 _LOGGER = logging.getLogger(__name__)
 
-# An install holds its action call for minutes, and the client already
-# serialises the traffic of a connection.
+# An install holds its action call for minutes, the client already
+# serialises the traffic of a connection, and the firmware checks of a
+# connection take turns of their own.
 PARALLEL_UPDATES = 0
 
 # Path of the firmware offer inside the read of the camera dialect.
@@ -84,6 +137,23 @@ _UPGRADE_STATUS: Final = ("cloud_config", "upgrade_status")
 
 # State of the upgrade machinery of a camera that is not upgrading.
 _IDLE_STATE: Final = "normal"
+
+# States of the firmware download of a SMART device that is not idle, which
+# reports 0: downloading, in two states, downloaded and installing before a
+# restart, and waiting for the hub to transfer the firmware to a device
+# asleep. A state above the last one is unknown, a negative one a failure.
+_SMART_DOWNLOADING: Final = frozenset({1, 2})
+_SMART_INSTALLING: Final = 3
+_SMART_AWAITING: Final = 4
+
+# Failed state of the firmware download of a SMART device -> the key of its
+# translation. Any other negative state is a failure with that code.
+_SMART_FAILURES: Final = {
+    -1001: "firmware_download_failed",
+    -1002: "firmware_check_failed",
+    -1003: "firmware_transfer_failed",
+    -1004: "update_low_battery",
+}
 
 # Line break as devices write it in release notes: a backslash followed by
 # the letter n.
@@ -128,25 +198,25 @@ _INSTALL_TIMEOUT: Final = timedelta(minutes=30)
 _CODE_LOW_ENERGY: Final = -90404
 
 
-def _text(value: object) -> str | None:
-    """Return a text that is not empty, None for anything else."""
-    return value if isinstance(value, str) and value else None
-
-
 def _camera_latest(snapshot: TapoKasaSnapshot) -> str | None:
     """Return the firmware version offered to a device of the camera dialect."""
-    return _text(snapshot.get(catalog.FIRMWARE_LATEST, *_OFFER, "version"))
+    return as_label(snapshot.get(catalog.FIRMWARE_LATEST, *_OFFER, "version"))
 
 
-def _chime_latest(snapshot: TapoKasaSnapshot) -> str | None:
-    """Return the firmware version offered to a chime.
+def _smart_newest(snapshot: TapoKasaSnapshot) -> str | None:
+    """Return the latest firmware version a SMART device names, its own one included."""
+    return as_label(snapshot.get(catalog.SMART_LATEST_FW, "fw_ver"))
 
-    A chime always names the latest firmware, its own one included, and
-    tells apart whether it should be installed.
+
+def _smart_latest(snapshot: TapoKasaSnapshot) -> str | None:
+    """Return the firmware version offered to a SMART device.
+
+    A SMART device always names the latest firmware, its own one included,
+    and tells apart whether it should be installed.
     """
     return (
-        _text(snapshot.get(catalog.CHIME_LATEST_FW, "fw_ver"))
-        if snapshot.get(catalog.CHIME_LATEST_FW, "need_to_upgrade") is True
+        _smart_newest(snapshot)
+        if snapshot.get(catalog.SMART_LATEST_FW, "need_to_upgrade") is True
         else None
     )
 
@@ -162,7 +232,7 @@ def _release_notes(
     Devices write the line breaks of the notes as escaped sequences.
     """
     return (
-        _text(notes.replace(_ESCAPED_NEWLINE, "\n").strip())
+        as_text(notes.replace(_ESCAPED_NEWLINE, "\n").strip())
         if latest_fn(snapshot) and isinstance(notes := snapshot.get(query, *path), str)
         else None
     )
@@ -183,11 +253,15 @@ def _camera_progress(snapshot: TapoKasaSnapshot) -> bool:
     )
 
 
-def _camera_failed(snapshot: TapoKasaSnapshot) -> bool:
-    """Tell whether a device of the camera dialect reports a failed last upgrade."""
+def _camera_failure(snapshot: TapoKasaSnapshot) -> TapoKasaTranslation | None:
+    """Return the failure of its last upgrade a device of the camera dialect reports."""
     return (
-        snapshot.get(catalog.FIRMWARE_STATUS, *_UPGRADE_STATUS, "lastUpgradingSuccess")
+        translation("update_install_failed")
+        if snapshot.get(
+            catalog.FIRMWARE_STATUS, *_UPGRADE_STATUS, "lastUpgradingSuccess"
+        )
         is False
+        else None
     )
 
 
@@ -198,24 +272,84 @@ def _camera_auto_update(snapshot: TapoKasaSnapshot) -> bool:
     )
 
 
-def _chime_download(snapshot: TapoKasaSnapshot) -> int | None:
-    """Return the percentage of a firmware download a chime is busy with, if any.
+def _download(smart: object, chime: object) -> int | None:
+    """Return a whole number of the firmware download state of a SMART device.
 
-    An idle chime reports a status of 0 and a progress of 0.
+    Hubs and the devices they pair answer one read of that state, chimes
+    another: the number is the one the device gives in either, the read of
+    hubs first.
     """
-    progress = snapshot.get(catalog.CHIME_FW_DOWNLOAD, "download_progress")
-    progress = progress if type(progress) is int else 0
+    return integer(chime if smart is None else smart)
+
+
+def _smart_status(snapshot: TapoKasaSnapshot) -> int | None:
+    """Return the state of the firmware download of a SMART device, None if unknown."""
+    return _download(
+        snapshot.get(catalog.SMART_FW_DOWNLOAD, "status"),
+        snapshot.get(catalog.CHIME_FW_DOWNLOAD, "status"),
+    )
+
+
+def _smart_progress(snapshot: TapoKasaSnapshot) -> bool:
+    """Tell whether a SMART device reports a firmware download or install under way.
+
+    A device that downloaded the firmware installs it and restarts. Once it
+    runs the version offered, it is done, whatever state it still reports.
+    A device that waits for its hub, or that failed, is not busy.
+    """
+    return (status := _smart_status(snapshot)) in _SMART_DOWNLOADING or (
+        status == _SMART_INSTALLING
+        and _smart_newest(snapshot) != snapshot.info.sw_version
+    )
+
+
+def _smart_percentage(snapshot: TapoKasaSnapshot) -> int | None:
+    """Return how far a SMART device downloaded a firmware, None outside a download.
+
+    A download that has not started reports 0, which shows no percentage
+    rather than an install at 0 %.
+    """
     return (
         progress
-        if snapshot.get(catalog.CHIME_FW_DOWNLOAD, "status") not in (None, 0)
-        or 0 < progress < 100
+        if _smart_status(snapshot) in _SMART_DOWNLOADING
+        and (
+            progress := _download(
+                snapshot.get(catalog.SMART_FW_DOWNLOAD, "download_progress"),
+                snapshot.get(catalog.CHIME_FW_DOWNLOAD, "download_progress"),
+            )
+        )
+        is not None
+        and 0 < progress <= 100
         else None
     )
 
 
-def _chime_progress(snapshot: TapoKasaSnapshot) -> bool:
-    """Tell whether a chime reports a firmware download or install under way."""
-    return _chime_download(snapshot) is not None
+def _smart_failure(snapshot: TapoKasaSnapshot) -> TapoKasaTranslation | None:
+    """Return the failure a SMART device reports for its firmware download."""
+    if (status := _smart_status(snapshot)) is None or status >= 0:
+        return None
+    if (key := _SMART_FAILURES.get(status)) is not None:
+        return translation(key)
+    return translation("firmware_failed", code=str(status))
+
+
+def _smart_awaiting(snapshot: TapoKasaSnapshot) -> bool:
+    """Tell whether a SMART device waits for its hub to transfer the firmware."""
+    return _smart_status(snapshot) == _SMART_AWAITING
+
+
+def _smart_unknown(snapshot: TapoKasaSnapshot) -> int | None:
+    """Return the state of a firmware download of a SMART device none of the known."""
+    return (
+        status
+        if (status := _smart_status(snapshot)) is not None and status > _SMART_AWAITING
+        else None
+    )
+
+
+def _smart_auto_update(snapshot: TapoKasaSnapshot) -> bool:
+    """Tell whether a SMART device installs new firmware by itself."""
+    return snapshot.get(catalog.SMART_AUTO_UPDATE, "enable") is True
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -226,28 +360,60 @@ class TapoKasaUpdateEntityDescription(
 
     latest_fn gives the version offered and notes_fn its release notes, both
     None when nothing is offered. progress_fn tells whether the device
-    reports an upgrade under way, percentage_fn how far it went, failed_fn
-    whether its last upgrade failed and auto_update_fn whether it installs
-    new firmware by itself. Without the last three, the entity shows no
-    percentage, sees no failure and reports no automatic update.
+    reports an upgrade under way, percentage_fn how far it went, failure_fn
+    the failure it reports for its last upgrade, awaiting_fn whether it
+    waits for its hub to transfer the firmware, unknown_fn a state of the
+    upgrade it reports that none of these knows, and auto_update_fn whether
+    it installs new firmware by itself. Without the last ones, the entity
+    shows no percentage, sees no failure, never waits for a hub and reports
+    no automatic update.
 
-    check is the request that makes the device ask the vendor cloud for new
-    firmware, and install the payload of the do request that installs the
-    firmware offered; the entity offers no installation without it.
+    check is what a firmware check sends: a request that makes the device
+    ask the vendor cloud for new firmware, sent on a schedule and on demand,
+    or the read of the offer, which the device makes daily on its own and
+    the entity on demand only. install is the request that installs the
+    firmware offered, a verb of the camera dialect with native; the entity
+    offers no installation without it.
     """
 
     latest_fn: Callable[[TapoKasaSnapshot], str | None]
     notes_fn: Callable[[TapoKasaSnapshot], str | None]
     progress_fn: Callable[[TapoKasaSnapshot], bool]
     percentage_fn: Callable[[TapoKasaSnapshot], int | None] | None = None
-    failed_fn: Callable[[TapoKasaSnapshot], bool] | None = None
+    failure_fn: Callable[[TapoKasaSnapshot], TapoKasaTranslation | None] | None = None
+    awaiting_fn: Callable[[TapoKasaSnapshot], bool] | None = None
+    unknown_fn: Callable[[TapoKasaSnapshot], int | None] | None = None
     auto_update_fn: Callable[[TapoKasaSnapshot], bool] | None = None
-    check: TapoKasaRequest | None = None
-    install: JsonObject = field(default_factory=dict)
+    check: TapoKasaRequest | TapoKasaQuery
+    install: TapoKasaRequest | None = None
+    native: bool = False
 
 
-# Firmware entities, one per dialect. No device answers both reads, hence
-# the shared key.
+# Firmware entity of the hubs of the SMART vocabulary and of the devices
+# they pair.
+_SMART_FIRMWARE: Final = TapoKasaUpdateEntityDescription(
+    key="firmware",
+    device_class=UpdateDeviceClass.FIRMWARE,
+    entity_category=EntityCategory.CONFIG,
+    query=catalog.SMART_LATEST_FW,
+    kinds=HUB_KINDS | SUB_GHZ_KINDS,
+    component=catalog.FIRMWARE_COMPONENT,
+    latest_fn=_smart_latest,
+    notes_fn=partial(
+        _release_notes, _smart_latest, catalog.SMART_LATEST_FW, ("release_note",)
+    ),
+    progress_fn=_smart_progress,
+    percentage_fn=_smart_percentage,
+    failure_fn=_smart_failure,
+    awaiting_fn=_smart_awaiting,
+    unknown_fn=_smart_unknown,
+    auto_update_fn=_smart_auto_update,
+    check=catalog.SMART_LATEST_FW,
+    install=catalog.SMART_INSTALL,
+)
+
+# Firmware entities, one per dialect and one for chimes. No device answers
+# the reads of two of them, hence the shared key.
 UPDATES: Final = (
     TapoKasaUpdateEntityDescription(
         key="firmware",
@@ -263,7 +429,7 @@ UPDATES: Final = (
             (*_OFFER, "release_log"),
         ),
         progress_fn=_camera_progress,
-        failed_fn=_camera_failed,
+        failure_fn=_camera_failure,
         auto_update_fn=_camera_auto_update,
         # The devices expect the text null, not a JSON null.
         check=catalog.write_request(
@@ -272,21 +438,21 @@ UPDATES: Final = (
             "check_fw_version",
             value="null",
         ),
-        install=catalog.nest("cloud_config", "fw_download", value="null"),
+        install=TapoKasaRequest(
+            method="do",
+            params=catalog.nest("cloud_config", "fw_download", value="null"),
+        ),
+        native=True,
     ),
+    _SMART_FIRMWARE,
     # Without an installation, Home Assistant files the entity of a chime
     # under diagnostics.
-    TapoKasaUpdateEntityDescription(
-        key="firmware",
-        device_class=UpdateDeviceClass.FIRMWARE,
+    replace(
+        _SMART_FIRMWARE,
         entity_category=EntityCategory.DIAGNOSTIC,
-        query=catalog.CHIME_LATEST_FW,
-        latest_fn=_chime_latest,
-        notes_fn=partial(
-            _release_notes, _chime_latest, catalog.CHIME_LATEST_FW, ("release_note",)
-        ),
-        progress_fn=_chime_progress,
-        percentage_fn=_chime_download,
+        kinds=CHIME_KINDS,
+        component=None,
+        install=None,
     ),
 )
 
@@ -322,6 +488,18 @@ class TapoKasaUpdate(TapoKasaEntity, UpdateEntity):
     # Whether the entity was removed, by a reload of the entry for instance,
     # which ends the wait of an installation still running.
     _removed = False
+
+    def __init__(
+        self,
+        coordinator: TapoKasaCoordinator,
+        description: TapoKasaUpdateEntityDescription,
+        member: str | None = None,
+        *,
+        checks: asyncio.Lock,
+    ) -> None:
+        """Initialize the entity with the lock the checks of its entry take turns at."""
+        super().__init__(coordinator, description, member)
+        self._checks = checks
 
     @property
     @override
@@ -359,6 +537,15 @@ class TapoKasaUpdate(TapoKasaEntity, UpdateEntity):
         self._attr_auto_update = (
             auto_update_fn := description.auto_update_fn
         ) is not None and auto_update_fn(snapshot)
+        if (unknown_fn := description.unknown_fn) is not None and (
+            unknown := unknown_fn(snapshot)
+        ) is not None:
+            log_unknown(
+                _LOGGER,
+                "Unknown firmware update state %s of %s",
+                unknown,
+                self.coordinator.device.info.name,
+            )
 
     @override
     def version_is_newer(self, latest_version: str, installed_version: str) -> bool:
@@ -392,46 +579,117 @@ class TapoKasaUpdate(TapoKasaEntity, UpdateEntity):
 
     @override
     async def async_added_to_hass(self) -> None:
-        """Plan the firmware checks of the device, while the entity exists."""
+        """Plan the firmware checks of the device, while the entity exists.
+
+        A check that reads the offer is not planned: the device reads it
+        daily on its own, a hub and the devices it pairs within the time
+        limit of slow reads, which keeps the checks of the many devices a
+        hub pairs from holding it up all at once.
+        """
         await super().async_added_to_hass()
-        if self.entity_description.check is not None:
+        if isinstance(self.entity_description.check, TapoKasaRequest):
             self.async_on_remove(
                 async_call_later(
                     self.hass,
                     _FIRST_CHECK_DELAY,
-                    HassJob(self._async_check, cancel_on_shutdown=True),
+                    HassJob(self._async_plan_check, cancel_on_shutdown=True),
                 )
             )
             self.async_on_remove(
                 async_track_time_interval(
                     self.hass,
-                    self._async_check,
+                    self._async_plan_check,
                     _CHECK_INTERVAL,
                     cancel_on_shutdown=True,
                 )
             )
 
-    async def _async_check(self, _now: datetime | None = None) -> None:
-        """Make the device look for new firmware, then read the offer it got.
+    @callback
+    def _async_plan_check(self, _now: datetime) -> None:
+        """Start a planned firmware check as a background task of the entry.
 
-        A device kept off the internet refuses the check, which is not an
-        error: the offer stays as it is. A device that cannot be reached, a
-        paired device whose hub does not answer and a device that installs a
-        firmware from this entity are not asked.
+        Home Assistant logs the name of a task that does not end in time, so
+        the task is named after the name of the device, which the logs
+        already show, rather than after its identifier, which stays out of
+        them.
         """
-        device = self.coordinator.device
-        if (
-            (check := self.entity_description.check) is None
-            or self._installing
-            or not self.coordinator.online
-        ):
+        self.coordinator.config_entry.async_create_background_task(
+            self.hass,
+            self._async_check(),
+            f"{DOMAIN} firmware check of {self.coordinator.name}",
+        )
+
+    @override
+    async def async_update(self) -> None:
+        """Make the device look for new firmware, at the request of the user.
+
+        The check fails with its reason when the device cannot be asked,
+        refuses it or does not answer in time. Home Assistant logs the error
+        as the failure of the update of the entity, since its update_entity
+        action returns none to its caller.
+        """
+        if (obstacle := self._check_obstacle()) is not None:
+            raise HomeAssistantError(**obstacle)
+        await async_execute(self.coordinator, self._async_send_check())
+        await self.coordinator.async_request_refresh()
+
+    async def _async_check(self) -> None:
+        """Make the device look for new firmware as planned, then read its offer.
+
+        The check is planned daily and sent again after an installation. A
+        device kept off the internet refuses it, and a device may not answer
+        in time, which is no error: the offer stays as it is. A device that
+        cannot be asked is left alone, and so is a device whose entry is
+        about to reload, as after an installation on the device reached
+        directly: the reload reads every device again, and the entity it
+        creates plans its own checks.
+        """
+        if self._check_obstacle() is not None or self.coordinator.reloading:
             return
         try:
-            await device.async_call(check.method, check.params)
+            await self._async_send_check()
         except TapoKasaError:
-            _LOGGER.debug("Firmware check of %s refused", device.info.name)
+            _LOGGER.debug(
+                "Firmware check of %s refused", self.coordinator.device.info.name
+            )
             return
         await self.coordinator.async_request_refresh()
+
+    def _check_obstacle(self) -> TapoKasaTranslation | None:
+        """Return why the device cannot be asked to check for firmware, None if it can.
+
+        The device installs a firmware from this entity, its hub reports it
+        out of reach, or its hub does not answer.
+        """
+        if self._installing:
+            return translation("update_check_installing")
+        if (coordinator := self.coordinator).online:
+            return None
+        return translation(
+            "cannot_connect" if coordinator.device.online else "child_offline"
+        )
+
+    async def _async_send_check(self) -> None:
+        """Send the firmware check of the dialect, after those of the entry before it.
+
+        A request is sent as it is; a read of the offer goes ahead of the
+        other requests and its answer is kept. Either goes before every read
+        waiting for the connection and may last as long as a write, hence
+        the checks of the entry take turns, and each lets the cycle of the
+        trigger logs and the state poll that wait for the connection go
+        first.
+        """
+        device, check = self.coordinator.device, self.entity_description.check
+        async with self._checks:
+            # The gate is taken in the class of the state poll and let go
+            # without any request, once the reads ahead of it are done.
+            async with device.protocol.gate.async_hold(TapoKasaPriority.STATE):
+                pass
+            await (
+                device.async_read_now(check)
+                if isinstance(check, TapoKasaQuery)
+                else device.async_call(check.method, check.params)
+            )
 
     @override
     async def async_install(
@@ -439,18 +697,25 @@ class TapoKasaUpdate(TapoKasaEntity, UpdateEntity):
     ) -> None:
         """Install the firmware offered and wait for the end of the upgrade.
 
-        The device is read until it runs another firmware. A device that came
-        back from a restart, or that reports a failed upgrade it did not
-        report before, still running the same firmware once the grace period
-        passed, failed to install it. The firmware check is sent again after
-        a success, so that the offer of the new firmware replaces the old one.
-        The wait ends when the entity is removed: the coordinator no longer
-        reads the device, and the entity that replaces it shows the outcome.
+        The device is read until it runs another firmware. Once the grace
+        period passed, a device that reports no upgrade under way and still
+        runs the same firmware failed to install it: when it reports a
+        failure it did not report before, or else when it came back from a
+        refresh that failed, such as a restart. A device that waits for its
+        hub to transfer the firmware when the time limit comes is left to
+        it. The firmware check is sent again after a success, so that the
+        offer of the new firmware replaces the old one, unless the entry
+        reloads for the new firmware, which reads the device again. The wait
+        ends when the entity is removed, since the coordinator no longer
+        reads the device: successfully when the device was last read with
+        another firmware, as when its entry reloads for it, with an error
+        otherwise. The entity that replaces it shows the outcome and checks
+        for firmware on its own.
         """
         description = self.entity_description
         coordinator = self.coordinator
         start = coordinator.data.info.sw_version
-        failed_before = self._failed(coordinator.data)
+        cleared = self._failure(coordinator.data) is None
         self._installing = self._attr_in_progress = True
         self.async_write_ha_state()
         try:
@@ -460,41 +725,65 @@ class TapoKasaUpdate(TapoKasaEntity, UpdateEntity):
             while True:
                 await asyncio.sleep(_INSTALL_POLL)
                 if self._removed:
+                    # A planned refresh may see the new firmware first, and
+                    # have the entry reloaded for it before this wait reads
+                    # the device again: the version it read is the outcome.
+                    if coordinator.data.info.sw_version != start:
+                        return
                     raise HomeAssistantError(
-                        translation_domain=DOMAIN,
-                        translation_key="update_install_interrupted",
+                        **translation("update_install_interrupted")
                     )
                 await coordinator.async_refresh()
-                if not coordinator.last_update_success:
+                if coordinator.failures:
                     went_down = True
                 elif (snapshot := coordinator.data).info.sw_version != start:
                     break
-                elif (
-                    not description.progress_fn(snapshot)
-                    and monotonic() - accepted >= _INSTALL_GRACE
-                    and (went_down or (not failed_before and self._failed(snapshot)))
-                ):
-                    raise HomeAssistantError(
-                        translation_domain=DOMAIN,
-                        translation_key="update_install_failed",
-                    )
+                else:
+                    failure = self._failure(snapshot)
+                    cleared = cleared or failure is None
+                    if (
+                        not description.progress_fn(snapshot)
+                        and monotonic() - accepted >= _INSTALL_GRACE
+                    ):
+                        if cleared and failure is not None:
+                            raise HomeAssistantError(**failure)
+                        if went_down:
+                            raise HomeAssistantError(
+                                **translation("update_install_failed")
+                            )
                 if monotonic() >= deadline:
-                    raise HomeAssistantError(
-                        translation_domain=DOMAIN,
-                        translation_key="update_install_timeout",
-                        translation_placeholders={
-                            "minutes": str(int(_INSTALL_TIMEOUT.total_seconds() // 60))
-                        },
+                    if not self._awaiting(coordinator.data):
+                        raise HomeAssistantError(
+                            **translation(
+                                "update_install_timeout",
+                                minutes=str(
+                                    int(_INSTALL_TIMEOUT.total_seconds() // 60)
+                                ),
+                            )
+                        )
+                    _LOGGER.info(
+                        "%s waits for its hub to send the new firmware, which the"
+                        " hub does when the device wakes up",
+                        coordinator.device.info.name,
                     )
+                    break
         finally:
             self._installing = False
         await self._async_check()
 
-    def _failed(self, snapshot: TapoKasaSnapshot) -> bool:
-        """Tell whether the device reports that its last upgrade failed."""
+    def _failure(self, snapshot: TapoKasaSnapshot) -> TapoKasaTranslation | None:
+        """Return the failure of its last upgrade the device reports, None for none."""
         return (
-            failed_fn := self.entity_description.failed_fn
-        ) is not None and failed_fn(snapshot)
+            None
+            if (failure_fn := self.entity_description.failure_fn) is None
+            else failure_fn(snapshot)
+        )
+
+    def _awaiting(self, snapshot: TapoKasaSnapshot) -> bool:
+        """Tell whether the device waits for its hub to transfer the firmware."""
+        return (
+            awaiting_fn := self.entity_description.awaiting_fn
+        ) is not None and awaiting_fn(snapshot)
 
     async def _async_start(self) -> None:
         """Ask the device to install the firmware offered.
@@ -502,15 +791,18 @@ class TapoKasaUpdate(TapoKasaEntity, UpdateEntity):
         A camera that refuses because its battery is too low says so with a
         code of its own.
         """
+        description, device = self.entity_description, self.coordinator.device
+        assert description.install is not None
+        install = description.install
         try:
-            await self.coordinator.device.async_native(
-                "do", self.entity_description.install
+            await (
+                device.async_native(install.method, install.params or {})
+                if description.native
+                else device.async_call(install.method, install.params)
             )
         except TapoKasaDeviceError as err:
             if err.code == _CODE_LOW_ENERGY:
-                raise HomeAssistantError(
-                    translation_domain=DOMAIN, translation_key="update_low_battery"
-                ) from err
+                raise HomeAssistantError(**translation("update_low_battery")) from err
             raise
 
 
@@ -519,5 +811,14 @@ async def async_setup_entry(
     entry: TapoKasaConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
-    """Set up the firmware entities of a device and of the cameras paired with it."""
-    async_track_entities(entry, async_add_entities, TapoKasaUpdate, UPDATES)
+    """Set up the firmware entities of a device and of the devices paired with it.
+
+    The entities of the entry, those of devices paired later included, share
+    one lock, at which their firmware checks take turns.
+    """
+    async_track_entities(
+        entry,
+        async_add_entities,
+        partial(TapoKasaUpdate, checks=asyncio.Lock()),
+        UPDATES,
+    )

@@ -111,6 +111,9 @@
       },
       "alarm_trigger_person": {
         "name": "Hälytys henkilötunnistuksesta"
+      },
+      "child_lock": {
+        "name": "Lapsilukko"
       }
     },
     "siren": {
@@ -156,6 +159,89 @@
       },
       "last_alert": {
         "name": "Viimeisin hälytys"
+      },
+      "alarm_source": {
+        "name": "Hälytyksen lähde"
+      },
+      "clock_offset": {
+        "name": "Kellon poikkeama"
+      },
+      "memory_usage": {
+        "name": "Muistin käyttö"
+      },
+      "jamming_signal_strength": {
+        "name": "Radiokohinan taso"
+      },
+      "report_interval": {
+        "name": "Raportointiväli"
+      },
+      "leak_status": {
+        "name": "Vuodon tila",
+        "state": {
+          "normal": "Normaali",
+          "water_leak": "Vesivuoto",
+          "water_dry": "Kuivunut"
+        }
+      },
+      "last_leak": {
+        "name": "Viimeisin vuoto"
+      },
+      "temperature_comfort": {
+        "name": "Lämpömukavuus",
+        "state": {
+          "too_cold": "Liian kylmä",
+          "comfortable": "Miellyttävä",
+          "too_hot": "Liian kuuma"
+        }
+      },
+      "humidity_comfort": {
+        "name": "Kosteusmukavuus",
+        "state": {
+          "too_dry": "Liian kuiva",
+          "comfortable": "Miellyttävä",
+          "too_humid": "Liian kostea"
+        }
+      },
+      "temperature_comfort_deviation": {
+        "name": "Poikkeama lämpömukavuudesta"
+      },
+      "usage_today": {
+        "name": "Käyttö tänään"
+      },
+      "usage_past_7_days": {
+        "name": "Käyttö viimeisten 7 päivän aikana"
+      },
+      "usage_past_30_days": {
+        "name": "Käyttö viimeisten 30 päivän aikana"
+      },
+      "valve_state": {
+        "name": "Venttiilin tila",
+        "state": {
+          "error": "Virhe",
+          "calibrating": "Kalibroidaan",
+          "summer_mode": "Kesätila",
+          "hold": "Asetusarvo pidetään",
+          "heating": "Lämmittää",
+          "idle": "Lepotila"
+        }
+      },
+      "next_schedule": {
+        "name": "Seuraava aikataulu"
+      },
+      "humidity_offset": {
+        "name": "Kosteuden korjaus"
+      },
+      "boost_end": {
+        "name": "Tehostustilan päättyminen"
+      },
+      "hold_end": {
+        "name": "Pidetyn asetusarvon päättyminen"
+      },
+      "device_time": {
+        "name": "Laitteen aika"
+      },
+      "ip_address": {
+        "name": "IP-osoite"
       }
     },
     "light": {
@@ -196,6 +282,12 @@
       },
       "sync_clock": {
         "name": "Synkronoi kello"
+      },
+      "pair": {
+        "name": "Muodosta pari uuden laitteen kanssa"
+      },
+      "unpair": {
+        "name": "Pura laitteen pariliitos"
       }
     },
     "number": {
@@ -231,6 +323,15 @@
       },
       "ring_duration": {
         "name": "Soiton kesto"
+      },
+      "temperature_offset": {
+        "name": "Lämpötilan korjaus"
+      },
+      "minimum_temperature": {
+        "name": "Vähimmäislämpötila"
+      },
+      "maximum_temperature": {
+        "name": "Enimmäislämpötila"
       }
     },
     "select": {
@@ -393,6 +494,30 @@
           "15_minutes": "15 minuuttia",
           "30_minutes": "30 minuuttia"
         }
+      },
+      "siren_volume": {
+        "name": "Sireenin äänenvoimakkuus",
+        "state": {
+          "mute": "Mykistetty",
+          "low": "Matala",
+          "normal": "Normaali",
+          "high": "Korkea"
+        }
+      },
+      "led_mode": {
+        "name": "Merkkivalon tila",
+        "state": {
+          "always": "Aina päällä",
+          "never": "Aina pois",
+          "night_mode": "Pois yöllä"
+        }
+      },
+      "temperature_unit": {
+        "name": "Lämpötilan yksikkö",
+        "state": {
+          "celsius": "Celsius",
+          "fahrenheit": "Fahrenheit"
+        }
       }
     },
     "event": {
@@ -402,6 +527,78 @@
           "event_type": {
             "state": {
               "ring": "Soitto"
+            }
+          }
+        }
+      },
+      "motion": {
+        "name": "Liike",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "motion": "Liike"
+            }
+          }
+        }
+      },
+      "contact": {
+        "name": "Kosketin",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "opened": "Avattu",
+              "closed": "Suljettu",
+              "left_open": "Jätetty auki"
+            }
+          }
+        }
+      },
+      "leak": {
+        "name": "Vuoto",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "leak_detected": "Vuoto havaittu",
+              "leak_cleared": "Vuoto loppunut"
+            }
+          }
+        }
+      },
+      "comfort": {
+        "name": "Mukavuus",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "too_dry": "Liian kuiva",
+              "too_humid": "Liian kostea",
+              "too_hot": "Liian kuuma",
+              "too_cold": "Liian kylmä"
+            }
+          }
+        }
+      },
+      "button": {
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "single_press": "Yksi painallus",
+              "double_press": "Kaksoispainallus",
+              "rotate_clockwise": "Käännetty myötäpäivään",
+              "rotate_counterclockwise": "Käännetty vastapäivään"
+            }
+          },
+          "degrees": {
+            "name": "Asteet"
+          }
+        }
+      },
+      "press": {
+        "name": "Painallus",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "turned_on": "Kytketty päälle",
+              "turned_off": "Kytketty pois"
             }
           }
         }
@@ -442,6 +639,51 @@
           "off": "Ei havaintoja",
           "on": "Havaittu"
         }
+      },
+      "overheated": {
+        "name": "Ylikuumentunut"
+      },
+      "cloud_connection": {
+        "name": "Pilviyhteys"
+      },
+      "battery_low": {
+        "name": "Akku vähissä"
+      },
+      "leak_alarm": {
+        "name": "Vuotohälytys"
+      },
+      "temperature_warning": {
+        "name": "Lämpötilavaroitus"
+      },
+      "humidity_warning": {
+        "name": "Kosteusvaroitus"
+      },
+      "double_press": {
+        "name": "Kaksoispainalluksen tunnistus"
+      },
+      "valve_error": {
+        "name": "Venttiilin virhe"
+      },
+      "summer_mode": {
+        "name": "Kesätila"
+      },
+      "external_sensor": {
+        "name": "Ulkoinen lämpötila-anturi"
+      },
+      "boost": {
+        "name": "Tehostustila"
+      },
+      "hold": {
+        "name": "Pidetty asetusarvo"
+      },
+      "hub_recording": {
+        "name": "Tallennus keskittimen tallennustilaan"
+      },
+      "continuous_recording": {
+        "name": "Jatkuva tallennus"
+      },
+      "backup_wifi": {
+        "name": "Vara-Wi-Fi"
       }
     },
     "media_player": {
@@ -470,6 +712,9 @@
     },
     "child_offline": {
       "message": "Keskitin ilmoittaa laitteen olevan offline-tilassa"
+    },
+    "child_removed": {
+      "message": "Laite ei ole enää pariliitetty keskittimeensä, ja sen voi poistaa laitteen sivulta"
     },
     "invalid_auth": {
       "message": "Laite hylkäsi tunnistetiedot"
@@ -521,6 +766,9 @@
     },
     "update_install_interrupted": {
       "message": "Laiteohjelmistokohde poistettiin ennen laiteohjelmiston päivityksen päättymistä"
+    },
+    "update_check_installing": {
+      "message": "Laite asentaa laiteohjelmiston päivitystä, tarkista uusi laiteohjelmisto, kun se on päättynyt"
     },
     "motor_busy": {
       "message": "Kameran moottori on varattu, yritä uudelleen, kun se on pysähtynyt"
@@ -602,6 +850,57 @@
     },
     "camera_account_refused": {
       "message": "Laite hylkäsi kameratilin, tarkista se Tapo-sovelluksessa ja määritä merkintä uudelleen"
+    },
+    "unsupported_setting": {
+      "message": "Laite ei tue tätä asetusta"
+    },
+    "invalid_params": {
+      "message": "Laite hylkäsi pyynnön {method} mukana lähetetyt arvot"
+    },
+    "child_failure": {
+      "message": "Laite ei suorittanut keskittimen välittämää pyyntöä {method}"
+    },
+    "third_party_compatibility": {
+      "message": "Laite hylkää kirjautumisen, kunnes Kolmannen osapuolen yhteensopivuus on otettu käyttöön Tapo-sovelluksessa"
+    },
+    "summer_mode_active": {
+      "message": "Venttiili on kesätilassa eikä lämmitä, ennen kuin kesätila poistetaan käytöstä Tapo-sovelluksessa"
+    },
+    "unknown_tone": {
+      "message": "Sireenillä ei ole ääntä nimeltä {tone}"
+    },
+    "siren_duration_range": {
+      "message": "Sireenin keston on oltava {min}–{max} sekuntia"
+    },
+    "siren_volume_zero": {
+      "message": "Sireenin äänenvoimakkuuden on oltava tässä laitteessa yli 0"
+    },
+    "pairing_in_progress": {
+      "message": "Keskitin etsii jo laitteita pariliitosta varten"
+    },
+    "firmware_download_failed": {
+      "message": "Laite ei voinut ladata uutta laiteohjelmistoa"
+    },
+    "firmware_check_failed": {
+      "message": "Uusi laiteohjelmisto ei läpäissyt laitteen asennustarkistusta"
+    },
+    "firmware_transfer_failed": {
+      "message": "Keskitin ei voinut siirtää uutta laiteohjelmistoa laitteeseen"
+    },
+    "firmware_failed": {
+      "message": "Laiteohjelmiston päivitys epäonnistui virhekoodilla {code}"
+    },
+    "remove_root_device": {
+      "message": "Laite {device} edustaa omaa määritysmerkintäänsä, eikä sitä voi poistaa erikseen: poista sen sijaan määritysmerkintä"
+    },
+    "remove_paired_device": {
+      "message": "Laite {device} on yhä pariliitetty keskittimeen {hub}: pura pariliitos sen Pura laitteen pariliitos -painikkeella tai Tapo-sovelluksessa, minkä jälkeen se poistuu Home Assistantista itsestään tai sen voi poistaa"
+    },
+    "remove_paired_camera": {
+      "message": "Laite {device} on yhä pariliitetty keskittimeen {hub}: pura sen pariliitos keskittimeen Tapo-sovelluksessa, minkä jälkeen se poistuu Home Assistantista itsestään tai sen voi poistaa"
+    },
+    "remove_listed_camera": {
+      "message": "Keskitin {hub} luettelee yhä laitteen {device}: poista se keskittimestä Tapo-sovelluksessa, minkä jälkeen se poistuu Home Assistantista itsestään tai sen voi poistaa"
     }
   },
   "config": {
@@ -609,7 +908,7 @@
     "step": {
       "user": {
         "title": "Lisää TP-Link-laite",
-        "description": "Anna Tapo-kameran, -ovikellon, -kamerakeskittimen tai -soittokellon osoite. Laite tunnistetaan sen jälkeen ilman tunnistetietoja, jotta selviää, miten se kirjautuu.",
+        "description": "Anna Tapo-kameran, -ovikellon, -soittokellon tai -keskittimen tai Kasa-keskittimen osoite. Laite tunnistetaan sen jälkeen ilman tunnistetietoja, jotta selviää, miten se kirjautuu.",
         "data": {
           "host": "Palvelin",
           "port": "Portti"
@@ -656,6 +955,14 @@
       "discovery_confirm": {
         "title": "TP-Link-laite löydetty",
         "description": "Haluatko määrittää laitteen {name} ({host})? Annat sen jälkeen tunnistetiedot, joilla laite kirjautuu."
+      },
+      "discovery_confirm_hub": {
+        "title": "TP-Link-laite löydetty",
+        "description": "Haluatko määrittää laitteen {name} ({host}) erikseen? Se on tavoitettavissa myös kohteen {hub} kautta: kun se on lisätty tähän, siihen otetaan yhteys suoraan kaikkine ominaisuuksineen, eikä {hub} enää näytä sitä. Annat sen jälkeen tunnistetiedot, joilla laite kirjautuu."
+      },
+      "hub_confirm": {
+        "title": "TP-Link-laite löydetty",
+        "description": "Haluatko määrittää laitteen {name} ({host}) erikseen? Se on tavoitettavissa myös kohteen {hub} kautta: kun se on lisätty tähän, siihen otetaan yhteys suoraan kaikkine ominaisuuksineen, eikä {hub} enää näytä sitä."
       },
       "reauth_confirm": {
         "title": "Todenna uudelleen",
@@ -713,11 +1020,16 @@
       "invalid_auth": "Laite hylkäsi tunnistetiedot. Tarkista ne ja kameran, ovikellon tai keskittimen kohdalla myös, että kolmannen osapuolen yhteensopivuus on käytössä Tapo-sovelluksessa",
       "invalid_host": "Anna kelvollinen IP-osoite tai isäntänimi",
       "invalid_stream_auth": "Laite hylkäsi kameratilin, tarkista sen käyttäjätunnus ja salasana",
+      "login_scheme": "Laite on siirtynyt toiseen kirjautumistapaan esimerkiksi laiteohjelmiston päivityksen jälkeen ja hylkäsi kirjautumisen myös sillä. Varmista, että integraatio on ajan tasalla, ja anna sitten laitteen osoite uudelleen, jotta se tunnistetaan uudelleen",
+      "third_party_compatibility": "Laite torjuu paikalliset sovellukset. Ota Tapo-sovelluksessa laitteen ollessa verkossa käyttöön Kolmannen osapuolen yhteensopivuus kohdassa Minä > Kolmannen osapuolen palvelut, tai poista se käytöstä ja ota uudelleen käyttöön, jos se on jo käytössä, ja yritä sitten uudelleen. Käynnistä laite uudelleen, jos se hylkää edelleen",
       "unsupported_device": "Laitetta tai sen kirjautumistapaa ei tueta"
     },
     "abort": {
+      "account_locked": "Laite keskeytti kirjautumiset liian monen epäonnistuneen yrityksen jälkeen, yritä uudelleen {minutes} min kuluttua",
       "already_configured": "Laite on jo määritetty",
       "cannot_connect": "Laitteeseen ei saada yhteyttä tai se ei vastannut ajoissa",
+      "invalid_auth": "Laite hylkäsi tunnistetiedot. Tarkista ne ja kameran, ovikellon tai keskittimen kohdalla myös, että kolmannen osapuolen yhteensopivuus on käytössä Tapo-sovelluksessa",
+      "third_party_compatibility": "Laite torjuu paikalliset sovellukset. Ota Tapo-sovelluksessa laitteen ollessa verkossa käyttöön Kolmannen osapuolen yhteensopivuus kohdassa Minä > Kolmannen osapuolen palvelut, tai poista se käytöstä ja ota uudelleen käyttöön, jos se on jo käytössä, ja yritä sitten uudelleen. Käynnistä laite uudelleen, jos se hylkää edelleen",
       "unique_id_mismatch": "Tässä osoitteessa oleva laite ei ole tämän merkinnän laite",
       "unsupported_device": "Laitetta tai sen kirjautumistapaa ei tueta"
     }
@@ -732,9 +1044,12 @@
         },
         "data_description": {
           "rtsp_transport": "Tapa, jolla videostriimit siirretään laitteelta. TCP toimii kaikissa verkoissa: vaihda sitä vain, jos striimit eivät toistu.",
-          "time_sync": "Pidä laitteen kello samassa ajassa Home Assistantin kanssa, kun laite on eristetty internetistä eikä tavoita aikapalvelinta. Kello asetetaan ONVIFin kautta, minkä vuoksi tämä asetus vaatii kameratilin."
+          "time_sync": "Pidä laitteen kello samassa ajassa Home Assistantin kanssa, kun laite on eristetty internetistä eikä tavoita aikapalvelinta. Kamera tai ovikello saa ajan ONVIFin kautta, minkä vuoksi se vaatii kameratilin; Tapo H100- tai H110-keskitin ja Kasa KH100 -keskitin saavat sen suoraan."
         }
       }
+    },
+    "abort": {
+      "camera_account_required": "Kameran tai ovikellon asetukset, striimin siirtotapa ja kellon synkronointi, vaativat kameratilin. Lisää tili määrittämällä laite uudelleen. Akkukäyttöinen kamera tai ovikello ei tue kameratiliä, joten sillä ei ole asetuksia"
     }
   },
   "selector": {
@@ -782,6 +1097,26 @@
     "onvif_failed": {
       "title": "Laitteen {name} havaintoja ei vastaanoteta",
       "description": "{name} hylkää jatkuvasti havaintojensa tilauksen. Käynnistä laite uudelleen. Home Assistant yrittää edelleen, ja tämä ongelma häviää, kun havaintoja vastaanotetaan taas."
+    },
+    "login_scheme": {
+      "title": "{name} vaihtoi kirjautumistapaansa",
+      "description": "{name} muutti tapaa, jolla se hyväksyy kirjautumiset, esimerkiksi laiteohjelmiston päivityksen jälkeen, eikä Home Assistant voinut kirjautua uudella tavalla. Päivitä integraatio, määritä se uudelleen varmistaaksesi, että laitteen osoite on yhä oikea, ja tarkista tili Tapo-sovelluksessa. Tämä ongelma poistuu seuraavan onnistuneen kirjautumisen yhteydessä."
+    },
+    "third_party_compatibility": {
+      "title": "{name} hylkää Home Assistantin kirjautumisen",
+      "description": "{name} hylkää paikallisten sovellusten kirjautumiset. Avaa Tapo-sovelluksessa Kolmannen osapuolen palvelut -sivu ja ota Kolmannen osapuolen yhteensopivuus käyttöön; jos se on jo käytössä, poista se käytöstä ja ota uudelleen käyttöön. Tämä ongelma poistuu seuraavan onnistuneen kirjautumisen yhteydessä."
+    },
+    "sd_card": {
+      "title": "Laitteen {name} SD-kortti vaatii huomiota",
+      "description": "{name} ilmoittaa ongelmasta SD-kortissaan, joten sen tallenteita ei ehkä tallenneta. Tarkista kortti Tapo-sovelluksessa ja alusta tai vaihda se sitten. Tämä ongelma poistuu heti, kun kortti toimii taas oikein."
+    },
+    "device_locked": {
+      "title": "{name} keskeytti kirjautumiset",
+      "description": "{name} hylkää kirjautumiset {minutes} minuutin ajan liian monen epäonnistuneen yrityksen jälkeen, ja Home Assistant odottaa siihen asti ennen kuin kirjautuu uudelleen. Varmista, ettei mikään muu sovellus yritä kirjautua laitteeseen väärillä tunnistetiedoilla. Tämä ongelma poistuu heti, kun kirjautuminen hyväksytään."
+    },
+    "device_unreachable": {
+      "title": "{name} ei ole tavoitettavissa",
+      "description": "{name} ei ole vastannut useaan tuntiin. Varmista, että laitteeseen on kytketty virta ja se on yhdistetty verkkoon ja ettei sen osoite ole muuttunut; jos se on muuttunut, määritä integraatio uudelleen uudella osoitteella. Tämä ongelma poistuu heti, kun laite vastaa taas."
     }
   },
   "services": {

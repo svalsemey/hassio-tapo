@@ -111,6 +111,9 @@
       },
       "alarm_trigger_person": {
         "name": "人物検知でアラーム"
+      },
+      "child_lock": {
+        "name": "チャイルドロック"
       }
     },
     "siren": {
@@ -156,6 +159,89 @@
       },
       "last_alert": {
         "name": "最後のアラート"
+      },
+      "alarm_source": {
+        "name": "アラームの発生元"
+      },
+      "clock_offset": {
+        "name": "時計のずれ"
+      },
+      "memory_usage": {
+        "name": "メモリ使用率"
+      },
+      "jamming_signal_strength": {
+        "name": "無線ノイズレベル"
+      },
+      "report_interval": {
+        "name": "報告間隔"
+      },
+      "leak_status": {
+        "name": "漏水状態",
+        "state": {
+          "normal": "正常",
+          "water_leak": "漏水",
+          "water_dry": "乾燥済み"
+        }
+      },
+      "last_leak": {
+        "name": "最後の漏水"
+      },
+      "temperature_comfort": {
+        "name": "温度の快適さ",
+        "state": {
+          "too_cold": "寒すぎる",
+          "comfortable": "快適",
+          "too_hot": "暑すぎる"
+        }
+      },
+      "humidity_comfort": {
+        "name": "湿度の快適さ",
+        "state": {
+          "too_dry": "乾燥しすぎ",
+          "comfortable": "快適",
+          "too_humid": "湿気が多すぎ"
+        }
+      },
+      "temperature_comfort_deviation": {
+        "name": "快適温度からのずれ"
+      },
+      "usage_today": {
+        "name": "今日の使用時間"
+      },
+      "usage_past_7_days": {
+        "name": "過去 7 日間の使用時間"
+      },
+      "usage_past_30_days": {
+        "name": "過去 30 日間の使用時間"
+      },
+      "valve_state": {
+        "name": "バルブの状態",
+        "state": {
+          "error": "エラー",
+          "calibrating": "キャリブレーション中",
+          "summer_mode": "夏季モード",
+          "hold": "設定温度を維持中",
+          "heating": "暖房中",
+          "idle": "待機中"
+        }
+      },
+      "next_schedule": {
+        "name": "次のスケジュール"
+      },
+      "humidity_offset": {
+        "name": "湿度の補正"
+      },
+      "boost_end": {
+        "name": "ブーストモードの終了"
+      },
+      "hold_end": {
+        "name": "設定温度維持の終了"
+      },
+      "device_time": {
+        "name": "デバイスの時刻"
+      },
+      "ip_address": {
+        "name": "IP アドレス"
       }
     },
     "light": {
@@ -196,6 +282,12 @@
       },
       "sync_clock": {
         "name": "時計を同期"
+      },
+      "pair": {
+        "name": "新しいデバイスをペアリング"
+      },
+      "unpair": {
+        "name": "デバイスのペアリングを解除"
       }
     },
     "number": {
@@ -231,6 +323,15 @@
       },
       "ring_duration": {
         "name": "呼び出し音の鳴動時間"
+      },
+      "temperature_offset": {
+        "name": "温度の補正"
+      },
+      "minimum_temperature": {
+        "name": "最低温度"
+      },
+      "maximum_temperature": {
+        "name": "最高温度"
       }
     },
     "select": {
@@ -393,6 +494,30 @@
           "15_minutes": "15分",
           "30_minutes": "30分"
         }
+      },
+      "siren_volume": {
+        "name": "サイレンの音量",
+        "state": {
+          "mute": "ミュート",
+          "low": "小",
+          "normal": "標準",
+          "high": "大"
+        }
+      },
+      "led_mode": {
+        "name": "LED モード",
+        "state": {
+          "always": "常にオン",
+          "never": "常にオフ",
+          "night_mode": "夜間はオフ"
+        }
+      },
+      "temperature_unit": {
+        "name": "温度の単位",
+        "state": {
+          "celsius": "摂氏",
+          "fahrenheit": "華氏"
+        }
       }
     },
     "event": {
@@ -402,6 +527,78 @@
           "event_type": {
             "state": {
               "ring": "チャイム鳴動"
+            }
+          }
+        }
+      },
+      "motion": {
+        "name": "モーション",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "motion": "モーション"
+            }
+          }
+        }
+      },
+      "contact": {
+        "name": "開閉",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "opened": "開いた",
+              "closed": "閉じた",
+              "left_open": "開いたまま"
+            }
+          }
+        }
+      },
+      "leak": {
+        "name": "漏水",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "leak_detected": "漏水を検知",
+              "leak_cleared": "漏水が解消"
+            }
+          }
+        }
+      },
+      "comfort": {
+        "name": "快適さ",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "too_dry": "乾燥しすぎ",
+              "too_humid": "湿気が多すぎ",
+              "too_hot": "暑すぎる",
+              "too_cold": "寒すぎる"
+            }
+          }
+        }
+      },
+      "button": {
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "single_press": "1 回押し",
+              "double_press": "2 回押し",
+              "rotate_clockwise": "時計回りに回転",
+              "rotate_counterclockwise": "反時計回りに回転"
+            }
+          },
+          "degrees": {
+            "name": "角度"
+          }
+        }
+      },
+      "press": {
+        "name": "押下",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "turned_on": "オンにした",
+              "turned_off": "オフにした"
             }
           }
         }
@@ -442,6 +639,51 @@
           "off": "クリア",
           "on": "検出されました"
         }
+      },
+      "overheated": {
+        "name": "過熱"
+      },
+      "cloud_connection": {
+        "name": "クラウド接続"
+      },
+      "battery_low": {
+        "name": "バッテリー残量低下"
+      },
+      "leak_alarm": {
+        "name": "漏水アラーム"
+      },
+      "temperature_warning": {
+        "name": "温度の警告"
+      },
+      "humidity_warning": {
+        "name": "湿度の警告"
+      },
+      "double_press": {
+        "name": "2 回押しの検出"
+      },
+      "valve_error": {
+        "name": "バルブのエラー"
+      },
+      "summer_mode": {
+        "name": "夏季モード"
+      },
+      "external_sensor": {
+        "name": "外部温度センサー"
+      },
+      "boost": {
+        "name": "ブーストモード"
+      },
+      "hold": {
+        "name": "設定温度の維持"
+      },
+      "hub_recording": {
+        "name": "ハブのストレージへの録画"
+      },
+      "continuous_recording": {
+        "name": "連続録画"
+      },
+      "backup_wifi": {
+        "name": "バックアップ Wi-Fi"
       }
     },
     "media_player": {
@@ -470,6 +712,9 @@
     },
     "child_offline": {
       "message": "ハブがこのデバイスをオフラインと報告しています"
+    },
+    "child_removed": {
+      "message": "このデバイスはハブとペアリングされなくなったため、デバイスページから削除できます"
     },
     "invalid_auth": {
       "message": "デバイスが認証情報を拒否しました"
@@ -521,6 +766,9 @@
     },
     "update_install_interrupted": {
       "message": "ファームウェアのアップデートが完了する前にファームウェアエンティティが削除されました"
+    },
+    "update_check_installing": {
+      "message": "デバイスはファームウェアのアップデートをインストール中です。終了してから新しいファームウェアを確認してください"
     },
     "motor_busy": {
       "message": "カメラのモーターが動作中です。停止してから再度お試しください"
@@ -602,6 +850,57 @@
     },
     "camera_account_refused": {
       "message": "デバイスがカメラアカウントを拒否しました。Tapo アプリでアカウントを確認し、エントリを再構成してください"
+    },
+    "unsupported_setting": {
+      "message": "デバイスはこの設定に対応していません"
+    },
+    "invalid_params": {
+      "message": "デバイスがリクエスト {method} で送信された値を拒否しました"
+    },
+    "child_failure": {
+      "message": "デバイスがハブから中継されたリクエスト {method} を完了しませんでした"
+    },
+    "third_party_compatibility": {
+      "message": "Tapo アプリでサードパーティ互換性が有効になるまで、デバイスはログインを拒否します"
+    },
+    "summer_mode_active": {
+      "message": "バルブは夏季モードのため、Tapo アプリで夏季モードがオフになるまで暖房しません"
+    },
+    "unknown_tone": {
+      "message": "サイレンに {tone} という名前の音はありません"
+    },
+    "siren_duration_range": {
+      "message": "サイレンの継続時間は {min} ～ {max} 秒にする必要があります"
+    },
+    "siren_volume_zero": {
+      "message": "このデバイスでは、サイレンの音量を 0 より大きくする必要があります"
+    },
+    "pairing_in_progress": {
+      "message": "ハブはすでにペアリングするデバイスを探しています"
+    },
+    "firmware_download_failed": {
+      "message": "デバイスが新しいファームウェアをダウンロードできませんでした"
+    },
+    "firmware_check_failed": {
+      "message": "新しいファームウェアがデバイスのインストールチェックに合格しませんでした"
+    },
+    "firmware_transfer_failed": {
+      "message": "ハブが新しいファームウェアをデバイスに転送できませんでした"
+    },
+    "firmware_failed": {
+      "message": "ファームウェアのアップデートがエラーコード {code} で失敗しました"
+    },
+    "remove_root_device": {
+      "message": "デバイス {device} は構成エントリそのものを表すため、単独では削除できません。代わりに構成エントリを削除してください"
+    },
+    "remove_paired_device": {
+      "message": "デバイス {device} はまだハブ {hub} とペアリングされています。「デバイスのペアリングを解除」ボタンまたは Tapo アプリでペアリングを解除すると、Home Assistant から自動的に削除されるか、手動で削除できるようになります"
+    },
+    "remove_paired_camera": {
+      "message": "デバイス {device} はまだハブ {hub} とペアリングされています。Tapo アプリでハブとのペアリングを解除すると、Home Assistant から自動的に削除されるか、手動で削除できるようになります"
+    },
+    "remove_listed_camera": {
+      "message": "ハブ {hub} はまだデバイス {device} を一覧に含めています。Tapo アプリでハブから取り外すと、Home Assistant から自動的に削除されるか、手動で削除できるようになります"
     }
   },
   "config": {
@@ -609,7 +908,7 @@
     "step": {
       "user": {
         "title": "TP-Link デバイスを追加",
-        "description": "Tapo のカメラ、ドアベル、カメラハブ、またはチャイムのアドレスを入力してください。その後、認証情報を使わずにデバイスを識別し、ログイン方式を確認します。",
+        "description": "Tapo のカメラ、ドアベル、チャイム、ハブ、または Kasa のハブのアドレスを入力してください。その後、認証情報を使わずにデバイスを識別し、ログイン方式を確認します。",
         "data": {
           "host": "ホスト",
           "port": "ポート"
@@ -656,6 +955,14 @@
       "discovery_confirm": {
         "title": "TP-Link デバイスが見つかりました",
         "description": "{name} ({host}) をセットアップしますか？この後、デバイスのログインに使用する認証情報を入力します。"
+      },
+      "discovery_confirm_hub": {
+        "title": "TP-Link デバイスが見つかりました",
+        "description": "{name} ({host}) を単独でセットアップしますか？このデバイスは {hub} 経由でも利用できます。ここで追加すると、すべての機能とともに直接接続され、{hub} には表示されなくなります。この後、デバイスのログインに使用する認証情報を入力します。"
+      },
+      "hub_confirm": {
+        "title": "TP-Link デバイスが見つかりました",
+        "description": "{name} ({host}) を単独でセットアップしますか？このデバイスは {hub} 経由でも利用できます。ここで追加すると、すべての機能とともに直接接続され、{hub} には表示されなくなります。"
       },
       "reauth_confirm": {
         "title": "再認証",
@@ -713,11 +1020,16 @@
       "invalid_auth": "デバイスが認証情報を拒否しました。認証情報を確認し、カメラ、ドアベル、ハブの場合は Tapo アプリでサードパーティ互換性が有効になっていることを確認してください",
       "invalid_host": "有効な IP アドレスまたはホスト名を入力してください",
       "invalid_stream_auth": "デバイスがカメラアカウントを拒否しました。ユーザー名とパスワードを確認してください",
+      "login_scheme": "デバイスがファームウェアのアップデート後などに別のログイン方式に切り替わり、その方式でもログインを拒否しました。インテグレーションが最新であることを確認してから、デバイスを識別し直すためにアドレスを再度入力してください",
+      "third_party_compatibility": "デバイスがローカルアプリケーションを拒否しています。デバイスがオンラインの状態で、Tapo アプリの「自分」>「サードパーティサービス」でサードパーティ互換性を有効にするか、すでに有効な場合は一度無効にしてから再度有効にして、もう一度お試しください。それでも拒否される場合は、デバイスを再起動してください",
       "unsupported_device": "このデバイスまたはそのログイン方式はサポートされていません"
     },
     "abort": {
+      "account_locked": "ログインの失敗が多すぎるため、デバイスがログインを一時停止しました。{minutes} 分後に再度お試しください",
       "already_configured": "デバイスはすでに設定されています",
       "cannot_connect": "デバイスに到達できないか、時間内に応答がありませんでした",
+      "invalid_auth": "デバイスが認証情報を拒否しました。認証情報を確認し、カメラ、ドアベル、ハブの場合は Tapo アプリでサードパーティ互換性が有効になっていることを確認してください",
+      "third_party_compatibility": "デバイスがローカルアプリケーションを拒否しています。デバイスがオンラインの状態で、Tapo アプリの「自分」>「サードパーティサービス」でサードパーティ互換性を有効にするか、すでに有効な場合は一度無効にしてから再度有効にして、もう一度お試しください。それでも拒否される場合は、デバイスを再起動してください",
       "unique_id_mismatch": "このアドレスのデバイスは、このエントリのデバイスではありません",
       "unsupported_device": "このデバイスまたはそのログイン方式はサポートされていません"
     }
@@ -732,9 +1044,12 @@
         },
         "data_description": {
           "rtsp_transport": "デバイスからビデオストリームを伝送する方式。TCP はどのネットワークでも動作します。ストリームが再生されない場合にのみ変更してください。",
-          "time_sync": "インターネットから切り離されていてタイムサーバーに接続できないデバイスの時計を、Home Assistant に合わせて維持します。時計は ONVIF で設定されるため、このオプションにはカメラアカウントが必要です。"
+          "time_sync": "インターネットから切り離されていてタイムサーバーに接続できないデバイスの時計を、Home Assistant に合わせて維持します。カメラとドアベルは ONVIF で時刻を受け取るため、カメラアカウントが必要です。Tapo H100、H110 ハブと Kasa KH100 ハブは直接受け取ります。"
         }
       }
+    },
+    "abort": {
+      "camera_account_required": "カメラとドアベルのオプション（ストリームの転送方式と時計の同期）には、カメラアカウントが必要です。デバイスを再構成してアカウントを追加してください。バッテリー駆動のカメラとドアベルはカメラアカウントに対応していないため、オプションはありません"
     }
   },
   "selector": {
@@ -782,6 +1097,26 @@
     "onvif_failed": {
       "title": "{name} の検知を受信できません",
       "description": "{name} が検知の購読を拒否し続けています。デバイスを再起動してください。Home Assistant は再試行を続け、検知を再び受信できるようになるとこの問題は解消されます。"
+    },
+    "login_scheme": {
+      "title": "{name} のログイン方式が変わりました",
+      "description": "ファームウェアのアップデート後などに {name} のログインの受け付け方が変わり、Home Assistant は新しい方式でログインできませんでした。インテグレーションをアップデートし、デバイスのアドレスが正しいままであることを確認するために再構成して、Tapo アプリでアカウントを確認してください。この問題は次回ログインに成功すると解消されます。"
+    },
+    "third_party_compatibility": {
+      "title": "{name} が Home Assistant のログインを拒否しています",
+      "description": "{name} がローカルアプリケーションのログインを拒否しています。Tapo アプリで「サードパーティサービス」ページを開き、サードパーティ互換性を有効にしてください。すでに有効な場合は、一度無効にしてから再度有効にしてください。この問題は次回ログインに成功すると解消されます。"
+    },
+    "sd_card": {
+      "title": "{name} の SD カードに対処が必要です",
+      "description": "{name} が SD カードの問題を報告しているため、録画が保存されない可能性があります。Tapo アプリでカードを確認し、フォーマットまたは交換してください。この問題はカードが正常に戻るとすぐに解消されます。"
+    },
+    "device_locked": {
+      "title": "{name} がログインを一時停止しました",
+      "description": "ログインの失敗が多すぎたため、{name} は {minutes} 分間ログインを拒否します。Home Assistant はそれまで待ってから再度ログインします。他のアプリケーションが誤った認証情報でデバイスにログインしようとしていないことを確認してください。この問題はログインが受け付けられるとすぐに解消されます。"
+    },
+    "device_unreachable": {
+      "title": "{name} に接続できません",
+      "description": "{name} が数時間応答していません。電源が入っていてネットワークに接続されていること、およびアドレスが変わっていないことを確認してください。アドレスが変わった場合は、新しいアドレスでインテグレーションを再構成してください。この問題はデバイスが再び応答するとすぐに解消されます。"
     }
   },
   "services": {

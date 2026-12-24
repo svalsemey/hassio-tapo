@@ -260,7 +260,7 @@ class TapoKasaRecordings:
         )
 
     def _recording(self, entry: JsonObject) -> TapoKasaRecording | None:
-        """Return the recording an entry describes, None when its times are not usable."""
+        """Return the recording of an entry, None when its times are not usable."""
         if (
             (start := _epoch(entry.get("startTime"))) is None
             or (end := _epoch(entry.get("endTime"))) is None
@@ -293,7 +293,7 @@ def _listing(result: JsonObject, key: str) -> list[Any]:
 
 
 def _entries(items: list[Any]) -> Iterator[JsonObject]:
-    """Yield the objects of a listing, each wrapped or not in an object of one member."""
+    """Yield the objects of a listing, bare or wrapped in an object of one member."""
     for item in map(as_object, items):
         if any(key in item for key in ("date", "startTime")):
             yield item

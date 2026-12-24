@@ -33,6 +33,7 @@ from cryptography.hazmat.primitives import hashes, hmac
 from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
 
+from .const import SHADOW_TYPE
 from .crypto import sha1_hex, sha256_digest
 
 # Point of the curve in affine coordinates. The point at infinity, neutral
@@ -94,10 +95,6 @@ _CRYPT_MIN_ROUNDS: Final = 1000
 # Most rounds computed. The algorithm allows far more, but each round costs
 # time here and the number comes from the device before it has proved anything.
 _CRYPT_MAX_ROUNDS: Final = 100_000
-
-# Type of the extra derivation through which a device announces that it keeps
-# a shadow form of the password.
-_SHADOW_TYPE: Final = "password_shadow"
 
 
 def _on_curve(x: int, y: int) -> bool:
@@ -434,7 +431,7 @@ def shadow_credential(passcode: str, extra_crypt: object) -> str | None:
         return passcode
     if (
         not isinstance(extra_crypt, dict)
-        or str(extra_crypt.get("type")).lower() != _SHADOW_TYPE
+        or str(extra_crypt.get("type")).lower() != SHADOW_TYPE
         or not isinstance(params := extra_crypt.get("params"), dict)
     ):
         return None

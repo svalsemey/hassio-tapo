@@ -2,12 +2,14 @@
 
 import asyncio
 from collections.abc import Iterator
+from contextlib import AbstractContextManager, nullcontext
 from datetime import timedelta
 import logging
-from typing import Final
+from typing import Any, Final
 from unittest.mock import Mock, patch
 
 from custom_components.tapo_kasa.client import JsonObject
+from custom_components.tapo_kasa.client.const import CODE_COMMON_FAILED
 from custom_components.tapo_kasa.const import (
     BATTERY_UPDATE_INTERVAL,
     CONF_RTSP_TRANSPORT,
@@ -35,7 +37,7 @@ from homeassistant.const import (
 )
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
-from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import device_registry as dr, entity_registry as er
 
 from .conftest import (
     ENTRY_ID,
@@ -44,9 +46,10 @@ from .conftest import (
     NO_SUCH_METHOD,
     STREAM_JPEG,
     advance,
+    fixtures_to_set_up,
     setup_integration,
 )
-from .fake_device import FakeCall, FakeDevice
+from .fake_device import HUB_FIXTURES, LENSED_FIXTURES, FakeCall, FakeDevice
 from .wire_media import JPEG, MediaAction, MediaConnection, MediaWire
 from .wire_passthrough import HOST
 
@@ -64,6 +67,18 @@ CHILD_CAMERA: Final = "camera.garden_camera"
 
 # Shortest time before a device that failed to take a still is asked again.
 STILL_RETRY: Final = timedelta(minutes=1)
+
+# Camera whose entry is set up without the camera account, so that its
+# snapshot holds a camera that serves stills only.
+WITHOUT_ACCOUNT: Final = "camera_c100"
+
+# Fixtures of the devices without a lens, which get no camera.
+WITHOUT_ENTITIES: Final = frozenset(fixtures_to_set_up()).difference(LENSED_FIXTURES)
+
+# Fixtures of the hubs with a camera paired with them.
+HUBS_WITH_CAMERAS: Final = sorted(
+    set(fixtures_to_set_up(LENSED_FIXTURES)).intersection(HUB_FIXTURES)
+)
 
 
 @pytest.fixture(name="platforms")
@@ -114,13 +129,7 @@ async def _call(hass: HomeAssistant, service: str, entity_id: str) -> None:
 
 @pytest.mark.parametrize(
     ("fixture_name", "stream_account"),
-    [
-        ("camera_c225", True),
-        ("camera_c246d", True),
-        ("doorbell_d225", True),
-        ("camera_c100", False),
-        (HUB_FIXTURE, True),
-    ],
+    [(name, name != WITHOUT_ACCOUNT) for name in fixtures_to_set_up(LENSED_FIXTURES)],
 )
 async def test_entities(
     hass: HomeAssistant,
@@ -141,12 +150,12 @@ async def test_entities(
     ]
 
 
-@pytest.mark.parametrize("fixture_name", ["chime_d100c"])
-@pytest.mark.usefixtures("entity_registry_enabled_by_default", "init_integration")
-async def test_no_camera(
+@pytest.mark.parametrize("fixture_name", sorted(WITHOUT_ENTITIES))
+@pytest.mark.usefixtures("init_integration")
+async def test_no_entities(
     hass: HomeAssistant, entity_registry: er.EntityRegistry
 ) -> None:
-    """Test that a device without a lens has no camera."""
+    """Test that a chime, or a hub without a camera paired, has no camera."""
     assert not hass.states.async_entity_ids(CAMERA_DOMAIN)
     assert not er.async_entries_for_config_entry(entity_registry, ENTRY_ID)
 
@@ -237,6 +246,29 @@ async def test_still_from_device(
     assert image.content_type == "image/jpeg"
     assert _still_requests(media_wire) == 1
     stream.async_get_image.assert_not_awaited()
+
+
+@pytest.mark.parametrize("fixture_name", HUBS_WITH_CAMERAS)
+@pytest.mark.usefixtures("init_integration")
+async def test_still_of_paired_camera(
+    hass: HomeAssistant,
+    entity_registry: er.EntityRegistry,
+    device_registry: dr.DeviceRegistry,
+    media_wire: MediaWire,
+) -> None:
+    """Test that each camera paired with a hub takes its still through the hub.
+
+    The media service of the hub is asked for the camera by its device id.
+    """
+    cameras = er.async_entries_for_config_entry(entity_registry, ENTRY_ID)
+    assert cameras
+    for camera in cameras:
+        assert (device := device_registry.async_get(camera.device_id or "")) is not None
+        ((_, identifier),) = device.identifiers
+        assert (await async_get_image(hass, camera.entity_id)).content == JPEG
+        assert media_wire.last.lines[0].startswith(
+            f"POST /stream?deviceId={identifier.removeprefix(f'{ENTRY_ID}_')}&"
+        )
 
 
 @pytest.mark.usefixtures("entity_registry_enabled_by_default", "init_integration")
@@ -411,6 +443,53 @@ async def test_privacy_mode(
     )
 
 
+@pytest.mark.parametrize("fixture_name", [HUB_FIXTURE])
+@pytest.mark.parametrize(
+    ("masked", "outcome"),
+    [
+        pytest.param("on", nullcontext(), id="applied"),
+        pytest.param("off", pytest.raises(HomeAssistantError), id="not_applied"),
+    ],
+)
+@pytest.mark.usefixtures("init_integration")
+async def test_privacy_mode_of_paired_camera_despite_failure(
+    hass: HomeAssistant,
+    fake_device: FakeDevice,
+    masked: str,
+    outcome: AbstractContextManager[Any],
+) -> None:
+    """Test a privacy mode write that a camera paired with a hub reports as failed.
+
+    The camera is read again at once, and the write is not sent again: the
+    lens mask read on, as written, proves that the camera applied the write
+    and nothing is raised, while a mask still read off raises the failure.
+    """
+    camera = fake_device.children[HUB_CAMERA_ID]
+    reads = len(camera.requests("getLensMaskConfig"))
+
+    def failed(_params: Any) -> int:
+        """Answer the write with a failure, the lens mask read as the test sets it."""
+        camera.set(
+            "getLensMaskConfig", {"lens_mask": {"lens_mask_info": {"enabled": masked}}}
+        )
+        return CODE_COMMON_FAILED
+
+    camera.set("setLensMaskConfig", failed)
+
+    with outcome:
+        await _call(hass, SERVICE_TURN_OFF, CHILD_CAMERA)
+
+    assert camera.writes() == [
+        FakeCall(
+            "setLensMaskConfig", {"lens_mask": {"lens_mask_info": {"enabled": "on"}}}
+        )
+    ]
+    assert len(camera.requests("getLensMaskConfig")) == reads + 1
+    if masked == "on":
+        with pytest.raises(HomeAssistantError, match="Camera is off"):
+            await async_get_image(hass, CHILD_CAMERA)
+
+
 @pytest.mark.parametrize(
     ("fixture_name", "entity_id", "child_id", "service", "write"),
     [
@@ -472,6 +551,51 @@ async def test_motion_detection(
     assert device.requests("setDetectionConfig") == [
         FakeCall("setDetectionConfig", write)
     ]
+
+
+@pytest.mark.parametrize("fixture_name", ["camera_c225"])
+@pytest.mark.usefixtures("init_integration")
+async def test_motion_detection_followed(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, fake_device: FakeDevice
+) -> None:
+    """Test that the camera shows the motion detection the device reports.
+
+    The camera is the only entity of the entry, so that no other entity
+    listens to the read of the setting: the camera still follows a change
+    made elsewhere, at the next refresh, and the setting it writes itself,
+    which the device then reports. Home Assistant shows the setting only
+    while it is on.
+    """
+    reported = fake_device.responses["getDetectionConfig"]
+    assert isinstance(reported, dict)
+
+    def reporting(enabled: str) -> JsonObject:
+        """Return the motion detection the device reports, switched on or off."""
+        return {
+            "motion_detection": {
+                "motion_det": reported["motion_detection"]["motion_det"]
+                | {"enabled": enabled}
+            }
+        }
+
+    def written(params: JsonObject) -> int:
+        """Apply the motion detection written, as the device does."""
+        fake_device.set(
+            "getDetectionConfig",
+            reporting(params["motion_detection"]["motion_det"]["enabled"]),
+        )
+        return 0
+
+    fake_device.set("getDetectionConfig", reporting("off"))
+    await advance(hass, freezer)
+    assert (state := hass.states.get(CAMERA)) is not None
+    assert "motion_detection" not in state.attributes
+
+    fake_device.set("setDetectionConfig", written)
+    await _call(hass, "enable_motion_detection", CAMERA)
+
+    assert (state := hass.states.get(CAMERA)) is not None
+    assert state.attributes["motion_detection"] is True
 
 
 @pytest.mark.parametrize("stream_account", [False])
