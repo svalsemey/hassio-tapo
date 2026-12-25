@@ -11,7 +11,7 @@
       "family": "Product family, one of the values of enumerations.family.",
       "device_types": "Type strings the model announces (discovery device_type, identity type or device_type, child entry type).",
       "dialects": "Request dialects the model speaks: iot (legacy Kasa), smart, camera. A model whose hardware revisions changed dialect lists both; empty when not known.",
-      "transports": "How the model is reached, one object per combination seen: scheme (enumerations.scheme), port (TCP), https, login_version (lv of the discovery answer, or the login generation of a camera), tpap (pake suites and tls mode of the tpap object of discovery, when announced), new_klap (when announced), firmware (firmware versions on which a device answer showed this combination; empty when it was not observed on this model and is assumed from its family).",
+      "transports": "How the model is reached, one object per combination seen: scheme (enumerations.scheme), port (TCP), https, login_version (lv of the discovery answer, or the login generation of a camera), tpap (pake suites and tls mode of the tpap object of discovery, when announced), new_klap (when announced), firmware (firmware versions on which a device answer showed this combination; empty when it was not observed on this model and is assumed from its family; null when it was observed on this model on a firmware not known).",
       "attachment": "standalone, standalone_parent (standalone and parent of children), hub_child (no IP address, reached through its hub), virtual_child (object stored by a hub), standalone_or_hub_child.",
       "parents": "Hub models the child was seen paired with.",
       "child_category": "category member of the child entry in the child list of its parent.",
@@ -43,8 +43,7 @@
         "robot_vacuum": "Robot vacuum",
         "lock": "Door lock",
         "ir_hub": "Hub with an infrared blaster",
-        "ir_remote": "Remote profile stored on an IR hub",
-        "unknown": "Product whose kind is not established"
+        "ir_remote": "Remote profile stored on an IR hub"
       },
       "scheme": {
         "xor": "Legacy XOR obfuscation, no authentication, TCP 9999 with a 4-byte length prefix",
@@ -55,30 +54,30 @@
         "camera_https": "Camera HTTPS control channel: login on /, then requests on /stok=<token>/ds, optionally inside an AES envelope",
         "tls_token": "Plain JSON over TLS with a session token",
         "linkie": "Legacy camera channel: XOR-obfuscated JSON in a form post with Basic authentication on HTTPS 10443, at /data/LINKIE.json with the Kasa account or /data/LINKIE2.json with admin",
-        "kasa_stream": "Video of the Kasa cameras of the first generation: multipart audio and video on HTTPS 19443 at /https/stream/mixed, Basic authentication with the Kasa account; no control requests",
-        "cloud_key": "KLAP-like local channel whose key comes from the TP-Link cloud",
+        "kasa_stream": "Video of the first-generation Kasa cameras, of the Kasa KC401 and KC420WS cameras and of the KD110 doorbell: multipart audio and video on HTTPS 19443 at /https/stream/mixed, Basic authentication with the Kasa account e-mail and the Base64 form of its password; no control requests",
+        "cloud_key": "KLAP-like local channel whose key comes from the TP-Link cloud, announced in discovery as the scheme DLKLAP",
         "via_parent": "No address of its own: requests are relayed by the parent"
       },
       "refusal": {
         "legacy_iot": "Family of the IOT dialect: refused by the family prefix rule of client/probe.py when announced; a device that only answers the legacy discovery datagram, which client/probe.py sends to UDP 9999 next to the current one, is refused with the scheme xor",
-        "smart_scheme": "SMART-dialect family whose announcement client/probe.py cannot take: a scheme other than AES, KLAP or TPAP, or a TPAP offer in setup mode (pake 0), without the account password (pake without 2), that requires device attestation (dac 1), with a tls mode other than 0 and 1, or without a usable port (1 to 65535). Carried by the plugs and switches whose firmware offers TPAP with dac 1 (KP125M 1.4.1, P110M FR 1.4.1, S505D 1.4.0), which are refused at identification on that firmware and by smart_dialect_kind on the others. The robot vacuums also announce such a scheme (a TPAP offer with tls 2, a token login over TLS), but their family is refused whatever it announces, which undriven_family alone records",
+        "smart_scheme": "SMART-dialect family whose announcement client/probe.py cannot take: a scheme other than AES, KLAP or TPAP, or a TPAP offer in setup mode (pake 0), without the account password (pake without 2), with a tls mode other than 0 and 1, or without a usable port (1 to 65535); the dac and noc members of an offer take no part in the choice. Carried by the DL100 lock, whose discovery announces the scheme DLKLAP. The plugs and switches whose firmware offers TPAP with dac 1 (KP125M 1.4.1, P110M FR 1.4.1, S505D 1.4.0) pass the identification on that firmware and are refused by smart_dialect_kind. The robot vacuums also announce a scheme the client cannot take (a TPAP offer with tls 2, a token login over TLS), but their family is refused whatever it announces, which undriven_family alone records",
         "smart_dialect_kind": "SMART-dialect family that is neither a hub (family ending in HUB) nor a chime (family containing CHIME): device_kind in client/device.py refuses it, before the account is asked when discovery revealed the family, at login otherwise",
         "undriven_family": "SMART.TAPOROBOVAC: refused by client/probe.py whatever it announces",
-        "hub_child_category": "Paired with a hub under a category the integration leaves to the hub: neither a sub-GHz category (starting with subg.) nor, on a camera hub, camera or ipcamera. client/device.py creates no device and no entity for it, and the diagnostics list it under skipped by category and model; a model whose category is not known carries this value until its child list entry establishes the category",
+        "hub_child_category": "Paired with a hub under a category the integration leaves to the hub: neither a sub-GHz category (starting with subg.) nor, on a camera hub, camera or ipcamera. client/device.py creates no device and no entity for it, and the diagnostics list it under skipped by category and model",
         "parent_not_supported": "Paired only with hubs that the integration does not drive (the Kasa KH300)",
         "unknown_channel": "Transport the client does not have or that is not known"
       }
     },
     "counts": {
-      "models": 190,
+      "models": 192,
       "by_brand": {
-        "Kasa": 61,
+        "Kasa": 63,
         "Tapo": 129
       },
       "by_family": {
         "plug": 22,
         "power_strip": 15,
-        "wall_switch": 10,
+        "wall_switch": 11,
         "dimmer": 11,
         "fan": 1,
         "bulb": 23,
@@ -87,18 +86,17 @@
         "hub_child_sensor": 5,
         "button": 2,
         "thermostatic_valve": 2,
-        "camera": 64,
+        "camera": 66,
         "doorbell": 10,
         "chime": 1,
         "camera_hub": 3,
         "robot_vacuum": 5,
         "lock": 3,
         "ir_hub": 2,
-        "ir_remote": 1,
-        "unknown": 1
+        "ir_remote": 1
       },
       "by_status": {
-        "Not supported": 106,
+        "Not supported": 108,
         "Supported": 84
       }
     }
@@ -735,7 +733,7 @@
         ],
         "confirmed": true
       },
-      "notes": "Energy meter. AES (1.1.3), KLAP (1.2.3), TPAP (1.4.1) with dac 1 and noc 1 in its offer, which client/probe.py refuses.",
+      "notes": "Energy meter. AES (1.1.3), KLAP (1.2.3), TPAP (1.4.1) with dac 1 and noc 1 in its offer, which client/probe.py takes like any other offer; the family is then refused as a plug.",
       "unconfirmed": [],
       "documents": [
         "devices/plugs-and-switches.md"
@@ -746,7 +744,6 @@
         "dialect": null,
         "encryption": [],
         "refusals": [
-          "smart_scheme",
           "smart_dialect_kind"
         ],
         "dhcp_hostname_match": false
@@ -1064,7 +1061,7 @@
         ],
         "confirmed": true
       },
-      "notes": "Energy meter. TPAP with key exchange suites 2 and 5 and with dac 1 and noc 1 on FR 1.4.1, an offer client/probe.py refuses.",
+      "notes": "Energy meter. TPAP with key exchange suites 2 and 5 and with dac 1 and noc 1 on FR 1.4.1, an offer client/probe.py takes like any other; the family is then refused as a plug.",
       "unconfirmed": [],
       "documents": [
         "devices/plugs-and-switches.md"
@@ -1075,7 +1072,6 @@
         "dialect": null,
         "encryption": [],
         "refusals": [
-          "smart_scheme",
           "smart_dialect_kind"
         ],
         "dhcp_hostname_match": false
@@ -2589,6 +2585,42 @@
       }
     },
     {
+      "model": "S110E",
+      "brand": "Tapo",
+      "variants": [],
+      "regions": [],
+      "hardware_versions": [],
+      "family": "wall_switch",
+      "device_types": [],
+      "dialects": [
+        "smart"
+      ],
+      "transports": [],
+      "attachment": "standalone",
+      "parents": [],
+      "child_category": null,
+      "children": [],
+      "battery": null,
+      "matter": null,
+      "notes": "Wi-Fi switch module (relay with dry and wet contact modes) that joins the 2.4 GHz Wi-Fi network itself and is set up over Bluetooth; it pairs with no hub.",
+      "unconfirmed": [
+        "Its type string, transport and components, and with them whether it is refused by its kind, as the S505D is on every firmware, or by a scheme the client cannot take: a discovery answer would confirm them."
+      ],
+      "documents": [
+        "devices/plugs-and-switches.md"
+      ],
+      "integration": {
+        "status": "Not supported",
+        "kind": null,
+        "dialect": null,
+        "encryption": [],
+        "refusals": [
+          "smart_dialect_kind"
+        ],
+        "dhcp_hostname_match": false
+      }
+    },
+    {
       "model": "S210",
       "brand": "Tapo",
       "variants": [],
@@ -3414,7 +3446,7 @@
         ],
         "confirmed": true
       },
-      "notes": "TPAP on 1.4.0 with dac 1 and noc 1 in its offer, which client/probe.py refuses.",
+      "notes": "TPAP on 1.4.0 with dac 1 and noc 1 in its offer, which client/probe.py takes like any other offer; the family is then refused as a switch.",
       "unconfirmed": [],
       "documents": [
         "devices/plugs-and-switches.md"
@@ -3425,7 +3457,6 @@
         "dialect": null,
         "encryption": [],
         "refusals": [
-          "smart_scheme",
           "smart_dialect_kind"
         ],
         "dhcp_hostname_match": false
@@ -5169,6 +5200,21 @@
             "1.2.3",
             "1.5.6"
           ]
+        },
+        {
+          "scheme": "tpap",
+          "port": 80,
+          "https": false,
+          "login_version": 2,
+          "tpap": {
+            "pake": [
+              2
+            ],
+            "tls": 0
+          },
+          "firmware": [
+            "1.8.0"
+          ]
         }
       ],
       "attachment": "standalone_parent",
@@ -5198,9 +5244,9 @@
         ],
         "confirmed": true
       },
-      "notes": "Kasa sensor hub, SMART dialect on HTTP 80; accepts children of categories subg.trv, subg.trigger, subg.plugswitch; lists the components tpap, noc, migrate and support_presence_sensor on 1.7.5 while still announcing KLAP.",
+      "notes": "Kasa sensor hub, SMART dialect on HTTP 80; accepts children of categories subg.trv, subg.trigger, subg.plugswitch; lists the components tpap, noc, migrate and support_presence_sensor on 1.7.5 while still announcing KLAP. Firmware 1.8.0 announces the management scheme TPAP with lv 2, tpap_preferred true and the offer {\"tls\":0,\"dac\":1,\"noc\":1,\"pake\":[2],\"port\":80}, and takes the SPAKE2+ login on port 80. MAC addresses starting with A8:42:A1, F0:A7:31 and 0C:EF:15 are seen; the DHCP matchers of the integration take host names starting with kh1 from each of them.",
       "unconfirmed": [
-        "Host names starting with kh1 from MAC addresses starting with F0:A7:31, which the DHCP matcher of the integration expects: a DHCP request of the hub would confirm it."
+        "Host names starting with kh1: a DHCP request of the hub would confirm it."
       ],
       "documents": [
         "devices/hubs.md"
@@ -5211,7 +5257,8 @@
         "dialect": "smart",
         "encryption": [
           "aes",
-          "klap"
+          "klap",
+          "tpap"
         ],
         "refusals": [],
         "dhcp_hostname_match": true
@@ -5330,10 +5377,10 @@
         ],
         "confirmed": true
       },
-      "notes": "Sensor hub, SMART dialect on HTTP 80; siren with alarm types; accepts children of categories subg.trigger, subg.trv, subg.plugswitch. EU firmware 1.2.3, 1.5.5 and 1.5.10 announce AES, AU 1.5.23 announces KLAP.",
+      "notes": "Sensor hub, SMART dialect on HTTP 80; siren with alarm types; accepts children of categories subg.trigger, subg.trv, subg.plugswitch. EU firmware 1.2.3, 1.5.5 and 1.5.10 announce AES, AU 1.5.23 announces KLAP. MAC addresses starting with 3C:52:A1 (EU) and 9C:A2:F4 (AU) are seen; the DHCP matchers of the integration take host names starting with h1 from each of them.",
       "unconfirmed": [
         "TPAP on firmware 1.7.10, which then answers the KLAP handshake with HTTP 403 while Third-Party Compatibility is off: a discovery answer of that firmware would confirm it.",
-        "Host names starting with h1 from MAC addresses starting with 3C:52:A1, which the DHCP matcher of the integration expects: a DHCP request of the hub would confirm it."
+        "Host names starting with h1: a DHCP request of the hub would confirm it."
       ],
       "documents": [
         "devices/hubs.md"
@@ -5894,7 +5941,7 @@
       "notes": "Kasa camera: system information over the legacy XOR transport on TCP 9999, video on HTTPS 19443 with the Kasa account as Basic credentials; no settings channel known.",
       "unconfirmed": [
         "Type string IOT.IPCAMERA: a legacy discovery answer would confirm it.",
-        "Form of the password in the Basic credentials of the video (Base64, as typed, or MD5 hexadecimal): a stream request with each form would confirm it."
+        "The Base64 form of the password in the Basic credentials of the video, which the EC71 takes: a stream request would confirm it."
       ],
       "documents": [
         "devices/cameras/README.md"
@@ -5936,7 +5983,7 @@
           "port": 19443,
           "https": true,
           "login_version": null,
-          "firmware": []
+          "firmware": null
         }
       ],
       "attachment": "standalone",
@@ -5945,9 +5992,9 @@
       "children": [],
       "battery": null,
       "matter": null,
-      "notes": "Kasa camera named next to the EC70.",
+      "notes": "Kasa camera named next to the EC70; video over the Kasa stream on HTTPS 19443, with the Base64 form of the password.",
       "unconfirmed": [
-        "Type string, system information on TCP 9999 and video on HTTPS 19443, all given by the EC70: a legacy discovery answer and a stream request would confirm them."
+        "Type string and system information on TCP 9999, given by the EC70: a legacy discovery answer would confirm them."
       ],
       "documents": [
         "devices/cameras/README.md"
@@ -6165,6 +6212,90 @@
           "unknown_channel"
         ],
         "dhcp_hostname_match": null
+      }
+    },
+    {
+      "model": "KC401",
+      "brand": "Kasa",
+      "variants": [],
+      "regions": [],
+      "hardware_versions": [],
+      "family": "camera",
+      "device_types": [],
+      "dialects": [],
+      "transports": [
+        {
+          "scheme": "kasa_stream",
+          "port": 19443,
+          "https": true,
+          "login_version": null,
+          "firmware": null
+        }
+      ],
+      "attachment": "standalone",
+      "parents": [],
+      "child_category": null,
+      "children": [],
+      "battery": null,
+      "matter": null,
+      "notes": "Kasa Spot indoor 2K camera; video over the Kasa stream on HTTPS 19443, with the Kasa account e-mail and the Base64 form of its password.",
+      "unconfirmed": [
+        "Type string, control channel, and whether it answers the legacy discovery on UDP 9999 as the first-generation cameras do, which the integration would refuse as legacy_iot rather than unknown_channel: a discovery answer would confirm them."
+      ],
+      "documents": [
+        "devices/cameras/README.md"
+      ],
+      "integration": {
+        "status": "Not supported",
+        "kind": null,
+        "dialect": null,
+        "encryption": [],
+        "refusals": [
+          "unknown_channel"
+        ],
+        "dhcp_hostname_match": false
+      }
+    },
+    {
+      "model": "KC420WS",
+      "brand": "Kasa",
+      "variants": [],
+      "regions": [],
+      "hardware_versions": [],
+      "family": "camera",
+      "device_types": [],
+      "dialects": [],
+      "transports": [
+        {
+          "scheme": "kasa_stream",
+          "port": 19443,
+          "https": true,
+          "login_version": null,
+          "firmware": null
+        }
+      ],
+      "attachment": "standalone",
+      "parents": [],
+      "child_category": null,
+      "children": [],
+      "battery": null,
+      "matter": null,
+      "notes": "Kasa outdoor 2K camera with two spotlights and a siren, on mains power; video over the Kasa stream on HTTPS 19443, with the Kasa account e-mail and the Base64 form of its password.",
+      "unconfirmed": [
+        "Type string, control channel, and whether it answers the legacy discovery on UDP 9999 as the first-generation cameras do, which the integration would refuse as legacy_iot rather than unknown_channel: a discovery answer would confirm them."
+      ],
+      "documents": [
+        "devices/cameras/README.md"
+      ],
+      "integration": {
+        "status": "Not supported",
+        "kind": null,
+        "dialect": null,
+        "encryption": [],
+        "refusals": [
+          "unknown_channel"
+        ],
+        "dhcp_hostname_match": false
       }
     },
     {
@@ -8884,7 +9015,7 @@
           "port": 19443,
           "https": true,
           "login_version": null,
-          "firmware": []
+          "firmware": null
         }
       ],
       "attachment": "standalone",
@@ -8893,9 +9024,9 @@
       "children": [],
       "battery": null,
       "matter": null,
-      "notes": "Kasa video doorbell.",
+      "notes": "Kasa video doorbell; video over the Kasa stream on HTTPS 19443, with the Kasa account e-mail and the Base64 form of its password.",
       "unconfirmed": [
-        "Port 19443, the video port of the EC70, answers a protocol other than the camera dialect: a capture of the Kasa app would confirm what it serves."
+        "Type string, and whether it answers the legacy discovery on UDP 9999, which the integration would refuse as legacy_iot rather than unknown_channel: a discovery answer would confirm them."
       ],
       "documents": [
         "devices/doorbells.md",
@@ -9574,6 +9705,7 @@
           "https": true,
           "login_version": 3,
           "firmware": [
+            "1.3.8",
             "1.3.18",
             "1.3.20"
           ]
@@ -9886,18 +10018,28 @@
       "model": "DL100",
       "brand": "Tapo",
       "variants": [],
-      "regions": [],
-      "hardware_versions": [],
+      "regions": [
+        "US"
+      ],
+      "hardware_versions": [
+        "1.0"
+      ],
       "family": "lock",
-      "device_types": [],
-      "dialects": [],
+      "device_types": [
+        "SMART.TAPOLOCK"
+      ],
+      "dialects": [
+        "smart"
+      ],
       "transports": [
         {
           "scheme": "cloud_key",
           "port": 80,
           "https": false,
           "login_version": null,
-          "firmware": []
+          "firmware": [
+            "1.0.17"
+          ]
         }
       ],
       "attachment": "standalone",
@@ -9906,11 +10048,8 @@
       "children": [],
       "battery": true,
       "matter": null,
-      "notes": "Wi-Fi door lock.",
-      "unconfirmed": [
-        "Device type string, discovery answer and dialect (camel-case methods getDeviceInfo and setLockStatus, like the camera dialect): a discovery answer and a capture would confirm them.",
-        "Local channel on HTTP 80 (handshake at /app/handshake0, requests at /app/request) keyed by a control key obtained from the TP-Link cloud; lock_status 0 locked and 1 unlocked; battery_percentage: a capture of the app would confirm them."
-      ],
+      "notes": "Wi-Fi door lock. Discovery announces SMART.TAPOLOCK with the scheme DLKLAP on HTTP 80 without HTTPS. Local channel on HTTP 80 (handshake at /app/handshake0, requests at /app/request) keyed by a control key obtained from the TP-Link cloud after a login to the cloud; the lock answers get_device_info and component_nego, and takes getDeviceInfo and setLockStatus in a request list; lock_status 0 locked and 1 unlocked; battery_percentage.",
+      "unconfirmed": [],
       "documents": [
         "devices/locks.md"
       ],
@@ -9920,7 +10059,7 @@
         "dialect": null,
         "encryption": [],
         "refusals": [
-          "unknown_channel"
+          "smart_scheme"
         ],
         "dhcp_hostname_match": false
       }
@@ -9940,16 +10079,26 @@
       "dialects": [
         "smart"
       ],
-      "transports": [],
+      "transports": [
+        {
+          "scheme": "klap_v2",
+          "port": 80,
+          "https": false,
+          "login_version": null,
+          "firmware": [
+            "1.0.9"
+          ]
+        }
+      ],
       "attachment": "standalone",
       "parents": [],
       "child_category": null,
       "children": [],
       "battery": null,
       "matter": null,
-      "notes": "Door lock; answers the smart dialect, with a camel-case getBatteryInfo.",
+      "notes": "Door lock; answers the smart dialect over KLAP on HTTP 80, with a camel-case getBatteryInfo.",
       "unconfirmed": [
-        "Discovery answer, transport and region: a UDP discovery answer would confirm them."
+        "Its discovery answer and region, and with it whether it announces KLAP, which smart_dialect_kind refuses, or DLKLAP as the DL100 does, which smart_scheme refuses: a UDP discovery answer would confirm them."
       ],
       "documents": [
         "devices/locks.md"
@@ -9960,7 +10109,7 @@
         "dialect": null,
         "encryption": [],
         "refusals": [
-          "unknown_channel"
+          "smart_dialect_kind"
         ],
         "dhcp_hostname_match": false
       }
@@ -10003,8 +10152,12 @@
       "model": "H110",
       "brand": "Tapo",
       "variants": [],
-      "regions": [],
-      "hardware_versions": [],
+      "regions": [
+        "EU"
+      ],
+      "hardware_versions": [
+        "1.0"
+      ],
       "family": "ir_hub",
       "device_types": [
         "SMART.TAPOHUB"
@@ -10017,8 +10170,10 @@
           "scheme": "klap_v2",
           "port": 80,
           "https": false,
-          "login_version": null,
-          "firmware": []
+          "login_version": 2,
+          "firmware": [
+            "1.4.4"
+          ]
         },
         {
           "scheme": "tpap",
@@ -10042,11 +10197,11 @@
       ],
       "battery": null,
       "matter": null,
-      "notes": "H1-series hub with an infrared blaster; stores IR remote profiles as children of type SMART.TAPOREMOTE and category ir.remote.",
+      "notes": "H1-series hub with an infrared blaster; stores IR remote profiles as children of type SMART.TAPOREMOTE and category ir.remote, listed in its child list (1.4.4). Lists subg.trv, subg.trigger and subg.plugswitch next to ir.remote among the categories it can pair (1.4.4). From firmware 1.5.4 its SPAKE2+ (TPAP) login asks for the password unchanged (passwd_id 4). The MAC address of an EU unit (1.4.4) starts with 18:69:45, from which the DHCP matchers of the integration take host names starting with h1.",
       "unconfirmed": [
-        "Whether it also hosts sub-GHz sensors on every firmware: its child list would confirm it.",
-        "TPAP on port 80 from firmware 1.5.4, with the password sent unchanged (passwd_id 4): a discovery answer and a login capture would confirm it.",
-        "Host names starting with h1 from MAC addresses starting with 3C:52:A1, which the DHCP matcher of the integration expects: a DHCP request of the hub would confirm it."
+        "Whether it hosts sub-GHz devices on every firmware (an S200B and sensors are reported paired), and an internal remote entry whose identifier is the identifier of the hub followed by a suffix: its child list with a sub-GHz device paired would confirm them.",
+        "The port of the TPAP login of firmware 1.5.4, 80 as on the other SMART hubs: a discovery answer would confirm it.",
+        "Its host name: a DHCP request of the hub would confirm it."
       ],
       "documents": [
         "devices/ir-hubs.md"
@@ -10140,47 +10295,6 @@
       "unconfirmed": [],
       "documents": [
         "devices/ir-hubs.md"
-      ],
-      "integration": {
-        "status": "Not supported",
-        "kind": null,
-        "dialect": null,
-        "encryption": [],
-        "refusals": [
-          "hub_child_category"
-        ],
-        "dhcp_hostname_match": null
-      }
-    },
-    {
-      "model": "S110E",
-      "brand": "Tapo",
-      "variants": [],
-      "regions": [],
-      "hardware_versions": [],
-      "family": "unknown",
-      "device_types": [],
-      "dialects": [
-        "smart"
-      ],
-      "transports": [
-        {
-          "scheme": "via_parent",
-          "firmware": []
-        }
-      ],
-      "attachment": "hub_child",
-      "parents": [],
-      "child_category": null,
-      "children": [],
-      "battery": null,
-      "matter": null,
-      "notes": null,
-      "unconfirmed": [
-        "Pairs with a hub as one of its children with no control known, not even on and off; its kind, category, type string, members and the hubs it pairs with are not known: the hub's child list entry for an S110E would establish them."
-      ],
-      "documents": [
-        "devices/hub-children.md"
       ],
       "integration": {
         "status": "Not supported",

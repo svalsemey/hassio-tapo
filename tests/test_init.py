@@ -110,6 +110,7 @@ from .wire_discovery import (
     HUB as KEY_EXCHANGE_ANNOUNCEMENT,
     HUB_KLAP,
     HUB_SPAKE,
+    KASA_HUB_SPAKE,
     DiscoveryWire,
 )
 from .wire_klap import HANDSHAKE1, HTML_PAGE, KlapWire
@@ -1485,6 +1486,11 @@ async def test_setup_unsupported_family(
     assert not issue_registry.issues
 
 
+@pytest.mark.parametrize(
+    ("firmware", "announced"),
+    [("spake_only", CAMERA_SPAKE), ("turned_away", CAMERA)],
+    ids=["offered", "discover_refused"],
+)
 async def test_setup_identifies_device_whose_login_scheme_changed(
     hass: HomeAssistant,
     aioclient_mock: AiohttpClientMocker,
@@ -1492,14 +1498,17 @@ async def test_setup_identifies_device_whose_login_scheme_changed(
     camera_wire: PassthroughWire,
     fake_device: FakeDevice,
     discovery: DiscoveryWire,
+    firmware: str,
+    announced: JsonObject,
 ) -> None:
     """Test that the parameters of a device updated to another scheme are renewed.
 
     The device names the SPAKE2+ login when it refuses its stored one, so it
-    is asked for that login alone, without the full identification.
+    is asked for that login alone, without the full identification. A
+    camera that refuses the discover request takes the usual settings.
     """
-    camera_wire.spake_only = True
-    discovery.result = CAMERA_SPAKE
+    setattr(camera_wire, firmware, True)
+    discovery.result = announced
 
     async def offer(*args: Any, **kwargs: Any) -> TapoKasaConnection | None:
         """Ask the device for the SPAKE2+ login, which it speaks from then on.
@@ -1537,6 +1546,109 @@ async def test_setup_identifies_device_whose_login_scheme_changed(
     assert hass.states.get("switch.living_room_camera_led").state == STATE_ON
 
 
+@pytest.mark.parametrize("code", [-40211, -40209])
+async def test_camera_turning_its_spake2p_login_away(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    issue_registry: ir.IssueRegistry,
+    mock_config_entry: MockConfigEntry,
+    camera_wire: PassthroughWire,
+    fake_device: FakeDevice,
+    discovery: DiscoveryWire,
+    code: int,
+) -> None:
+    """Test a camera that refuses the registration of the SPAKE2+ login itself.
+
+    It refuses its stored login as missing parameters and the discover
+    request with a code, as firmware that only speaks the SPAKE2+ login
+    does, and refuses the registration of that login, before any proof, as
+    missing parameters or invalid arguments, which is reported as its
+    Third-Party Compatibility setting. The repair issue of the setting is
+    raised at once, without the full identification, and the stored
+    parameters stay.
+    """
+    camera_wire.turned_away = True
+    discovery.result = CAMERA
+    stored = mock_config_entry.data[CONF_CONNECTION]
+
+    async def offer(*args: Any, **kwargs: Any) -> TapoKasaConnection | None:
+        """Ask the camera for the SPAKE2+ login, whose registration it refuses."""
+        found = await async_probe_spake(*args, **kwargs)
+        aioclient_mock.clear_requests()
+        TpapWire(aioclient_mock, fake_device, host=HOST, password=PASSWORD).script(
+            REGISTER, {"error_code": code}
+        )
+        return found
+
+    with (
+        patch(SPAKE_PROBE, side_effect=offer) as spake,
+        patch(PROBE, wraps=async_probe) as probe,
+    ):
+        await setup_integration(hass, mock_config_entry)
+
+    assert mock_config_entry.state is ConfigEntryState.SETUP_RETRY
+    assert mock_config_entry.error_reason_translation_key == "third_party_compatibility"
+    spake.assert_awaited_once()
+    probe.assert_not_awaited()
+    assert mock_config_entry.data[CONF_CONNECTION] == stored
+    issue = issue_registry.async_get_issue(
+        DOMAIN, f"third_party_compatibility_{ENTRY_ID}"
+    )
+    assert issue.translation_key == "third_party_compatibility"
+    assert issue_registry.async_get_issue(DOMAIN, LOGIN_SCHEME_ISSUE) is None
+
+
+async def test_camera_refusing_every_spake2p_proof(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    issue_registry: ir.IssueRegistry,
+    mock_config_entry: MockConfigEntry,
+    camera_wire: PassthroughWire,
+    fake_device: FakeDevice,
+    discovery: DiscoveryWire,
+) -> None:
+    """Test a camera that takes the SPAKE2+ registration and refuses every proof.
+
+    It refuses its stored login as missing parameters, as cameras do while
+    their Third-Party Compatibility setting is not applied to them, then
+    refuses the proof of both passcode forms with the code of a wrong
+    password, as it does while that setting is off. Nothing tells the two
+    apart: the reauthentication starts, whose form names the setting, no
+    repair issue is raised and the stored parameters stay.
+    """
+    camera_wire.turned_away = True
+    discovery.result = CAMERA
+    stored = mock_config_entry.data[CONF_CONNECTION]
+    wires: list[TpapWire] = []
+
+    async def offer(*args: Any, **kwargs: Any) -> TapoKasaConnection | None:
+        """Ask the camera for the SPAKE2+ login, whose every proof it refuses."""
+        found = await async_probe_spake(*args, **kwargs)
+        aioclient_mock.clear_requests()
+        wires.append(TpapWire(aioclient_mock, fake_device, host=HOST, password="other"))
+        return found
+
+    with (
+        patch(SPAKE_PROBE, side_effect=offer) as spake,
+        patch(PROBE, wraps=async_probe) as probe,
+    ):
+        await setup_integration(hass, mock_config_entry)
+
+    assert mock_config_entry.state is ConfigEntryState.SETUP_ERROR
+    assert mock_config_entry.error_reason_translation_key == "invalid_auth"
+    assert flow_sources(hass) == [SOURCE_REAUTH]
+    spake.assert_awaited_once()
+    probe.assert_not_awaited()
+    (wire,) = wires
+    assert wire.proofs == [False, False]
+    assert mock_config_entry.data[CONF_CONNECTION] == stored
+    assert (
+        issue_registry.async_get_issue(DOMAIN, f"third_party_compatibility_{ENTRY_ID}")
+        is None
+    )
+    assert issue_registry.async_get_issue(DOMAIN, LOGIN_SCHEME_ISSUE) is None
+
+
 @pytest.mark.parametrize(
     ("fixture_name", "refused", "refusal", "announced"),
     [
@@ -1549,6 +1661,13 @@ async def test_setup_identifies_device_whose_login_scheme_changed(
         ),
         pytest.param(
             SMART_HUB, KLAP_HANDSHAKE, {"content": HTML_PAGE}, HUB_KLAP, id="klap_page"
+        ),
+        pytest.param(
+            "hub_kh100_klap",
+            KLAP_HANDSHAKE,
+            {"status": HTTPStatus.FORBIDDEN},
+            KASA_HUB_SPAKE,
+            id="kasa_hub_with_certificates",
         ),
         pytest.param(
             KEY_EXCHANGE_HUB,
@@ -1574,9 +1693,10 @@ async def test_hub_moved_to_spake2p_announcing_its_former_scheme(
 
     It turns its stored scheme down in a way that names the SPAKE2+ login, or
     turns local logins away, and its UDP announcement still names the scheme
-    it refuses. It is asked for the SPAKE2+ login alone and set up on it,
-    without the full identification, which would lead back to the refused
-    scheme, and without any repair issue.
+    it refuses, or already offers the SPAKE2+ login. It is asked for the
+    SPAKE2+ login alone and set up on it, without the full identification,
+    which would lead back to the refused scheme, and without any repair
+    issue. The certificates a hub announces it holds take no part.
     """
     discovery.result = announced
     aioclient_mock.clear_requests()
@@ -1777,11 +1897,11 @@ async def test_identification_keeps_login_generation(
 ) -> None:
     """Test a camera that steers its identification to a weaker login.
 
-    It turns the login down as SPAKE2+ firmware would, then offers nothing to
-    the discover request, announces older login generations and invites the
-    MD5 form of the password, which can be replayed. The stored generation
-    is kept, the password is never sent in that form and the refused login
-    asks for the account again.
+    It turns the login down as SPAKE2+ firmware would, then grants the
+    discover request without an offer, announces older login generations
+    and invites the MD5 form of the password, which can be replayed. The
+    stored generation is kept, the password is never sent in that form and
+    the refused login asks for the account again.
     """
     camera_wire.spake_only = True
     discovery.result = announced
@@ -1799,6 +1919,7 @@ async def test_identification_keeps_login_generation(
     async def offer(*args: Any, **kwargs: Any) -> TapoKasaConnection | None:
         """Ask the camera for the SPAKE2+ login, which it no longer offers."""
         camera_wire.spake_only = camera_wire.secure = False
+        camera_wire.fail_login((200, {"error_code": 0, "result": {}}))
         return await async_probe_spake(*args, **kwargs)
 
     with (

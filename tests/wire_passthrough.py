@@ -20,9 +20,10 @@ The attributes describe the device and can be changed at any time:
 - spake_only: firmware that only accepts the SPAKE2+ login, which refuses
   every login request as missing parameters and offers the SPAKE2+ login in
   its answer to the discover request;
-- turned_away: a device whose third-party compatibility setting turns the
-  client away, which refuses every login request as missing parameters and
-  offers nothing to the discover request;
+- turned_away: a device that refuses every login request as missing
+  parameters, the registration of the SPAKE2+ login included, and offers
+  nothing to the discover request, which the client reports as its
+  third-party compatibility setting;
 - mode: how the answer of an encrypted session travels, see WireMode.
 
 The plain HTTP port of the host is closed, as on a camera. The discover

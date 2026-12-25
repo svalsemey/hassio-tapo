@@ -483,22 +483,48 @@ async def test_write_with_refused_credentials(
     assert flow_sources(hass) == [SOURCE_REAUTH]
 
 
-async def test_write_on_dropped_session_not_sent_again(
+async def test_write_on_dropped_session_sent_again_once(
     hass: HomeAssistant,
-    freezer: FrozenDateTimeFactory,
     init_integration: TapoKasaConfigEntry,
     camera_wire: PassthroughWire,
     fake_device: FakeDevice,
 ) -> None:
     """Test a write the device refuses for a session it dropped.
 
-    The device may not have run it, yet a write is never sent twice: it fails
-    with the refusal, on a forgotten session. The next refresh opens a new
-    session and the write after it goes through.
+    The device ran nothing, so the write is sent again once, on a new session,
+    and goes through without any reauthentication.
     """
     (coordinator,) = init_integration.runtime_data.coordinators.values()
     camera_wire.expire()
-    logins = len(camera_wire.logins)
+    granted = camera_wire.granted
+
+    await _switch(hass, SERVICE_TURN_ON, PRIVACY_MODE)
+
+    assert camera_wire.granted == granted + 1
+    assert [call.method for call in fake_device.writes()] == ["setLensMaskConfig"]
+    assert not flow_sources(hass)
+    assert coordinator.last_update_success
+    assert coordinator.failures == 0
+
+
+async def test_write_on_session_dropped_twice_not_sent_again(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    init_integration: TapoKasaConfigEntry,
+    camera_wire: PassthroughWire,
+    fake_device: FakeDevice,
+) -> None:
+    """Test a write the device refuses for a lost session on both sessions.
+
+    The write gets a single attempt of its own on a new session: once the
+    device refuses that one as well, it fails with the refusal and is never
+    sent a third time. The next refresh opens a new session and the write
+    after it goes through.
+    """
+    (coordinator,) = init_integration.runtime_data.coordinators.values()
+    dropped = (200, {"error_code": -40401})
+    camera_wire.fail(dropped, dropped)
+    granted, sent = camera_wire.granted, len(camera_wire.requests)
 
     with pytest.raises(HomeAssistantError) as raised:
         await _switch(hass, SERVICE_TURN_ON, PRIVACY_MODE)
@@ -508,12 +534,12 @@ async def test_write_on_dropped_session_not_sent_again(
         "method": "multipleRequest",
         "code": "-40401",
     }
-    assert len(camera_wire.logins) == logins
+    assert camera_wire.granted == granted + 1
+    assert len(camera_wire.requests) == sent + 2
     assert not fake_device.writes()
     assert not flow_sources(hass)
 
     await advance(hass, freezer)
-    assert len(camera_wire.logins) > logins
     assert coordinator.last_update_success
     assert coordinator.failures == 0
     assert hass.states.get(PRIVACY_MODE).state == STATE_OFF

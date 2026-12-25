@@ -68,12 +68,13 @@ leaves its infrared remotes alone.
   Other region codes are likely to exist (Unconfirmed: a discovery answer of
   an H100 sold outside Europe and Australia would confirm them).
 - Hardware revision `hw_ver` is `1.0` on every H100 and KH100 seen.
-- Firmware versions seen: H100 1.2.3, 1.5.5, 1.5.10, 1.5.23, 1.6.1, 1.7.10;
-  KH100 1.2.3, 1.5.6, 1.5.12, 1.7.5.
+- Firmware versions seen: H100 1.2.3, 1.3.9, 1.5.5, 1.5.10, 1.5.23, 1.6.1,
+  1.7.10; KH100 1.2.3, 1.5.6, 1.5.12, 1.7.5, 1.8.0; H110 1.4.4 and 1.5.4
+  (see [ir-hubs.md](ir-hubs.md)).
 - The children of a smart hub use a sub-GHz radio of the hub: their
-  categories start with `subg.` and the KH100 1.7.5 reports a short
-  `subg_phyid` text. The radio frequency follows the sales region and plays
-  no role in the local API.
+  categories start with `subg.`, and the KH100 1.7.5 and the H110 report a
+  short `subg_phyid` text, the same on all of them. The radio frequency
+  follows the sales region and plays no role in the local API.
 - The KE100 radiator valve was removed from the Tapo app; it is managed in
   the Kasa app, whether it is paired with a KH100 or an H100.
 
@@ -228,8 +229,11 @@ firmware update, for example):
   was typed (the hub keeps the address as the account was created).
 - TPAP of the smart dialect is driven with `pake` 2 (the account password)
   only, the cipher suite 1 and the channel cipher `aes_128_ccm`; an offer
-  that asks for anything else (setup mode passcode, a certificate check,
-  another suite) is refused as unsupported. The password form `passwd_id`
+  that asks for anything else (setup mode passcode only, another suite, a
+  TLS mode other than 0 or 1) is refused as unsupported. The `dac` and
+  `noc` flags of an offer take no part in the choice: a KH100 on firmware
+  1.8.0 offers `{"tls":0,"dac":1,"noc":1,"pake":[2],"port":80}` and is
+  driven over SPAKE2+ with the account password. The password form `passwd_id`
   4 is taken (Unconfirmed: that an H110 on 1.5.4 asks for it); the other
   forms follow
   [../protocols/tpap.md](../protocols/tpap.md).
@@ -258,7 +262,8 @@ the protocol tells this apart from an offline hub.
 ## Hub identity: get_device_info
 
 `get_device_info` takes no parameters. Every H100 and KH100 answers the
-members below (KH100 1.7.5 adds `subg_phyid`).
+members below, and so does the H110 (the KH100 1.7.5 and the H110 add
+`subg_phyid`).
 
 | Member | JSON type | Unit or encoding | Values seen | Use |
 |---|---|---|---|---|
@@ -279,12 +284,12 @@ members below (KH100 1.7.5 adds `subg_phyid`).
 | `lang` | string | locale | `en_US`, `de_DE`, empty | Language of the app at setup. |
 | `region` | string | IANA zone | `Europe/London`, `Pacific/Auckland`, empty when never set | Time zone of the hub, used for every child too. |
 | `time_diff` | integer | minutes east of UTC | 0, 60, 720 | |
-| `has_set_location_info` | boolean | | `true` | Whether the location below was set. |
-| `latitude`, `longitude` | integer | degrees × 10 000 | | Location set in the app; sensitive. |
+| `has_set_location_info` | boolean | | `true`, `false` | Whether the location below was set. |
+| `latitude`, `longitude` | integer | degrees × 10 000 | −1879048193 when `has_set_location_info` is false | Location set in the app; sensitive. −1879048193 is no coordinate: it stands for no location. |
 | `in_alarm` | boolean | | `false`, `true` | The siren sounds (see [Siren](#siren)). |
 | `in_alarm_source` | string | | `""` when idle; `ring` seen after `play_alarm` | What started the siren. Other values Unconfirmed. |
 | `overheated` | boolean | | `false` | Overheating protection. |
-| `subg_phyid` | string | short text | | KH100 1.7.5 only; identity of the sub-GHz radio. Meaning Unconfirmed. |
+| `subg_phyid` | string | short text | `f863p35` | Seen on a KH100 1.7.5 and on H110 1.4.4 and 1.5.4, with the same value on different hubs and models: it names a profile of the sub-GHz radio, not one hub. Meaning Unconfirmed. |
 
 Example (placeholders):
 
@@ -384,7 +389,7 @@ parameters unless stated. Batches of at most five methods in a
 | `get_device_info` | `device` | See [Hub identity](#hub-identity-get_device_info). |
 | `get_device_usage` | `device` 2 | `{}` on every hub. |
 | `get_device_time` | `time` | `region` (string, IANA zone), `time_diff` (integer, minutes east of UTC), `timestamp` (integer, epoch seconds). A hub never set up answers `region` `""` and a timestamp in January 2000. |
-| `get_connect_cloud_state` | `cloud_connect` | `status` (integer). Unconfirmed: that 0 means connected to the vendor cloud and 1 not connected; the integration shows 0 as connected. |
+| `get_connect_cloud_state` | `cloud_connect` | `status` (integer): 0 on hubs set up in the app and 1 on hubs never set up (no time zone, no location), so 0 means connected to the vendor cloud and 1 not connected. Unconfirmed: 2 for a hub trying to reach the cloud (such as one that lost its internet access) and 3 for one disconnecting. The integration shows 0 as connected and any other value as not connected. |
 | `get_device_load_info` | `device_load` | `cur_load_num` (integer, 0 to 24 seen; a load figure, not the number of children), `max_load_num` (integer, 64; read as the most children a hub takes, Unconfirmed), `load_level` (string, `light`), `total_memory` (integer, 4352), `used_memory` (integer, 1451 to 1712). |
 | `get_led_info` | `led` | `led_rule` (string: `always`, `never`, `night_mode`), `led_status` (boolean, LED lit now), `night_mode` (object: `night_mode_type` string `sunrise_sunset`, `start_time` and `end_time` integers in minutes after midnight such as 1259 and 358, `sunrise_offset` and `sunset_offset` integers in minutes), `bri_config` (object: `bri_type` `overall`, `overall_bri` integer 50; H100 1.5.23 only). |
 | `get_auto_update_info` | `firmware` 2 | `enable` (boolean), `time` (integer, minutes after midnight: 180 or 900), `random_range` (integer, minutes: 120). The hub installs updates at `time` plus a random delay up to `random_range`. |
@@ -404,7 +409,7 @@ parameters unless stated. Batches of at most five methods in a
 
 | Method | Params | Effect |
 |---|---|---|
-| `set_device_info` | writable members of `get_device_info`, such as `{"nickname": "<Base64 name>"}` | Renames the hub. Unconfirmed: a rename followed by `get_device_info` would confirm it. |
+| `set_device_info` | writable members of `get_device_info`, such as `{"nickname": "<Base64 name>"}` | Renames the hub: a `get_device_info` read afterwards returns the new name. |
 | `set_device_time` | `{"timestamp": <epoch s>, "time_diff": <minutes>, "region": "<IANA zone>"}` (`region` optional) | Sets the clock. To set the time only, send `time_diff` and `region` as last read. Unconfirmed: that a hub applies it; a write followed by `get_device_time` would confirm it. |
 | `set_led_info` | the whole object read with `get_led_info`, with `led_rule` changed (`always`, `never` or `night_mode`) | LED rule. Sending only `led_rule` is not known to work; always send the whole object. |
 | `set_auto_update_info` | the whole object read with `get_auto_update_info`, with `enable` changed | Automatic updates. |
@@ -446,20 +451,19 @@ names in the same order. The list is static: read it once per connection.
 
 Behaviour of `play_alarm`:
 
-- `alarm_duration` absent: the siren plays until `stop_alarm`. `n`: the
-  siren plays for `n` seconds. Unconfirmed: whether an absent duration
-  really means "until stopped" or "the stored duration" on every firmware;
-  sending the duration explicitly avoids the question. An absent duration
-  combined with a lost `stop_alarm` leaves the siren sounding, so a client
-  always sends one.
-- Unconfirmed: `alarm_duration` `0` plays the tone once, as a preview:
-  `in_alarm` does not stay true for the length of the tone, and with
-  `alarm_volume` `mute` nothing at all can be observed. No capture of a
-  `play_alarm` with duration 0 is known; a `get_device_info` read during
-  such a tone would confirm it.
-- Unconfirmed: `alarm_volume` `mute` sets `in_alarm` true without any
-  sound, a silent alarm that rules and the app can still see; a
-  `get_device_info` read during a muted alarm would confirm it.
+- `alarm_duration` absent: the siren plays until `stop_alarm`, whatever
+  duration is stored. `n` (above 0): the siren plays for `n` seconds at
+  least. An absent duration combined with a lost `stop_alarm` leaves the
+  siren sounding, so a client always sends one.
+- `alarm_duration` `0` plays the tone once: `in_alarm` turns false again
+  almost at once while the tone is still sounding (about 4 seconds for
+  `Doorbell Ring 1` and `Phone Ring`, 6 for `Alarm 1`, 10 for `Alarm 2`
+  and 16 for `Alarm 3`), and with `alarm_volume` `mute` nothing at all can
+  be observed.
+- `alarm_volume` `mute` sets `in_alarm` true, with `in_alarm_source`
+  `ring`, without any sound: a silent alarm that rules and the app can
+  still see. A volume word the hub does not know is not refused: the hub
+  plays at its stored volume.
 - An unknown tone name is refused with −1008 (invalid parameters).
 - Unconfirmed: a setting written with `set_alarm_configure` just before
   `play_alarm` may not be applied yet when the siren starts. Passing the
@@ -483,10 +487,10 @@ known. A tone, volume or duration the user does not give is the one
 (or that cannot be stored, such as a duration out of range) is replaced by
 the defaults `normal` and 300 seconds, which is logged at debug level. A hub
 that stores no tone of its list is sent no `alarm_type` and plays the tone
-it picks. A duration of 0 is sent as given (Unconfirmed: that the hub then
-plays the tone once); any other duration makes the
-integration read the hub again once it has passed, so that the siren entity
-follows `in_alarm` back to off. `stop_alarm` turns it off.
+it picks. A duration of 0 is sent as given, and the hub plays the tone
+once; any other duration makes the integration read the hub again once it
+has passed, so that the siren entity follows `in_alarm` back to off.
+`stop_alarm` turns it off.
 
 Ranges for a client:
 
@@ -548,9 +552,9 @@ motion, leak, battery, signal, valve state, switch state.
   orders**. Join them on `device_id`, never by position.
 - Never send `get_child_device_list` and `get_child_device_component_list`
   in the same batch: on a busy hub with many children the batch is slow and
-  a time-out of the batch loses both. Unconfirmed: one such batch took
-  5.8 s on a KH100 with 15 children; timing it on a hub with that many
-  children would confirm the order of magnitude.
+  a time-out of the batch loses both. A KH100 on firmware 1.8.0 with 15
+  children left such a batch unanswered for about 5.8 seconds, until the
+  client gave up.
 - An empty hub answers `{"child_device_list": [], "start_index": 0, "sum": 0}`.
 
 A read of the list is **complete** only when the number of entries received
@@ -686,7 +690,7 @@ the list. Then:
 | `subg.plugswitch.switch` | `SMART.TAPOSWITCH` | S210, S220 | [hub-children.md](hub-children.md#s210-and-s220-battery-light-switches) |
 | `subg.trv` | `SMART.KASAENERGY` | KE100, KE110 | [hub-children.md](hub-children.md#ke100-thermostatic-radiator-valve) |
 | `camera` | `SMART.IPCAMERA`, `SMART.TAPODOORBELL` | battery cameras and doorbells | Camera hubs only: [camera-hubs.md](camera-hubs.md). The H500 names this category `ipcamera` in its list of categories it can pair; whether its child list says `camera` or `ipcamera` is Unconfirmed, and the integration takes either. |
-| `ir.remote` | `SMART.TAPOREMOTE` | IR remotes stored by the H110 | H110 only: [ir-hubs.md](ir-hubs.md). Unconfirmed: the H110 also lists an internal remote for its infrared side, whose `device_id` is the hub's with its last two characters replaced by `FF` in the test data of this repository. The integration skips both. |
+| `ir.remote` | `SMART.TAPOREMOTE` | IR remotes stored by the H110 | H110 only: [ir-hubs.md](ir-hubs.md). An entry of this category can carry a `device_id` derived from the hub's: the hub's 40 characters followed by `030B0001` (48 characters in all). Unconfirmed: whether such an entry is an internal child of the infrared side or a stored remote, and the identifiers of further remotes. The integration skips every entry of this category, with no device and no entity. |
 
 The family `SMART.KASAENERGY` of the radiator valves names the Kasa brand
 even when the valve is paired with a Tapo H100. A child whose category is
@@ -833,7 +837,7 @@ The list is static; read it once when a pairing starts.
 | 2 | wait | About 10 seconds, or poll step 3 every few seconds until `scan_status` is `idle`, giving up some seconds after `scan_wait_time` (28 seconds) has passed. |
 | 3 | `get_scan_child_device_list` with `{"scan_list": <device_category_list of the step above>}` | `child_device_list` (list of `{"device_id", "category", "device_model", "name"}`, `name` in Base64), `scan_status` (`scanning` or `idle`), `scan_wait_time` (integer, seconds the hub keeps scanning: 28 seen). |
 | 4 | stop when the list is empty | Nothing was found. |
-| 5 | `add_child_device_list` with `{"child_device_list": [<entries of step 3>]}` | The hub binds the accessories found. Unconfirmed: whether the hub needs the whole answer of step 3 or only its `child_device_list` member, which is what the integration sends; a pairing captured from the Tapo app would confirm it. |
+| 5 | `add_child_device_list` with the latest answer of step 3, its `child_device_list` holding the entries found | The hub binds the accessories found. A hub pairs them when it is sent back the whole answer of step 3 (the list with `scan_status` and `scan_wait_time`); the integration sends that answer back whole, its other members as the hub answered them whatever the state of the search, with only the devices found in its list (`scan_add`). Unconfirmed: that a hub pairs from the list alone. |
 | 6 | read the child list again | A found `device_id` that is now listed is paired. Read the component list again as well: a new child is only usable once its components are known. |
 
 Example of step 3 (placeholders):
@@ -872,9 +876,10 @@ press returns once the hub searches:
    an entry whose `device_id` is not a text of 1 to 64 hexadecimal digits
    is dropped, which is logged once at warning level without the
    identifier.
-3. It sends `add_child_device_list` with the devices found, or nothing when
-   none were found (logged at info level), then reads the hub again. A
-   failure of the poll or of the pairing is logged as a warning.
+3. It sends `add_child_device_list` with the latest answer of the search
+   holding the devices found, or nothing when none were found (logged at
+   info level), then reads the hub again. A failure of the poll or of the
+   pairing is logged as a warning.
 4. The new children appear through the next complete child list, without a
    reload.
 
@@ -928,20 +933,20 @@ to be read.
 | Param | JSON type | Meaning |
 |---|---|---|
 | `start_id` | integer | Id from which entries are returned, going back in time. `0` returns the newest entries. |
-| `page_size` | integer | Most entries returned. Without it the hub returns 5. Unconfirmed: that a hub accepts 10 and the maximum it accepts; a read with `page_size` 10 would confirm the first. A client that asks for 10 should fall back to 5 if the hub answers −1008. |
+| `page_size` | integer | Most entries returned. Without it the hub returns 5. Pages of 10 are answered, and much larger ones too (a page of 5000 was answered with 907 entries); no maximum is known. A client that asks for 10 should still fall back to 5 if the hub answers −1008. |
 
 ### Answer
 
 | Member | JSON type | Meaning |
 |---|---|---|
 | `logs` | list | Entries, **newest first**, with strictly decreasing `id`. |
-| `logs[].id` | integer | Sequence number. The hub numbers the entries of all its children from one counter, so ids of one child are increasing but not contiguous (gaps of 2 to 16 between consecutive entries of one sensor are usual). A gap does not mean a lost event. |
+| `logs[].id` | integer | Sequence number, increasing within one child. The ids of one child may run without gaps (a motion sensor through an H110 1.4.4 logged 1 to 7) or leave gaps between consecutive entries (2 to 16 on a motion sensor of another hub). A gap does not mean a lost event, and ids of different children cannot be compared. Unconfirmed: that the gaps come from one counter the hub shares between its children. |
 | `logs[].eventId` | string | Identifier of the event, UUID-like. Unique per event. |
 | `logs[].timestamp` | integer | Epoch seconds (UTC), 1 second resolution. |
 | `logs[].event` | string | Event name (table below). |
 | `logs[].params` | object | Present for some events only (rotation angle, new switch state). |
 | `start_id` | integer | Id of the newest entry returned, 0 when the log is empty. |
-| `sum` | integer | Number of entries the hub still stores for this child. Unconfirmed: that older entries are pruned, as a T300 answering `start_id` 114 with `sum` 14 suggests. |
+| `sum` | integer | Number of entries the hub still stores for this child, which can be far below the newest `id` (`start_id` 114 with `sum` 14 on a leak sensor). Older entries are pruned (see [Cost and limits](#cost-and-limits)). |
 
 Example (placeholders):
 
@@ -966,20 +971,20 @@ Example (placeholders):
 | Child | Events | `params` |
 |---|---|---|
 | T100 motion sensor | `motion` | none |
-| T110 contact sensor | `open`, `close`, `keepOpen` (still open after a while; Unconfirmed: after about one minute) | none |
+| T110 contact sensor | `open`, `close`, `keepOpen` (still open one minute after `open`) | none |
 | T300 water leak sensor | `waterLeak`, `waterDry` | none |
 | T310, T315 temperature and humidity sensors | `tooDry` seen; `tooHumid`, `tooHot`, `tooCold` likely (Unconfirmed: a log of a sensor outside its comfort range would confirm the names) | none seen |
-| S200B button, S200D remote dimmer | `singleClick`, `doubleClick` (only when the double-click setting of the button is on), `rotation` (S200D), `lowBattery` | `rotation`: `rotate_deg` (integer, degrees, positive clockwise, negative anticlockwise; Unconfirmed: multiples of 30) |
+| S200B button, S200D remote dimmer | `singleClick`, `doubleClick` (only when the double-click setting of the button is on), `rotation` (S200B and S200D), `lowBattery` | `rotation`: `rotate_deg` (integer, degrees, a multiple of 30, positive clockwise, negative anticlockwise, such as −60, −30, 60 and 90) |
 | S210, S220 battery light switches | `singleClick` | `on_off` (boolean, the new state of the switch) |
 
 Unconfirmed: a long press of an S200 is logged as `singleClick` on
 release; a log read after a long press would confirm it. An unknown event
 name must be ignored (and logged once), never break the read.
 
-Unconfirmed: no captured trigger log holds a `rotation` entry; its shape
-(`params.rotate_deg`, signed, in steps of 30 degrees) is known from the
-local rules, whose predicates use `rotate_deg`, and from documentation. A
-log read after a turn of an S200D dial would confirm it.
+The log of an S200B holds `rotation` entries with `params.rotate_deg`,
+signed and in steps of 30 degrees (−60, −30, 60 and 90 seen), several of
+them stamped in the same second when the dial moves quickly; the local
+rules use the same `rotate_deg` in their predicates.
 
 ### Reading the log without losing or repeating events
 
@@ -990,10 +995,10 @@ log read after a turn of an S200D dial would confirm it.
    `id` above the watermark are new; deliver them **oldest first**, then
    raise the watermark to the highest `id` read.
 4. When every entry of the page is new, page back with `start_id` set to the
-   smallest `id` read, dropping any `id` already seen (whether `start_id` is
-   inclusive is Unconfirmed), until an entry at or below the watermark is
-   reached or a cap (for example 50 entries) is hit; log that events were
-   lost when the cap is hit.
+   smallest `id` read, dropping any `id` already seen (the page starts with
+   the entry whose `id` is `start_id` itself), until an entry at or below
+   the watermark is reached or a cap (for example 50 entries) is hit; log
+   that events were lost when the cap is hit.
 5. When the newest `id` falls below the watermark and `sum` dropped as well
    (hub reset, child paired again), set the watermark to the newest `id`
    without firing anything.
@@ -1018,8 +1023,8 @@ tracker per child that follows the steps above:
   `start_id` and the highest `id` of the page).
 - Entries above that mark fire once, oldest first, and are never replayed:
   a failed read, such as one that renews the session of the hub, changes
-  nothing, and a reload, a newly registered child or a hub that starts its
-  counter again only arms a new tracker, which fires nothing of the
+  nothing, and a reload, a newly registered child or a hub that starts
+  numbering a log again only arms a new tracker, which fires nothing of the
   history the log already holds. When every entry
   of a page is new, it pages back from the oldest `id` until it reaches the
   mark, an empty page, an entry too old (below) or the bound. A hub that
@@ -1061,18 +1066,21 @@ its read waits 2 seconds before the next, doubling up to 30 seconds.
   drop requests (children shown unavailable), and about 4 seconds is
   reliable; timing the polls of an H100 with several children would confirm
   both figures.
-- Unconfirmed: trigger log reads of a few buttons every 1 to 2 seconds work
-  on an H100 when they are the only fast traffic and are serialised with
-  the hub's other reads.
-- Unconfirmed: entries age out after about 250 days, some T310 logs only
-  return the last 24 hours, and a request for a very large page returns
-  fewer entries than `sum`.
+- Trigger log reads of a few buttons every second or two work on an H100
+  when they are serialised with the hub's other reads; a relayed read is
+  answered in about 50 to 60 ms when one button is read, and in about
+  100 ms (median) when two are.
+- Entries age out: they disappear after about 250 days, and new entries
+  push the oldest out (a motion sensor triggered every few seconds kept
+  ids 1029 to 1904 only). A request for a page of 5000 is answered with
+  what the hub still stores. Unconfirmed: some T310 logs only return the
+  last 24 hours.
 - Unconfirmed: the entries of a turn of an S200D dial only become readable
   when the turn ends, as a burst of steps.
-- Unconfirmed: an S200B paired with an H200 (firmware 1.6.1, button 1.13.0)
-  answers `sum` 0 whatever the presses, so that on that combination button
-  events are not available locally; T100 and T110 on the same H200 work
-  through their state members.
+- An S200B paired with an H200 (firmware 1.6.1, button 1.13.0) answers
+  `sum` 0 whatever the presses, so that on that combination button events
+  are not available locally; T100 and T110 on the same H200 work through
+  their state members.
 - A camera hub refuses the same request received twice within one second
   (−40109): reads of a log through an H200 or H500 must be at least one
   second apart.
@@ -1166,8 +1174,8 @@ Values of `get_fw_download_state.status`:
 |---|---|
 | 0 | Idle, or done. |
 | 1, 2 | Downloading; `download_progress` gives the percentage. |
-| 3 | Downloaded: the device installs it and restarts next (`upgrade_time` and `reboot_time` give the seconds each step takes). Unconfirmed: an update fetched by the automatic updates stays at 3 until it is installed, and for a hub child the hub may still report 3 while the child already runs the new firmware; comparing `fw_ver` with the version offered covers both. |
-| 4 | Awaiting transfer: the hub holds the child's image and sends it when the child is next reachable. Seen on a T110 with `download_progress` 30 while an update was pending. Unconfirmed: that a sleeping child, or one with a flat battery, stays at 4 for hours. |
+| 3 | Downloaded and held: the device installs it and restarts when it is told to (`fw_download`), or in its update window for an update fetched by the automatic updates, which may be days later; `upgrade_time` and `reboot_time` give the seconds each step takes. For a hub child the hub may still report 3 while the child already runs the new firmware, which comparing `fw_ver` with the version offered tells. Unconfirmed on a hub: an update fetched by the automatic updates stays at 3 until it is installed, for days if need be, while the device answers normally, as seen on a smart plug of the same dialect. |
+| 4 | Awaiting transfer: the hub holds the child's image and sends it when the child is next reachable. Seen on a T110 with `download_progress` 30 while an update was pending; a child with a flat battery stays at 4 until it is powered again, then finishes the update on its own. |
 | −1001 | Download failed. |
 | −1002 | Installation check failed. |
 | −1003 | Transfer from the hub to the child failed. |
@@ -1178,6 +1186,21 @@ Values of `get_fw_download_state.status`:
 `upgrade_time` and `reboot_time` are optional: an H100 that picks up a
 pending update of a child (seen with a T100 and a T110) reports it
 downloading for a moment without them.
+
+As built, the update entity of the hub or of a child
+(`custom_components/tapo_kasa/update.py`) reads status 3 this way:
+
+- a device that runs the version offered is done with the update, whatever
+  status the hub still reports for it;
+- otherwise the update counts as in progress while an installation started
+  from Home Assistant runs, and for `upgrade_time` plus `reboot_time` plus
+  one minute (`_HELD_MARGIN`) from when the device is first seen at 3, in
+  case something else told it to install the firmware; a time the device
+  does not report as a whole number of seconds counts as none, which is
+  logged;
+- after that time the update is shown available and can be installed from
+  Home Assistant, which sends `fw_download`;
+- a device no longer at 3 forgets that time.
 
 - `get_latest_fw` asks the vendor cloud; read it rarely (every few hours)
   and never in the fast refresh. Unconfirmed: that it may take about 10
@@ -1190,8 +1213,8 @@ downloading for a moment without them.
 - The device restarts after an installation, so it is unreachable for a
   while and its session is lost; its new `fw_ver` shows once it answers
   again.
-- Unconfirmed: how long the update of a sleeping child takes once the hub
-  holds its image; following `get_fw_download_state` of a child during an
+- Unconfirmed: how long the transfer of its image takes once a child is
+  reachable again; following `get_fw_download_state` of a child during an
   update would show it.
 
 As built (status **Implemented**), the hub and every sub-GHz child that
@@ -1216,7 +1239,7 @@ firmware, entity category config):
 - `get_auto_update_info` (`SMART_AUTO_UPDATE`) is read every hour for the
   hub only, and shown by the **Automatic updates** switch (key
   `auto_update`), which writes `set_auto_update_info` with the whole
-  object. Children are not asked (Unconfirmed: whether they answer it).
+  object. Children are not asked: they answer −1001.
 - Installing sends `fw_download` and follows the state every 15 seconds,
   keeping the entity available while the device restarts, for at most 30
   minutes. A sleeping child that only gets its image later ends the wait
@@ -1230,6 +1253,18 @@ firmware, entity category config):
   requests; a check the user asks for fails with its reason, a planned one
   leaves the offer as it was, and a planned check is skipped while the
   entry is due to reload.
+- The checks of the devices of one config entry, which share the
+  connection of the hub, take turns, planned or asked for: the check for
+  updates of Home Assistant asks for the check of the hub and of every
+  device paired with it at once, and the hub and the cameras of a camera
+  hub plan their daily checks at the same time, while each check goes
+  ahead of the other reads and may last as long as a write. Before each
+  check, the cycle of the trigger logs and the state poll of the hub that
+  wait for the connection go first, so that however many checks wait, the
+  states and the events of the devices of the hub are held up by one check
+  at most, and a press or an alert is not lost for being read too late
+  (`_async_send_check` of `TapoKasaUpdate`, with the lock the entities of
+  one entry share, in `custom_components/tapo_kasa/update.py`).
 - A refresh of the hub that reports another firmware than the one the setup
   of the entry read reloads the entry, once, outside the setup and the
   unload, which reads the components of the hub again (logged at info
@@ -1259,13 +1294,15 @@ firmware, entity category config):
   refresh. The
   trigger log keeps these transitions, with their timestamps.
 - **Button presses leave no state at all**: only the trigger log has them.
-- **Ordering.** Within one child, trigger log ids increase with time. Across
-  children, ids come from one counter of the hub, so they also order events
-  of different children, to the second of their timestamps.
+- **Ordering.** Within one child, trigger log ids increase with time.
+  Across children, ids cannot be relied on: only the timestamps order
+  events of different children, to the second.
 - **Reachability changes slowly.** Unconfirmed: a child's `status` becomes
   `offline` only after the hub has missed its reports for a long time, and a
-  sensor whose battery was removed stays `online` for hours; how soon a hub
-  reports a child offline is not measured. A child that is `offline` keeps
+  sensor whose battery was removed stays `online` for hours (an H100 kept a
+  T100 without its battery `online` for at least 13 hours, answering reads
+  from its stored copy); how soon a hub reports a child offline is not
+  measured. A child that is `offline` keeps
   its last values in the list; they must not be shown as current.
 - **Settings change rarely.** Components change only with a child firmware
   update; double-click, comfort ranges, valve schedules and the like change
@@ -1336,9 +1373,12 @@ As built, the integration follows this plan with these values:
   of refusals in a row; after 10 refusals it waits one hour, then twice as
   long at each further refusal, up to one day.
 - A read that failed is attempted once more (after a short pause, or on a
-  new session when the session is in doubt); a write is never sent twice,
-  except after `−40109` (same request within one second), which ran
-  nothing. Every write is followed by a read of the device. A write to a
+  new session when the session is in doubt). A write is sent again only
+  when the hub is known to have run nothing: once after `−40109` (same
+  request within one second), and once on a new session when the hub
+  turned the session down before running the request (see
+  [../protocols/transports.md](../protocols/transports.md#what-a-client-does));
+  a write that may have run is never sent again. Every write is followed by a read of the device. A write to a
   child that fails makes the integration read the child again at once, and
   the failure is only raised when the value read does not show what the
   write set: the hub may have applied it anyway.
@@ -1349,7 +1389,7 @@ As built, the integration follows this plan with these values:
 
 | Situation | What happens | What a client should do |
 |---|---|---|
-| Busy hub | One request at a time. Unconfirmed: a batch of the two child lists of a KH100 with 15 children took 5.8 seconds, and refreshes under about 3 seconds made the hub drop requests. | Serialise per hub, keep the two lists in separate requests, keep refreshes at 4 seconds or more. |
+| Busy hub | One request at a time. A batch of the two child lists of a KH100 on firmware 1.8.0 with 15 children went unanswered for about 5.8 seconds. Unconfirmed: refreshes under about 3 seconds make the hub drop requests. | Serialise per hub, keep the two lists in separate requests, keep refreshes at 4 seconds or more. |
 | Second local client | Unconfirmed: two clients polling the same hub (for example two home automation systems) lead to HTTP 403 after login and `INTERNAL_QUERY_ERROR` answers, then to replayed events in a client that re-reads the log after a new session. | Tolerate session loss without resetting event watermarks; tell the user when HTTP 403 repeats. |
 | Reboot of the hub | Unconfirmed: child list and child reads answer −1001 or `INTERNAL_QUERY_ERROR` for minutes; the list can come back short or empty. | Treat as a failed read: keep children, mark them unavailable. |
 | Incomplete list | A client that stopped after the first page saw only 10 children and deleted the others. | Page until `sum`; treat every shorter list as failed (see [Paging](#paging)). |
@@ -1359,7 +1399,7 @@ As built, the integration follows this plan with these values:
 | Repeated request | −40109 when the same request is sent twice within one second (camera hubs; Unconfirmed on an H100 or KH100). | Do not resend a request at once; debounce sliders; space identical reads by at least one second. |
 | Firmware drift | After an update, (Unconfirmed) an AES hub answers `1003` to the key exchange, or a KLAP hub answers `handshake1` with an HTML page. | Identify the hub again and use the scheme it now offers. |
 | Write through the hub | Unconfirmed: a write can answer −1001 (or fail to decrypt) and still be applied, typically with rapid writes to a valve. | Read the state back before reporting a failure; do not blindly retry non-idempotent writes. |
-| Unknown child category or member | New firmware adds categories and renames members (T110 `is_open` became `open`). | Parse each child on its own; skip and log unknown categories; accept both names of a renamed member. |
+| Unknown child category or member | New firmware adds categories and may rename members (Unconfirmed: that the `open` member of the T110 was named `is_open` on older firmware). | Parse each child on its own; skip and log unknown categories; accept both names of a renamed member. |
 | Bare firmware text | A T310 reported `fw_ver` `1.5.0` without the build part. | Parse the version from the leading `x.y.z`. |
 | Unknown valve states | `trv_states` gained values such as `device_error` and `shutdown`; a low battery appears as `low_battery` in the same list. | Map known values, ignore and log unknown ones; never make the valve unavailable because of its state list. |
 | Battery members | `at_low_battery` on most sensors, `is_low` on S210 and S220, `battery_percentage` only on T300, T315, KE100, KE110, S210, S220, and missing at times from the list on KH100 1.5.6 for a KE100. | Create a battery entity only for the members the child reports. |
@@ -1378,7 +1418,7 @@ Codes specific to hubs and their children; the generic codes are in
 | −1001 | child methods | Unspecific error: method not handled by this child (`get_device_time`, `get_device_usage`, `get_auto_update_info`, `qs_component_nego`; through an H200 also `get_double_click_info`), hub just rebooted, or a rapid write that may still have been applied. A refused child read concerns that read only, never the child or the session. |
 | −1002 | hub or child | Unknown method. |
 | −1003 | hub or child | JSON not understood (a batch the device could not read). |
-| −1008 | hub or child | Invalid parameters: unknown siren tone, a summer mode write of a valve without both `enable` and `mode`, and so on. |
+| −1008 | hub or child | Invalid parameters: unknown siren tone, and so on; Unconfirmed: a summer mode write of a valve without both `enable` and `mode`. |
 | −1301 | relay | Device error that the hub returns for a child or for one of its methods; it concerns that child or method only. Whether another attempt helps is Unconfirmed. |
 | −1401 | `get_latest_fw` | No firmware information available (cloud unreachable). |
 | −1402 | `get_latest_fw` | Seen; meaning Unconfirmed. |
@@ -1426,12 +1466,12 @@ are the same smart children as on an H100. What differs for those children:
 | Entries listed | sub-GHz children only | sub-GHz children (`status` `online`/`offline`, no `online` member) and cameras (`category` `camera`, `status` `configured`, availability in `online` true/false) |
 | Relay | `control_child` `{"device_id", "requestData": {...}}`, answer under `responseData`, inner batch matched by method | one `controlChild` element `{"childControl": {"device_id", "request_data": {"method", "params"}}}` per method inside the outer `multipleRequest`, answers matched **by position**, each under `result.response_data`; a refusal comes as `result.err_code` instead |
 | Inner methods for a sensor | smart names (`get_trigger_logs`, `set_device_info`, ...) | the same smart names |
-| Button trigger logs | work | Unconfirmed: `sum` 0 on H200 1.6.1 with S200B 1.13.0; `get_double_click_info` and other guesses answered −1001 (the double-press entity of a button only appears once `get_double_click_info` answers) |
+| Button trigger logs | work | `sum` 0 on H200 1.6.1 with S200B 1.13.0 whatever the presses; `get_double_click_info` and other guesses answered −1001 (the double-press entity of a button only appears once `get_double_click_info` answers) |
 | Child count in identity | none | `getDeviceInfo` `child_num`, which disagrees with the list both ways; Unconfirmed: it counts cameras and doorbells only (see [camera-hubs.md](camera-hubs.md#child-list-and-count)). As built, it is used nowhere and never compared with the list |
 | Empty answers | a present, empty list with `sum` 0 means no children | a present, empty list with `sum` 0 means no children too; an answer with `start_index` 0 and `sum` 0 and no list member, which every H500 gives whatever is attached and an H200 without children gives on firmware 1.7.5 and 1.7.7, tells nothing of the children (see [camera-hubs.md](camera-hubs.md#answers-without-a-list)) |
 | Components of the children | `{"id", "ver_code"}` | `{"id", "ver_code"}` for smart children and `{"name", "version"}` for cameras, mixed in one answer |
 | Reads refused by every child | `get_device_time`, `get_device_usage` (except S210 and S220), `get_auto_update_info`, `qs_component_nego` answer −1001 | the same four answer −1001 |
-| Connections | | Unconfirmed: an H200 on firmware 1.7.5 closes idle HTTP keep-alive connections from its side; see [camera-hubs.md](camera-hubs.md) |
+| Connections | | An H200 on firmware 1.7.5 closes its HTTP connection right after each answer, although the answer announces `Connection: keep-alive`; every request of the camera dialect goes on a connection of its own, closed once the answer is read (see [camera-hubs.md](camera-hubs.md#refresh-constraints-of-children)) |
 
 As built, the integration drives the sub-GHz children of an H200 or H500
 exactly as those of an H100, through these camera-dialect requests: same
@@ -1458,7 +1498,7 @@ line below was checked in the code of version 0.0.1.
 
 | Feature | Status | Where | Behaviour |
 |---|---|---|---|
-| DHCP discovery | Implemented | `custom_components/tapo_kasa/manifest.json`, `dhcp` | Two matchers: host name `h1*` with a MAC address starting `3C52A1`, and host name `kh1*` with a MAC address starting `F0A731`. Unconfirmed: the host names these hubs announce and that each line uses that single MAC range; a DHCP capture of each would confirm them. A hub announced over DHCP that suspended its logins, turns local applications away or is not supported ends the flow at once. |
+| DHCP discovery | Implemented | `custom_components/tapo_kasa/manifest.json`, `dhcp` | Six matchers: host name `h1*` with a MAC address starting `3C52A1`, `9CA2F4` or `186945` (H100, H110), and host name `kh1*` with a MAC address starting `F0A731`, `A842A1` or `0CEF15` (KH100). A hub in another address range is only found by its address. Unconfirmed: the host names these hubs announce; a DHCP capture of each would confirm them. A hub announced over DHCP that suspended its logins, turns local applications away or is not supported ends the flow at once. |
 | Identification | Implemented | `custom_components/tapo_kasa/client/probe.py` | AES, KLAP and TPAP, from UDP discovery or over HTTP, before the account is asked and again when the stored scheme fails (see [Third-Party Compatibility](#third-party-compatibility)). |
 | AES secure passthrough | Implemented | `custom_components/tapo_kasa/client/aes.py` | RSA-1024 key exchange, `login_device` with `password2`, `?token=` and the `TP_SESSIONID` cookie; `1003` at the key exchange is taken as a move to TPAP (Unconfirmed, see [Third-Party Compatibility](#third-party-compatibility)). |
 | KLAP version 2 | Implemented | `custom_components/tapo_kasa/client/klap.py` | HTTP 403 on `handshake1` or `handshake2` is the compatibility refusal; an HTML page on `handshake1` is taken as a move to TPAP (Unconfirmed, see [Third-Party Compatibility](#third-party-compatibility)). |
@@ -1545,10 +1585,7 @@ every hour (see
 - Region codes other than `EU`, `UK` and `AU`.
 - Whether an H100 1.7.10 announcing TPAP still accepts KLAP in every case,
   and the details of its TPAP login.
-- Renaming the hub with `set_device_info` `{"nickname"}`, and setting its
-  clock with `set_device_time`.
-- `play_alarm` without `alarm_duration`: until stopped, or the stored
-  duration; `play_alarm` with `alarm_duration` 0 (the tone played once).
+- Setting the clock of the hub with `set_device_time`.
 - Whether an H100 1.2.3 answers `get_alarm_configure`,
   `get_support_alarm_type_list` and `get_device_load_info`.
 - Values of `in_alarm_source` other than `""` and `ring`.
@@ -1559,9 +1596,9 @@ every hour (see
 - Meaning of `subg_phyid` and of `cur_load_num`.
 - Whether several `control_child` requests can share one outer
   `multipleRequest`.
-- Whether `get_trigger_logs` accepts a `page_size` of 10, its maximum, and
-  whether `start_id` is inclusive when paging back.
-- The shape of a `rotation` entry in a captured trigger log.
+- Whether `get_trigger_logs` has a largest `page_size`.
+- Whether the ids of the trigger log come from one counter shared between
+  the children of a hub.
 - Whether trigger log reads are answered from the hub's store without waking
   the child.
 - The full list of comfort events of the T310 and T315 (`tooHumid`,
@@ -1570,10 +1607,11 @@ every hour (see
   silence only).
 - Meaning of −1301 and −1402, and the numeric code of
   `INTERNAL_QUERY_ERROR`.
-- How long a child stays at download `status` 4 once the hub holds its
-  image.
-- Pairing: whether `add_child_device_list` needs the whole scan answer or
-  its list only, and the categories and answers of the scan on camera hubs.
+- How long the transfer of an image to a child takes once the child is
+  reachable again.
+- Pairing: whether a hub also pairs from the `child_device_list` member of
+  the scan answer alone, and the categories and answers of the scan on
+  camera hubs.
 - The local push through rules on any hub or firmware other than an H100
   1.7.10 with an S200D 1.12.0.
 - H200 parity for smart children (`get_temp_humidity_records`,
@@ -1582,26 +1620,23 @@ every hour (see
 - Whether a camera hub that answers its child list without any list still
   relays to its children, and whether an H500 ever lists sub-GHz children
   there.
-- The sub-GHz children of the H110 on every firmware.
+- The sub-GHz children of the H110 on firmware other than 1.4.4.
 - Whether −40109 also exists on the H100 and KH100.
-- The DHCP host names of the H100 and KH100 (`h1…`, `kh1…`) and whether
-  each line uses a single MAC range (`3C52A1`, `F0A731`).
+- The DHCP host names of the H100, H110 and KH100 (`h1…`, `kh1…`); the
+  address ranges seen are `3C:52:A1`, `9C:A2:F4` and `18:69:45` (H100,
+  H110) and `F0:A7:31`, `A8:42:A1` and `0C:EF:15` (KH100), and a hub in
+  another range is only found by its address.
 - How soon a hub reports a child `offline`, and how long a sensor without
   battery stays `online`.
-- Whether a sub-GHz child answers `get_auto_update_info` (it is not read
-  for children).
 - Whether `set_device_time` is applied by a hub, and whether `device_reboot`
   relayed to a child restarts it.
 - The login identification signs: an HTML page on KLAP `handshake1`, and
   login version 2 for AES over HTTP when discovery does not tell it.
 - The TPAP login of an H100 on firmware 1.7.10.
-- The polling limits: requests dropped under about 3 seconds, the 5.8 s
-  batch of a KH100 with 15 children, and trigger log reads every 1 to 2
-  seconds.
+- The polling limits: requests dropped under about 3 seconds.
 - The two-factor authentication link with Third-Party Compatibility, and
   the restoring of local access by switching it off and on.
-- The muted `play_alarm` (`in_alarm` true without sound) and the order of
-  `set_alarm_configure` followed at once by `play_alarm`.
+- The order of `set_alarm_configure` followed at once by `play_alarm`.
 
 ## Related documents
 

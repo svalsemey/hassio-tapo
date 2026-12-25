@@ -18,12 +18,20 @@ alarm. A ring already fired on its announcement is not fired again when the
 next change of the last alarm reports it, and an announcement that arrives
 just after the last alarm reported a ring is that same ring.
 
+Each ring carries the time of the press, in ISO 8601: the time the
+announcement arrived, or the time of the last alarm that reported the ring.
+A ring learned from the last alarm may be minutes old, from a doorbell read
+only every few minutes or read late after failed reads, and its time tells
+so.
+
 The announcement of a hub tells that one of its doorbells rang, not which
 one. When the hub has a single doorbell, the ring is fired on it at once.
 With several, each of them is read at once, and the ring is fired on the one
-whose last alarm reports it; a doorbell whose firmware does not report its
-rings in its last alarm therefore loses the rings it announces through a hub
-it shares with another doorbell.
+whose last alarm reports it, which its entity tells back to the ring
+announcements. A doorbell whose firmware does not report its rings in its
+last alarm therefore loses the rings it announces through a hub it shares
+with another doorbell, and that loss is warned about once, when every
+doorbell was read without a failure.
 
 A device a hub pairs over its sub-GHz radio gets one event entity per
 function whose events the hub keeps in its trigger log, with one event type
@@ -31,10 +39,9 @@ per kind of entry: the presses and the turns of the dial of a button, which
 is named after its device, the detections of a motion sensor, the openings
 of a contact sensor, the leaks of a leak sensor, the comfort alerts of a
 temperature and humidity sensor, and the presses on a battery light switch
-with the state they set. A turn carries its angle. The button of a model
-without a dial offers no turn. Only the buttons are enabled by default: the
-state of a sensor already comes with every refresh of its hub, and every
-enabled event entity costs reads of its log.
+with the state they set. A turn carries its angle. Only the buttons are
+enabled by default: the state of a sensor already comes with every refresh
+of its hub, and every enabled event entity costs reads of its log.
 
 These entities register their device with the poller of the trigger logs of
 the hub when they are added, so that a disabled entity costs no read, and
@@ -58,7 +65,7 @@ from homeassistant.components.event import (
     EventEntity,
 )
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.helpers.dispatcher import async_dispatcher_connect
+from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.util import dt as dt_util
 
@@ -77,16 +84,16 @@ from .client import (
     catalog,
     log_unknown,
 )
-from .const import ATTR_DEGREES
+from .const import ATTR_ALARM_TIME, ATTR_DEGREES
 from .coordinator import TapoKasaConfigEntry, TapoKasaCoordinator, TapoKasaTriggerPoller
 from .entity import (
     TapoKasaEntity,
     TapoKasaEventEntityDescription,
     async_track_entities,
     integer,
-    whole_number,
+    unix_seconds,
 )
-from .rings import ring_signal
+from .rings import async_receive_rings, ring_fired_signal
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -119,13 +126,18 @@ class _LastAlarm(NamedTuple):
 def _seconds(value: Any) -> int | None:
     """Return the Unix seconds of an alarm, 0 when there was none yet.
 
-    Devices send the seconds as a text, which is empty before any alarm.
+    Devices send the seconds as a text, which is empty before any alarm. A
+    negative time, or one past any date, is unreadable.
     """
-    return 0 if value == "" else whole_number(value)
+    return 0 if value == "" or integer(value) == 0 else unix_seconds(value)
 
 
 def _last_alarm(snapshot: TapoKasaSnapshot) -> _LastAlarm | None:
-    """Return the last alarm a snapshot reports, None without a readable one."""
+    """Return the last alarm a snapshot reports, None without a readable one.
+
+    An alarm without a time, which a device reports before its first one,
+    is no ring whatever its type.
+    """
     info = snapshot.get(catalog.LAST_ALARM, "system", "last_alarm_info")
     if (
         not isinstance(info, dict)
@@ -134,7 +146,8 @@ def _last_alarm(snapshot: TapoKasaSnapshot) -> _LastAlarm | None:
         return None
     return _LastAlarm(
         time=time,
-        ring=isinstance(kind := info.get("last_alarm_type"), str)
+        ring=time > 0
+        and isinstance(kind := info.get("last_alarm_type"), str)
         and kind.lower() in _RING_ALARM_TYPES,
     )
 
@@ -160,7 +173,10 @@ RINGS: Final = (
 
 
 class TapoKasaRingEvent(TapoKasaEntity, EventEntity):
-    """Ring of a doorbell, announced by datagram or reported as its last alarm."""
+    """Ring of a doorbell, announced by datagram or reported as its last alarm.
+
+    Each ring carries the time of the press as an attribute.
+    """
 
     entity_description: TapoKasaEventEntityDescription
 
@@ -179,9 +195,7 @@ class TapoKasaRingEvent(TapoKasaEntity, EventEntity):
         """Receive the rings announced for the device of the entity."""
         await super().async_added_to_hass()
         self.async_on_remove(
-            async_dispatcher_connect(
-                self.hass, ring_signal(self.coordinator), self._async_announced
-            )
+            async_receive_rings(self.hass, self.coordinator, self._async_announced)
         )
 
     @override
@@ -195,7 +209,9 @@ class TapoKasaRingEvent(TapoKasaEntity, EventEntity):
         clock back after a power cut, and its alarms would otherwise stay
         older than the one known until the clock catches up. The first change
         after an announced ring is that ring, or an alarm that followed it:
-        either way the announcement is settled.
+        either way the announcement is settled. The ring carries the time of
+        the alarm, however old, and is told to the ring announcements, which
+        learn from it which doorbell of a hub rang.
         """
         if (alarm := _last_alarm(snapshot)) is None or alarm.time == self._alarm_time:
             return
@@ -203,16 +219,28 @@ class TapoKasaRingEvent(TapoKasaEntity, EventEntity):
         announced, self._announced = self._announced, False
         if known is not None and alarm.ring and not announced:
             self._polled = dt_util.utcnow()
-            self._trigger_event(DoorbellEventType.RING)
+            self._fire(dt_util.utc_from_timestamp(alarm.time))
+            async_dispatcher_send(self.hass, ring_fired_signal(self.coordinator))
 
     @callback
     def _async_announced(self) -> None:
-        """Fire the ring the device announced, unless the last alarm just did."""
-        if self._polled is not None and dt_util.utcnow() - self._polled < _SAME_RING:
+        """Fire the ring the device announced, unless the last alarm just did.
+
+        The ring carries the time the announcement arrived.
+        """
+        now = dt_util.utcnow()
+        if self._polled is not None and now - self._polled < _SAME_RING:
             return
         self._announced = True
-        self._trigger_event(DoorbellEventType.RING)
+        self._fire(now)
         self.async_write_ha_state()
+
+    def _fire(self, pressed: datetime) -> None:
+        """Fire a ring pressed at a time."""
+        self._trigger_event(
+            DoorbellEventType.RING,
+            {ATTR_ALARM_TIME: pressed.isoformat(timespec="seconds")},
+        )
 
 
 class TapoKasaTriggerEventType(StrEnum):
@@ -239,23 +267,12 @@ class TapoKasaTriggerEventType(StrEnum):
 # Component a paired device lists when its hub keeps a trigger log for it.
 _TRIGGER_LOG: Final = "trigger_log"
 
-# Name of the entry a button with a dial writes for a turn of the dial.
+# Name of the entry a button writes for a turn of its dial.
 _ROTATION: Final = "rotation"
 
 # Name of the entry of a single press, which a battery light switch also
 # writes for a press on its rocker, with the state the press set.
 _SINGLE_CLICK: Final = "singleClick"
-
-# Event types of a turn of the dial, which a button without one never fires.
-_TURNS: Final = frozenset(
-    {
-        TapoKasaTriggerEventType.ROTATE_CLOCKWISE,
-        TapoKasaTriggerEventType.ROTATE_COUNTERCLOCKWISE,
-    }
-)
-
-# Models of button that have no dial, and so offer no turn.
-_DIALLESS_MODELS: Final = frozenset({"S200B"})
 
 
 def _angle(log: TapoKasaTriggerLog) -> int | None:
@@ -430,18 +447,9 @@ class TapoKasaTriggerEvent(TapoKasaEntity, EventEntity):
         *,
         triggers: TapoKasaTriggerPoller,
     ) -> None:
-        """Initialize the events of a paired device, fed by the poller of its hub.
-
-        A button without a dial offers no turn.
-        """
+        """Initialize the events of a paired device, fed by the poller of its hub."""
         super().__init__(coordinator, description, member)
         self._triggers = triggers
-        if coordinator.device.info.model in _DIALLESS_MODELS:
-            self._attr_event_types = [
-                event_type
-                for event_type in description.event_types or ()
-                if event_type not in _TURNS
-            ]
 
     @override
     async def async_added_to_hass(self) -> None:

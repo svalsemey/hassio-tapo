@@ -43,6 +43,7 @@ from custom_components.tapo_kasa.client import (
     TapoKasaError,
     TapoKasaTriggerLog,
 )
+from custom_components.tapo_kasa.const import ATTR_ALARM_TIME
 from custom_components.tapo_kasa.coordinator import _REFUSAL_KEYS, error_translation
 from custom_components.tapo_kasa.entity import TapoKasaEventEntityDescription
 from custom_components.tapo_kasa.issues import TapoKasaIssue, async_raise_issue
@@ -276,8 +277,11 @@ def _event_attributes(description: EventEntityDescription) -> set[str]:
     """Return the attributes the events of a description may carry.
 
     They are read from the events of every entry name the description
-    knows and of a turn of a dial, with every detail an entry may give.
+    knows and of a turn of a dial, with every detail an entry may give. A
+    ring carries the time of the press.
     """
+    if description in event.RINGS:
+        return {ATTR_ALARM_TIME}
     if not isinstance(description, TapoKasaEventEntityDescription):
         return set()
     return {

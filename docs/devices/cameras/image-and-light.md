@@ -106,7 +106,7 @@ Other read methods name the same sections:
 | Method | Params | Answer |
 |---|---|---|
 | `getDayNightModeConfig` | `{"image": {"name": "common"}}` | `image.common` |
-| `getLightFrequencyCapability` | `{"image": {"name": "common"}}` | `image.common`; no capability content of its own is known |
+| `getLightFrequencyCapability` | `{"image": {"name": "common"}}` | `image.common`; a C420 paired with a hub answers `{"image": {"light_frequency_capability": ["50", "60"]}}` instead |
 | native `get` | `{"method": "get", "image": {"name": "common"}}` | `image.common` |
 
 ### Writes
@@ -124,12 +124,11 @@ empty `result` with `error_code` 0.
 | `setLightFrequencyInfo` | `{"image": {"common": {"light_freq_mode": <value>}}}` | `light_freq_mode` |
 | `setDayNightModeConfig` | `{"image": {"common": {"inf_type": <value>}}}` | `inf_type` |
 
-Unconfirmed: the method is not interchangeable on every firmware; on the
-C520WS hardware 2.0 with firmware 1.2.6, writing `inf_type` through
+The method is not interchangeable on every firmware: on the C520WS
+hardware 2.0 with firmware 1.2.6, writing `inf_type` through
 `setLightFrequencyInfo` answers `-40209` (invalid arguments), while
-`setDayNightModeConfig` works; a diagnostics file of that firmware would
-confirm it. The integration writes each member through the method named
-after it.
+`setDayNightModeConfig` works. The integration writes each member through
+the method named after it.
 
 Unconfirmed: which of these write methods a hub child accepts besides
 `setRotationStatus`, which is the form of the image flip for a hub child. A
@@ -736,9 +735,9 @@ on demand, when forced on, or automatically by the night vision mode.
 
 | Evidence | Models |
 |---|---|
-| Component `whiteLamp` (version 1) | C325WB, C460, C520WS, D130, TC40, TD21, D230 |
+| Component `whiteLamp` (version 1) | C320WS hardware 2.0 (firmware 1.4.3), C325WB, C460, C520WS, D130, TC40, TD21, D230 |
 | `"white_lamp"` in `image_capability.supplement_lamp.supplement_lamp_type` | the same models, and the C720, whose white lamp is its floodlight |
-| Unconfirmed: expected, no component list known | C120, C320WS, C710 |
+| Unconfirmed: expected, no component list known | C120, C320WS hardware 1.0, C710 |
 
 Neither the white lamp reads nor the white lamp members prove that a lamp
 exists: `getWhitelampStatus` is answered by every camera but the C200
@@ -797,9 +796,9 @@ What the integration does: light `spotlight` (Spotlight), on/off only
 - Unconfirmed: whether `setWhitelampConfig` with the same member works too on
   some models where `setLdc` leaves the lamp unchanged, and that the C710
   follows neither.
-- A method `setForceWhitelampState` exists. Unconfirmed: its params, the
-  models where it works, and that the C320WS hardware 2.0 accepts it without
-  any visible effect; a capture of the Tapo app would confirm them.
+- No device method `setForceWhitelampState` is known: the lamp is forced
+  through `setLdc` (see the table). Unconfirmed: that the C320WS hardware
+  2.0 takes that write without any visible effect.
 
 What the integration does: light `forced_spotlight` (Forced spotlight), on/off
 only (`light.py`, `LIGHTS`, `_force_white_lamp`). It exists when the camera
@@ -817,11 +816,11 @@ of a multi-lens camera. Status: Implemented.
 | Write | `setWhitelampConfig` with `{"image": {"switch": {"wtl_intensity_level": "3"}}}`; per-lens form on a multi-lens camera |
 | Effect | the next time the lamp lights |
 
-- Unconfirmed: a value above the scale of the model is refused with
-  `-40101` (parameter refused); the C120 1.9.3 refuses anything above 5, and
-  so does the C320WS although its `smartwtl_digital_level` reads `"100"`. A
-  diagnostics file with `wtl_intensity_range` and a refused write would
-  confirm it.
+- A value above the scale of the model is refused with `-40101`
+  (parameter refused): the C120 hardware 1.0 with firmware 1.9.3 takes 1 to
+  5 and refuses 6, and a C320WS refuses anything above 5 although its
+  `smartwtl_digital_level` reads `"100"`. Unconfirmed: whether every camera
+  with a white lamp reports `wtl_intensity_range`.
 - Legacy firmware (1.3.x) reports the member without any white lamp.
 
 What the integration does: number `spotlight_intensity` (Spotlight
@@ -919,7 +918,7 @@ Floodlight cameras carry a strong white lamp of their own, driven by the
 | Item | Value |
 |---|---|
 | Component | `floodlight` (version 2 on the C720); the C720 also lists `lightsensor` and lists its floodlight as `"white_lamp"` in `supplement_lamp_type`, without the `whiteLamp` component |
-| Models | C720. Unconfirmed: the C320WS hardware 2.0 and the TC55; a component list of each would confirm it |
+| Models | C720. The C320WS hardware 2.0 with firmware 1.4.3 lists no `floodlight` component: its lamp is a white lamp (`whiteLamp`). Unconfirmed: the TC55; a component list would confirm it |
 | Status read | `getFloodlightStatus` with `{"floodlight": {"get_floodlight_status": ""}}` → flat `status` (JSON integer, `1` while lit) and `rest_time` (JSON integer, Unconfirmed: seconds left) |
 | Settings read | `getFloodlightConfig` with `{"floodlight": {"name": "config"}}` → `floodlight.config` |
 | Capability read | `getFloodlightCapability` with `{"floodlight": {"name": "capability"}}` → `floodlight.capability` |
@@ -949,9 +948,9 @@ Members of `floodlight.capability` (texts): `intensity_level_max` (`"5"`),
 
 Quirks:
 
-- Unconfirmed: the C320WS hardware 2.0 answers `-40106` to
-  `manualFloodlightOp`, and no working request is known for its floodlight;
-  a diagnostics file and a capture of the Tapo app would confirm it.
+- Unconfirmed: the C320WS hardware 2.0, which lists no `floodlight`
+  component, answers `-40106` to `manualFloodlightOp`; a diagnostics file
+  would confirm it.
 - The TC55 has three PIR sensors that trigger it, tuned through the
   `pir_detection` module (see [detection.md](detection.md)).
 
@@ -974,17 +973,24 @@ What the integration does: light `floodlight` (Floodlight), with a brightness
 
 ## Night light
 
-Some cameras (the C840 is reported) carry a dimmable night light, read and
-switched through the `nightlight` module.
+Some cameras (the C840) carry a dimmable night light, read and switched
+through the `nightlight` module.
 
 | Item | Value |
 |---|---|
-| Read | `getNightlightStatus` with `{"nightlight": {"get_nightlight_status": 0}}` → flat `state` (`"on"` or `"off"`) and `intensity` (JSON integer, 0 to 100) |
+| Read | `getNightlightStatus` with `{"nightlight": {"get_nightlight_status": 0}}` → flat `state` (`"on"` or `"off"`), `intensity` (JSON integer, 0 to 100, kept while the light is off), `type` (`"cold"`, the only type of the C840), `auto_off_timeout` (seconds, `3600` seen) and `rest_time` (seconds left while lit, `0` while off) |
 | Switch | `manualNightlightOp` with `{"nightlight": {"manual_nightlight_op": {"state": "on"}}}` |
 | Intensity write | `setNightlightConfig` with `{"nightlight": {"config": {"intensity": 50}}}`, a JSON integer |
 
-Unconfirmed: the component that announces the night light, and the other
-models that have one; a component list of a C840 would tell.
+Example answer of a C840 while lit:
+
+```json
+{"state": "on", "intensity": 66, "type": "cold", "auto_off_timeout": 3600, "rest_time": 3598}
+```
+
+The C840 takes the three requests above locally. Unconfirmed: the
+component that announces the night light, the other models that have one,
+and the other values of `type`; a component list of a C840 would tell.
 
 What the integration does: light `night_light` (Night light), with a
 brightness (`light.py`, `LIGHTS`, `_switch_night_light`,
@@ -999,7 +1005,8 @@ brightness (`light.py`, `LIGHTS`, `_switch_night_light`,
   changes, then sends `manualNightlightOp` `"on"`; a night light already lit
   only gets the new intensity. Turning it off sends `"off"`.
 - The brightness follows [Brightness mapping](#brightness-mapping).
-- Status: Implemented.
+- Status: Implemented. Not implemented: `type`, `auto_off_timeout` and
+  `rest_time`, which are neither shown nor written.
 
 ## Dual-lens linkage
 
@@ -1013,7 +1020,7 @@ described in [ptz.md](ptz.md#dual-lens-cameras-linkage-between-the-lenses).
 |---|---|---|
 | `-64324` | Refused because privacy mode is on | translated error `privacy_mode_on` |
 | `-40101` | Parameter refused, for example a white lamp intensity above the scale of the model | translated error `method_refused`, with the method and the code |
-| `-40209` | Invalid arguments (Unconfirmed example: `inf_type` written through `setLightFrequencyInfo` on a C520WS 1.2.6) | `invalid_params` with the method |
+| `-40209` | Invalid arguments (example: `inf_type` written through `setLightFrequencyInfo` on a C520WS hardware 2.0 with firmware 1.2.6) | `invalid_params` with the method |
 | `-40106`, `-40105`, `-40210` | Method or section not supported | a read is held back then given up (see [When entities exist](#when-entities-exist)); a write raises `unsupported_setting` (`-40106`), `invalid_params` (`-40210`) or `method_refused` (`-40105`) |
 
 The full list of codes is in
@@ -1092,10 +1099,11 @@ second lens of a multi-lens camera.
 16. The members of each on-screen display item, and the meaning and requests
     of `timeFormat` and `batCamOsd`.
 17. The meaning of `rest_time` and `wtl_manual_start_flag`, and whether
-    `setWhitelampConfig` or `setForceWhitelampState` forces the white lamp on
-    models where `setLdc` does not.
+    `setWhitelampConfig` forces the white lamp on models where `setLdc` does
+    not.
 18. The range of `wtl_force_time` the cameras accept.
 19. The meaning and write of the smart white light members.
 20. The floodlight config members beyond the six listed, and their models.
-21. The component and the models of the night light.
+21. The component and the models of the night light, and its types
+    besides `cold`.
 22. Whether hub children can have a floodlight or a night light.

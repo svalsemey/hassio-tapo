@@ -13,8 +13,8 @@ integration that makes a device of this dialect contact the vendor cloud.
 
 SMART hubs and the battery devices they pair are asked for their firmware
 offer once a day, and for the state of its download every hour. The state
-tells whether the device downloads the firmware and how far it went,
-installs it, waits for its hub to transfer it, or failed and why. A chime
+tells whether the device downloads the firmware and how far it went, holds
+it downloaded, waits for its hub to transfer it, or failed and why. A chime
 tells the same without offering an installation; it installs new firmware
 by itself, so the state of its download is read at every refresh. The daily
 read of the offer of a hub or a paired device is cut short so that it never
@@ -41,6 +41,16 @@ may last as long as a write. Before a check starts, the cycle of the
 trigger logs and the state poll of the hub waiting for the connection go
 first: however many checks wait, they hold up the readings of the hub for
 no longer than one check at a time.
+
+A SMART device that holds a downloaded firmware installs it when it is told
+to, or in its update window when it downloaded it for its automatic update,
+which may be days later. It counts as installing the firmware while an
+installation started from Home Assistant runs, and for as long as the
+installation and the restart it reports take, plus a margin, from when it
+is first seen holding it, in case something else told it to install the
+firmware. After that it waits, and the firmware can be installed from Home
+Assistant. A device a hub pairs that already runs the version offered is
+done with it, whatever state the hub still reports for it.
 
 The firmware is installed from Home Assistant on the devices that allow it.
 The action waits for the end of the upgrade: it reads the device every few
@@ -86,7 +96,7 @@ from homeassistant.components.update import (
     UpdateEntityFeature,
 )
 from homeassistant.const import EntityCategory
-from homeassistant.core import HassJob, HomeAssistant, callback
+from homeassistant.core import CALLBACK_TYPE, HassJob, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.event import async_call_later, async_track_time_interval
@@ -119,6 +129,7 @@ from .entity import (
     async_execute,
     async_track_entities,
     integer,
+    whole_number,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -139,12 +150,18 @@ _UPGRADE_STATUS: Final = ("cloud_config", "upgrade_status")
 _IDLE_STATE: Final = "normal"
 
 # States of the firmware download of a SMART device that is not idle, which
-# reports 0: downloading, in two states, downloaded and installing before a
-# restart, and waiting for the hub to transfer the firmware to a device
-# asleep. A state above the last one is unknown, a negative one a failure.
+# reports 0: downloading, in two states, downloaded and held until the
+# device installs it and restarts, and waiting for the hub to transfer the
+# firmware to a device asleep. A state above the last one is unknown, a
+# negative one a failure.
 _SMART_DOWNLOADING: Final = frozenset({1, 2})
-_SMART_INSTALLING: Final = 3
+_SMART_DOWNLOADED: Final = 3
 _SMART_AWAITING: Final = 4
+
+# Time a SMART device seen holding a downloaded firmware is given, past the
+# installation and restart times it reports, to come back running it before
+# it counts as waiting to be told to install it.
+_HELD_MARGIN: Final = timedelta(minutes=1)
 
 # Failed state of the firmware download of a SMART device -> the key of its
 # translation. Any other negative state is a failure with that code.
@@ -291,15 +308,51 @@ def _smart_status(snapshot: TapoKasaSnapshot) -> int | None:
 
 
 def _smart_progress(snapshot: TapoKasaSnapshot) -> bool:
-    """Tell whether a SMART device reports a firmware download or install under way.
+    """Tell whether a SMART device reports a firmware download under way.
 
-    A device that downloaded the firmware installs it and restarts. Once it
-    runs the version offered, it is done, whatever state it still reports.
-    A device that waits for its hub, or that failed, is not busy.
+    A device that holds the firmware downloaded, waits for its hub or
+    failed is not downloading.
     """
-    return (status := _smart_status(snapshot)) in _SMART_DOWNLOADING or (
-        status == _SMART_INSTALLING
-        and _smart_newest(snapshot) != snapshot.info.sw_version
+    return _smart_status(snapshot) in _SMART_DOWNLOADING
+
+
+def _smart_downloaded(snapshot: TapoKasaSnapshot) -> timedelta | None:
+    """Return how long a SMART device takes to install the firmware it holds.
+
+    None when it holds no downloaded firmware to install: a device that runs
+    the version offered is done with it, whatever state it still reports, as
+    a hub may for a device it pairs. The time is that of the installation
+    and of the restart that follows, as the device reports them, bounded by
+    the longest wait of an installation. A time the device does not report
+    as a whole number of seconds counts as none, which is logged.
+    """
+    if (
+        _smart_status(snapshot) != _SMART_DOWNLOADED
+        or _smart_newest(snapshot) == snapshot.info.sw_version
+    ):
+        return None
+    times = [
+        whole_number(_download(smart, chime))
+        for smart, chime in (
+            (
+                snapshot.get(catalog.SMART_FW_DOWNLOAD, "upgrade_time"),
+                snapshot.get(catalog.CHIME_FW_DOWNLOAD, "upgrade_time"),
+            ),
+            (
+                snapshot.get(catalog.SMART_FW_DOWNLOAD, "reboot_time"),
+                snapshot.get(catalog.CHIME_FW_DOWNLOAD, "reboot_time"),
+            ),
+        )
+    ]
+    if None in times:
+        log_unknown(
+            _LOGGER,
+            "%s holds a downloaded firmware without both of its installation and"
+            " restart times, a time missing counts as none",
+            snapshot.info.name,
+        )
+    return timedelta(
+        seconds=min(sum(filter(None, times)), _INSTALL_TIMEOUT.total_seconds())
     )
 
 
@@ -360,13 +413,15 @@ class TapoKasaUpdateEntityDescription(
 
     latest_fn gives the version offered and notes_fn its release notes, both
     None when nothing is offered. progress_fn tells whether the device
-    reports an upgrade under way, percentage_fn how far it went, failure_fn
-    the failure it reports for its last upgrade, awaiting_fn whether it
-    waits for its hub to transfer the firmware, unknown_fn a state of the
-    upgrade it reports that none of these knows, and auto_update_fn whether
-    it installs new firmware by itself. Without the last ones, the entity
-    shows no percentage, sees no failure, never waits for a hub and reports
-    no automatic update.
+    reports an upgrade under way, percentage_fn how far it went,
+    downloaded_fn how long the device takes to install a firmware it holds
+    downloaded, None when it holds none, failure_fn the failure it reports
+    for its last upgrade, awaiting_fn whether it waits for its hub to
+    transfer the firmware, unknown_fn a state of the upgrade it reports that
+    none of these knows, and auto_update_fn whether it installs new firmware
+    by itself. Without the last ones, the entity shows no percentage, sees
+    no firmware held downloaded and no failure, never waits for a hub and
+    reports no automatic update.
 
     check is what a firmware check sends: a request that makes the device
     ask the vendor cloud for new firmware, sent on a schedule and on demand,
@@ -380,6 +435,7 @@ class TapoKasaUpdateEntityDescription(
     notes_fn: Callable[[TapoKasaSnapshot], str | None]
     progress_fn: Callable[[TapoKasaSnapshot], bool]
     percentage_fn: Callable[[TapoKasaSnapshot], int | None] | None = None
+    downloaded_fn: Callable[[TapoKasaSnapshot], timedelta | None] | None = None
     failure_fn: Callable[[TapoKasaSnapshot], TapoKasaTranslation | None] | None = None
     awaiting_fn: Callable[[TapoKasaSnapshot], bool] | None = None
     unknown_fn: Callable[[TapoKasaSnapshot], int | None] | None = None
@@ -404,6 +460,7 @@ _SMART_FIRMWARE: Final = TapoKasaUpdateEntityDescription(
     ),
     progress_fn=_smart_progress,
     percentage_fn=_smart_percentage,
+    downloaded_fn=_smart_downloaded,
     failure_fn=_smart_failure,
     awaiting_fn=_smart_awaiting,
     unknown_fn=_smart_unknown,
@@ -489,6 +546,14 @@ class TapoKasaUpdate(TapoKasaEntity, UpdateEntity):
     # which ends the wait of an installation still running.
     _removed = False
 
+    # Time a firmware the device holds downloaded counts as being installed,
+    # from when the device is first seen holding it: zero once that time is
+    # over, None while the device holds none.
+    _held: timedelta | None = None
+
+    # Cancels the end of that time once planned, None while none is planned.
+    _held_end: CALLBACK_TYPE | None = None
+
     def __init__(
         self,
         coordinator: TapoKasaCoordinator,
@@ -528,7 +593,13 @@ class TapoKasaUpdate(TapoKasaEntity, UpdateEntity):
             )
             | (UpdateEntityFeature.RELEASE_NOTES if notes else UpdateEntityFeature(0))
         )
-        self._attr_in_progress = self._installing or description.progress_fn(snapshot)
+        if (held := self._downloaded(snapshot)) is None:
+            self._held = None
+        elif self._held is None:
+            self._held = held + _HELD_MARGIN
+        self._attr_in_progress = (
+            self._installing or description.progress_fn(snapshot) or bool(self._held)
+        )
         self._attr_update_percentage = (
             percentage_fn(snapshot)
             if (percentage_fn := description.percentage_fn)
@@ -575,18 +646,59 @@ class TapoKasaUpdate(TapoKasaEntity, UpdateEntity):
     async def async_will_remove_from_hass(self) -> None:
         """Stop waiting for the end of an installation still running."""
         self._removed = True
+        self._async_cancel_held_end()
         await super().async_will_remove_from_hass()
+
+    @callback
+    @override
+    def _handle_coordinator_update(self) -> None:
+        """Apply the latest snapshot, then plan the end of a firmware held."""
+        super()._handle_coordinator_update()
+        self._async_plan_held_end()
+
+    @callback
+    def _async_plan_held_end(self) -> None:
+        """Plan when a firmware held downloaded stops counting as being installed.
+
+        The end is planned once, after the device was first seen holding the
+        firmware, and dropped once the device holds it no longer.
+        """
+        if self._held is None:
+            self._async_cancel_held_end()
+        elif self._held and self._held_end is None:
+            self._held_end = async_call_later(
+                self.hass,
+                self._held,
+                HassJob(self._async_held_over, cancel_on_shutdown=True),
+            )
+
+    @callback
+    def _async_held_over(self, _now: datetime) -> None:
+        """Show that a firmware held downloaded waits to be installed."""
+        self._held_end = None
+        self._held = timedelta()
+        self._handle_coordinator_update()
+
+    @callback
+    def _async_cancel_held_end(self) -> None:
+        """Cancel the planned end of the time a held firmware counts as installed."""
+        if self._held_end is not None:
+            self._held_end()
+            self._held_end = None
 
     @override
     async def async_added_to_hass(self) -> None:
         """Plan the firmware checks of the device, while the entity exists.
 
-        A check that reads the offer is not planned: the device reads it
-        daily on its own, a hub and the devices it pairs within the time
-        limit of slow reads, which keeps the checks of the many devices a
-        hub pairs from holding it up all at once.
+        The end of the time a firmware the device was seen holding
+        downloaded counts as being installed is planned as well. A check
+        that reads the offer is not planned: the device reads it daily on
+        its own, a hub and the devices it pairs within the time limit of
+        slow reads, which keeps the checks of the many devices a hub pairs
+        from holding it up all at once.
         """
         await super().async_added_to_hass()
+        self._async_plan_held_end()
         if isinstance(self.entity_description.check, TapoKasaRequest):
             self.async_on_remove(
                 async_call_later(
@@ -698,19 +810,20 @@ class TapoKasaUpdate(TapoKasaEntity, UpdateEntity):
         """Install the firmware offered and wait for the end of the upgrade.
 
         The device is read until it runs another firmware. Once the grace
-        period passed, a device that reports no upgrade under way and still
-        runs the same firmware failed to install it: when it reports a
-        failure it did not report before, or else when it came back from a
-        refresh that failed, such as a restart. A device that waits for its
-        hub to transfer the firmware when the time limit comes is left to
-        it. The firmware check is sent again after a success, so that the
-        offer of the new firmware replaces the old one, unless the entry
-        reloads for the new firmware, which reads the device again. The wait
-        ends when the entity is removed, since the coordinator no longer
-        reads the device: successfully when the device was last read with
-        another firmware, as when its entry reloads for it, with an error
-        otherwise. The entity that replaces it shows the outcome and checks
-        for firmware on its own.
+        period passed, a device that reports no upgrade under way, holds no
+        downloaded firmware and still runs the same firmware failed to
+        install it: when it reports a failure it did not report before, or
+        else when it came back from a refresh that failed, such as a
+        restart. A device that waits for its hub to transfer the firmware
+        when the time limit comes is left to it. The firmware check is sent
+        again after a success, so that the offer of the new firmware
+        replaces the old one, unless the entry reloads for the new firmware,
+        which reads the device again. The wait ends when the entity is
+        removed, since the coordinator no longer reads the device:
+        successfully when the device was last read with another firmware, as
+        when its entry reloads for it, with an error otherwise. The entity
+        that replaces it shows the outcome and checks for firmware on its
+        own.
         """
         description = self.entity_description
         coordinator = self.coordinator
@@ -743,6 +856,7 @@ class TapoKasaUpdate(TapoKasaEntity, UpdateEntity):
                     cleared = cleared or failure is None
                     if (
                         not description.progress_fn(snapshot)
+                        and self._downloaded(snapshot) is None
                         and monotonic() - accepted >= _INSTALL_GRACE
                     ):
                         if cleared and failure is not None:
@@ -777,6 +891,14 @@ class TapoKasaUpdate(TapoKasaEntity, UpdateEntity):
             None
             if (failure_fn := self.entity_description.failure_fn) is None
             else failure_fn(snapshot)
+        )
+
+    def _downloaded(self, snapshot: TapoKasaSnapshot) -> timedelta | None:
+        """Return how long the device takes to install a firmware it holds, if any."""
+        return (
+            None
+            if (downloaded_fn := self.entity_description.downloaded_fn) is None
+            else downloaded_fn(snapshot)
         )
 
     def _awaiting(self, snapshot: TapoKasaSnapshot) -> bool:

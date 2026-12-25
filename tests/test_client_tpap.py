@@ -28,15 +28,18 @@ from custom_components.tapo_kasa.client.const import (
     CONNECTION_PAUSE,
     HIGHEST_PORT,
     LOCKOUT_DELAY,
+    RETRY_PAUSE,
 )
 from custom_components.tapo_kasa.client.errors import (
     TapoKasaAuthError,
+    TapoKasaCompatibilityError,
     TapoKasaConnectionError,
     TapoKasaDeviceError,
     TapoKasaError,
     TapoKasaLockoutError,
     TapoKasaResponseError,
     TapoKasaRetryableError,
+    TapoKasaSessionLostError,
     TapoKasaTimeoutError,
     TapoKasaUnsupportedError,
 )
@@ -481,6 +484,39 @@ async def test_requests_as_the_device_expects_them(
     )
 
 
+async def test_camera_requests_on_connections_of_their_own(
+    transport: TapoKasaTpapTransport,
+    wire: TpapWire,
+    aioclient_mock: AiohttpClientMocker,
+) -> None:
+    """Test that every request to a camera asks it to close its connection.
+
+    Camera hubs close theirs after each answer whatever they announce, so
+    the login steps and the frames alike go on connections of their own.
+    """
+    assert await transport.async_send(LED_REQUEST) == LED_ANSWER
+    assert await transport.async_send(LED_REQUEST) == LED_ANSWER
+
+    assert [
+        headers.getall("Connection", []) for *_, headers in aioclient_mock.mock_calls
+    ] == [["close"]] * (len(wire.exchanges) + len(wire.frames))
+
+
+async def test_smart_requests_keep_their_connection(
+    smart_transport: TapoKasaTpapTransport,
+    smart_wire: TpapWire,
+    aioclient_mock: AiohttpClientMocker,
+) -> None:
+    """Test that the requests to a SMART device leave its connection open."""
+    assert await smart_transport.async_send(INFO) == INFO_ANSWER
+    assert await smart_transport.async_send(INFO) == INFO_ANSWER
+
+    assert len(aioclient_mock.mock_calls) == len(smart_wire.exchanges) + 2
+    assert not any(
+        headers.getall("Connection", []) for *_, headers in aioclient_mock.mock_calls
+    )
+
+
 async def test_plain_http_connection(
     session: ClientSession, wire: TpapWire, aioclient_mock: AiohttpClientMocker
 ) -> None:
@@ -693,7 +729,8 @@ async def test_wrong_password(
     """Test that both forms are presented once, then the credentials refused.
 
     No other proof follows on the transport: every later attempt fails at
-    once with the same refusal.
+    once with the same refusal. A camera whose third-party compatibility
+    setting is off answers the same way, and is reported the same way.
     """
     wire.refusal_code = refusal_code
     transport = TapoKasaTpapTransport(
@@ -882,8 +919,10 @@ async def test_lockout_of_unknown_length(
         (SHARE, {"error_code": -40412}, TapoKasaAuthError, -40412),
         (SHARE, {"error_code": -1501, "result": {}}, TapoKasaAuthError, -1501),
         # Refusals that say nothing about the credentials.
-        (REGISTER, {"error_code": -40209}, TapoKasaDeviceError, -40209),
-        (REGISTER, {"error_code": -40209, "result": {}}, TapoKasaDeviceError, -40209),
+        (REGISTER, {"error_code": -40210}, TapoKasaDeviceError, -40210),
+        (SHARE, {"error_code": -40209}, TapoKasaDeviceError, -40209),
+        (SHARE, {"error_code": -40209, "result": {}}, TapoKasaDeviceError, -40209),
+        (SHARE, {"error_code": -40211}, TapoKasaDeviceError, -40211),
         (SHARE, {"error_code": -40210}, TapoKasaDeviceError, -40210),
         (SHARE, {"error_code": -1, "data": {"code": [5]}}, TapoKasaDeviceError, -1),
     ],
@@ -969,13 +1008,64 @@ async def test_http_status_of_a_login_answer_is_ignored(
     transport: TapoKasaTpapTransport, wire: TpapWire
 ) -> None:
     """Test that a refusal is read from the body whatever the HTTP status."""
-    wire.script(REGISTER, Status(401, b'{"error_code":-40209}'))
+    wire.script(SHARE, Status(401, b'{"error_code":-40209}'))
 
     with pytest.raises(TapoKasaDeviceError) as raised:
         await transport.async_send(LED_REQUEST)
 
     assert type(raised.value) is TapoKasaDeviceError
     assert raised.value.code == -40209
+
+
+@pytest.mark.parametrize(
+    ("answer", "code"),
+    [
+        ({"error_code": -40211}, -40211),
+        ({"error_code": -40209}, -40209),
+        ({"error_code": -40209, "result": {}}, -40209),
+        (Status(401, b'{"error_code":-40211}'), -40211),
+    ],
+    ids=["missing_params", "invalid_arguments", "with_result", "unauthorized"],
+)
+async def test_camera_register_refused_for_third_party_compatibility(
+    transport: TapoKasaTpapTransport, wire: TpapWire, answer: Scripted, code: int
+) -> None:
+    """Test a camera that refuses the registration before any proof.
+
+    The refusal, as missing parameters or invalid arguments, says nothing
+    about the password: it is reported as the third-party compatibility
+    setting of the camera, with the refusal as its cause, and the next
+    attempt logs in once the camera lets the client in.
+    """
+    wire.script(REGISTER, answer)
+
+    with pytest.raises(TapoKasaCompatibilityError) as raised:
+        await transport.async_send(LED_REQUEST)
+
+    assert isinstance(cause := raised.value.__cause__, TapoKasaDeviceError)
+    assert (cause.code, cause.method) == (code, "login")
+    assert len(wire.steps(REGISTER)) == 1
+    assert not wire.steps(SHARE)
+    assert await transport.async_send(LED_REQUEST) == LED_ANSWER
+
+
+@pytest.mark.parametrize("code", [-40211, -40209])
+async def test_smart_register_refused_as_a_request_it_cannot_use(
+    smart_transport: TapoKasaTpapTransport, smart_wire: TpapWire, code: int
+) -> None:
+    """Test that a SMART device refusing the registration that way gives its code.
+
+    Only the refusal of a camera is reported as its third-party
+    compatibility setting.
+    """
+    smart_wire.script(REGISTER, {"error_code": code})
+
+    with pytest.raises(TapoKasaDeviceError) as raised:
+        await smart_transport.async_send(INFO)
+
+    assert type(raised.value) is TapoKasaDeviceError
+    assert (raised.value.code, raised.value.method) == (code, "login")
+    assert not smart_wire.steps(SHARE)
 
 
 @pytest.mark.parametrize(
@@ -1296,8 +1386,18 @@ async def test_requests_are_sent_one_at_a_time(
         ({"error_code": -40401}, -40401),
         ({"error_code": -40421}, -40421),
         ({"error_code": -40420}, -40420),
+        ({"error_code": -40418}, -40418),
         ({"error_code": -1}, -1),
         ({"error_code": 9999}, 9999),
+        ({"error_code": -2101}, -2101),
+        (
+            {
+                "error_code": -2101,
+                "error_info": {"lockedMinute": 0, "remainAttempts": 4},
+            },
+            -2101,
+        ),
+        ({"error_code": -2101, "error_info": {"lockedMinute": "3"}}, -2101),
         (Status(401), 0),
         (Status(401, b"Unauthorized"), 0),
         (Status(401, b'{"error_code":-40209}'), -40209),
@@ -1308,11 +1408,16 @@ async def test_requests_are_sent_one_at_a_time(
 async def test_lost_session_is_dropped_and_reported(
     transport: TapoKasaTpapTransport, wire: TpapWire, answer: Scripted, code: int
 ) -> None:
-    """Test that a refusal a new session can clear ends the session as retryable."""
+    """Test that a frame refused for its session ends the session as lost.
+
+    The device turned the frame down before opening it, which the error
+    tells. The code of too many attempts is one of those refusals unless it
+    tells minutes or no attempt left.
+    """
     await transport.async_send(LED_REQUEST)
     wire.script(FRAME, answer)
 
-    with pytest.raises(TapoKasaRetryableError) as raised:
+    with pytest.raises(TapoKasaSessionLostError) as raised:
         await transport.async_send(LED_REQUEST)
 
     assert (raised.value.code, raised.value.method) == (code, None)
@@ -1363,11 +1468,27 @@ async def test_frame_the_device_cannot_verify(
     ("answer", "seconds", "code"),
     [
         ({"error_code": -40404, "data": {"sec_left": 120}}, 120, -40404),
+        ({"error_code": -40404}, 0, -40404),
         ({"error_code": -2101, "error_info": {"lockedMinute": 3}}, 180, -2101),
-        ({"error_code": -2101}, 0, -2101),
+        ({"error_code": -2101, "error_info": {"remainAttempts": 0}}, 0, -2101),
+        (
+            {
+                "error_code": -2101,
+                "error_info": {"lockedMinute": 0, "remainAttempts": 0},
+            },
+            0,
+            -2101,
+        ),
         (Status(401, b'{"error_code":-40404}'), 0, -40404),
     ],
-    ids=["seconds", "minutes", "untold", "unauthorized"],
+    ids=[
+        "seconds",
+        "blocked_untold",
+        "minutes",
+        "no_attempt_left",
+        "no_minute_nor_attempt_left",
+        "unauthorized",
+    ],
 )
 async def test_lockout_answered_to_a_frame(
     session: ClientSession,
@@ -1411,6 +1532,45 @@ async def test_lockout_answered_to_a_frame(
 
     clock.now += 1
     assert await transport.async_send(LED_REQUEST) == LED_ANSWER
+
+
+@pytest.mark.parametrize(
+    "answer",
+    [
+        {"error_code": -2101},
+        {"error_code": -2101, "error_info": {"lockedMinute": 0, "remainAttempts": 4}},
+        {"error_code": -40418},
+    ],
+    ids=["attempts_untold", "attempts_left", "unknown_session"],
+)
+async def test_frame_refused_for_its_session_read_again(
+    transport: TapoKasaTpapTransport,
+    wire: TpapWire,
+    caplog: pytest.LogCaptureFixture,
+    answer: Scripted,
+) -> None:
+    """Test that a read whose frame the device refused for its session goes again.
+
+    The read is sent again on a new login after the pause of a lost session,
+    and succeeds: nothing suspends the logins, and nothing is logged as a
+    warning.
+    """
+    pauses: list[float] = []
+
+    async def pause(delay: float) -> None:
+        """Record one pause of the request layer."""
+        pauses.append(delay)
+
+    protocol = TapoKasaProtocol(transport, TapoKasaDialect.CAMERA, pause=pause)
+    assert await protocol.async_call("getLedStatus", LED_PARAMS) == LED_RESULT
+    wire.script(FRAME, answer)
+
+    assert await protocol.async_call("getLedStatus", LED_PARAMS) == LED_RESULT
+
+    assert (wire.logins, pauses) == (2, [RETRY_PAUSE])
+    assert not [record for record in caplog.records if record.levelno > logging.INFO]
+    assert await protocol.async_call("getLedStatus", LED_PARAMS) == LED_RESULT
+    assert wire.logins == 2
 
 
 @pytest.mark.parametrize("code", [-40209, -40106, 40108, -71103])
@@ -2004,13 +2164,30 @@ async def test_smart_unknown_credential_forms(
         {"result": {"tpap": {"pake": [2, 5]}}},
         {"error_code": 0, "result": {"tpap": "unexpected"}},
         {"error_code": 0, "result": {"tpap": {"pake": [2], "tls": 0, "dac": 0}}},
+        {"error_code": 0, "result": {"tpap": {"pake": [2], "dac": 1}}},
+        {
+            "error_code": 0,
+            "result": {"tpap": {"dac": 0, "noc": 0, "pake": [2], "port": 80}},
+        },
     ],
-    ids=["offered", "compatibility_on", "defaults", "not_an_object", "no_port"],
+    ids=[
+        "offered",
+        "compatibility_on",
+        "defaults",
+        "not_an_object",
+        "no_port",
+        "attestation_certificate",
+        "no_certificate",
+    ],
 )
 async def test_smart_discover_offers_the_login(
     smart_transport: TapoKasaTpapTransport, smart_wire: TpapWire, discovery: JsonObject
 ) -> None:
-    """Test the discover answers under which a hub is logged in, once."""
+    """Test the discover answers under which a hub is logged in, once.
+
+    The certificates a hub announces take no part: the client asks for
+    none, so the share carries no nonce of a certificate check.
+    """
     smart_wire.discovery = discovery
 
     assert await smart_transport.async_send(INFO) == INFO_ANSWER
@@ -2019,6 +2196,10 @@ async def test_smart_discover_offers_the_login(
 
     assert len(smart_wire.steps(DISCOVER)) == 1
     assert smart_wire.logins == 2
+    assert all(
+        set(exchange.params) == {"sub_method", "user_share", "user_confirm"}
+        for exchange in smart_wire.steps(SHARE)
+    )
 
 
 @pytest.mark.parametrize(
@@ -2040,7 +2221,9 @@ async def test_smart_discover_offers_the_login(
         {"result": {"tpap": {"pake": [2], "tls": "0"}}},
         {"result": {"tpap": {"pake": [2], "tls": False}}},
         {"result": {"tpap": {"pake": [2], "tls": None}}},
-        {"result": {"tpap": {"pake": [2], "dac": 1}}},
+        {"result": {"tpap": {"pake": [2], "tls": 2, "dac": 1, "noc": 1}}},
+        {"result": {"tpap": {"pake": [0, 2], "dac": 1, "noc": 1}}},
+        {"result": {"tpap": {"pake": [1], "dac": 1}}},
         {"result": {"tpap": {"pake": [2], "port": 443}}},
         {"result": {"tpap": {"pake": [2], "port": "80"}}},
     ],
@@ -2075,8 +2258,9 @@ FORWARDED_PORT: Final = 8080
             "error_code": 0,
             "result": {"tpap": {"pake": [2], "tls": 0, "port": FORWARDED_PORT}},
         },
+        {"error_code": 0, "result": {"tpap": {"pake": [2], "dac": 1, "noc": 1}}},
     ],
-    ids=["usual_port", "defaults", "other_usual_port", "same_port"],
+    ids=["usual_port", "defaults", "other_usual_port", "same_port", "certificate"],
 )
 async def test_smart_login_through_a_port_of_the_user(
     session: ClientSession, smart_wire: TpapWire, discovery: JsonObject
@@ -2114,7 +2298,6 @@ async def test_smart_login_through_a_port_of_the_user(
             "result": {"tpap": {"pake": [2], "tls": 1, "port": FORWARDED_PORT}},
         },
         {"error_code": 0, "result": {"tpap": {"pake": [0, 2]}}},
-        {"error_code": 0, "result": {"tpap": {"pake": [2], "dac": 1}}},
         {"error_code": 0, "result": {"tpap": {"pake": [2], "port": 0}}},
         {"error_code": 0, "result": {"tpap": {"pake": [2], "port": HIGHEST_PORT + 1}}},
         {"error_code": -40211},
@@ -2123,7 +2306,6 @@ async def test_smart_login_through_a_port_of_the_user(
         "tls",
         "tls_same_port",
         "setup_mode",
-        "certificate",
         "no_port",
         "port_out_of_range",
         "refused",

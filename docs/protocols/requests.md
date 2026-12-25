@@ -391,9 +391,11 @@ Integration (`_camera_relay`, `_relay_code`, `_async_relay`,
   only when the hub answers exactly one element per relay and no element
   proves to answer another relay (only the answer of `get_device_info` names
   its device, by `device_id`). Otherwise each relay is sent again alone,
-  for a read. A write is never sent twice: its relays travel once, and a
-  relay left without an answer gets `CODE_NOT_QUERIED` (`-100001`).
-  Implemented.
+  for a read. The relays of a write travel once, and a relay left without
+  an answer gets `CODE_NOT_QUERIED` (`-100001`); the batch is sent again,
+  once, on a new session only when the hub refuses it at its top with a
+  code that can only tell a lost session, which shows that it ran none of
+  its relays. Implemented.
 - The code of a relay is `result.err_code` when the element has one,
   otherwise the element's `error_code`; a relay without either cannot be
   read (`TapoKasaResponseError`). A non-zero relay code becomes the outcome of
@@ -559,16 +561,17 @@ Where a code is read decides what it does (`_guard`, `_async_batch`,
 | Place | Code in | Effect |
 |---|---|---|
 | Top of a batch sent directly | `RATE_CODES` | `TapoKasaRateError`: the query is sent again once after `RETRY_PAUSE` (1 s), on the same session, writes included. |
-| Top of a batch sent directly | `RETRYABLE_CODES` | `TapoKasaRetryableError`: session forgotten; a read is attempted again on a new session (see [Retries](#retries)). |
+| Top of a batch sent directly | `SESSION_CODES` | `TapoKasaSessionLostError`: session forgotten; the query is attempted again on a new session, a read with attempts left and a write once, since the device ran nothing (see [Retries](#retries)). |
+| Top of a batch sent directly | other `RETRYABLE_CODES` (`-1001`, `-40210`) | `TapoKasaRetryableError`: session forgotten; a read is attempted again on a new session, a write is raised. |
 | Top of a batch sent directly | `AUTH_CODES` | `TapoKasaAuthError`: query fails and the refusal is handed to the transport, which then sends no login on that connection (see [Transports](transports.md#login-guard-and-suspended-logins)); reauthentication. |
 | Top of a batch sent directly | `LOCKOUT_CODES` | `TapoKasaLockoutError` with the seconds the answer tells (`sec_left`, `lockedMinute`): query fails; the suspension is remembered for the device and no login is sent to it while it lasts, 30 minutes when untold, and an answer that tells none raises the lockout with the seconds left of the suspension it starts or of the one already remembered (see [Transports](transports.md#login-guard-and-suspended-logins)). |
 | Top of a batch sent directly | `1200` | Both dialects: the methods of the batch are sent alone, on the same session, in the same attempt; batches are not given up. |
 | Top of a batch sent directly | `-1003` | SMART: batches given up for a while (see [Fallback and re-arm](#fallback-and-re-arm)) and the methods sent alone in the same attempt. Camera: the refusal fails the query. |
 | Top of a batch sent directly | any other non-zero code | The refusal of `multipleRequest` fails the query. |
 | No answer in time to a batch sent directly | — | SMART: batches given up for a while; the query fails with `TapoKasaTimeoutError`, and the next attempt sends each method alone. Camera: the query fails. |
-| Top of a single request sent directly, when the attempt sent no batch | `RATE_CODES` / `SESSION_CODES` / `AUTH_CODES` / `LOCKOUT_CODES` | As above (repeat once / retryable / authentication / suspension). The narrower set keeps a method the device does not have from costing new sessions. |
+| Top of a single request sent directly, when the attempt sent no batch | `RATE_CODES` / `SESSION_CODES` / `AUTH_CODES` / `LOCKOUT_CODES` | As above (repeat once / session lost / authentication / suspension). The narrower set keeps a method the device does not have from costing new sessions. |
 | Top of a single request otherwise, and batch elements | any non-zero code | Outcome of that method only, of the class of [Classes of refused methods](#classes-of-refused-methods). The query and the session go on. |
-| Top of a relay batch of the parent (outer `multipleRequest` of relays) | `RATE_CODES` / `SESSION_CODES` / `AUTH_CODES` | Query fails as for a direct request; a `-40109` in a write is the refusal of every method instead, never sent again. |
+| Top of a relay batch of the parent (outer `multipleRequest` of relays) | `RATE_CODES` / `SESSION_CODES` / `AUTH_CODES` | Query fails as for a direct request; a `-40109` in a write is the refusal of every method instead, never sent again, while a code of `SESSION_CODES` has the batch of a write sent once more on a new session, since the parent ran none of its relays. |
 | Top of a relay batch of the parent, other code | any non-zero code, `LOCKOUT_CODES` included | The code of every relay it held: a code of suspended logins there is the verdict of the parent on the relays, never a suspension of its logins. |
 | Top of a `control_child` relay (parent's code) | `RATE_CODES` / `SESSION_CODES` / `AUTH_CODES` | Query fails as for a direct request. A code of `LOCKOUT_CODES` there is the refusal of every method of the relay, as any other code. |
 | Code of a relay (parent's verdict, other code) | `RATE_CODES` | The query fails and is sent again once after a pause; in a write, the refusal of the method instead. |
@@ -619,34 +622,34 @@ as any other failure (see [Lists](#lists)).
 | Code | Meaning | Seen in | Reaction |
 |---|---|---|---|
 | `0` | Success | Everywhere | Result used. |
-| `9999` | Session timed out | SMART devices, top of any answer | Retryable: new session, query again. |
+| `9999` | Session timed out | SMART devices, top of any answer | Session lost before the request ran (`SESSION_CODES`, `TapoKasaSessionLostError`): new session, query again, a write once. |
 | `1000` | No transport | SMART | Refused method. |
 | `1001` | Command cancelled | SMART | Refused method. |
-| `1002` | Transport not available | SMART | Retryable. |
-| `1003` | Credentials unknown to the transport; also what SPAKE2+-only firmware answers to the AES key exchange, and to `discover` when it offers nothing | SMART login, handshakes | At the AES key exchange: `TapoKasaUnsupportedError(scheme="tpap")`, the device is identified again (see [Discovery](discovery.md#identification-again-after-a-firmware-update)). At the AES login: the session is lost (`TapoKasaRetryableError`). Anywhere else: authentication failure, reauthentication. |
+| `1002` | Transport not available | SMART | Session lost before the request ran (`SESSION_CODES`): new session, query again, a write once. |
+| `1003` | Credentials unknown to the transport; also what firmware that moved to SPAKE2+ answers to the AES key exchange while Third-Party Compatibility keeps that scheme announced (HS200 on 1.4.0), and what firmware without SPAKE2+ answers to `discover` (L530) | SMART login, handshakes | At the AES key exchange: `TapoKasaUnsupportedError(scheme="tpap")`, the device is identified again (see [Discovery](discovery.md#identification-again-after-a-firmware-update)). At the AES login: the session is lost (`TapoKasaRetryableError`). Anywhere else: authentication failure, reauthentication. |
 | `1100` | Handshake failed | SMART | Authentication failure. |
 | `1111` | Login failed | SMART | Authentication failure. |
-| `1112` | HTTP transport failed | SMART | Retryable. |
+| `1112` | HTTP transport failed | SMART | Session lost before the request ran (`SESSION_CODES`): new session, query again, a write once. |
 | `1200` | Multiple request failed: the batch did not run as a whole | SMART and camera, top of a batch | The methods of the batch are sent alone in the same attempt; batches are not given up. Unconfirmed: which models answer it. |
-| `-1` | General failure; on cameras also a failed tag check (`"msg":"Check tapo tag failed"`) | Top of a camera answer | Retryable (`SESSION_CODES`). |
+| `-1` | General failure; on cameras also a failed tag check (`"msg":"Check tapo tag failed"`) | Top of a camera answer | Session lost before the request ran (`SESSION_CODES`): new session, query again, a write once. |
 | `-1005` | AES decoding failed: the request was encrypted with keys of another account | Top | Authentication failure. |
 | `-1501` | Login error, account not accepted | SMART login | Authentication failure. |
-| `-2101` | SPAKE2+ attempt limit: logins suspended, for `lockedMinute` minutes (under `error_info`, `data`, `result` or `result.data`), with the attempts left in `remainAttempts`; in feature answers, account error | TPAP login, `discover` | At a login, and at the top of an answer of the device itself (a single request, a batch, a TPAP frame refused in clear text): `TapoKasaLockoutError` for `lockedMinute` × 60 s; when the reply tells no duration the client assumes 1800 s (`LOCKOUT_DELAY`) and logs it once at warning level. No login reaches the device until the end, whatever the connection or the identification that sends it. `remainAttempts` is not read. As the code of a method inside a batch or of a relay: refused method. See [TPAP](tpap.md#lockout). |
+| `-2101` | SPAKE2+ attempt limit: logins suspended, for `lockedMinute` minutes (under `error_info`, `data`, `result` or `result.data`), with the attempts left in `remainAttempts`; in feature answers, account error. On a TPAP frame refused in clear text without those details, a session the device dropped | TPAP login, `discover`, TPAP frame | At a login, and at the top of an answer of the device itself (a single request, a batch): `TapoKasaLockoutError` for `lockedMinute` × 60 s; when the reply tells no duration the client assumes 1800 s (`LOCKOUT_DELAY`) and logs it once at warning level. No login reaches the device until the end, whatever the connection or the identification that sends it. On a TPAP frame refused in clear text, a lockout only when `error_info` tells `lockedMinute` above 0 or `remainAttempts` 0; otherwise the session is lost before the request ran (`TapoKasaSessionLostError`): new session, query again, a write once. As the code of a method inside a batch or of a relay: refused method. See [TPAP](tpap.md#lockout). |
 | `-2201`, `-2202` | SPAKE2+: cipher suites, passcode type not supported (in feature answers: statistics error, statistics not saved) | `pake_register` | At the login: `TapoKasaUnsupportedError(scheme="tpap")`, the integration cannot finish this login. Elsewhere: refused method. |
 | `-2203` | SPAKE2+: wrong credentials | `pake_share` (SMART) | Authentication failure (`AUTH_CODES`), reauthentication. |
-| `-2402` | SPAKE2+ session invalid | TPAP frame (SMART) | Retryable (`SESSION_CODES`): the session is forgotten and a read is attempted again on a new one. |
-| `-40209` | Invalid arguments; invalid login credentials; `discover` refused | Camera, login | Method answer: `TapoKasaInvalidParamsError`, translation key `invalid_params` with the method. Login: see [Camera HTTPS control channel](camera-channel.md#login-error-codes). `discover`: no SPAKE2+ offer. |
-| `-40211` | Missing necessary parameters, answered to the first login request. Three causes: the request carried no `cnonce`; the account-wide Third-Party Compatibility option is off or was not applied to this device; firmware that only accepts SPAKE2+. Unconfirmed: the option is left unapplied when the device was offline while it was turned on, and turning it off and on while the device is online, then closing the Tapo app, cures it; a first login request before and after that remedy would confirm it. See [Camera HTTPS control channel](camera-channel.md#login-error-codes) | Camera login | The `discover` request follows at once. A device that offers SPAKE2+ there raises `TapoKasaUnsupportedError(scheme="tpap")`: the configuration flow logs in with TPAP, a loaded entry is identified again. A device that offers nothing raises `TapoKasaCompatibilityError`: the configuration flow shows `third_party_compatibility`, and a loaded entry raises the repair issue of that name and retries its setup after 30 s at least. Implemented. |
-| `-40401` | Session expired (invalid `stok`); during a login, an invitation to the plain-hash login or a refused proof | Camera, TPAP | Retryable on a session; see [Camera HTTPS control channel](camera-channel.md#login-error-codes) for logins. |
-| `-40404` | Device blocked after failed logins; the seconds left are in `sec_left`, under `data` or `error_info` on some firmware and under `result` on others. Unconfirmed: during a lockout, `pake_register` of a C120 and a C121 on 1.9.4 answers `{"error_code": -40404, "result": {"sec_left": 166}}`, and the older camera login places `sec_left` under `result` too; a login attempt during a lockout on such firmware would confirm it | Camera login, TPAP | `TapoKasaLockoutError`, no login sent until the end, 1800 s (`LOCKOUT_DELAY`) when no `sec_left` is told; `sec_left` is looked for in `error_info`, `data`, `result` and `result.data` (`client/transport.py`). The same at the top of an answer of the device itself; as the code of a relay, the refusal of its methods. |
+| `-2402` | SPAKE2+ session invalid | TPAP frame (SMART) | Session lost before the request ran (`SESSION_CODES`, `TapoKasaSessionLostError`): the session is forgotten and the query is attempted again on a new one, a write once. |
+| `-40209` | Invalid arguments; invalid login credentials; `discover` refused; `pake_register` refused by a camera | Camera, login | Method answer: `TapoKasaInvalidParamsError`, translation key `invalid_params` with the method. Login: see [Camera HTTPS control channel](camera-channel.md#login-error-codes). `discover` of a camera: no offer, the camera takes the SPAKE2+ login with the usual settings of the cameras. `pake_register` of a camera: `TapoKasaCompatibilityError`, the third-party compatibility setting (see [TPAP](tpap.md#how-the-integration-chooses-tpap)). |
+| `-40211` | Missing necessary parameters, answered to the first login request. Three causes: the request carried no `cnonce`; the account-wide Third-Party Compatibility option is off or was not applied to this device; firmware that only accepts SPAKE2+. The option can stay unapplied on one device while an identical one on the same firmware has it (two C121 on 1.9.4); turning it off and on while the device is online cures it at once. Unconfirmed: that the device was offline when it was turned on. See [Camera HTTPS control channel](camera-channel.md#login-error-codes) | Camera login | Firmware that answers it, whatever the cause, only takes the SPAKE2+ login from local applications: the passthrough login raises `TapoKasaUnsupportedError(scheme="tpap")` at once, without any other request; the configuration flow logs in with TPAP, a loaded entry is identified again for that login. The identification sends `discover` for the settings the camera offers, and takes the usual settings of the cameras when the camera offers none or refuses the request (`-40209` included). The SPAKE2+ login then tells the setting apart: a camera that refuses `pake_register` itself with `-40211` or `-40209` raises `TapoKasaCompatibilityError` (the configuration flow shows `third_party_compatibility`, and a loaded entry raises the repair issue of that name at once and retries its setup after 30 s at least); a camera whose setting is off takes the register and refuses every proof as a wrong password, which is reported as refused credentials (the reauthentication form names the setting). Implemented. |
+| `-40401` | Session expired (invalid `stok`); during a login, an invitation to the plain-hash login or a refused proof | Camera, TPAP | On a session, lost before the request ran (`SESSION_CODES`): new session, query again, a write once; see [Camera HTTPS control channel](camera-channel.md#login-error-codes) for logins. |
+| `-40404` | Device blocked after failed logins; the seconds left are in `sec_left`, under `data` or `error_info` on some firmware and under `result` on others: during a lockout, `pake_register` of a C120 and a C121 on 1.9.4 answers `{"error_code":-40404,"result":{"sec_left":166}}`. Unconfirmed: that the older camera login places `sec_left` under `result` too | Camera login, TPAP | `TapoKasaLockoutError`, no login sent until the end, 1800 s (`LOCKOUT_DELAY`) when no `sec_left` is told; `sec_left` is looked for in `error_info`, `data`, `result` and `result.data` (`client/transport.py`). The same at the top of an answer of the device itself; as the code of a relay, the refusal of its methods. |
 | `-40405` … `-40409` | Factory state, out of limit, other error, system blocked, nonce expired | Camera login | Refused method. |
-| `-40411`, `-60502` | Account name refused. `-60502` (unknown user name) comes inside `result.data.code` of an outer `-40401`. Unconfirmed: the secure login answers it whenever the name is not `admin` (the account e-mail address was refused by a C200 on 1.3.17, an H200 and an H500), while a D235 on 1.2.2 accepted the e-mail address and refused `admin` | Camera login | Authentication failure; the integration always logs in as `admin`. |
+| `-40411`, `-60502` | Account name refused. Both come inside `result.data.code` of an outer `-40401`. The secure login refuses a name other than `admin`: a C200 (hardware 3.0, firmware 1.3.15) with `-40411` and `encrypt_type: ["1","2"]`, an H200 or an H500 with `-60502` and no `encrypt_type`. Unconfirmed: a D235 on 1.2.2 accepted the e-mail address and refused `admin` | Camera login | Authentication failure; the integration always logs in as `admin`. |
 | `-40412` | HomeKit login failed | Login | Authentication failure. |
-| `-40413` | Invalid nonce; also the challenge of the secure camera login | Camera | Retryable on a session; challenge during a login. |
+| `-40413` | Invalid nonce; also the challenge of the secure camera login | Camera | On a session, lost before the request ran (`SESSION_CODES`): new session, query again, a write once; challenge during a login. |
 | `-40414` | Login needs the local password | Camera login | Refused method. |
-| `-40418` | TPAP authentication failed | `pake_share` | Proof refused (next passcode form, then authentication failure). |
-| `-40420` | TPAP tag signature check failed | TPAP frame | Retryable. |
-| `-40421` | TPAP session token invalid | TPAP frame, top | Retryable. |
+| `-40418` | TPAP authentication failed; on a frame, a token that expired | `pake_share`, TPAP frame | At `pake_share`: proof refused (next passcode form, then authentication failure). On a frame refused in clear text: session lost before the request ran (`TapoKasaSessionLostError`), new session, query again, a write once. |
+| `-40420` | TPAP tag signature check failed | TPAP frame | Session lost before the request ran (`TapoKasaSessionLostError`): new session, query again, a write once. |
+| `-40421` | TPAP session token invalid | TPAP frame, top | Session lost before the request ran (`SESSION_CODES`, `TapoKasaSessionLostError`): new session, query again, a write once. |
 | `-60506` | Old password of the local account | Camera login | Refused method. |
 | `-80101` | Encryption not supported | Camera | Refused method. |
 | `-90000`, `-90001` | No password set on the device | Camera login | Refused method. |
@@ -713,11 +716,11 @@ as any other failure (see [Lists](#lists)).
 | `-71112` | Unconfirmed: answered to a recording search sent while the device starts or is browsed at start-up; its meaning is unknown | Recordings: raised without retry (`method_refused`) |
 | `-71105` | Playback search failed (also a day without recordings) | Recordings: search again with a new identifier |
 | `-52402` | Video on demand: invalid request | Media: see [Media](media.md) |
-| `-52405`, `-52407`, `-52419` | Too many requests, clients, HTTPS clients | Media |
+| `-52405`, `-52407`, `-52419` | Too many requests, clients, HTTPS clients | Media; `-52405` and `-52407` refuse the speaker with `media_player_busy` |
 | `-52411` | Talk already in use | Media |
-| `-52417`, `-52435` | Video on demand session occupied, full | Media |
+| `-52417`, `-52435` | Video on demand session occupied, full | Media; they refuse the speaker with `media_player_busy` |
 | `-52423` | Audio parameters invalid | Media |
-| `72102` | Quick response does not exist | `method_refused` |
+| `72102` | Quick response does not exist | `quick_response_unknown`; a doorbell reached directly is read again, which brings the responses it has |
 | `-72101` | Wired connection not found | `method_refused` |
 | `-63103` | Device name too long | `method_refused` |
 | `-40321` | IP address conflict | `method_refused` |
@@ -745,7 +748,13 @@ Device facts:
   A hub that relays to a paired device may have to wake it before it
   answers, and a read that asks the vendor cloud (the offer of a new
   firmware) answers only once the cloud did.
-- Some plugs (P100) close the connection after each request.
+- Some plugs (P100) and camera hubs (H200 on firmware 1.7.5, whose answers
+  announce `Connection: keep-alive`) close the connection after each
+  request: the next request written on that connection fails as a broken
+  connection.
+- A camera (C220 hardware 2.0 on firmware 1.3.1) polled every few seconds
+  resets its connection after 36 to 99 s and then refuses every new
+  connection for 8 to 9 s.
 - A write to an offline hub child is answered only after a long delay.
 
 Integration:
@@ -753,7 +762,7 @@ Integration:
 | Item | Value | Where |
 |---|---|---|
 | Time limit of one HTTP exchange (connection, TLS, request, complete answer) | 10 s (`DEFAULT_TIMEOUT`) | `client/http.py` (`async_post`) |
-| Attempts of one query | A read: 1 + `DEFAULT_RETRIES` (1) = 2, plus one repeat of a request refused for coming too soon. A write: 1, plus that repeat | `TapoKasaProtocol._async_attempts` |
+| Attempts of one query | A read: 1 + `DEFAULT_RETRIES` (1) = 2, plus one repeat of a request refused for coming too soon. A write: 1, plus that repeat, plus one more on a new session when the device refused the session before running it (`TapoKasaSessionLostError`). Read or write: sent again after pauses of 1, 2 and 4 s, apart from these attempts, when the device refused the connection (see [Retries](#retries)) | `TapoKasaProtocol._async_attempts` |
 | Pause before a new session | 1 s (`RETRY_PAUSE`) | `_async_renewed` |
 | Pause after a broken connection or a server error | 0.25 s (`CONNECTION_PAUSE`), same session | `_async_attempts` |
 | Pause before repeating a request refused for coming too soon | 1 s (`RETRY_PAUSE`), same session | `_async_attempts` |
@@ -1145,17 +1154,31 @@ Implemented.
 | Failure of an attempt | Session | Pause | Next |
 |---|---|---|---|
 | `TapoKasaRateError` (`-40109`) | Kept | 1 s | Sent again once, read or write; a second one is raised. |
-| `TapoKasaRetryableError` (lost session) | Forgotten | 1 s | A read with attempts left: again on a new session. A write: raised. |
+| `TapoKasaSessionLostError` (a session the device refused before running the request) | Forgotten | 1 s | A read with attempts left: again on a new session. A write: sent again once on a new session, whatever its attempts. |
+| Any other `TapoKasaRetryableError` (lost session) | Forgotten | 1 s | A read with attempts left: again on a new session. A write: raised. |
 | `TapoKasaTimeoutError` of a query to the device itself | Forgotten | 1 s | As for a lost session. |
 | `TapoKasaTimeoutError` of a relayed query | Kept | — | Raised: the parent was waiting for its child. |
-| `TapoKasaConnectionError` (other than a time-out; a server error included) | Kept | 0.25 s | A read with attempts left: again on the same session. A write: raised. |
+| `TapoKasaRefusedError` (connection refused by the device) | Kept | 1 s, 2 s, then 4 s | Read or write: sent again after each pause in turn, apart from the attempts, once a query of the protocol succeeded and as long as the pause ends before the time limit of the query; raised once the pauses are used up, and at once by a protocol that never got an answer. |
+| `TapoKasaConnectionError` (other than a refusal or a time-out; a server error included) | Kept | 0.25 s | A read with attempts left: again on the same session. A write: raised. |
 | `TapoKasaAuthError` (refused credentials) and its subclass `TapoKasaLockoutError` | Forgotten | — | Handed to the transport first (`note_refusal`): refused credentials keep every later login of the connection from being sent, a suspension is remembered for the device while it lasts. Raised at once. |
 | Any other `TapoKasaError` (refusal of a batch, unusable answer, unsupported scheme) | Forgotten | — | Raised at once. |
 
 - `DEFAULT_RETRIES` is 1: a read is attempted twice at most, the repeat of a
   request sent too soon apart.
-- A write is never sent twice, except after `-40109`, for which the device
-  ran nothing: any other failure may come after the device ran it.
+- A write is sent again only after an answer that shows the device ran
+  nothing of it: `-40109`, a session the device turned down before running
+  the request (`TapoKasaSessionLostError`, once, on a new session), and a
+  connection the device refused to open (`TapoKasaRefusedError`). Any other
+  failure may come after the device ran it: a write is never sent again
+  after HTTP 500 without a code, an answer that cannot be read, a time
+  limit reached or a connection that broke once the request was written.
+  The answers that count as a session refused before the request ran are
+  listed in
+  [transports.md](transports.md#what-a-client-does).
+- A device that resets a connection may refuse new ones for several
+  seconds; a refusal before the device ever answered on the connection,
+  as at setup, is reported at once, so that an address where nothing
+  listens is not waited for.
 - A new session opened to repeat a query is not opened again before a query
   succeeds (`_renewable`): a device whose sessions keep being lost costs one
   new session per query at most.
@@ -1329,8 +1352,9 @@ Integration:
 - Whether a device that ignores `start_index` exists (the integration guards
   against it).
 - How long a write to an offline hub child takes to be answered.
-- Whether devices that close the connection after each request (P100) need
-  a pause between requests, and how long.
+- Whether devices that close the connection after each request (P100,
+  H200 on 1.7.5) need a pause between requests when every request opens a
+  new connection.
 - Whether a camera that refused a repeated request (`-40109`) takes the same
   request again after one second; the integration sends it again once after
   one second.
@@ -1348,9 +1372,8 @@ Integration:
   a page asked from an identifier holds the entry of that identifier.
 - The meaning of `-40214` and `-71112`, and whether `-71102` always means
   that the Tapo app holds the media service.
-- The cause of a `-40211` when Third-Party Compatibility was left unapplied,
-  and the remedy that clears it.
-- The placement of `sec_left` under `result` on the older camera login and
-  on `pake_register` of C120 and C121 firmware 1.9.4.
+- The cause of a `-40211` when Third-Party Compatibility was left unapplied
+  (the off-and-on remedy clears it on a C121 on 1.9.4).
+- The placement of `sec_left` under `result` on the older camera login.
 - The account name each model accepts at the secure login (`admin`, or the
   e-mail address on a D235 1.2.2).

@@ -25,7 +25,6 @@ from custom_components.tapo_kasa.client import aes, probe, transport
 from custom_components.tapo_kasa.client.const import HIGHEST_PORT, LOCKOUT_DELAY
 from custom_components.tapo_kasa.client.crypto import md5_hex, sha1_hex, sha256_hex
 from custom_components.tapo_kasa.client.errors import (
-    TapoKasaCompatibilityError,
     TapoKasaConnectionError,
     TapoKasaLockoutError,
     TapoKasaResponseError,
@@ -68,6 +67,7 @@ from .wire_discovery import (
     HUB_SPAKE,
     IR_HUB,
     KASA_HUB,
+    KASA_HUB_SPAKE,
     LEGACY_PORT,
     LEGACY_QUERY,
     MAC,
@@ -636,11 +636,18 @@ async def test_key_generated_outside_the_event_loop(session: ClientSession) -> N
         pytest.param(KASA_HUB, {}, KLAP_LOGIN, id="kasa_hub_klap_kept"),
         pytest.param(IR_HUB, {}, KLAP_LOGIN, id="hub_with_infrared"),
         pytest.param(HUB_SPAKE, {}, SMART_SPAKE_LOGIN, id="hub_spake"),
+        pytest.param(KASA_HUB_SPAKE, {}, SMART_SPAKE_LOGIN, id="kasa_hub_spake"),
         pytest.param(
-            HUB_SPAKE | {"device_type": "SMART.KASAHUB", "device_model": "KH100(UK)"},
+            HUB_SPAKE | {"tpap": PLAIN_OFFER | {"dac": 1}},
             {},
             SMART_SPAKE_LOGIN,
-            id="kasa_hub_spake",
+            id="hub_spake_with_attestation_certificate",
+        ),
+        pytest.param(
+            HUB_SPAKE | {"tpap": PLAIN_OFFER | {"tls": 1, "dac": 1, "port": 443}},
+            {},
+            smart(TapoKasaEncryption.TPAP, 443, https=True, login_version=2),
+            id="hub_spake_over_tls_with_attestation_certificate",
         ),
         pytest.param(
             HUB_SPAKE | {"tpap": PLAIN_OFFER | {"port": 8080}},
@@ -907,14 +914,29 @@ async def test_scheme_matrix(
             id="hub_spake_over_vendor_tls",
         ),
         pytest.param(
-            HUB_SPAKE | {"tpap": PLAIN_OFFER | {"dac": 1}},
+            KASA_HUB_SPAKE | {"tpap": KASA_HUB_SPAKE["tpap"] | {"tls": 2}},
             "tpap",
-            id="hub_spake_with_certificate_check",
+            id="kasa_hub_spake_over_vendor_tls",
         ),
         pytest.param(
             HUB_SPAKE | {"tpap": PLAIN_OFFER | {"pake": [0]}},
             "tpap",
             id="hub_in_setup_mode",
+        ),
+        pytest.param(
+            KASA_HUB_SPAKE | {"tpap": KASA_HUB_SPAKE["tpap"] | {"pake": [0, 2]}},
+            "tpap",
+            id="kasa_hub_in_setup_mode",
+        ),
+        pytest.param(
+            KASA_HUB_SPAKE | {"tpap": KASA_HUB_SPAKE["tpap"] | {"pake": [1, 3]}},
+            "tpap",
+            id="kasa_hub_spake_without_password_suite",
+        ),
+        pytest.param(
+            KASA_HUB_SPAKE | {"tpap": KASA_HUB_SPAKE["tpap"] | {"port": 0}},
+            "tpap",
+            id="kasa_hub_spake_without_port",
         ),
         pytest.param(
             HUB_SPAKE | {"tpap": PLAIN_OFFER | {"pake": [5]}},
@@ -1410,6 +1432,44 @@ async def test_spake_camera_identified_over_https(
 
 
 @pytest.mark.parametrize(
+    ("firmware", "identification"),
+    [
+        pytest.param(None, [None], id="digest"),
+        pytest.param("spake_only", [None, "discover"], id="spake_only"),
+        pytest.param("turned_away", [None, "discover"], id="turned_away"),
+    ],
+)
+async def test_camera_probed_on_connections_of_their_own(
+    session: ClientSession,
+    aioclient_mock: AiohttpClientMocker,
+    silent: DiscoveryWire,
+    firmware: str | None,
+    identification: list[str | None],
+) -> None:
+    """Test that every request sent to a camera asks it to close its connection.
+
+    Camera hubs close theirs after each answer whatever they announce, and
+    a request written on a connection already closed fails. The first login
+    request of the identification, the discover request that may follow it
+    and the discover request asked of a camera already known therefore go
+    on connections of their own.
+    """
+    camera_wire = PassthroughWire(aioclient_mock)
+    if firmware is not None:
+        setattr(camera_wire, firmware, True)
+    await async_probe(session, CAMERA_HOST)
+    await probe.async_probe_spake(session, replace(DIGEST_LOGIN, host=CAMERA_HOST))
+
+    assert [login.get("sub_method") for login in camera_wire.logins] == [
+        *identification,
+        "discover",
+    ]
+    assert [headers.get("Connection") for headers in camera_wire.login_headers] == [
+        "close"
+    ] * len(camera_wire.logins)
+
+
+@pytest.mark.parametrize(
     ("login", "discover", "options", "expected"),
     [
         pytest.param(
@@ -1458,6 +1518,27 @@ async def test_spake_camera_identified_over_https(
         ),
         pytest.param(
             {"error_code": -40211},
+            {"error_code": 0, "result": {}},
+            {},
+            camera(TapoKasaEncryption.TPAP),
+            id="discover_granted_without_offer",
+        ),
+        pytest.param(
+            {"error_code": -40211},
+            {"error_code": -40209},
+            {},
+            camera(TapoKasaEncryption.TPAP),
+            id="discover_refused_as_invalid",
+        ),
+        pytest.param(
+            {"error_code": -40211},
+            {"error_code": -40211},
+            {"port": 8443},
+            camera(TapoKasaEncryption.TPAP, 8443),
+            id="discover_refused_on_a_given_port",
+        ),
+        pytest.param(
+            {"error_code": -40211},
             SPAKE_OFFER,
             {"port": 8443},
             camera(TapoKasaEncryption.TPAP, 8443),
@@ -1482,14 +1563,20 @@ async def test_spake_camera_parameters(
     assert len(received) == (1 if discover is None else 2)
 
 
-async def test_camera_turning_the_client_away(
+async def test_camera_refusing_every_login(
     session: ClientSession, aioclient_mock: AiohttpClientMocker, silent: DiscoveryWire
 ) -> None:
-    """Report a camera whose third-party compatibility turns the client away."""
+    """Take the usual SPAKE2+ settings for a camera that refuses every login request.
+
+    Firmware that only takes the SPAKE2+ login and offers nothing to the
+    discover request answers the way a camera whose third-party
+    compatibility turns the client away does: the login tells them apart,
+    not the identification, which asks for no account.
+    """
     camera_wire = PassthroughWire(aioclient_mock)
     camera_wire.turned_away = True
-    with pytest.raises(TapoKasaCompatibilityError):
-        await async_probe(session, CAMERA_HOST)
+    found = await async_probe(session, CAMERA_HOST)
+    assert found.connection == camera(TapoKasaEncryption.TPAP, host=CAMERA_HOST)
     assert [login.get("sub_method") for login in camera_wire.logins] == [
         None,
         "discover",
@@ -1566,6 +1653,21 @@ async def test_smart_device_offering_spake(
             smart(TapoKasaEncryption.TPAP, 8081),
             id="given_port",
         ),
+        pytest.param(
+            {"error_code": 0, "result": {"tpap": KASA_HUB_SPAKE["tpap"]}},
+            {},
+            smart(TapoKasaEncryption.TPAP),
+            id="attestation_certificate",
+        ),
+        pytest.param(
+            {
+                "error_code": 0,
+                "result": {"tpap": PLAIN_OFFER | {"tls": 1, "dac": 1, "port": 443}},
+            },
+            {},
+            smart(TapoKasaEncryption.TPAP, 443, https=True),
+            id="attestation_certificate_over_tls",
+        ),
     ],
 )
 async def test_smart_spake_parameters(
@@ -1587,8 +1689,9 @@ async def test_smart_spake_parameters(
     "offer",
     [
         pytest.param(PLAIN_OFFER | {"tls": 2, "port": 4433}, id="vendor_tls"),
-        pytest.param(PLAIN_OFFER | {"dac": 1}, id="certificate_check"),
+        pytest.param(PLAIN_OFFER | {"dac": 1, "tls": 2}, id="certificate_vendor_tls"),
         pytest.param(PLAIN_OFFER | {"pake": [0]}, id="setup_mode"),
+        pytest.param(PLAIN_OFFER | {"dac": 1, "pake": [0, 2]}, id="certificate_setup"),
         pytest.param(PLAIN_OFFER | {"port": HIGHEST_PORT + 1}, id="port_out_of_range"),
     ],
 )
@@ -1880,8 +1983,9 @@ async def test_no_credential_in_any_identification_request(
     """Send nothing derived from an account, whatever the host answers."""
     camera_wire = PassthroughWire(aioclient_mock, host=HOST)
     camera_wire.turned_away = True
-    with pytest.raises(TapoKasaCompatibilityError):
-        await async_probe(session, HOST)
+    assert (await async_probe(session, HOST)).connection.encryption is (
+        TapoKasaEncryption.TPAP
+    )
     bodies = [call[2] for call in aioclient_mock.mock_calls]
     assert len(bodies) == 5
     password = camera_wire.credentials.password
@@ -2122,10 +2226,28 @@ async def test_known_camera_asked_for_spake(
 async def test_known_camera_without_spake(
     session: ClientSession, aioclient_mock: AiohttpClientMocker
 ) -> None:
-    """Find nothing on a camera that offers no SPAKE2+ login."""
-    camera_wire = PassthroughWire(aioclient_mock, host=HOST)
-    camera_wire.turned_away = True
+    """Find nothing on a camera that grants the discover request without an offer."""
+    received = camera_root(
+        aioclient_mock, login=UNKNOWN_REQUEST, discover={"error_code": 0, "result": {}}
+    )
     assert await probe.async_probe_spake(session, DIGEST_LOGIN) is None
+    assert received == [{"sub_method": "discover"}]
+
+
+@pytest.mark.parametrize("code", [-40210, -40209, -40211])
+async def test_known_camera_refusing_the_discover_request(
+    session: ClientSession, aioclient_mock: AiohttpClientMocker, code: int
+) -> None:
+    """Take the usual settings of a camera that refuses the discover request.
+
+    Firmware that only takes the SPAKE2+ login may refuse the request with
+    an error code all the same: the login goes over HTTPS on the usual port.
+    """
+    camera_wire = PassthroughWire(aioclient_mock, host=HOST)
+    camera_wire.fail_login((200, {"error_code": code}))
+    assert await probe.async_probe_spake(session, DIGEST_LOGIN) == replace(
+        SPAKE_LOGIN, login_version=None
+    )
     assert [login.get("sub_method") for login in camera_wire.logins] == ["discover"]
 
 
@@ -2163,7 +2285,7 @@ async def test_known_device_offering_what_the_client_cannot_take(
     """Refuse an offer of a known device the client cannot take."""
     aioclient_mock.post(
         DISCOVER_URL,
-        json={"error_code": 0, "result": {"tpap": PLAIN_OFFER | {"dac": 1}}},
+        json={"error_code": 0, "result": {"tpap": PLAIN_OFFER | {"pake": [0, 2]}}},
     )
     with pytest.raises(TapoKasaUnsupportedError) as raised:
         await probe.async_probe_spake(session, KLAP_LOGIN)

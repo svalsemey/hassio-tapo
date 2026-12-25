@@ -8,7 +8,9 @@ hexadecimal hash of the password of the TP-Link account in upper case: the
 SHA-256 form when the challenge announces it, otherwise the MD5 form, and
 some firmware announces the SHA-256 form yet only takes the MD5 one on a new
 connection. The answer that accepts the login carries a key exchange from
-which both sides derive the AES-128-CBC key and vector of the payloads.
+which both sides derive the AES-128-CBC key and vector of the payloads. A
+key exchange that names the account none announces media whose key comes
+from the secret every firmware shares, in place of the hashed password.
 
 The connection then carries multipart parts both ways, each with a head and
 a body whose length the head gives. The client sends JSON requests and, for
@@ -18,17 +20,25 @@ tagged with its id, and ends a finite stream with a notification. Requests
 carry a sequence number that the response repeats, which routes it, and a
 window after which the client acknowledges the data parts it received.
 
-TapoKasaMediaSession is an async context manager that owns at most one such
-connection at a time. Each operation runs under a lock, so operations never
-mix on the connection; an iterator holds the lock until it ends or is
-closed. The first operation opens the connection, because the request line
-of a child of a hub names the kind of stream wanted, and a later operation of
-another kind replaces it, because the firmware binds a connection to the
-media type of its first request. A connection the device left in a known
-state is kept for the next operation of the same kind; one abandoned in the
-middle of a stream, or after a failure, is aborted. Leaving the context
-closes the connection: no task of the session survives it, as the only one,
-which reads the device while the speaker plays, belongs to that operation.
+TapoKasaMediaSession is an async context manager that owns at most two such
+connections at a time: one that stills, thumbnails, recordings and the live
+preview share, and one of the speaker. The operations of the shared
+connection run under a lock, so they never mix on it; an iterator holds the
+lock until it ends or is closed. The first of them opens the connection,
+because the request line of a child of a hub names the kind of stream
+wanted, and a later operation of another kind replaces it, because the
+firmware binds a connection to the media type of its first request. A
+connection the device left in a known state is kept for the next operation
+of the same kind; one abandoned in the middle of a stream, or after a
+failure, is aborted.
+
+The speaker runs under a lock of its own, on a connection opened for each
+playback and closed at its end, as the device keeps the speaker until then:
+it never waits for a recording being downloaded nor for the live preview.
+A device that cannot serve it next to its other streams refuses it with a
+busy code, which is raised at once. Leaving the context closes both
+connections: no task of the session survives it, as the only one, which
+reads the device while the speaker plays, belongs to that playback.
 
 Everything read from the device is bounded: heads, the bytes skipped before
 a part and the bodies of parts, JSON messages in particular. Failures are
@@ -55,9 +65,16 @@ from secrets import randbelow, token_hex
 import time
 from typing import Final, Self
 from urllib.parse import urlencode
-from uuid import uuid4
+from uuid import UUID, uuid4
 
-from .const import CODE_MISSING, DEFAULT_TIMEOUT, KEY_ERROR_CODE, MEDIA_PORT
+from .const import (
+    CODE_MISSING,
+    DEFAULT_TIMEOUT,
+    FIRMWARE_SECRET,
+    KEY_ERROR_CODE,
+    MEDIA_BUSY_CODES,
+    MEDIA_PORT,
+)
 from .crypto import aes_cbc_decrypt, digest, md5_hex, sha256_hex
 from .errors import (
     TapoKasaAuthError,
@@ -66,7 +83,6 @@ from .errors import (
     TapoKasaError,
     TapoKasaResponseError,
     TapoKasaTimeoutError,
-    TapoKasaUnsupportedError,
 )
 from .http import decode_json, encode_json
 from .models import JsonObject, as_object
@@ -76,6 +92,10 @@ _LOGGER = logging.getLogger(__name__)
 
 # Account the media service of every device expects in the digest.
 _USERNAME: Final = "admin"
+
+# Account a key exchange names for media encrypted with the secret of the
+# firmware rather than with the password.
+_NO_ACCOUNT: Final = "none"
 
 # Path of the media service, which the digest covers as well.
 _PATH: Final = "/stream"
@@ -111,10 +131,6 @@ _NONCE_COUNT: Final = "00000001"
 # the data sequence of a stream, within the 15 bits the devices handle.
 _FIRST_SEQ: Final = 1000
 _SEQ_SPAN: Final = 0x8000 - _FIRST_SEQ
-
-# Codes of a device busy with other streams: too many requests, too many
-# clients, recording session occupied and recording sessions all in use.
-_BUSY_CODES: Final = frozenset({-52405, -52407, -52417, -52435})
 
 # Content types of the parts.
 _JSON: Final = "application/json"
@@ -191,15 +207,14 @@ _TALK: Final = _Channel(name="speaker", method="talk", stream="video", window=50
 class _Link:
     """Open connection of a session.
 
-    The cipher holds the key and the vector of the payloads, None when the
-    device announced that its media is not encrypted with the password.
+    The cipher holds the key and the vector of the payloads.
     """
 
     reader: asyncio.StreamReader
     writer: asyncio.StreamWriter
     channel: _Channel
     boundary: bytes
-    cipher: tuple[bytes, bytes] | None
+    cipher: tuple[bytes, bytes]
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -227,14 +242,13 @@ class _Exchange:
     session: str | None = None
 
 
-def _media_cipher(username: str, nonce: str, hashed: str) -> tuple[bytes, bytes]:
+def _media_cipher(username: str, nonce: str, secret: str) -> tuple[bytes, bytes]:
     """Return the key and the vector of the payloads of a connection.
 
-    The key comes from the nonce of the key exchange and the hashed password
-    accepted by the login, the vector from the account the key exchange
-    names and the same nonce.
+    The key comes from the nonce of the key exchange and the secret of the
+    account it names, the vector from that account and the same nonce.
     """
-    return digest("md5", f"{nonce}:{hashed}".encode()), digest(
+    return digest("md5", f"{nonce}:{secret}".encode()), digest(
         "md5", f"{username}:{nonce}".encode()
     )
 
@@ -377,15 +391,13 @@ def _finished(message: JsonObject) -> bool:
     )
 
 
-def _decrypt(cipher: tuple[bytes, bytes] | None, body: bytes) -> bytes:
+def _decrypt(cipher: tuple[bytes, bytes], body: bytes) -> bytes:
     """Return the plaintext of an encrypted body.
 
     A padding that does not check out once decrypted means that the key,
-    derived from the password, is not the one of the device. Media encrypted
-    with a key the client does not know raises TapoKasaUnsupportedError.
+    derived from the password or from the secret of the firmware, is not
+    the one of the device, which raises TapoKasaAuthError.
     """
-    if cipher is None:
-        raise TapoKasaUnsupportedError
     if not body or len(body) % 16:
         raise TapoKasaResponseError
     try:
@@ -432,6 +444,12 @@ async def _async_send(link: _Link, data: bytes) -> None:
     await link.writer.drain()
 
 
+async def _async_closed(link: _Link) -> None:
+    """Wait until a connection being closed is, a reset by the device included."""
+    with suppress(OSError):
+        await link.writer.wait_closed()
+
+
 async def _async_read(link: _Link) -> _Part:
     """Read, decrypt and parse the next part the device sends.
 
@@ -463,9 +481,10 @@ class TapoKasaMediaSession:
     """Session with the media service of a camera, a doorbell or a camera hub.
 
     The session is used as an async context manager; each operation opens
-    or reuses the single connection it needs. Operations wait for each
-    other, so an iterator must be closed, or run to its end, before another
-    operation can start.
+    or reuses the connection it needs. The operations of the shared
+    connection wait for each other, so an iterator must be closed, or run to
+    its end, before another of them can start; the speaker has a connection
+    of its own and only waits for a playback still running.
     """
 
     def __init__(
@@ -493,29 +512,39 @@ class TapoKasaMediaSession:
         self._forms = (sha256_hex(password, upper=True), md5_hex(password, upper=True))
         # Random identity of this client, by which a hub tells its players apart.
         self._player = str(uuid4())
+        # Held by the operations of the shared connection, and by a playback
+        # of the speaker on its own connection.
         self._lock = asyncio.Lock()
+        self._talk_lock = asyncio.Lock()
         self._active = False
         self._link: _Link | None = None
+        self._talk: _Link | None = None
         self._seq = _FIRST_SEQ + randbelow(_SEQ_SPAN)
 
+    @property
+    def player(self) -> UUID:
+        """Return the random identity of this client, which its requests carry."""
+        return UUID(self._player)
+
     async def __aenter__(self) -> Self:
-        """Accept operations; the connection is opened by the first one."""
+        """Accept operations; a connection is opened by the first one needing it."""
         self._active = True
         return self
 
     async def __aexit__(self, *exc_info: object) -> None:
-        """Close the connection and refuse any further operation."""
+        """Close the connections and refuse any further operation."""
         self._active = False
-        if (link := self._link) is None:
-            return
-        self._link = None
-        link.writer.close()
+        links = [link for link in (self._link, self._talk) if link is not None]
+        self._link = self._talk = None
+        for link in links:
+            link.writer.close()
         try:
-            with suppress(OSError):
+            with suppress(TimeoutError):
                 async with asyncio.timeout(self._timeout):
-                    await link.writer.wait_closed()
+                    await asyncio.gather(*map(_async_closed, links))
         finally:
-            link.writer.transport.abort()
+            for link in links:
+                link.writer.transport.abort()
 
     async def async_snapshot(self, *, user_id: int) -> bytes:
         """Return a JPEG of what the camera sees.
@@ -604,16 +633,20 @@ class TapoKasaMediaSession:
     async def async_talk(self, frames: AsyncIterable[bytes]) -> None:
         """Play 8 kHz A-law audio on the speaker of the device, in real time.
 
-        The chunks may have any size: they are gathered and cut into frames
-        of 40 ms, the last one shorter when the audio ends inside it, and
-        sent ahead of real time by a small margin only. The call returns
-        once the device has had the time to play everything, and the
-        connection is closed then, as the device keeps the speaker until it
-        is. The device is read meanwhile, so that a refusal or a closed
-        connection interrupts the playback.
+        The playback opens a connection of its own, next to the shared one,
+        and closes it once the device has had the time to play everything,
+        as the device keeps the speaker until then. The chunks are first
+        asked for once the device accepted the playback, so that a refusal,
+        such as the busy code of a device that cannot serve it next to its
+        other streams, is raised before any audio is read. They may have any
+        size: they are gathered and cut into frames of 40 ms, the last one
+        shorter when the audio ends inside it, and sent ahead of real time by
+        a small margin only. The device is read meanwhile, so that a refusal
+        or a closed connection interrupts the playback.
         """
-        async with self._lock:
-            link = await self._async_link(_TALK)
+        async with self._talk_lock:
+            self._check_active()
+            link = self._talk = await self._async_connect(_TALK)
             try:
                 exchange = await self._async_start(link, {"mode": "aec"})
                 async with _guard(self._timeout):
@@ -715,7 +748,7 @@ class TapoKasaMediaSession:
             # a refusal of the image.
             if (
                 not quiet
-                or err.code in _BUSY_CODES
+                or err.code in MEDIA_BUSY_CODES
                 or isinstance(err, TapoKasaAuthError)
             ):
                 raise
@@ -762,8 +795,8 @@ class TapoKasaMediaSession:
     async def _async_link(self, channel: _Channel) -> _Link:
         """Return the connection for a kind of stream, opening it when needed.
 
-        The current connection is kept only for the same kind of stream and
-        while the device has not closed it.
+        The current shared connection is kept only for the same kind of
+        stream and while the device has not closed it.
         """
         self._check_active()
         if (link := self._link) is not None and (
@@ -783,9 +816,11 @@ class TapoKasaMediaSession:
             raise TapoKasaConnectionError
 
     def _drop(self, link: _Link) -> None:
-        """Abort a connection and forget it if it is the current one."""
+        """Abort a connection and forget it if the session holds it."""
         if self._link is link:
             self._link = None
+        if self._talk is link:
+            self._talk = None
         link.writer.transport.abort()
 
     async def _async_connect(self, channel: _Channel) -> _Link:
@@ -1024,15 +1059,18 @@ def _boundary(fields: Mapping[str, str]) -> bytes:
     )
 
 
-def _key_exchange(fields: Mapping[str, str], hashed: str) -> tuple[bytes, bytes] | None:
+def _key_exchange(fields: Mapping[str, str], hashed: str) -> tuple[bytes, bytes]:
     """Return the cipher of the payloads from the key exchange of the login.
 
-    An account named none announces media that is not encrypted with the
-    password, whose key the client cannot derive: None is returned then.
+    The hashed password accepted by the login is the secret of the account
+    the key exchange names, except for the account none, by which a device
+    announces media encrypted with the secret every firmware shares.
     """
     pairs = _pairs(fields.get("key-exchange", ""))
     if not (nonce := pairs.get("nonce")) or "username" not in pairs:
         raise TapoKasaResponseError
-    if (username := pairs["username"]) == "none":
-        return None
-    return _media_cipher(username, nonce, hashed)
+    return _media_cipher(
+        username := pairs["username"],
+        nonce,
+        FIRMWARE_SECRET if username == _NO_ACCOUNT else hashed,
+    )

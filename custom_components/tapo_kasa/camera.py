@@ -25,7 +25,11 @@ its stream or its latest still, waits for the device a few seconds only,
 since the media service may be busy with a recording being downloaded. A
 battery powered device is asked for a still no more often than it is read,
 the latest still standing in between, since every still wakes it up, and a
-device that failed to take one is not asked again for a while.
+device that failed to take one is not asked again for a while. A streaming
+entity whose device failed to deliver a still in time several times in a
+row takes its stills from its stream for an hour, then asks the device
+again: some firmware never answers in time, which would hold every request
+for the whole wait.
 
 The camera is on while privacy mode leaves its lens unmasked, and switching
 the camera on or off switches privacy mode. Motion detection is the setting
@@ -39,6 +43,7 @@ the services module builds.
 
 import asyncio
 from collections.abc import Mapping, Sequence
+from contextlib import suppress
 from dataclasses import dataclass, replace
 from datetime import timedelta
 import logging
@@ -124,6 +129,14 @@ _STILL_RETRY: Final = timedelta(minutes=1)
 # most of them, while a still of the device waits behind any other use of
 # its media service, such as a recording being downloaded.
 _STILL_WAIT: Final = 4
+
+# Stills of the device a streaming camera asked for and did not get in time,
+# in a row, after which its stills come from its stream for a while.
+_STILL_FAILURES: Final = 3
+
+# Time during which a streaming camera takes its stills from its stream once
+# its device failed to deliver them, before the device is asked again.
+_STREAM_STILLS: Final = timedelta(hours=1)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -284,6 +297,10 @@ class TapoKasaCamera(TapoKasaEntity, Camera):
         )
         # Task of the config entry taking the latest still, None before any.
         self._still_task: asyncio.Task[None] | None = None
+        # Stills asked for and not delivered in time, in a row, and until
+        # when the stills come from the stream instead.
+        self._still_failures = 0
+        self._stream_stills_until = dt_util.utcnow()
 
     @property
     @override
@@ -340,9 +357,18 @@ class TapoKasaCamera(TapoKasaEntity, Camera):
     async def async_camera_image(
         self, width: int | None = None, height: int | None = None
     ) -> bytes | None:
-        """Return a still of the camera, from the device or from the stream."""
+        """Return a still of the camera, from the device or from the stream.
+
+        A streaming camera whose device failed to deliver its stills lately
+        takes them from its stream without asking the device.
+        """
         description = self.entity_description
-        image = await self._async_device_still() if description.device_still else None
+        image = (
+            await self._async_device_still()
+            if description.device_still
+            and dt_util.utcnow() >= self._stream_stills_until
+            else None
+        )
         if image is None and description.stream is not None:
             return await async_get_stream_image(self, width=width, height=height)
         return image
@@ -355,8 +381,10 @@ class TapoKasaCamera(TapoKasaEntity, Camera):
         be taken for the next one. A streaming camera stops waiting after a
         few seconds and gives no still, so that its stream stands in, and
         so does a camera that has an older still, which it gives instead.
+        The request that asked a streaming camera for a still counts whether
+        it got it in time.
         """
-        if (task := self._still_task) is None or (
+        if asked := (task := self._still_task) is None or (
             task.done() and dt_util.utcnow() >= self._still_due
         ):
             task = self._still_task = (
@@ -366,15 +394,40 @@ class TapoKasaCamera(TapoKasaEntity, Camera):
                     f"{DOMAIN} still {self.entity_id}",
                 )
             )
-        streams = self.entity_description.stream is not None
-        try:
-            async with asyncio.timeout(
-                _STILL_WAIT if streams or self._still is not None else None
-            ):
+        if self.entity_description.stream is None:
+            with suppress(TimeoutError):
+                async with asyncio.timeout(
+                    None if self._still is None else _STILL_WAIT
+                ):
+                    await asyncio.shield(task)
+            return self._still
+        image: bytes | None = None
+        with suppress(TimeoutError):
+            async with asyncio.timeout(_STILL_WAIT):
                 await asyncio.shield(task)
-        except TimeoutError:
-            return None if streams else self._still
-        return self._still
+                image = self._still
+        if asked:
+            self._count_still(image is not None)
+        return image
+
+    def _count_still(self, delivered: bool) -> None:
+        """Count a still of the device a streaming camera asked for, got in time or not.
+
+        A still delivered clears the count. The failures reaching the limit
+        have the stills taken from the stream for a while, after which a
+        single failure more starts that while again, until a still is
+        delivered.
+        """
+        self._still_failures = 0 if delivered else self._still_failures + 1
+        if self._still_failures >= _STILL_FAILURES:
+            self._stream_stills_until = dt_util.utcnow() + _STREAM_STILLS
+            _LOGGER.debug(
+                "The device of %s did not deliver %s stills in a row in time, the"
+                " stills of the camera come from its stream until %s",
+                self.entity_id,
+                self._still_failures,
+                self._stream_stills_until,
+            )
 
     async def _async_refresh_still(self) -> None:
         """Take a still with the media service of the device and keep it.

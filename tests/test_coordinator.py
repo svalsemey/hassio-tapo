@@ -6,7 +6,7 @@ from base64 import b64encode
 from collections.abc import Callable, Iterator
 from copy import deepcopy
 from dataclasses import replace
-from datetime import timedelta
+from datetime import date, timedelta
 from functools import partial
 import gc
 from http import HTTPStatus
@@ -198,6 +198,8 @@ ENTITY_READS: Final = frozenset(
         ("update.py", "_camera_latest", catalog.FIRMWARE_LATEST),
         ("update.py", "_camera_progress", catalog.FIRMWARE_STATUS),
         ("update.py", "_smart_auto_update", catalog.SMART_AUTO_UPDATE),
+        ("update.py", "_smart_downloaded", catalog.CHIME_FW_DOWNLOAD),
+        ("update.py", "_smart_downloaded", catalog.SMART_FW_DOWNLOAD),
         ("update.py", "_smart_latest", catalog.SMART_LATEST_FW),
         ("update.py", "_smart_newest", catalog.SMART_LATEST_FW),
         ("update.py", "_smart_percentage", catalog.CHIME_FW_DOWNLOAD),
@@ -723,6 +725,13 @@ def _read_uses(path: Path) -> set[tuple[str, str | None, TapoKasaQuery]]:
         (
             TapoKasaDeviceError(code=-64324, method="setLedStatus"),
             "privacy_mode_on",
+            {},
+            None,
+            False,
+        ),
+        (
+            TapoKasaDeviceError(code=72102, method="playQuickResp"),
+            "quick_response_unknown",
             {},
             None,
             False,
@@ -1466,6 +1475,159 @@ async def test_new_firmware_reloads_entry_once(
     ]
 
 
+def _hybrid(device: FakeDevice, power_mode: str | None) -> None:
+    """Make a fake doorbell a hybrid one, with a battery, in a power mode.
+
+    A power mode of None leaves the mode out of the identity, as a doorbell
+    that runs on its battery answers.
+    """
+    components = device.responses["getAppComponentList"]
+    assert isinstance(components, dict)
+    names = components["app_component"]["app_component_list"]
+    if all(item["name"] != "battery" for item in names):
+        names.append({"name": "battery", "version": 3})
+    _set_power_mode(device, power_mode)
+
+
+def _set_power_mode(device: FakeDevice, power_mode: str | None) -> None:
+    """Set the power mode and the battery level a fake doorbell reports."""
+    answer = device.responses["getDeviceInfo"]
+    assert isinstance(answer, dict)
+    basic = {
+        key: value
+        for key, value in answer["device_info"]["basic_info"].items()
+        if key != "power_mode"
+    } | {"battery_percent": 90}
+    device.set(
+        "getDeviceInfo",
+        answer
+        | {
+            "device_info": answer["device_info"]
+            | {
+                "basic_info": basic
+                | ({} if power_mode is None else {"power_mode": power_mode})
+            }
+        },
+    )
+
+
+@pytest.mark.usefixtures("log_hunt")
+@pytest.mark.parametrize("fixture_name", ["doorbell_d225"])
+@pytest.mark.parametrize(
+    ("before", "after", "interval", "reason"),
+    [
+        (None, "W-ALWAYS-ON", UPDATE_INTERVAL, "it runs on its wiring"),
+        ("WIRED_ALWAYS_ON", None, BATTERY_UPDATE_INTERVAL, "it runs on its battery"),
+    ],
+)
+async def test_power_source_change_reloads_entry_once(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    caplog: pytest.LogCaptureFixture,
+    mock_config_entry: MockConfigEntry,
+    fake_device: FakeDevice,
+    before: str | None,
+    after: str | None,
+    interval: timedelta,
+    reason: str,
+) -> None:
+    """Test a hybrid doorbell that changes between its battery and its wiring.
+
+    Kept awake on its wiring, it streams and is read as often as a mains
+    powered doorbell. A change of its power source reloads the entry once,
+    which sets the doorbell up for its new source; the same source read
+    again reloads nothing.
+    """
+    caplog.set_level(logging.INFO, logger=LOGGER)
+    _hybrid(fake_device, before)
+    await setup_integration(hass, mock_config_entry)
+    runtime = mock_config_entry.runtime_data
+    root = runtime.coordinators[runtime.device.info.device_id]
+    assert runtime.device.info.streams is (before is not None)
+    assert root.update_interval is not None
+
+    with patch.object(
+        hass.config_entries,
+        "async_schedule_reload",
+        wraps=hass.config_entries.async_schedule_reload,
+    ) as reload:
+        await advance(hass, freezer, root.update_interval)
+        reload.assert_not_called()
+
+        _set_power_mode(fake_device, after)
+        await advance(hass, freezer, root.update_interval)
+        await advance(hass, freezer, interval)
+
+    reload.assert_called_once_with(ENTRY_ID)
+    assert mock_config_entry.state is ConfigEntryState.LOADED
+    reloaded = mock_config_entry.runtime_data
+    assert reloaded is not runtime
+    assert reloaded.device.info.streams is (after is not None)
+    assert reloaded.coordinators[reloaded.device.info.device_id].update_interval == (
+        interval
+    )
+    assert _reload_logs(caplog) == [
+        f"Reloading {mock_config_entry.title} because {reason}"
+    ]
+
+
+@pytest.mark.usefixtures("log_hunt")
+@pytest.mark.parametrize("fixture_name", ["doorbell_d225"])
+async def test_power_source_read_during_setup_never_reloads(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    mock_config_entry: MockConfigEntry,
+    fake_device: FakeDevice,
+) -> None:
+    """Test a hybrid doorbell that moves to its wiring between its connection and setup.
+
+    The source the setup reads last is the one of the entry.
+    """
+    _hybrid(fake_device, None)
+    on_battery = fake_device.responses["getDeviceInfo"]
+    _set_power_mode(fake_device, "W-ALWAYS-ON")
+    fake_device.set(
+        "getDeviceInfo", [on_battery, fake_device.responses["getDeviceInfo"]]
+    )
+    mock_config_entry.add_to_hass(hass)
+
+    with patch.object(hass.config_entries, "async_schedule_reload") as reload:
+        await hass.config_entries.async_setup(ENTRY_ID)
+        await hass.async_block_till_done()
+        await advance(hass, freezer)
+        await advance(hass, freezer)
+
+    reload.assert_not_called()
+    assert mock_config_entry.runtime_data.device.info.battery_powered is False
+
+
+@pytest.mark.parametrize("fixture_name", [HUB_FIXTURE])
+async def test_paired_hybrid_doorbell_interval_follows_its_power(
+    hass: HomeAssistant,
+    init_integration: TapoKasaConfigEntry,
+    fake_device: FakeDevice,
+) -> None:
+    """Test a camera paired with a hub that moves to its wiring and back.
+
+    It is read as often as a mains powered camera while it runs on its
+    wiring, and the entry is not reloaded for it.
+    """
+    camera = init_integration.runtime_data.coordinators[HUB_CAMERA_ID]
+    child = fake_device.children[HUB_CAMERA_ID]
+    assert camera.update_interval == BATTERY_UPDATE_INTERVAL
+
+    with patch.object(hass.config_entries, "async_schedule_reload") as reload:
+        _set_power_mode(child, "W-ALWAYS-ON")
+        await camera.async_refresh()
+        assert camera.update_interval == UPDATE_INTERVAL
+
+        _set_power_mode(child, None)
+        await camera.async_refresh()
+
+    assert camera.update_interval == BATTERY_UPDATE_INTERVAL
+    reload.assert_not_called()
+
+
 @pytest.mark.usefixtures("log_hunt")
 async def test_reloaded_entry_reads_new_components(
     hass: HomeAssistant,
@@ -1745,6 +1907,35 @@ async def test_media_shared_by_device(
     assert await _async_snapshot(init_integration, coordinator) == JPEG
     assert [dial[:2] for dial in media_wire.dials] == [(HOST, MEDIA_PORT)]
     assert media_wire.last.lines[0] == "POST /stream HTTP/1.1"
+
+
+async def test_media_day_search_names_the_session_client(
+    init_integration: TapoKasaConfigEntry, fake_device: FakeDevice
+) -> None:
+    """Test that the day searches of a device name the client as its media session.
+
+    A device that refuses its own identifiers is searched with the identity
+    of the client, which is the one the media session of the device carries.
+    """
+    runtime = init_integration.runtime_data
+    (coordinator,) = runtime.coordinators.values()
+    refused = -71103
+    fake_device.set(
+        "searchVideoOfDay",
+        [refused, refused, {"playback": {"search_video_results": []}}],
+    )
+    media = await runtime.media.async_get(init_integration, coordinator)
+
+    assert await media.recordings.async_recordings(date(2025, 12, 20)) == ()
+
+    *_, search = fake_device.requests("searchVideoOfDay")
+    assert search.params["playback"]["search_video_utility"] == {
+        "channel": 0,
+        "date": "20251220",
+        "start_index": 0,
+        "end_index": 999,
+        "player_id": media.session.player.hex,
+    }
 
 
 async def test_media_concurrent_first_calls(

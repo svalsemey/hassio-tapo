@@ -207,7 +207,7 @@ SAME_WRITES: Final = [
         id="camera_hub",
     ),
     pytest.param(
-        SMART_HUB, "switch.porch_light_led", PORCH_ID, "set_led_off", id="smart_hub"
+        SMART_HUB, "switch.porch_light", PORCH_ID, "set_device_info", id="smart_hub"
     ),
 ]
 

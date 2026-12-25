@@ -258,9 +258,28 @@
           "customize_key_sum": 0,
           "downloaded_key_sum": 0,
           "key_list": []
+        },
+        {
+          "device_id": "32E495C1D3B4E1C94735181771A29F02F52CB407030B0001",
+          "parent_device_id": "32E495C1D3B4E1C94735181771A29F02F52CB407",
+          "type": "SMART.TAPOREMOTE",
+          "category": "ir.remote",
+          "model": "AV",
+          "nickname": "SVIgaHVi",
+          "avatar": "remote_av",
+          "fw_ver": "",
+          "hw_id": "",
+          "hw_ver": "",
+          "status": "online",
+          "remote_id": 0,
+          "remote_type": 0,
+          "key_sum": 0,
+          "customize_key_sum": 0,
+          "downloaded_key_sum": 0,
+          "key_list": []
         }
       ],
-      "sum": 4
+      "sum": 5
     },
     "get_child_device_component_list": {
       "start_index": 0,

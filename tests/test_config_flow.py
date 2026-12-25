@@ -42,8 +42,10 @@ from custom_components.tapo_kasa.client import (
     TapoKasaLockoutError,
     TapoKasaMethodError,
     TapoKasaRateError,
+    TapoKasaRefusedError,
     TapoKasaResponseError,
     TapoKasaRetryableError,
+    TapoKasaSessionLostError,
     TapoKasaTimeoutError,
     TapoKasaUnsupportedError,
     async_connect,
@@ -113,7 +115,13 @@ from .conftest import (
 )
 from .fake_device import CHILD_LIST, COMPONENT_LIST, HUB_FIXTURES, FakeDevice
 from .wire_aes import AesWire
-from .wire_discovery import CAMERA, CHIME, HUB as KEY_EXCHANGE_HUB, DiscoveryWire
+from .wire_discovery import (
+    CAMERA,
+    CHIME,
+    CHIME_SPAKE,
+    HUB as KEY_EXCHANGE_HUB,
+    DiscoveryWire,
+)
 from .wire_klap import HANDSHAKE1, HANDSHAKE2, HTML_PAGE, KlapWire
 from .wire_passthrough import HOST, PASSWORD, PassthroughWire
 from .wire_tpap import TpapWire
@@ -167,6 +175,12 @@ TAPO_HUB_MAC: Final = "3c52a10000a1"
 KASA_HUB_MAC: Final = "f0a7310000a1"
 OTHER_MAC: Final = "0200000000a1"
 
+# MAC addresses in the other TP-Link ranges the sensor hubs are seen in: two
+# of the Tapo line, where H100 and H110 units are, and two of the Kasa line,
+# where KH100 units are.
+TAPO_HUB_RANGE_MACS: Final = ("9ca2f40000a1", "1869450000a1")
+KASA_HUB_RANGE_MACS: Final = ("a842a10000a1", "0cef150000a1")
+
 # Fixtures of every hub the integration sets up, sensor hubs and camera hubs
 # alike, on each of their login schemes.
 HUBS: Final = fixtures_to_set_up(HUB_FIXTURES)
@@ -177,11 +191,13 @@ HUBS: Final = fixtures_to_set_up(HUB_FIXTURES)
 GENERIC_FAILURES: Final = (
     TapoKasaError(),
     TapoKasaConnectionError(),
+    TapoKasaRefusedError(),
     TapoKasaTimeoutError(),
     TapoKasaResponseError(),
     TapoKasaOnvifSubscriptionError(),
     TapoKasaDeviceError(code=-1),
     TapoKasaRetryableError(),
+    TapoKasaSessionLostError(code=-40401),
     TapoKasaRateError(code=-40109),
     TapoKasaMethodError(code=-1002),
     TapoKasaInvalidParamsError(code=-1008),
@@ -289,12 +305,6 @@ IDENTIFICATION_FAILURES: Final = [
         "account_locked",
         {"minutes": "3"},
         id="account_locked",
-    ),
-    pytest.param(
-        {CAMERA_REQUEST: {"json": {"error_code": MISSING_PARAMS}}},
-        "third_party_compatibility",
-        {},
-        id="third_party_compatibility",
     ),
 ]
 
@@ -833,27 +843,36 @@ async def test_camera_turning_the_client_away(
     fake_device: FakeDevice,
     discovery: DiscoveryWire,
 ) -> None:
-    """Test a camera whose third-party compatibility setting turns the client away.
+    """Test a camera that refuses every login request as missing parameters.
 
-    It refuses every login as missing parameters, and offers nothing to the
-    discover request. Identified over HTTP, it is reported on the address
-    form, before any account is asked for; identified over UDP, at its login,
-    before the password is sent. The camera is set up once it lets the
-    client in.
+    It refuses the registration of the SPAKE2+ login that way as well, and
+    offers nothing to the discover request. Identified over HTTP, it takes
+    the usual settings of that login, as firmware that only speaks it
+    answers the same way, and its third-party compatibility setting is
+    reported at its login; identified over UDP as well, after the scheme it
+    names was tried. No proof and no password is sent before it lets the
+    client in, and the camera identified over UDP is set up once it does.
     """
     camera_wire.turned_away = True
     result = await _async_identify(hass, await _async_start(hass), {CONF_HOST: HOST})
-    assert result["step_id"] == "user"
-    assert result["errors"] == {"base": "third_party_compatibility"}
-
-    discovery.result = _announced(fake_device, CAMERA)
-    result = await _async_identify(hass, result, {CONF_HOST: HOST})
     assert result["step_id"] == "cloud_password"
     result = await _async_submit(hass, result, {CONF_PASSWORD: PASSWORD})
     assert result["type"] is FlowResultType.FORM
     assert result["step_id"] == "cloud_password"
     assert result["errors"] == {"base": "third_party_compatibility"}
+    assert camera_wire.logins[-1]["sub_method"] == "pake_register"
+    hass.config_entries.flow.async_abort(result["flow_id"])
+
+    discovery.result = _announced(fake_device, CAMERA)
+    result = await _async_identify(hass, await _async_start(hass), {CONF_HOST: HOST})
+    assert result["step_id"] == "cloud_password"
+    result = await _async_submit(hass, result, {CONF_PASSWORD: PASSWORD})
+    assert result["type"] is FlowResultType.FORM
+    assert result["step_id"] == "cloud_password"
+    assert result["errors"] == {"base": "third_party_compatibility"}
+    assert camera_wire.logins[-1]["sub_method"] == "pake_register"
     assert _digests(camera_wire) == 0
+    assert "pake_share" not in {login.get("sub_method") for login in camera_wire.logins}
 
     camera_wire.turned_away = False
     result = await _async_submit(hass, result, {CONF_PASSWORD: PASSWORD})
@@ -969,11 +988,24 @@ def test_client_failure_keys(
 
 
 @pytest.mark.parametrize("fixture_name", ["chime_d100c"])
+@pytest.mark.parametrize(
+    "announced",
+    [CHIME, CHIME_SPAKE | {"tpap": CHIME_SPAKE["tpap"] | {"dac": 1, "noc": 1}}],
+    ids=["klap", "spake_with_certificates"],
+)
 async def test_undriven_family(
-    hass: HomeAssistant, wire: Wire, fake_device: FakeDevice, discovery: DiscoveryWire
+    hass: HomeAssistant,
+    wire: Wire,
+    fake_device: FakeDevice,
+    discovery: DiscoveryWire,
+    announced: dict[str, Any],
 ) -> None:
-    """Test that a family the client does not drive is refused before any login."""
-    discovery.result = _announced(fake_device, CHIME) | {
+    """Test that a family the client does not drive is refused before any login.
+
+    The certificates a plug announces it holds for the SPAKE2+ login make no
+    difference: its family alone turns it down.
+    """
+    discovery.result = _announced(fake_device, announced) | {
         "device_type": "SMART.TAPOPLUG"
     }
 
@@ -1440,6 +1472,24 @@ async def test_dhcp_new_hub_or_doorbell(
         pytest.param(
             "KH100_A1B2C3", KASA_HUB_MAC, True, id="kasa_sensor_hub_with_mac_end"
         ),
+        pytest.param(
+            "h100", TAPO_HUB_RANGE_MACS[0], True, id="sensor_hub_in_second_range"
+        ),
+        pytest.param(
+            "H110_A1B2C3",
+            TAPO_HUB_RANGE_MACS[1].upper(),
+            True,
+            id="infrared_sensor_hub_in_third_range",
+        ),
+        pytest.param(
+            "kh100", KASA_HUB_RANGE_MACS[0], True, id="kasa_sensor_hub_in_second_range"
+        ),
+        pytest.param(
+            "kh100_a1b2c3",
+            KASA_HUB_RANGE_MACS[1],
+            True,
+            id="kasa_sensor_hub_in_third_range",
+        ),
         pytest.param("h200_a1b2c3", OTHER_MAC, True, id="camera_hub"),
         pytest.param("h500_a1b2c3", OTHER_MAC, True, id="storage_camera_hub"),
         pytest.param("h100", OTHER_MAC, False, id="sensor_hub_host_of_other_maker"),
@@ -1448,6 +1498,17 @@ async def test_dhcp_new_hub_or_doorbell(
         pytest.param("kh100", TAPO_HUB_MAC, False, id="kasa_hub_in_tapo_range"),
         pytest.param("h100", KASA_HUB_MAC, False, id="tapo_hub_in_kasa_range"),
         pytest.param("p110", TAPO_HUB_MAC, False, id="tapo_plug_in_hub_range"),
+        *(
+            pytest.param(hostname, mac, False, id=f"{hostname}_in_range_{mac[:6]}")
+            for hostname, mac in (
+                ("p110", TAPO_HUB_RANGE_MACS[0]),
+                ("p100", TAPO_HUB_RANGE_MACS[1]),
+                ("kp115", KASA_HUB_RANGE_MACS[0]),
+                ("ks240", KASA_HUB_RANGE_MACS[1]),
+                ("kh100", TAPO_HUB_RANGE_MACS[1]),
+                ("h100", KASA_HUB_RANGE_MACS[0]),
+            )
+        ),
         pytest.param("hs100", OTHER_MAC, False, id="kasa_plug"),
         pytest.param("kp115", KASA_HUB_MAC, False, id="kasa_smart_plug"),
         pytest.param("h2", OTHER_MAC, False, id="model_too_short"),

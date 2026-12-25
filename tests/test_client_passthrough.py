@@ -12,18 +12,17 @@ from itertools import count
 from json import dumps, loads
 import logging
 from typing import Any, Final, NamedTuple
-from unittest.mock import patch
+from unittest.mock import AsyncMock, patch
 
 from aiohttp import ClientConnectionError, ClientSession
 from custom_components.tapo_kasa.client import (
     passthrough as passthrough_module,
     transport as transport_module,
 )
-from custom_components.tapo_kasa.client.const import LOCKOUT_DELAY
+from custom_components.tapo_kasa.client.const import LOCKOUT_DELAY, RETRY_PAUSE
 from custom_components.tapo_kasa.client.crypto import md5_hex, sha256_hex
 from custom_components.tapo_kasa.client.errors import (
     TapoKasaAuthError,
-    TapoKasaCompatibilityError,
     TapoKasaConnectionError,
     TapoKasaDeviceError,
     TapoKasaError,
@@ -31,6 +30,7 @@ from custom_components.tapo_kasa.client.errors import (
     TapoKasaMethodError,
     TapoKasaResponseError,
     TapoKasaRetryableError,
+    TapoKasaSessionLostError,
     TapoKasaTimeoutError,
     TapoKasaUnsupportedError,
 )
@@ -39,6 +39,7 @@ from custom_components.tapo_kasa.client.models import (
     JsonObject,
     TapoKasaDialect,
     TapoKasaEncryption,
+    TapoKasaPriority,
 )
 from custom_components.tapo_kasa.client.passthrough import TapoKasaPassthroughTransport
 from custom_components.tapo_kasa.client.protocol import TapoKasaProtocol
@@ -98,7 +99,8 @@ OTHER_PASSWORD: Final = "secret pw"
 OTHER_MD5: Final = "7124C008CA67E047512F8120C47BB854"
 OTHER_SHA256: Final = "7320FF2D9FBC4EDA5FF8AE496978B392AED3F0B8508D3BBD9C060EC6C98389AE"
 
-# Headers every request of the channel carries for the default device.
+# Headers every request of the channel carries for the default device, the
+# last one asking the device to close the connection once it answered.
 HEADERS: Final = {
     "Content-Type": "application/json; charset=UTF-8",
     "requestByApp": "true",
@@ -107,6 +109,7 @@ HEADERS: Final = {
     "User-Agent": "Tapo CameraClient Android",
     "Host": f"{HOST}:443",
     "Referer": f"https://{HOST}:443",
+    "Connection": "close",
 }
 
 
@@ -634,90 +637,48 @@ async def test_lockout_on_digest(session: ClientSession, wire: PassthroughWire) 
     assert len(wire.logins) == 2
 
 
-async def test_spake_only(session: ClientSession, wire: PassthroughWire) -> None:
-    """Test that firmware without this login names the scheme to use instead.
+@pytest.mark.parametrize("firmware", ["spake_only", "turned_away"])
+async def test_missing_parameters_announce_spake(
+    session: ClientSession, wire: PassthroughWire, firmware: str
+) -> None:
+    """Test that a login refused as missing parameters names the SPAKE2+ scheme.
 
-    The discover request that tells it carries no credential.
+    Firmware that only takes the SPAKE2+ login and a camera whose
+    third-party compatibility setting turns the client away refuse the
+    login request alike, and the discover request may offer nothing even on
+    the first: no further request is sent, nothing derived from the account
+    included, and the caller identifies the device on that login, which
+    tells the two apart. Every attempt costs the login request alone.
     """
-    wire.spake_only = True
-
-    with pytest.raises(TapoKasaUnsupportedError) as raised:
-        await make_transport(session, wire).async_send(REQUEST)
-
-    assert raised.value.scheme is TapoKasaEncryption.TPAP
-    assert raised.value.scheme == "tpap"
-    assert wire.logins[1] == {"sub_method": "discover"}
-    assert len(wire.logins) == 2
-    assert not wire.requests
-
-
-async def test_turned_away(session: ClientSession, wire: PassthroughWire) -> None:
-    """Test a device whose third-party compatibility setting turns the client away.
-
-    Every attempt costs the login request and the discover request, and
-    nothing reloads: the setting is what has to change.
-    """
-    wire.turned_away = True
+    setattr(wire, firmware, True)
     transport = make_transport(session, wire)
 
     for attempt in range(1, 3):
-        with pytest.raises(TapoKasaCompatibilityError) as raised:
+        with pytest.raises(TapoKasaUnsupportedError) as raised:
             await transport.async_send(REQUEST)
-        assert type(raised.value) is TapoKasaCompatibilityError
-        assert str(raised.value) == "Handshake refused by the device"
-        assert [login.get("sub_method") for login in wire.logins] == (
-            [None, "discover"] * attempt
-        )
+        assert raised.value.scheme is TapoKasaEncryption.TPAP
+        assert raised.value.scheme == "tpap"
+        assert len(wire.logins) == attempt
+        assert "discover" not in {login.get("sub_method") for login in wire.logins}
+    assert not wire.requests
 
-    wire.turned_away = False
+    setattr(wire, firmware, False)
     assert await transport.async_send(REQUEST) == ANSWER
 
 
 @pytest.mark.parametrize("step", [0, 1], ids=["account", "digest"])
-@pytest.mark.parametrize(
-    ("discovery", "error"),
-    [
-        (
-            (200, {"error_code": 0, "result": {"tpap": {"pake": [2]}}}),
-            TapoKasaUnsupportedError,
-        ),
-        ((200, {"result": {"tpap": {}}}), TapoKasaUnsupportedError),
-        (
-            (200, {"error_code": 0, "result": {"tpap_preferred": False}}),
-            TapoKasaCompatibilityError,
-        ),
-        ((200, {"error_code": 0, "result": {"tpap": [2]}}), TapoKasaCompatibilityError),
-        (
-            (200, {"error_code": -40211, "result": {"tpap": {"pake": [2]}}}),
-            TapoKasaCompatibilityError,
-        ),
-        ((200, {"error_code": 1003}), TapoKasaCompatibilityError),
-        ((200, {"error_code": -40404, "data": {"sec_left": 60}}), TapoKasaLockoutError),
-        ((500, b"not json"), TapoKasaResponseError),
-        (ClientConnectionError(), TapoKasaConnectionError),
-        (TimeoutError(), TapoKasaTimeoutError),
-    ],
-)
-async def test_missing_parameters_told_by_the_discover_request(
-    session: ClientSession,
-    wire: PassthroughWire,
-    step: int,
-    discovery: WireReply,
-    error: type[TapoKasaError],
+async def test_missing_parameters_at_any_step(
+    session: ClientSession, wire: PassthroughWire, step: int
 ) -> None:
-    """Test every answer to the discover request a refused login request sends."""
-    wire.fail_login(*[None] * step, (200, {"error_code": -40211}), discovery)
+    """Test that a step of the login refused as missing parameters ends it at once."""
+    wire.fail_login(*[None] * step, (200, {"error_code": -40211}))
     transport = make_transport(session, wire)
 
-    with pytest.raises(TapoKasaError) as raised:
+    with pytest.raises(TapoKasaUnsupportedError) as raised:
         await transport.async_send(REQUEST)
 
-    assert type(raised.value) is error
-    assert getattr(raised.value, "scheme", TapoKasaEncryption.TPAP) is (
-        TapoKasaEncryption.TPAP
-    )
-    assert wire.logins[step + 1] == {"sub_method": "discover"}
-    assert len(wire.logins) == step + 2
+    assert raised.value.scheme is TapoKasaEncryption.TPAP
+    assert len(wire.logins) == step + 1
     assert not wire.requests
     assert transport._channel is None
 
@@ -1077,11 +1038,21 @@ async def test_login_reply_without_code(
     assert (request.stok, request.seq) == ("0a", "5")
 
 
-@pytest.mark.parametrize("status", [401, 500])
+@pytest.mark.parametrize(
+    ("status", "error"),
+    [(401, TapoKasaSessionLostError), (500, TapoKasaRetryableError)],
+)
 async def test_lost_by_status(
-    session: ClientSession, wire: PassthroughWire, status: int
+    session: ClientSession,
+    wire: PassthroughWire,
+    status: int,
+    error: type[TapoKasaRetryableError],
 ) -> None:
-    """Test that the statuses of a dropped session forget it and can be retried."""
+    """Test that the statuses of a dropped session forget it and can be retried.
+
+    The expired status comes before the device opens the request, the server
+    error may come after it ran the request.
+    """
     transport = make_transport(session, wire)
     await transport.async_send(REQUEST)
     wire.fail((status, {"error_code": 0, "result": LED_RESULT}))
@@ -1089,7 +1060,7 @@ async def test_lost_by_status(
     with pytest.raises(TapoKasaRetryableError) as raised:
         await transport.async_send(REQUEST)
 
-    assert type(raised.value) is TapoKasaRetryableError
+    assert type(raised.value) is error
     assert (raised.value.code, raised.value.method) == (0, "getLedStatus")
     assert transport._channel is None
     assert transport.media_hash == wire.hashed
@@ -1108,6 +1079,7 @@ async def test_displaced_session(session: ClientSession, wire: PassthroughWire) 
     with pytest.raises(TapoKasaRetryableError) as raised:
         await transport.async_send(REQUEST)
 
+    assert type(raised.value) is TapoKasaRetryableError
     assert raised.value.code == 0
     assert wire.requests[-1].stok == f"{1:032x}"
     assert len(wire.device.wire) == 1
@@ -1122,16 +1094,79 @@ async def test_expired_session(session: ClientSession, wire: PassthroughWire) ->
     await transport.async_send(REQUEST)
     wire.expire()
 
-    with pytest.raises(TapoKasaRetryableError) as raised:
+    with pytest.raises(TapoKasaSessionLostError) as raised:
         await transport.async_send(BATCH)
 
-    assert type(raised.value) is TapoKasaRetryableError
     assert (raised.value.code, raised.value.method) == (-40401, "multipleRequest")
     assert str(raised.value) == "multipleRequest failed with code -40401"
     assert transport._channel is None
 
     assert await transport.async_send(BATCH) == loads(MODEL_ANSWER)
     assert len(wire.logins) == 4
+
+
+@pytest.mark.parametrize(
+    ("secure", "reply", "resent"),
+    [
+        (True, (401, {"error_code": 0}), True),
+        (True, (200, {"error_code": 9999}), True),
+        (True, (200, {"error_code": -1}), True),
+        (False, (200, {"error_code": -40401}), True),
+        (False, (200, {"error_code": -1}), False),
+        (False, (200, {"error_code": 9999}), False),
+        (True, (500, {"error_code": 0}), False),
+        (True, (200, {"error_code": 0, "result": {"response": "AAAA"}}), False),
+        (True, TimeoutError(), False),
+        (True, ClientConnectionError(), False),
+    ],
+    ids=[
+        "expired_status",
+        "envelope_code",
+        "envelope_code_of_a_method",
+        "expired_code_in_clear",
+        "code_in_clear",
+        "other_code_in_clear",
+        "server_error",
+        "unreadable_answer",
+        "timeout",
+        "broken_connection",
+    ],
+)
+async def test_write_sent_again_once_when_the_device_ran_nothing(
+    session: ClientSession,
+    aioclient_mock: AiohttpClientMocker,
+    secure: bool,
+    reply: WireReply,
+    resent: bool,
+) -> None:
+    """Test that a write is sent again on a new session only when it did not run.
+
+    The expired status, a session code at the top of an encrypted envelope
+    and the code of an expired session come before the device opens the
+    request: the write goes again once, on a new session. Any other
+    failure may come after the device ran it, and ends the write.
+    """
+    device = FakeDevice(responses={"getLedStatus": LED_RESULT, "setLedStatus": 0})
+    wire = PassthroughWire(aioclient_mock, device, secure=secure)
+    protocol = TapoKasaProtocol(
+        make_transport(session, wire),
+        TapoKasaDialect.CAMERA,
+        pause=(pause := AsyncMock()),
+    )
+    await protocol.async_call("getLedStatus", LED_PARAMS)
+    wire.fail(reply)
+    write = protocol.async_call(
+        "setLedStatus", {"led": {"enabled": "off"}}, priority=TapoKasaPriority.WRITE
+    )
+
+    if resent:
+        assert await write == {}
+        pause.assert_awaited_once_with(RETRY_PAUSE)
+    else:
+        with pytest.raises(TapoKasaError):
+            await write
+        pause.assert_not_awaited()
+    assert len(device.requests("setLedStatus")) == resent
 
 
 @pytest.mark.parametrize("code", [-40401, -40413, -1, 9999, 1112, 1002, -40421])
@@ -1143,7 +1178,12 @@ async def test_lost_by_code(
     secure: bool,
     code: int,
 ) -> None:
-    """Test every code that can only mean a lost session, in both kinds of session."""
+    """Test every code that can only mean a lost session, in both kinds of session.
+
+    At the top of an encrypted envelope the code comes before the device
+    opens the request; in a clear session it is the answer of the request
+    itself, which only the code of an expired session tells unrun.
+    """
     wire = PassthroughWire(aioclient_mock, device, secure=secure)
     transport = make_transport(session, wire)
     await transport.async_send(REQUEST)
@@ -1152,6 +1192,9 @@ async def test_lost_by_code(
     with pytest.raises(TapoKasaRetryableError) as raised:
         await transport.async_send(REQUEST)
 
+    assert type(raised.value) is (
+        TapoKasaSessionLostError if secure or code == -40401 else TapoKasaRetryableError
+    )
     assert (raised.value.code, raised.value.method) == (code, "getLedStatus")
     assert transport._channel is None
     assert await transport.async_send(REQUEST) == ANSWER

@@ -31,7 +31,11 @@ hub lists them with, which the hub is read again for after a write. The
 child lock is written through the request of every other setting of the
 valve, and through a request of its own once the valve refused the first:
 no capture tells which one the valves take, so the one that worked is kept
-for the following writes.
+for the following writes. The LED of a light switch goes the other way: it
+is written through the request of the LED of a chime, and through the
+request of every other setting of the switch once the switch refused the
+first. Neither is known to work, so the LED switch waits for the user to
+enable it.
 """
 
 from collections.abc import Callable, Mapping
@@ -224,6 +228,11 @@ def _flip(enabled: bool) -> str:
     return _FLIPPED if enabled else catalog.on_off(False)
 
 
+def _child_led(enabled: bool) -> TapoKasaRequest:
+    """Return the request that sets the LED of a light switch as its other settings."""
+    return catalog.device_settings(led_off=_reversed_flag(enabled))
+
+
 def _auto_upgrade(enabled: bool) -> JsonObject:
     """Return the automatic update settings that switch it on or off."""
     return {"enabled": catalog.on_off(enabled), "random_range": _UPGRADE_SPREAD}
@@ -383,8 +392,15 @@ SWITCHES: Final = (
     # the shared key.
     _CHIME_LED,
     # A light switch paired with a hub stores it the same way, in the entry
-    # the hub lists it with.
-    replace(_CHIME_LED, query=catalog.CHILD_ENTRY, kinds=SWITCH_KINDS),
+    # the hub lists it with. It negotiates no LED component, and no device
+    # is known to take either request that writes it, hence disabled.
+    replace(
+        _CHIME_LED,
+        entity_registry_enabled_default=False,
+        query=catalog.CHILD_ENTRY,
+        kinds=SWITCH_KINDS,
+        fallback_fn=_child_led,
+    ),
     TapoKasaSwitchEntityDescription(
         key="hdr",
         translation_key="hdr",

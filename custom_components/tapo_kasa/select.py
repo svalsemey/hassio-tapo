@@ -13,7 +13,14 @@ option, never on another one.
 
 Some selects act rather than set: going to a preset, patrolling and playing a
 quick response change nothing the device reports, so they show no current
-option and are not followed by a read of the device.
+option and are not followed by a read of the device. A doorbell that no
+longer has the quick response picked is read again, so that the select
+offers the messages it has, and the failure is raised all the same.
+
+Picking the sensitivity level a detection shows writes nothing. A detection
+that keeps its sensitivity as a number shows the level the number falls into
+and writes the number that stands for each level: writing the level shown
+again would move a number the Tapo app set within that level.
 
 The alarm of a camera is kept in one of four places, depending on the
 firmware: a flat set of settings on battery powered cameras and cameras
@@ -36,7 +43,8 @@ display shows too, in the entry the hub lists it with.
 A chime has one ringtone per paired doorbell, and keeps a ring tone that is
 not a device setting but the tone of the ring it plays on demand: that
 select keeps the option set by the user across restarts, for the button
-that plays the ring, and sends nothing.
+that plays the ring, and sends nothing. The ringtones a chime lists are
+offered, and written, as the texts it takes back, whole numbers included.
 """
 
 from collections import Counter
@@ -51,6 +59,7 @@ from zoneinfo import ZoneInfo, available_timezones
 from homeassistant.components.select import SelectEntity, SelectEntityDescription
 from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.restore_state import RestoreEntity
 from homeassistant.util import dt as dt_util
@@ -68,7 +77,7 @@ from .client import (
     catalog,
 )
 from .const import SENSITIVITY_NUMBERS, TapoKasaParameter, TapoKasaSensitivity
-from .coordinator import TapoKasaConfigEntry
+from .coordinator import QUICK_RESPONSE_UNKNOWN, TapoKasaConfigEntry
 from .entity import (
     MEMBER,
     TapoKasaEntity,
@@ -79,6 +88,7 @@ from .entity import (
     async_track_entities,
     chime_doorbells,
     has_white_lamp,
+    is_child,
     main_lens,
     presets,
     privacy_off,
@@ -333,10 +343,15 @@ class TapoKasaSelectEntityDescription(
     The method writes what an option carries the way the write description
     tells, unless the option carries a whole request, which is sent as it
     is. native_fn, when given, tells from the snapshot whether the request is
-    a native verb.
+    a native verb. With keep_shown, picking the option shown writes nothing.
+    stale_errors are the translation keys of the failures by which the
+    device tells that the option picked no longer exists: the device is then
+    read again, which brings the options it has.
     """
 
     native_fn: Callable[[TapoKasaSnapshot], bool] | None = None
+    keep_shown: bool = False
+    stale_errors: frozenset[str] = frozenset()
 
     def option_request(
         self, choice: Any, member: str | None, lens: int | None
@@ -436,21 +451,41 @@ def _table_items(table: Any) -> list[JsonObject]:
     ]
 
 
+def _as_name(value: object) -> str | None:
+    """Return a name a device lists as it is, None for anything but a text."""
+    return value if isinstance(value, str) else None
+
+
 def _listed(
-    query: TapoKasaQuery, key: str, snapshot: TapoKasaSnapshot, _value: Any = None
+    query: TapoKasaQuery,
+    key: str,
+    snapshot: TapoKasaSnapshot,
+    _value: Any = None,
+    *,
+    name_fn: Callable[[object], str | None] = _as_name,
 ) -> dict[str, str]:
-    """Return the names a device lists in a read, each offered as it is."""
+    """Return the names a device lists in a read, each offered as it is written.
+
+    name_fn reads each entry of the list as the name written back, None for
+    an entry that is no name.
+    """
     names = snapshot.get(query, key)
     return {
         name: name
-        for name in (names if isinstance(names, list) else ())
-        if isinstance(name, str)
+        for name in map(name_fn, names if isinstance(names, list) else ())
+        if name is not None
     }
 
 
-def _lists(query: TapoKasaQuery, key: str, snapshot: TapoKasaSnapshot) -> bool:
+def _lists(
+    query: TapoKasaQuery,
+    key: str,
+    snapshot: TapoKasaSnapshot,
+    *,
+    name_fn: Callable[[object], str | None] = _as_name,
+) -> bool:
     """Tell whether a device lists at least one name in a read."""
-    return bool(_listed(query, key, snapshot))
+    return bool(_listed(query, key, snapshot, name_fn=name_fn))
 
 
 def _presets_usable(snapshot: TapoKasaSnapshot) -> bool:
@@ -482,8 +517,12 @@ def _quick_response_choices(
 
 
 def _quick_response_play(identifier: Any) -> JsonObject:
-    """Return the parameters that play a message now, whatever plays already."""
-    return {"id": identifier, "force": "force"}
+    """Return the parameters that play a message now, whatever plays already.
+
+    The doorbell takes the identifier of the message as a text, as the Tapo
+    app sends it, whatever type it lists it with.
+    """
+    return {"id": str(identifier), "force": "force"}
 
 
 def _night_vision_choices(
@@ -837,6 +876,21 @@ def _time_zone_setting(
     return {"timezone": f"UTC{sign}{hours:02}:{minutes:02}", "zone_id": name}
 
 
+# Ringtones a chime lists, each offered and written as the text the chime
+# takes back, and whether it lists any.
+_CHIME_TONES: Final = partial(
+    _listed,
+    catalog.SMART_ALARM_TYPES,
+    catalog.ALARM_TYPE_LIST,
+    name_fn=catalog.chime_text,
+)
+_LISTS_CHIME_TONES: Final = partial(
+    _lists,
+    catalog.SMART_ALARM_TYPES,
+    catalog.ALARM_TYPE_LIST,
+    name_fn=catalog.chime_text,
+)
+
 # Selects of a device, each created when the device reports its setting.
 SELECTS: Final = (
     TapoKasaSelectEntityDescription(
@@ -969,7 +1023,8 @@ SELECTS: Final = (
     ),
     # The level of each detection, written apart from whether the detection
     # is enabled. The motion detection takes it both as a word and as the
-    # number the word stands for.
+    # number the word stands for. The level shown is not written again, which
+    # would move a number set within it to the one of the level.
     TapoKasaSelectEntityDescription(
         key="motion_detection_sensitivity",
         translation_key="motion_detection_sensitivity",
@@ -978,6 +1033,7 @@ SELECTS: Final = (
         path=("motion_detection", "motion_det", "sensitivity"),
         value_fn=_level_of_word,
         wire=_MOTION_SENSITIVITIES,
+        keep_shown=True,
         method="setDetectionConfig",
         write_path=("motion_detection", "motion_det"),
         per_lens=True,
@@ -990,6 +1046,7 @@ SELECTS: Final = (
         path=("people_detection", "detection", "sensitivity"),
         value_fn=_level_of_number,
         wire=SENSITIVITY_NUMBERS,
+        keep_shown=True,
         method="setPersonDetectionConfig",
         per_lens=True,
     ),
@@ -1001,6 +1058,7 @@ SELECTS: Final = (
         path=("vehicle_detection", "detection", "sensitivity"),
         value_fn=_level_of_number,
         wire=SENSITIVITY_NUMBERS,
+        keep_shown=True,
         method="setVehicleDetectionConfig",
         per_lens=True,
     ),
@@ -1012,6 +1070,7 @@ SELECTS: Final = (
         path=("pet_detection", "detection", "sensitivity"),
         value_fn=_level_of_number,
         wire=SENSITIVITY_NUMBERS,
+        keep_shown=True,
         method="setPetDetectionConfig",
         per_lens=True,
     ),
@@ -1022,6 +1081,7 @@ SELECTS: Final = (
         query=catalog.BABY_CRY_DETECTION,
         path=("sound_detection", "bcd", "sensitivity"),
         wire=_SENSITIVITY_WORDS,
+        keep_shown=True,
         method="setBCDConfig",
     ),
     TapoKasaSelectEntityDescription(
@@ -1032,6 +1092,7 @@ SELECTS: Final = (
         path=("bark_detection", "detection", "sensitivity"),
         value_fn=_level_of_number,
         wire=SENSITIVITY_NUMBERS,
+        keep_shown=True,
         method="setBarkDetectionConfig",
     ),
     TapoKasaSelectEntityDescription(
@@ -1042,6 +1103,7 @@ SELECTS: Final = (
         path=("meow_detection", "detection", "sensitivity"),
         value_fn=_level_of_number,
         wire=SENSITIVITY_NUMBERS,
+        keep_shown=True,
         method="setMeowDetectionConfig",
     ),
     TapoKasaSelectEntityDescription(
@@ -1052,6 +1114,7 @@ SELECTS: Final = (
         path=("glass_detection", "detection", "sensitivity"),
         value_fn=_level_of_number,
         wire=SENSITIVITY_NUMBERS,
+        keep_shown=True,
         method="setGlassDetectionConfig",
     ),
     # Models that do not announce tamper detection answer its read too.
@@ -1063,6 +1126,7 @@ SELECTS: Final = (
         query=catalog.TAMPER_DETECTION,
         path=("tamper_detection", "tamper_det", "sensitivity"),
         wire=_SENSITIVITY_WORDS,
+        keep_shown=True,
         method="setTamperDetectionConfig",
         per_lens=True,
     ),
@@ -1114,6 +1178,7 @@ SELECTS: Final = (
         write_path=("quick_response", "play_quick_resp_audio"),
         encode_fn=_quick_response_play,
         refresh=False,
+        stale_errors=frozenset({QUICK_RESPONSE_UNKNOWN}),
     ),
     TapoKasaSelectEntityDescription(
         key="lens_linkage",
@@ -1135,8 +1200,8 @@ SELECTS: Final = (
         query=catalog.CHIME_ALARMS,
         path=(MEMBER, *catalog.ALARM_SETTING_SOUND),
         members_fn=chime_doorbells,
-        exists_fn=partial(_lists, catalog.SMART_ALARM_TYPES, catalog.ALARM_TYPE_LIST),
-        choices_fn=partial(_listed, catalog.SMART_ALARM_TYPES, catalog.ALARM_TYPE_LIST),
+        exists_fn=_LISTS_CHIME_TONES,
+        choices_fn=_CHIME_TONES,
         method=catalog.SET_CHIME_ALARM_CONFIG,
         write_path=catalog.ALARM_SETTING_SOUND,
         member_key=catalog.MAC_ADDRESS,
@@ -1164,8 +1229,8 @@ PARAMETERS: Final = (
         translation_key="ring_tone",
         entity_category=EntityCategory.CONFIG,
         query=catalog.CHIME_ALARMS,
-        exists_fn=partial(_lists, catalog.SMART_ALARM_TYPES, catalog.ALARM_TYPE_LIST),
-        choices_fn=partial(_listed, catalog.SMART_ALARM_TYPES, catalog.ALARM_TYPE_LIST),
+        exists_fn=_LISTS_CHIME_TONES,
+        choices_fn=_CHIME_TONES,
     ),
 )
 
@@ -1200,17 +1265,31 @@ class TapoKasaSelect(TapoKasaWriteEntity, TapoKasaBaseSelect):
 
     @override
     async def async_select_option(self, option: str) -> None:
-        """Write the option picked."""
+        """Write the option picked, unless the description keeps the option shown.
+
+        A failure by which the device tells that the option no longer exists
+        has a device reached directly read again before it is raised; a
+        device a hub pairs was read again by the write itself.
+        """
         description = self.entity_description
-        await self._async_write(
-            description,
-            description.option_request(
-                self._choices[option],
-                self.member,
-                main_lens(self.coordinator.device.lenses),
-            ),
-            native=description.is_native(self.coordinator.data),
-        )
+        if description.keep_shown and option == self.current_option:
+            return
+        try:
+            await self._async_write(
+                description,
+                description.option_request(
+                    self._choices[option],
+                    self.member,
+                    main_lens(self.coordinator.device.lenses),
+                ),
+                native=description.is_native(self.coordinator.data),
+            )
+        except HomeAssistantError as err:
+            if err.translation_key in description.stale_errors and not is_child(
+                self.coordinator.data
+            ):
+                await self.coordinator.async_request_refresh()
+            raise
 
 
 class TapoKasaTimeZoneSelect(TapoKasaSelect):

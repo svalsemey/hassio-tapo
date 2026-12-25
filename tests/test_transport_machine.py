@@ -67,6 +67,7 @@ from custom_components.tapo_kasa.client.errors import (
     TapoKasaError,
     TapoKasaResponseError,
     TapoKasaRetryableError,
+    TapoKasaSessionLostError,
 )
 from custom_components.tapo_kasa.client.models import TapoKasaCredentials
 from custom_components.tapo_kasa.client.spake2p import point_multiply
@@ -275,7 +276,8 @@ class TransportMachine[W: Wire](RuleBasedStateMachine):
 
         The model learns what the request does: a misbehaviour queued is
         used up, and a garbled answer or a session the device lost makes the
-        transport forget its session.
+        transport forget its session. The device turns a request of a
+        session it lost down before running it, which the failure tells.
         """
         misbehaviour = self.queued.popleft() if self.queued else None
         if misbehaviour is Misbehaviour.BREAK:
@@ -283,7 +285,7 @@ class TransportMachine[W: Wire](RuleBasedStateMachine):
         if misbehaviour is Misbehaviour.GARBLE or not self.known:
             self.holding = False
             self.forgetting += 1
-            return self.garbled_error if misbehaviour else TapoKasaRetryableError
+            return self.garbled_error if misbehaviour else TapoKasaSessionLostError
         return None
 
     @rule()

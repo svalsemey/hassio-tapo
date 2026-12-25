@@ -126,13 +126,27 @@ elsewhere).
 
 ### Connections
 
-- Some firmware (first seen on the P100) closes the TCP connection after
-  each answer without announcing it. The next request written on a pooled
-  connection then fails with "server disconnected". The session survives:
-  it is identified by its cookie, not by the connection, so the request can
-  be sent again at once on a new connection. A client that has seen this
-  once keeps a short gap (about 0.25 s) between the end of one exchange and
-  the start of the next with that device.
+- Some firmware closes the TCP connection after each answer without
+  announcing it: the P100, and camera hubs such as an H200 (hardware 1.0,
+  firmware 1.7.5), whose answers even carry `Connection: keep-alive`. The
+  next request written on a pooled connection then fails with "server
+  disconnected", even when it follows the previous answer by a fraction of
+  a millisecond, as the first request after a login does. The session
+  survives: it is identified by its cookie or its token, not by the
+  connection, so the request can be sent again at once on a new
+  connection. A new connection for every request avoids the failure: an
+  H200 answered every exchange that way, and almost none on pooled
+  connections. The integration sends every request of the camera dialect
+  (the camera channel, its logins and TPAP frames of cameras and camera
+  hubs) on a connection of its own, with `Connection: close`, and closes
+  that connection once the answer is read whatever the answer announces;
+  the SMART dialect keeps its connections open for the next request (see
+  [HTTP exchanges](#http-exchanges)).
+- Some cameras reset a connection after a while of use and then refuse new
+  connections for several seconds (see
+  [What the devices do](#what-the-devices-do)): nothing reaches the device
+  during that time, so a request refused that way can be sent again, a
+  write included.
 - One exchange at a time per device: the counters and keys of a session
   only make sense in the order the device receives the requests, and two
   handshakes at once cancel each other.
@@ -190,7 +204,7 @@ as they are because a client needs them.
 | User name | Password | Where it applies |
 |---|---|---|
 | `kasa@tp-link.net` | `kasaSetup` | Kasa devices on KLAP. A Kasa device bound to an account answers, apparently at random, with the hash of this pair instead of the hash of the account of its owner |
-| *e-mail of the owner* | `kasaSetup` | Kasa devices on KLAP. Unconfirmed: the Kasa app uses this pair, with the e-mail trimmed and in lower case, when the discovery answer carries `ANS` |
+| *e-mail of the owner* | `kasaSetup` | Kasa devices on KLAP bound to an account: switches and plugs (KP303 hardware 2.0 firmware 1.1.2, HS210 hardware 2.0 and 2.1 firmware 1.1.0 and 1.1.5, HS220 hardware 2.0 firmware 1.0.8) accept the e-mail of the owner with `kasaSetup` in place of the account password. Unconfirmed: which form of the e-mail the device holds (as typed, or trimmed and in lower case), and that the Kasa app chooses this pair when the discovery answer carries `ANS` |
 | `admin` | `21232f297a57a5a743894a0e4a801fc3` | First-generation Kasa cameras (Basic authentication of the `/data/LINKIE2.json` variant of the Kasa camera endpoint). The password is the lower-case hexadecimal MD5 of `admin`, used as a literal text |
 | `test@tp-link.net` | `test` | Tapo devices that were never bound to an account, on the AES secure passthrough and on the plain JSON over TLS |
 | `admin` | `admin` | Tapo cameras not yet set up, login generation other than 3 |
@@ -425,7 +439,7 @@ Other answers seen:
 
 | Answer | Meaning |
 |---|---|
-| HTTP 200 with a body of another size: the 6-byte body `200 OK`, or the HTML page `<html><body><center>200 OK</center></body></html>` | The firmware does not serve KLAP on this port any more. Unconfirmed: that it moved to the SPAKE2+ login (TPAP), whose `discover` request then gets an offer (see [tpap.md](tpap.md#discover-request)). Not a credential problem |
+| HTTP 200 with a body of another size: the 6-byte body `200 OK`, or the HTML page `<html><body><center>200 OK</center></body></html>` | The firmware does not serve KLAP on this port any more: it moved to the SPAKE2+ login (TPAP), as the HS200 (US, hardware 5.26 and 6.6) on firmware 1.4.0 Build 260910 did; its `discover` request then gets an offer, or `tpap_preferred: false` without one while Third-Party Compatibility is on, and the login runs with the usual settings (see [tpap.md](tpap.md#discover-request)). Not a credential problem |
 | HTTP 403 | The device refuses the logins of local applications: seen on an H100 with firmware 1.7.10 until "Third-Party Compatibility" was turned off and on again, and on camera hubs (H200), which do not speak KLAP. Unconfirmed: a D100C chime on firmware 1.3.1, or after some time of use, answers it too, cured by a reset or by turning "Third-Party Compatibility" off and on and restarting the chime (see [chimes.md](../devices/chimes.md#quirks)). Not a credential problem: the remedy is the setting of the vendor app |
 | HTTP 500 or above | The device is too busy to open a session; the exchange can be tried again later |
 | HTTP 404 | Unconfirmed: a firmware that moved to another scheme |
@@ -794,10 +808,13 @@ that find no `TIMEOUT` take 86 400 seconds.
 
 `error_code` values of the key exchange: `0` success; `-1010` invalid public
 key (Unconfirmed: its exact meaning; a device that answers it is not
-reachable over this transport with that key); `1003` on firmware that only
-speaks TPAP in compatibility mode (Unconfirmed), at the first key exchange
-or at any later one once the firmware was updated; a code of the retryable
-set means another key exchange is needed (see [requests.md](requests.md)).
+reachable over this transport with that key); `1003` on firmware that moved
+to TPAP but still announces this transport while Third-Party Compatibility
+is on (HS200 US, hardware 5.26 and 6.6, firmware 1.4.0 Build 260910), at the
+first key exchange, before any credential is sent, or at any later one once
+the firmware was updated; such firmware takes the SPAKE2+ login with the
+usual settings (plain HTTP, port 80). A code of the retryable set means
+another key exchange is needed (see [requests.md](requests.md)).
 
 ### Envelope
 
@@ -855,7 +872,7 @@ goes into the query of every later request: `/app?token=<token>`.
   form the device accepted is the one to keep.
 - `1003` answered to the login, after a key exchange that went through, only
   means the session is lost; answered to the key exchange it means the
-  firmware moved to TPAP (Unconfirmed, see above).
+  firmware moved to TPAP (see above).
 - `-1501` (login error, account not accepted) is the usual answer to a wrong
   account. A device that was never bound to an account accepts the vendor
   default `test@tp-link.net` / `test`; that pair must not be tried in place
@@ -1082,12 +1099,13 @@ vendor app opening a lock on the local network would confirm it. See
 | Wrong account | Camera channel, TPAP | Refusal codes, and a lockout after a few failures (`-40404` with `sec_left`, about 30 minutes on cameras; `-2101` on TPAP): see [camera-channel.md](camera-channel.md) and [tpap.md](tpap.md) |
 | Session lifetime over or session evicted | KLAP | HTTP 403 on a request, or a valid message holding `error_code` 9999 |
 | Session lifetime over or session evicted | AES | `error_code` 9999 at the top of the answer |
-| Firmware moved to another scheme | KLAP | `handshake1` answered by the `200 OK` page (Unconfirmed: a move to TPAP) or HTTP 404 (Unconfirmed) |
-| Firmware moved to another scheme | AES | `1003` at the key exchange (Unconfirmed: a move to TPAP); `1003` at the login only means a lost session |
+| Firmware moved to another scheme | KLAP | `handshake1` answered by the `200 OK` page (a move to TPAP, as on HS200 firmware 1.4.0) or HTTP 404 (Unconfirmed) |
+| Firmware moved to another scheme | AES | `1003` at the key exchange (a move to TPAP); `1003` at the login only means a lost session |
 | Third-party compatibility off | KLAP | HTTP 403 to `handshake1` or `handshake2` |
 | Device too busy | KLAP, AES | HTTP 500 or above; the session is intact |
 | Answer too large or module refused | KLAP (legacy dialect) | HTML `200 OK` page, with or without a status line |
-| Connection closed after each answer | KLAP, AES (P100 and others) | The next request on the same TCP connection fails; the session is intact |
+| Connection closed after each answer | KLAP, AES (P100 and others); camera channel (H200 on firmware 1.7.5, whose answers announce `Connection: keep-alive`) | The next request on the same TCP connection fails; the session is intact |
+| Connection reset after some time of use, then new connections refused for 8 to 9 s | Camera channel (C220 hardware 2.0, firmware 1.3.1, after 36 to 99 s of requests every few seconds) | Every connection attempt in that window is refused at once; nothing reached the device. Unconfirmed: whether the age of the connection or the pace of the requests causes the reset |
 | Device busy | XOR | Unconfirmed: connection refused while another connection is open |
 | Same request twice within one second | Camera channel | `-40109` |
 
@@ -1098,21 +1116,47 @@ needs; the layer above it decides. A write is the request worth protecting:
 once it reached the device, sending it again runs it twice, which is
 harmless for absolute values and not for toggles or relative moves, and a
 client cannot tell whether a lost write reached the device. The integration
-therefore repeats reads once at most and never repeats writes, apart from
-the refusal of a request that came too soon, which proves the device ran
-nothing:
+therefore repeats reads once at most and sends a write again only after an
+answer that proves the device ran nothing of it: a refusal of a request
+that came too soon, a refusal for a session the device no longer knows, or
+a connection the device refused to open:
 
 | Failure | New session | Pause before the next attempt | Read attempted again | Write attempted again |
 |---|---|---|---|---|
-| Connection failure (refused, reset, closed), server error of a busy device | no: the session is identified by its cookie, not by the connection | 0.25 s | yes | no |
+| Connection refused by the device (TCP connection turned down before anything was written), once a query of the connection succeeded | no | 1 s, then 2 s, then 4 s, each only when it ends within the time limit of the query | up to three times, apart from the other attempts | up to three times |
+| Connection refused before the device ever answered on the connection | no | — | no: the refusal is reported at once | no |
+| Other connection failure (reset, closed), server error of a busy device | no: the session is identified by its cookie, not by the connection | 0.25 s | yes | no |
 | Time limit reached | yes, except for a request relayed to a child, whose hub was only waiting for the child | 1 s | yes, except a relayed request | no |
-| Session lost (KLAP 403, `9999` and the other codes of the session set) | yes | 1 s | yes, when no session opened for another attempt is still unused | no |
+| Session refused before the request ran (see the list below) | yes | 1 s | yes, when no session opened for another attempt is still unused | once, on a new session |
+| Other lost session (passthrough HTTP 500 of a session displaced by a newer login, an answer the keys of the session cannot read, a code of the session set that is also the answer of a method the device lacks) | yes | 1 s | yes, when no session opened for another attempt is still unused | no |
 | Same request within one second (`-40109`) | no | 1 s | once | once |
 | Credentials refused (no proof match, authentication codes) | yes | — | no: another attempt is pointless and, on the camera channel and TPAP, counts towards the lockout; no further login is sent on the connection until the credentials change | no |
 | Refusal of local applications (KLAP 403 to a handshake) | yes | at least 30 s before the next setup | no | no |
 | Firmware moved to another scheme | yes | — | no: the device is identified again | no |
 | Lockout | — | until the announced end, or 30 minutes when the device tells none; no login is sent meanwhile, by any connection or identification | no | no |
 | Any other failure (unexpected status, bad framing, bad signature, undecryptable body) | yes | — | no | no |
+
+A session is refused before the request ran when the device answers, in
+place of the request:
+
+- at the top of the answer, one of the codes that can only tell a lost
+  session: `9999`, `1112`, `1002`, `-40401`, `-40413`, `-1`, `-40421` and
+  `-2402`;
+- on KLAP, HTTP 403 to a request, or a session whose counter is used up,
+  for which nothing was sent;
+- on AES, a session or authentication code at the top of the envelope, in
+  place of the encrypted answer;
+- on the camera channel, HTTP 401, a session code at the top of an
+  encrypted envelope, and in a session without encryption only `-40401`,
+  since the other codes at the top are then the answer of the request
+  itself;
+- on TPAP, HTTP 401 to a frame or a frame refused in clear text with a
+  session code, `-40418` and `-2101` without lockout details included (see
+  [tpap.md](tpap.md#lockout)).
+
+A write is never sent again after HTTP 500 without a code, an answer that
+cannot be read, a time limit reached or a connection that broke once the
+request was written: the device may have run it.
 
 ## How the integration implements the transports
 
@@ -1185,8 +1229,8 @@ Implemented.
 ### HTTP exchanges
 
 `custom_components/tapo_kasa/client/http.py`, `async_post(session, url, *,
-data=None, json=None, headers=None, cookies=None, timeout=DEFAULT_TIMEOUT)
--> TapoKasaHttpResponse` is the only place of the client that touches the
+data=None, json=None, headers=None, cookies=None, timeout=DEFAULT_TIMEOUT,
+pooled=True) -> TapoKasaHttpResponse` is the only place of the client that touches the
 HTTP session, which belongs to the caller (the shared session of Home
 Assistant, created without certificate verification).
 
@@ -1198,8 +1242,9 @@ Assistant, created without certificate verification).
 | Time limit | `asyncio.timeout(timeout)` around the whole exchange, body included; the HTTP stack limits are off (`_NO_LIMITS`) |
 | Size | The answer is read completely, up to `_MAX_BODY` = 4 MiB, beyond which `TapoKasaResponseError` is raised |
 | Redirects | Not followed |
+| Connection | With `pooled=True`, the request takes a connection the session kept from an earlier answer and leaves its own to the session. With `pooled=False`, the request carries `Connection: close` and goes through a middleware of its own (`_unpooled`) whose answer class, `_ClosingResponse`, marks the connection to be closed before the head of the answer is read, so that it is closed once the answer is read even when the device announces `Connection: keep-alive`; the other middlewares of the session are left out for that request. Every transport and login request of the camera dialect, TPAP frames of cameras and camera hubs included, is sent with `pooled=False` (`TapoKasaTransport._pooled`); the SMART dialect pools |
 | Status | Never a failure here; returned in `TapoKasaHttpResponse.status` |
-| Failures | Timeout: `TapoKasaTimeoutError`; connection failure, unusable URL or header: `TapoKasaConnectionError`; malformed answer: `TapoKasaResponseError` (when the HTTP stack reports a bad answer, its error, whose text quotes the address and therefore a session token, is not chained) |
+| Failures | Timeout: `TapoKasaTimeoutError`; connection the host refused to open (`ConnectionRefusedError`, alone or as the `os_error` of a `ClientConnectorError`): `TapoKasaRefusedError`; any other connection failure, unusable URL or header: `TapoKasaConnectionError`, both chaining the error of the HTTP client as their cause; malformed answer: `TapoKasaResponseError` (when the HTTP stack reports a bad answer, its error, whose text quotes the address and therefore a session token, is not chained) |
 | Logging | One debug record per answer: host, first path segment cut at its first `=`, status and duration. No path, body or cookie is ever logged |
 
 `decode_json` refuses a text that is not a JSON object, or is nested too
@@ -1290,9 +1335,11 @@ none for a write:
 | Failure | Handling |
 |---|---|
 | `TapoKasaRateError` (`-40109`) | Sent again once, read or write, after `RETRY_PAUSE = 1.0` s, on the same session |
+| `TapoKasaRefusedError` (connection refused) | Read or write, sent again after each pause of `_REFUSED_PAUSES = (1.0, 2.0, 4.0)` s in turn, on the same session, once a query of the protocol succeeded (`_answered`) and as long as the pause ends before the deadline of the query (the time of the event loop its time limit runs out at); these attempts count apart from the retries, and the refusal is raised once they are used up. A protocol that never got an answer raises it at once. Each pause is logged at debug level |
 | `TapoKasaConnectionError` | A read is attempted again after `CONNECTION_PAUSE = 0.25` s, on the same session; a write is raised |
 | `TapoKasaTimeoutError` | A relayed request is raised on the same session. Otherwise the session is reset and a read is attempted again on a new one after `RETRY_PAUSE` |
-| `TapoKasaRetryableError` | The session is reset; a read is attempted again on a new one after `RETRY_PAUSE`, unless a session opened for another attempt has not served a query yet |
+| `TapoKasaSessionLostError` (subclass of `TapoKasaRetryableError`) | As `TapoKasaRetryableError` for a read. A write gets one attempt of its own: it is sent again once, on a new session, after `RETRY_PAUSE` |
+| `TapoKasaRetryableError` | The session is reset; a read is attempted again on a new one after `RETRY_PAUSE`, unless a session opened for another attempt has not served a query yet; a write is raised |
 | `TapoKasaAuthError` (credentials refused) and `TapoKasaLockoutError` | Handed to the transport (`note_refusal`), see [Login guard and suspended logins](#login-guard-and-suspended-logins); session reset, raised at once |
 | Any other `TapoKasaError` (compatibility, scheme moved, unusable answer, device error) | Session reset, raised at once |
 
@@ -1312,10 +1359,12 @@ Described under "In the integration" in
 | Class | Raised for |
 |---|---|
 | `TapoKasaConnectionError` | A device that cannot be reached, resets the connection or answers a server error |
+| `TapoKasaRefusedError` (subclass of `TapoKasaConnectionError`) | A connection the device refused to open: nothing of the request reached it |
 | `TapoKasaTimeoutError` (subclass of `TapoKasaConnectionError` and of `TimeoutError`) | No answer within the time limit |
 | `TapoKasaResponseError` | An unexpected HTTP status or an answer that cannot be decoded |
 | `TapoKasaDeviceError` with `code` and `method` | A request refused with an error code |
 | `TapoKasaRetryableError` (subclass of `TapoKasaDeviceError`) | A lost session |
+| `TapoKasaSessionLostError` (subclass of `TapoKasaRetryableError`) | A request the device turned down, before running it, for a session it no longer knows (see [What a client does](#what-a-client-does)) |
 | `TapoKasaRateError` (subclass of `TapoKasaRetryableError`) | A request repeated less than a second after the same one |
 | `TapoKasaMethodError`, `TapoKasaInvalidParamsError`, `TapoKasaChildFailureError` (subclasses of `TapoKasaDeviceError`) | A method the device does not have, parameters it refuses, a method that failed on a paired device this time only |
 | `TapoKasaAuthError` (subclass of `TapoKasaDeviceError`), and its subclass `TapoKasaLockoutError` with `seconds` | Refused credentials, suspended logins |
@@ -1375,23 +1424,24 @@ the vectors of this document on the formulas and on the wire.
 - That KLAP devices only ever announce `TIMEOUT=86400`; whether a device
   answers 403 to `handshake2` after it answered `handshake1`; which firmware
   sets no session cookie; HTTP 404 on `handshake1` after a scheme change.
-- That a firmware which answers `handshake1` with HTTP 200 and the `200 OK`
-  page, or with any body that is not 48 bytes long, moved to the SPAKE2+
-  login.
+- That every firmware which answers `handshake1` with HTTP 200 and a body
+  that is not 48 bytes long moved to the SPAKE2+ login, as the HS200 on
+  firmware 1.4.0 did.
 - That a device identified by its answer to the AES key exchange, which
   tells no login version, expects login version 2.
 - Whether a KLAP device rejects a counter that skips, repeats or goes back,
   and whether it wraps past 2147483647.
 - Legacy-dialect devices whose `handshake1` proof matches neither version for
   the account of the owner (secret provisioned by the cloud).
-- The Kasa app logging in with the trimmed, lower-case e-mail and `kasaSetup`
-  when discovery carries `ANS`.
+- Which form of the e-mail of the owner a Kasa device holds for the pair
+  with `kasaSetup` (as typed, or trimmed and in lower case), and that the
+  Kasa app chooses that pair when discovery carries `ANS`.
 - The unit of `TIMEOUT=1440` on the AES secure passthrough.
 - Whether the AES key exchange accepts a PEM wrapped at 64 characters or a
   body with blanks.
-- The meaning of `-1010` at the AES key exchange; `1003` from TPAP firmware in
-  compatibility mode, at the first key exchange or a later one; which
-  firmware puts plain JSON in `result.response`.
+- The meaning of `-1010` at the AES key exchange; which firmware other than
+  the HS200 on 1.4.0 answers `1003` to it; which firmware puts plain JSON in
+  `result.response`.
 - Whether devices on the AES secure passthrough lock logins after failures.
 - Whether the H110 accepts the AES key exchange on any firmware.
 - What `stream_version` changes on the Kasa camera endpoint; which LINKIE

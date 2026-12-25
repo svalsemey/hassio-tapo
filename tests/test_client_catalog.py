@@ -496,6 +496,8 @@ def test_vocabularies_do_not_mix() -> None:
         (LAST_ALARM, "detection", {"camera", "doorbell"}, True),
         (ALARM_INFO, None, {"camera", "doorbell"}, False),
         (ALARM_CONFIG, None, {"camera", "doorbell"}, True),
+        (catalog.ALERT_CONFIG, None, {"camera", "doorbell"}, False),
+        (catalog.ALERT_CONFIG_BASIC, None, {"camera", "doorbell"}, False),
         (FIRMWARE_LATEST, None, None, True),
         (SMART_TRACK, None, {"camera", "doorbell"}, True),
         (PATROL, None, {"camera", "doorbell"}, True),
@@ -1298,15 +1300,51 @@ def test_trigger_page_keeps_every_valid_entry(
         (None, ()),
     ],
 )
-def test_scan_categories(result: object, categories: tuple[str, ...]) -> None:
+@pytest.mark.parametrize("dialect", list(TapoKasaDialect))
+def test_scan_categories(
+    result: object, categories: tuple[str, ...], dialect: TapoKasaDialect
+) -> None:
     """Test the categories a hub can pair, in its order and each once."""
-    assert scan_categories(result) == categories
+    assert scan_categories(result, dialect) == categories
 
 
-@given(COMPARABLE_VALUES)
-def test_scan_categories_never_raises(result: object) -> None:
+@pytest.mark.parametrize(
+    ("dialect", "categories"),
+    [
+        (
+            TapoKasaDialect.CAMERA,
+            ("camera", "subg.trigger", "subg.plugswitch"),
+        ),
+        (
+            TapoKasaDialect.SMART,
+            ("ipcamera", "subg.trigger", "camera", "subg.plugswitch"),
+        ),
+    ],
+)
+def test_scan_categories_of_cameras(
+    dialect: TapoKasaDialect, categories: tuple[str, ...]
+) -> None:
+    """Test the name a camera hub searches cameras under, whichever it answers.
+
+    A camera hub answers ipcamera and searches camera, once when it answers
+    both names, where the first of them stands. A SMART hub keeps every name.
+    """
+    result = {
+        "device_category_list": [
+            {"category": "ipcamera"},
+            {"category": "subg.trigger"},
+            {"category": "camera"},
+            {"category": "subg.plugswitch"},
+        ]
+    }
+
+    assert scan_categories(result, dialect) == categories
+
+
+@given(COMPARABLE_VALUES, st.sampled_from(TapoKasaDialect))
+def test_scan_categories_never_raises(result: object, dialect: TapoKasaDialect) -> None:
     """Test that any answer gives distinct non-empty category names."""
-    categories = scan_categories(result)
+    categories = scan_categories(result, dialect)
 
     assert len(categories) == len(set(categories))
     assert all(isinstance(category, str) and category for category in categories)
@@ -1337,7 +1375,14 @@ FOUND: Final = {"device_id": "0F" * 20, "category": "subg.trigger.button"}
                         ]
                     },
                 ),
-                ("add_child_device_list", {"child_device_list": [FOUND]}),
+                (
+                    "add_child_device_list",
+                    {
+                        "scan_status": "scanning",
+                        "scan_wait_time": 28,
+                        "child_device_list": [FOUND],
+                    },
+                ),
                 (
                     "remove_child_device_list",
                     {"child_device_list": [{"device_id": "0F" * 20}]},
@@ -1370,21 +1415,33 @@ FOUND: Final = {"device_id": "0F" * 20, "category": "subg.trigger.button"}
 def test_pairing_requests(
     dialect: TapoKasaDialect, requests: list[tuple[str, JsonObject | None]]
 ) -> None:
-    """Test the requests of a pairing and of an unpairing in each dialect."""
+    """Test the requests of a pairing and of an unpairing in each dialect.
+
+    A SMART hub takes the devices to pair back in the latest answer of its
+    search, its list holding them alone; a camera hub takes the list alone.
+    """
     categories = ("subg.trv", "subg.trigger")
+    answer = {
+        "scan_status": "scanning",
+        "scan_wait_time": 28,
+        "child_device_list": [FOUND, {"device_id": "1E" * 20}],
+    }
 
     assert [
         (request.method, request.params)
         for request in (
             scan_start(dialect, categories),
             scan_poll(dialect, categories),
-            scan_add(dialect, [FOUND]),
+            scan_add(dialect, [FOUND], answer),
             unpair(dialect, "0F" * 20),
         )
     ] == requests
     assert all(
         dumps(request.params)
-        for request in (scan_poll(dialect, categories), scan_add(dialect, [FOUND]))
+        for request in (
+            scan_poll(dialect, categories),
+            scan_add(dialect, [FOUND], answer),
+        )
     )
 
 
@@ -1429,6 +1486,28 @@ def test_smart_reboot_on_the_wire() -> None:
     assert catalog.SMART_REBOOT == "device_reboot"
 
 
+def test_quick_responses_on_the_wire() -> None:
+    """Test the two forms of the read of the messages of a doorbell.
+
+    The table of the messages is asked for first, then the bare section, and
+    no other read has a second form.
+    """
+    assert (
+        catalog.QUICK_RESPONSES.method,
+        catalog.QUICK_RESPONSES.params,
+        catalog.QUICK_RESPONSES.fallback_params,
+    ) == (
+        "getQuickRespList",
+        {"quick_response": {"table": ["quick_resp_audio"]}},
+        {"quick_response": {}},
+    )
+    assert [
+        query.key
+        for query in (*CAMERA_QUERIES, *SMART_QUERIES)
+        if query.fallback_params is not None
+    ] == ["quick_responses"]
+
+
 def test_presets_on_the_wire() -> None:
     """Test that the presets are found where their read asks for them.
 
@@ -1460,7 +1539,18 @@ def test_presets_on_the_wire() -> None:
         ({"type": "Phone Ring", "volume": "8", "duration": 15.0}, None),
         ({"type": "Phone Ring", "volume": "8", "duration": False}, None),
         ({"type": "Phone Ring", "volume": "8", "duration": "15"}, None),
-        ({"type": 1, "volume": "8", "duration": 15}, None),
+        (
+            {"type": "3", "volume": "8", "duration": 15},
+            {"alarm_duration": 15, "alarm_type": "3", "alarm_volume": "8"},
+        ),
+        (
+            {"type": 3, "volume": "8", "duration": 15},
+            {"alarm_duration": 15, "alarm_type": "3", "alarm_volume": "8"},
+        ),
+        ({"type": True, "volume": "8", "duration": 15}, None),
+        ({"type": "", "volume": "8", "duration": 15}, None),
+        ({"type": "Phone Ring", "volume": "", "duration": 15}, None),
+        ({"type": 3.0, "volume": "8", "duration": 15}, None),
         ({"volume": "8", "duration": 15}, None),
         ({"type": "Phone Ring", "duration": 15}, None),
         ({"type": "Phone Ring", "volume": "8"}, None),
@@ -1492,9 +1582,9 @@ def test_chime_ringtone(settings: object, ringtone: JsonObject | None) -> None:
 def test_chime_ringtone_of_any_settings(settings: object) -> None:
     """Test that any settings give the parameters of a ringtone or nothing.
 
-    Parameters come exactly when the sound is a text, the volume a text or a
-    whole number and the duration a whole number, a truth value being
-    neither; the volume goes back as a text.
+    Parameters come exactly when the sound and the volume are each a text
+    that is not empty or a whole number and the duration a whole number, a
+    truth value being neither; the sound and the volume go back as texts.
     """
     ringtone = catalog.chime_ringtone(
         TapoKasaSnapshot(
@@ -1505,13 +1595,19 @@ def test_chime_ringtone_of_any_settings(settings: object) -> None:
 
     if (
         isinstance(settings, dict)
-        and isinstance(sound := settings.get("type"), str)
-        and (isinstance(volume := settings.get("volume"), str) or type(volume) is int)
+        and (
+            (isinstance(sound := settings.get("type"), str) and sound)
+            or type(sound) is int
+        )
+        and (
+            (isinstance(volume := settings.get("volume"), str) and volume)
+            or type(volume) is int
+        )
         and type(duration := settings.get("duration")) is int
     ):
         assert ringtone == {
             "alarm_duration": duration,
-            "alarm_type": sound,
+            "alarm_type": str(sound),
             "alarm_volume": str(volume),
         }
     else:

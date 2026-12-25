@@ -24,7 +24,7 @@ and [chimes.md](../devices/chimes.md); the media paths in
 | Source | Transport | Devices | What it reports | Integration |
 |---|---|---|---|---|
 | ONVIF pull-point subscription | HTTP on TCP 2020, SOAP 1.2, camera account | Mains cameras and doorbells reached directly | Motion, person, vehicle, pet, line crossing, intrusion, tamper, package delivered and picked up, with their end | Binary sensors. Implemented |
-| Ring datagram | UDP to port 20005 | Doorbells paired with a chime or hub, and H200 hubs for their doorbells | A press of the doorbell button | Event entity `doorbell`. Implemented |
+| Ring datagram | UDP limited broadcast to port 20005 | Doorbells paired with a chime or hub, and hubs for their doorbells | A press of the doorbell button | Event entity `doorbell`. Implemented |
 | Last alarm | Control channel, `getLastAlarmInfo` | Cameras and doorbells listing the `detection` component, reached directly or through a hub | Time and type of the last alarm | `last_alert` sensor, ring fallback of the event entity. Partially implemented (the type is not exposed) |
 | Detection list of the memory card | Control channel, `searchDetectionList` | Devices with a memory card | History of detections with their kinds, battery devices included | Not implemented |
 | Discovery answer of a sleeping device | UDP 20004 | Battery cameras and doorbells | `last_alarm_time`, `sleep` and other states, without waking the device | Not implemented |
@@ -33,10 +33,19 @@ and [chimes.md](../devices/chimes.md); the media paths in
 
 No device pushes its detections to a local client other than through ONVIF;
 the button of a doorbell is never an ONVIF event. ONVIF also defines a push
-mode (basic notification to a client endpoint); the integration only uses
-the pull-point mode. Unconfirmed: whether Tapo firmware supports the ONVIF
-basic notification `Subscribe`; a `Subscribe` request with a consumer
-address would confirm it.
+mode, the basic notification to a client endpoint, and Tapo firmware
+supports it: a `Subscribe` with a consumer address is answered with a
+subscription manager on the ONVIF port (`http://<host>:2020/event-<n>_2020`,
+`event-0_2020` and `event-1_2020` seen), and the device then posts `Notify`
+messages to the consumer, its producer reference being
+`http://<host>:5656/event`. On some firmware (C200 hardware 1.0 with 1.3.6)
+only this mode delivers events, the pull point being broken, and a C220
+delivers through it the person detection that its pull point does not. A
+C720 answers with HTTP 500 a `Subscribe` whose body declares its namespace
+prefixes inline, and accepts the prefixes declared on the envelope.
+Notifications of one property have been seen posted out of order (an end
+before its start); their `UtcTime` orders them. The integration only uses
+the pull-point mode.
 
 ## ONVIF events
 
@@ -48,17 +57,37 @@ address would confirm it.
 | Transport | Plain HTTP, no TLS |
 | Device service | `/onvif/device_service` (`_DEVICE_PATH`) |
 | Event service | Announced by the device; `/onvif/service` on Tapo cameras |
-| Pull points | Announced at creation; `/onvif/Subscription?Idx=<n>` on Tapo cameras |
+| Pull points | Announced at creation; on Tapo cameras `http://<host>:<port>/event-<port>_<port>`, on a port of its own from 1024 up, a new one for each subscription (1024, 1025 and 1026 for successive subscriptions of a C200) |
 | Envelope | SOAP 1.2, `Content-Type: application/soap+xml; charset=utf-8; action="<action URI>"` |
 | Credentials | The camera account created in the Tapo app (the RTSP account), as a WS-Security UsernameToken with a password digest |
-| Devices | Mains powered cameras and doorbells. Battery cameras and doorbells (C410, C425, C460, D210, D230) have no ONVIF, nor have cameras and doorbells paired with a hub. Unconfirmed: the D235 serves no ONVIF in any power mode |
+| Devices | Mains powered cameras and doorbells reached directly. Battery cameras and doorbells (C410, C425, C460, D210, D230) have no ONVIF. Cameras and doorbells paired with a hub have no address of their own on the LAN, and the integration opens no ONVIF session to them. Unconfirmed: whether a hub serves their detections over ONVIF (see [camera hubs](../devices/camera-hubs.md#events)). A D235 on firmware 1.2.3 could not be reached by an ONVIF client either. Unconfirmed: the D235 serves no ONVIF in any power mode |
 
 The device may announce addresses with another host than the one it is
-reached at (a translated address, a wrong port). The integration keeps only
-the path and the query of an announced address and sends every request to
-the host and port it was given (`rebase_address`), so that an answer can
-never send the credentials elsewhere. The announced address itself goes
-into the `wsa:To` header.
+reached at (a translated address, a wrong port). The integration never
+sends a request to an announced host, so that an answer can never send the
+credentials elsewhere: it keeps the path and the query of an announced
+address and sends the request to the host it was given (`rebase_address`).
+The announced address itself goes into the `wsa:To` header.
+
+- The device service and the event service are reached on the port given
+  (2020).
+- A pull point, which also serves the renewals and the cancellation of its
+  subscription, is reached on the port its address announces, with its
+  path: a TC55 that announces `http://<host>:1024/event-1024_1024` answers
+  the pulls on port 1024 with HTTP 200 (`_pull_point`). An address that
+  names no valid port, or names the port given, is reached on the port
+  given.
+- When the announced port refuses the connection, the request is sent once
+  more, with a new token, on the port given (`_async_call`). Once the
+  device answered there, the client reaches every pull point on the port
+  given, and so do the clients the event manager creates after it for the
+  same entry (`announced_ports`); the change is logged once at debug level
+  ("ONVIF pull points refused on the ports the device announces, using
+  port %s").
+
+Unconfirmed: that a Tapo camera serves the path of its pull point on port
+2020 as well; no capture shows port 2020 serving or refusing
+`/event-<port>_<port>`.
 
 ### Clock and WS-Security token
 
@@ -104,9 +133,12 @@ by it (`_async_read_clock`, `_async_offset`):
 The same service sets the clock (`SetSystemDateAndTime`, `DateTimeType`
 `Manual`, the UTC date and time, the device's own daylight saving flag sent
 back unchanged); this is the time synchronisation option, described in
-[system.md](../devices/cameras/system.md). Unconfirmed: some firmware (C200
-hardware 3 on 1.4.5, C120 on 1.4.3 and 1.9.1) refuses the setting during the
-whole month of February.
+[system.md](../devices/cameras/system.md). Some firmware (C200 hardware 3
+on 1.4.5, C120 on 1.4.3 and 1.9.1) refuses every `SetSystemDateAndTime` from
+1 February 00:00 UTC, whatever the daylight saving flag and the hour sent,
+and did so two years in a row; the Tapo app does not set the clock this
+way. Unconfirmed: that the refusal ends on 1 March; a setting tried on both
+sides of that date would confirm it.
 
 Unconfirmed: whether every model reports `UTCDateTime` in UTC while
 daylight saving time is in force, rather than shifted by the hour of
@@ -149,26 +181,29 @@ The answer:
 ```xml
 <tev:CreatePullPointSubscriptionResponse>
   <tev:SubscriptionReference>
-    <wsa5:Address>http://192.0.2.40:2020/onvif/Subscription?Idx=0</wsa5:Address>
-    <wsa5:ReferenceParameters>...</wsa5:ReferenceParameters>
+    <wsa5:Address>http://192.0.2.40:1024/event-1024_1024</wsa5:Address>
   </tev:SubscriptionReference>
   <wsnt:CurrentTime>2026-12-20T12:00:00Z</wsnt:CurrentTime>
   <wsnt:TerminationTime>2026-12-20T12:10:00Z</wsnt:TerminationTime>
 </tev:CreatePullPointSubscriptionResponse>
 ```
 
-- `Address` is the pull point; every later request goes there.
+- `Address` is the pull point; every later request goes to its path (see
+  [Service, port and account](#service-port-and-account)).
 - Each child of `ReferenceParameters`, if any, is echoed as a header block
   of every request to the pull point, marked `wsa:IsReferenceParameter="true"`
   (WS-Addressing 1.0). The integration accepts at most 8 of them, nested at
-  most 8 deep, 4096 characters in all (`parse_subscription`).
+  most 8 deep, 4096 characters in all (`parse_subscription`). The answer of
+  a TC55 has no `ReferenceParameters`.
 - `TerminationTime − CurrentTime` is the time granted. A grant beyond a day
   is not believed; without both times the lifetime asked is assumed
-  (`parse_lifetime`).
+  (`parse_lifetime`). A TC55 grants the 600 s asked.
 
 The integration asks for 600 s (`SUBSCRIPTION_LIFETIME`): a camera has only
-a few subscription slots, ONVIF offers no way to list them, and a short
-lifetime frees a slot that was never cancelled.
+a few subscription slots (the diagnostic log of a C200 reports "the amount
+of MD threads is up to limit :3" on a `CreatePullPointSubscription`), ONVIF
+offers no way to list them, and a short lifetime frees a slot that was never
+cancelled.
 
 **Relative or absolute termination times.** Some firmware mishandles a
 relative `PT600S` and grants far less, even nothing. When the time granted
@@ -180,7 +215,7 @@ renews at once (`_absolute`, `_termination`).
 
 ```xml
 <tev:PullMessages>
-  <tev:Timeout>PT60S</tev:Timeout>
+  <tev:Timeout>PT20S</tev:Timeout>
   <tev:MessageLimit>100</tev:MessageLimit>
 </tev:PullMessages>
 ```
@@ -188,9 +223,14 @@ renews at once (`_absolute`, `_termination`).
 Action `http://www.onvif.org/ver10/events/wsdl/PullPointSubscription/PullMessagesRequest`.
 The device holds the answer until a message arrives or the timeout ends,
 then answers `PullMessagesResponse` with `CurrentTime`, `TerminationTime`
-and zero or more `wsnt:NotificationMessage`. The integration gives the HTTP
-exchange the pull timeout plus its own 10 s (`PULL_TIMEOUT` = 60,
-`PULL_LIMIT` = 100).
+and zero or more `wsnt:NotificationMessage`. The integration asks for 20 s
+(`PULL_TIMEOUT` = 20, `PULL_LIMIT` = 100), under the 25 s or so after which
+some firmware closes a connection that carries nothing (see
+[Behaviour and quirks](#behaviour-and-quirks)), and gives the HTTP exchange
+the pull timeout plus its own 10 s. A pull the device closes without
+answering (the server disconnects before any response) is returned as no
+answer at all, which leaves the subscription as it was (`async_pull`
+returns `None`).
 
 **Renew.**
 
@@ -209,7 +249,39 @@ the answer `RenewResponse` carries the new times.
 
 Action `http://docs.oasis-open.org/wsn/bw-2/SubscriptionManager/UnsubscribeRequest`.
 The integration forgets the subscription before sending it and ignores any
-failure: a device that does not answer drops it at its termination time.
+failure: a device that does not answer drops it at its termination time. It
+sends it only when the event manager stops (the unload of the entry, the
+stop of Home Assistant, the last detection sensor disabled), and before a
+client that already holds a subscription creates another one. A
+subscription given up after a failure is left to expire, not cancelled (see
+[How the integration subscribes](#how-the-integration-subscribes)), since
+some firmware is reported to cancel on an `Unsubscribe` every subscription
+it holds, those of other clients included. Unconfirmed: which firmware does
+so (a C200 hardware 1.0 with 1.3.6 is suspected); a pull of a second
+subscription after the cancellation of a first would tell.
+
+**Synchronisation point.**
+
+```xml
+<tev:SetSynchronizationPoint/>
+```
+
+Action `http://www.onvif.org/ver10/events/wsdl/PullPointSubscription/SetSynchronizationPointRequest`.
+Sent to the pull point, it asks the device to send the current state of
+every property again, as `Initialized` messages. A C200 with firmware 1.3.4
+answers it without a fault. The integration sends it right after each
+creation, once the termination time is settled (`_async_synchronize`), so
+that a detection in progress when the subscription is created is reported
+at once. The request is optional: a fault, an error status, a timeout or a
+lost connection is logged at debug level ("ONVIF synchronization point not
+set: %s") and the subscription is kept, its states then arriving only as
+they change; refused credentials are raised as for any other request. The
+device time of each creation, renewal and synchronization point is kept
+(`synchronized`): the `CurrentTime` of the creation and renewal answers, or
+the local clock plus the clock offset when an answer does not tell it, and
+the local clock plus the offset for the synchronization point. It tells the
+states the device only sends again (see
+[Behaviour and quirks](#behaviour-and-quirks)).
 
 ### Faults and errors
 
@@ -217,7 +289,9 @@ failure: a device that does not answer drops it at its termination time.
 |---|---|---|
 | HTTP 401 | Refused credentials | `TapoKasaAuthError` |
 | SOAP fault whose code, subcode or reason contains `auth`, `invalidsecurity` or `failedcheck` (`ter:NotAuthorized`, `wsse:FailedAuthentication`, `wsse:InvalidSecurity`, `wsse:FailedCheck`, "Sender not Authorized") | Refused token: wrong account, or a `Created` too far from the device clock | `TapoKasaAuthError` |
-| Fault or error status on a pull, renewal or unsubscription (`wsrf-rw:ResourceUnknownFault` "Subscription not found") | The subscription expired, the device restarted, or the slot was reclaimed | `TapoKasaOnvifSubscriptionError`; the subscription is forgotten |
+| Fault or error status on a pull, renewal or unsubscription (`wsrf-rw:ResourceUnknownFault` "Subscription not found"; an HTTP 400 with `ter:InvalidArgVal` from a TC55 asked to renew a subscription it lost at a restart) | The subscription expired, the device restarted, or the slot was reclaimed | `TapoKasaOnvifSubscriptionError`; the subscription is forgotten |
+| Fault or error status on a synchronization point | Refused request; the subscription still works | `TapoKasaResponseError`, logged at debug level; the subscription is kept |
+| No answer: the device closes the connection of a held pull without a response | A pull held for long, cut by the firmware | No error: the pull is sent again |
 | Fault on another request (`ter:ActionNotSupported`, `ter:InvalidArgVal`) | Refused request | `TapoKasaResponseError` |
 | Body that is not a SOAP envelope, or not the expected response element | Unexpected | `TapoKasaResponseError` |
 
@@ -251,22 +325,29 @@ property of the device:
 |---|---|
 | `Topic` | Kind of event, a path of the ONVIF topic namespace `tns1`; written with or without a trailing `/` (sometimes followed by `.`) |
 | `Message@UtcTime` | Time of the change, UTC |
-| `Message@PropertyOperation` | `Initialized`: the current state, sent for every property when a subscription is created and again at renewals; `Changed`: a change; `Deleted`: the property no longer exists |
+| `Message@PropertyOperation` | `Initialized`: the current state, sent for every property when a subscription is created and again at renewals, and on some firmware for live changes too (see [Behaviour and quirks](#behaviour-and-quirks)); `Changed`: a change; `Deleted`: the property no longer exists |
 | `Source/SimpleItem` | Which property: video source, analytics configuration, rule. They tell apart the lenses and the rules of one device |
-| `Data/SimpleItem` | The state: one or more named boolean items, `true` or `false` |
+| `Data/SimpleItem` | The state: one or more named boolean items, `true` or `false` in every Tapo message seen; the XML boolean type also allows `1` and `0` |
 
-Unconfirmed: the source item names and values above follow the ONVIF
-analytics specification; the exact names a Tapo firmware writes would be
-confirmed by a debug log of a pull.
+Tapo firmware writes these source items: `VideoSourceConfigurationToken`
+`vsconf`, `VideoAnalyticsConfigurationToken` `VideoAnalyticsToken` and
+`Rule`, whose value names the rule of the topic (`MyMotionDetectorRule`,
+`MyPeopleDetectorRule`, `MyTPSmartEventDetectorRule`,
+`MyIntrusionDetectorRule`, `MyLineCrossDetectorRule` and
+`MyTamperDetectorRule` seen). In the pull answers of a TC55, each
+`NotificationMessage` also carries an empty `SubscriptionReference/Address`.
 
 The integration (`parse_events`, `_message_events` in
 `custom_components/tapo_kasa/client/onvif.py`) turns each data item of a
 message into one `TapoKasaOnvifEvent`: topic normalised by stripping blanks
 and trailing `/` and `.` (`normalize_topic`), the detection key from the
 topic table below, the item name and raw value, the value as a boolean when
-it reads `true` or `false` in any case, the property operation, the time and
-the source items. A message without data item gives one event with an empty
-name and value.
+it reads `true` or `false` in any case and with any surrounding blanks, and
+for the item of a detection, named `Is` followed by a capital letter
+(`IsMotion`, `IsPeople`), when it reads `1` or `0` as well (`item_state`):
+the `1` or the `0` of another item may be a count, never a detection. Then
+come the property operation, the time and the source items. A message without data item gives one event with
+an empty name and value.
 
 ### Topics and data items
 
@@ -275,9 +356,23 @@ What Tapo mains cameras are seen to send:
 | Topic | Data items seen |
 |---|---|
 | `tns1:RuleEngine/CellMotionDetector/Motion` | `IsMotion` |
+| `tns1:RuleEngine/CellMotionDetector/People` | `IsPeople` |
 | `tns1:RuleEngine/PeopleDetector/People` | `IsPeople` |
-| `tns1:RuleEngine/TPSmartEventDetector/TPSmartEvent` | `IsTPSmartEvent`, and one item per smart detection kind (`IsVehicle`, `IsPet`…) |
-| Vendor topics for line crossing and tamper | `IsLineCross`, `IsTamper` |
+| `tns1:RuleEngine/TPSmartEventDetector/TPSmartEvent` | `IsTPSmartEvent`, and one item per smart detection kind: `IsVehicle` (C325WB), `IsPet` (C720 on firmware 1.3.2, none before it) |
+| `tns1:RuleEngine/CellMotionDetector/TpSmartEvent` | `IsVehicle` |
+| `tns1:RuleEngine/CellMotionDetector/LineCross` | `IsLineCross` (C310, C520WS) |
+| `tns1:RuleEngine/LineCrossDetector/LineCross` | `IsLineCross` (C210) |
+| `tns1:RuleEngine/CellMotionDetector/Tamper` | `IsTamper`, rule `MyTamperDetectorRule` |
+| `tns1:RuleEngine/CellMotionDetector/Intrusion` | `IsIntrusion` (C310 hardware 2.0 with 1.3.11) |
+
+The event properties (`GetEventProperties`) of a C720 and of a C325WB
+announce only the `CellMotionDetector`, `TamperDetector`,
+`LineCrossDetector`, `PeopleDetector` and `TPSmartEventDetector` topics,
+and `IntrusionDetector` on the C325WB; those of a C575D on 1.0.5 announce
+`CellMotionDetector/Motion`, `PeopleDetector/People`,
+`LineCrossDetector/LineCross`, `TamperDetector/Tamper` and
+`TPSmartEventDetector/TPSmartEvent`. No message of `TamperDetector/Tamper`
+or of `IntrusionDetector` has been seen.
 
 A single topic carries several detection kinds, told apart by the name of
 the data item: pet and vehicle arrive on the same topic, for example. The
@@ -321,15 +416,21 @@ topics above:
 
 `FieldDetector/ObjectsInside` and `TamperDetector/Tamper` are the standard
 ONVIF rule engine topics for a field (intrusion) and a tamper detection.
-An event of any other topic or item, `IsTPSmartEvent` included, or whose
-value is not a boolean, has no detection and is ignored.
+The `MyRuleDetector` and `UserAlarm/IVA` topics are announced by no Tapo
+device read, and no message of them has been seen. A detector topic of the
+rule engine that the table does not list, of the form
+`tns1:RuleEngine/<name>Detector/<name>` (`_DETECTOR_TOPIC`), such as one
+under the `IntrusionDetector` topic a C325WB announces, takes the Tapo items
+and no other item (`detection`): the name of the item decides the
+detection, as under the vendor topics. An event of any other topic or item,
+`IsTPSmartEvent` included, or whose value is not a boolean, has no
+detection and is ignored.
 
 Unconfirmed:
 
 - on which of the vendor topics each Tapo item arrives on each firmware
   (the table accepts all of them everywhere);
-- whether Tapo firmware ever sends the `MyRuleDetector` and
-  `UserAlarm/IVA` topics;
+- the child topic and the data item of the `IntrusionDetector` topic;
 - whether the package items exist on cameras other than doorbells and
   outdoor cameras listing `packageDetection`.
 
@@ -341,19 +442,39 @@ confirm them.
 
 - **State at subscription and renewal.** The device sends the current state
   of every property with `PropertyOperation="Initialized"` when the
-  subscription is created, and again at renewals. Such a message is a state,
-  not a new detection. Unconfirmed: that every firmware resends the state at
-  a renewal and not only at the creation; a pull right after a renewal would
-  show it.
+  subscription is created, and again at renewals and after a
+  synchronization point. Such a message is a state, not a new detection. A
+  TC55 labels live changes `Initialized` as well (a motion start at
+  03:55:30 and its end one second later, both `Initialized`, 53 s after the
+  creation whose `CurrentTime` is 03:54:37), and a C325WB sends a vehicle
+  detection twice with the same time, `Initialized` then `Changed`: the
+  label alone does not tell a resent state. The integration takes an
+  `Initialized` message for a resent state only when it carries no
+  `UtcTime`, or a `UtcTime` no later than 5 s (`_RESENT_MARGIN`, the device
+  writes the time by the second and the time of the synchronization point
+  is estimated) after the device time of the last creation, renewal or
+  synchronization point of the subscription; any later one is a live
+  change (`_resent` in `custom_components/tapo_kasa/events.py`).
+  Unconfirmed: that every firmware resends the state at a renewal and not
+  only at the creation; a pull right after a creation and after a renewal
+  would show it.
 - **Most detections report their end.** Motion, person, vehicle, pet,
   intrusion and tamper go `true` at the start and `false` at the end. Line
   crossing and packages are instantaneous by nature and may never be
-  followed by `false`.
+  followed by `false`. A C325WB never ends a vehicle detection: it sends
+  `true` (`Initialized`, then `Changed`) and no `false`. Unconfirmed: which
+  other firmware leaves a vehicle or pet detection without its end.
+- **Held pulls cut short.** A C210 and other cameras close a held pull
+  without answering (the client sees the server disconnect without a
+  response), some after about 25 to 27 s; the next pull on the same
+  subscription works. The integration pulls again (see
+  [How the integration subscribes](#how-the-integration-subscribes)).
+  Unconfirmed: the models other than the C210 that do so.
 - **Duplicates.** A device may repeat `true` without a `false` in between.
 - **Stuck detections.** Some cameras (a C530WS, a D130) leave a detection
   `true` for 10 minutes to 15 hours, then flap at the next real event; on
-  one D130, 30 of 396 detections in 10 days. The state resent at renewal is
-  the only correction a client gets.
+  one D130, 30 of 396 detections in 10 days. The state resent at renewal or
+  after a synchronisation point is the only correction a client gets.
 - **Sound detections.** Baby cry, dog bark, cat meow and glass break are
   not seen over ONVIF; they only appear in the recordings and the detection
   list of the memory card (types 7, 11, 12 and 13, see
@@ -361,14 +482,19 @@ confirm them.
   or similar item exists on any firmware.
 - **Doorbell button.** The press is not an ONVIF event (see
   [Doorbell rings](#doorbell-rings)).
-- **Subscription slots.** A camera holds a few subscriptions; one never
+- **Subscription slots.** A camera holds a few subscriptions (three on a
+  C200, see [Subscription lifecycle](#subscription-lifecycle)); one never
   cancelled keeps its slot until its termination time.
-- **Devices without ONVIF** (battery devices, hub children, D235) time out
-  on port 2020.
+- **Devices without ONVIF** (battery devices, D235) time out on port 2020.
+  Unconfirmed: that a camera hub does the same (see
+  [camera hubs](../devices/camera-hubs.md#events)); its paired cameras have
+  no address of their own to be asked.
 - **Timing.** A message is available to the pending pull as soon as the
   device raises it, so a held pull returns within moments of the detection.
-  Unconfirmed: the delay between the start of a detection and its message,
-  and how long a detection stays `true` at least, per kind; timestamps of a
+  A TC55 ended a motion one second after its start, and a C575D reported a
+  person within about 10 s of a person walking past. Unconfirmed: the delay
+  between the start of a detection and its message, and how long a
+  detection stays `true` at least, per kind and per model; timestamps of a
   debug log against a recorded clip would measure them.
 
 ### How the integration subscribes
@@ -394,25 +520,45 @@ Assistant. Disabling every detection sensor of the entry cancels it.
 
 **Loop** (`_async_serve`):
 
-1. Create the subscription (cancelling one already held by the client).
-2. Before each pull, renew when 300 s or less are left (`_RENEW_MARGIN`,
-   half the lifetime).
-3. Pull (60 s, 100 messages), hand the events to the listeners, then mark
+1. Create the subscription (cancelling one already held by the client),
+   then set its synchronization point.
+2. Before each pull, a subscription whose lifetime is spent raises
+   `TapoKasaOnvifSubscriptionError` without any traffic; otherwise it is
+   renewed when 300 s or less are left (`_RENEW_MARGIN`, half the
+   lifetime).
+3. Pull (20 s, 100 messages), hand the events to the listeners, then mark
    the events as working.
 4. After a pull that brought nothing, wait 1 s (`_IDLE_PAUSE`), for devices
    that answer at once instead of holding the pull.
+5. A pull the device closed without answering is no failure and does not
+   tell that the events work: the manager waits 1 s and pulls again.
+6. A renewal or a pull that times out or loses its connection
+   (`TapoKasaConnectionError`) is tried again on the same subscription after
+   5 s (`_CONNECTION_PAUSE`), logged at debug level ("Events of %s not
+   pulled, trying again on the same subscription: %s"), up to 2 times in a
+   row (`_CONNECTION_RETRIES`); a third failure in a row gives the
+   subscription up, as a camera that restarts refuses the connection for
+   longer and no longer serves the subscription once back. A success resets
+   the count.
 
 **Failures** (`_async_handle_failure`):
 
 - The first refusal of the camera account since the last successful pull
   is retried at once, with a new client that reads the device clock again,
   and is not reported: it most often comes from a device clock that moved.
-  The cancellation of the refused subscription is sent after a new clock
-  reading.
 - Any other failure marks the events as not working, is logged as a warning
   the first time and at debug level while it lasts, and is retried with a
   new client after 10, 20, 40, 80, 160, 320, then 600 s for every later
-  attempt (`_RETRY_DELAYS`).
+  attempt (`_RETRY_DELAYS`). A fault, an error status or a spent
+  subscription gives the subscription up at once; a timeout or a lost
+  connection does so only after the retries of step 6 above.
+- The subscription given up is not cancelled: the device drops it once its
+  lifetime is spent (see the `Unsubscribe` request in
+  [Subscription lifecycle](#subscription-lifecycle)).
+- Each new client reaches the pull points on the port the previous one
+  settled on (see [Service, port and account](#service-port-and-account)).
+- Once a pull succeeds after failures, "Events of %s are received again" is
+  logged at info level.
 - After 5 failures in a row (`_REPAIR_AFTER`) a repair issue
   `onvif_unavailable_<entry_id>` is raised (warning, not fixable), with the
   translation key that explains the last failure: `onvif_auth` (refused
@@ -433,7 +579,7 @@ boolean value becomes a `TapoKasaDetectionUpdate`:
 |---|---|
 | `source` | `(topic, frozenset(source items))`: the property, which keeps lenses and rules apart |
 | `detected` | The boolean value, and false for a `Deleted` property |
-| `initial` | True for `Initialized` |
+| `resent` | True for an `Initialized` message that only repeats a state: not dated, dated no later than 5 s after the device time of the last creation, renewal or synchronization point, or received while no such time is known (see [Behaviour and quirks](#behaviour-and-quirks)) |
 
 It is handed to the listeners of its detection. Other events are ignored;
 the first 32 ignored topics are each logged once at debug level
@@ -453,8 +599,8 @@ that the state resent at subscription does not look like a new detection.
 |---|---|---|---|---|
 | `motion` | motion | `getDetectionConfig` (`motion_detection.motion_det`, component `detection`) is answered | Yes | the device reports the end |
 | `person` | motion | `getPersonDetectionConfig` (`people_detection.detection`, component `personDetection`) is answered | Yes | the end |
-| `vehicle` | motion | `getVehicleDetectionConfig` (`vehicle_detection.detection`, component `vehicleDetection`) is answered | Yes | the end |
-| `pet` | motion | `getPetDetectionConfig` (`pet_detection.detection`, component `petDetection`) is answered | Yes | the end |
+| `vehicle` | motion | `getVehicleDetectionConfig` (`vehicle_detection.detection`, component `vehicleDetection`) is answered | Yes | the end, or 60 s after the last detection without any end (`_SAFETY_END`) |
+| `pet` | motion | `getPetDetectionConfig` (`pet_detection.detection`, component `petDetection`) is answered | Yes | the end, or 60 s after the last detection without any end |
 | `line_crossing` | motion | `getLinecrossingDetectionConfig` (`linecrossing_detection`, component `linecrossingDetection`) is answered | No | 30 s after the last detection (`_PULSE`), or the end |
 | `intrusion` | occupancy | component `intrusionDetection` is listed | No | the end |
 | `tamper` | tamper | `getTamperDetectionConfig` (`tamper_detection.tamper_det`, no component gate: older firmware answers it without listing the component) is answered | No | the end |
@@ -479,9 +625,18 @@ Behaviour (`_async_handle_update`):
   property, `Initialized` included, which also corrects a stuck state at
   renewal.
 - For an instantaneous detection (line crossing, packages), a `true` that
-  is not `Initialized` turns the property on and restarts the 30 s timer;
-  an `Initialized` `true` is ignored; a `false` turns the property off. When
-  the timer fires, every property of the sensor is cleared.
+  is not a resent state turns the property on and restarts the 30 s timer,
+  a live change labelled `Initialized` included; a resent `true` is
+  ignored; a `false` turns the property off. When the timer fires, every
+  property of the sensor is cleared.
+- The vehicle and pet sensors end by the device, or by a safety timer: each
+  `true`, a resent one included, restarts a 60 s timer (`_SAFETY_END`,
+  longer than a vehicle or a pet usually stays in view), and when it fires
+  every property of the sensor is cleared and "%s reported no end of
+  detection %s, turning it off" is logged at debug level. A camera that
+  never ends a vehicle detection (see
+  [Behaviour and quirks](#behaviour-and-quirks)) thus shows it for 60 s
+  after its last report.
 - The sensor is available only while the events work; on a loss, its
   properties are forgotten, since the device sends them again at the next
   subscription.
@@ -502,6 +657,10 @@ Behaviour (`_async_handle_update`):
 | Generic smart event (`IsTPSmartEvent`) | Not implemented (ignored) |
 | Unknown topics (no event entity for them) | Not implemented: logged once at debug level |
 | ONVIF push (basic notification) | Not implemented: pull-point only |
+| Synchronisation point (`SetSynchronizationPoint`) | Implemented: sent after each creation, a refusal ignored |
+| Pull point on its announced port, with one try on port 2020 | Implemented |
+| `1` and `0` as the values of a detection item | Implemented |
+| Safety end of the vehicle and pet detections | Implemented |
 
 ## Doorbell rings
 
@@ -515,34 +674,42 @@ alarm the doorbell keeps, read on the control channel. The doorbell side
 
 | Fact | Value |
 |---|---|
-| Transport | UDP over IPv4, destination port 20005 (`RING_PORT` in `custom_components/tapo_kasa/client/ring.py`) |
-| Sender | Unconfirmed: the doorbell itself when reached directly, and the H200 hub, from its own address, for a doorbell paired with it; whether an H500 announces the rings of its doorbells the same way; a capture of a press would confirm the source |
-| Payload | Undocumented. A ring is told by the source address and the arrival alone |
-| Repetitions | Unconfirmed: one press may produce several datagrams in quick succession |
+| Transport | UDP over IPv4, limited broadcast to 255.255.255.255, from source port 20006 to destination port 20005 (`RING_PORT` in `custom_components/tapo_kasa/client/ring.py`) |
+| Sender | The doorbell itself when reached directly (a D235, a D130), and the hub, from its own address, for a doorbell paired with a hub (an H200). Unconfirmed: whether the H100 and the H500 announce the rings of their doorbells this way; a capture of a press on each would confirm it |
+| Payload | 147 bytes on a D235: a 16-byte header starting `01 00 00 01` that holds the length of the rest (`00 83`, 131), then undocumented bytes. A ring is told by the source address and the arrival alone |
+| Repetitions | One datagram per press on a D235. Unconfirmed: that no model sends several datagrams for one press |
 | Condition | Unconfirmed: sent only while a chime (D100C) or a hub (H100, H200) is paired with the doorbell; a D260 on firmware 1.6.8 sent nothing until an H100 was paired, and a D205 stopped sending after a firmware update (1.2.8) until it was paired with an H100; a capture of a press before and after the pairing would confirm it |
 | Authentication | None: any host of the local network can send a datagram with a forged source address |
 
 A hub's datagram tells that one of its doorbells rang, not which one.
 
-Unconfirmed: whether the datagram is a broadcast or is addressed to each
-paired device, and what its payload holds (doorbell identity, time). A
-packet capture of a press with a chime paired would confirm both. A listener
-bound to all IPv4 interfaces on port 20005 receives it on the networks where
-it has been observed.
+The datagram is a limited broadcast: a computer of the network that is
+paired with nothing receives it, and it stays on the network segment (and
+VLAN) of its sender. A listener bound to all IPv4 interfaces on port 20005
+receives it, and the system hands it to every socket bound to the port with
+`SO_REUSEPORT`, so several programs of one host each receive every ring.
+Unconfirmed: what the undocumented part of its payload holds (doorbell
+identity, time).
 
 ### How the integration receives rings
 
 **Listener** (`TapoKasaRingListener`, `custom_components/tapo_kasa/client/ring.py`):
 
-- One UDP socket for the whole process, bound to `0.0.0.0:20005`: sockets
-  sharing a port would each receive only part of the datagrams. It is kept
-  in the data of Home Assistant (`_RINGS` in
-  `custom_components/tapo_kasa/rings.py`), opened by the first registration,
-  closed when the last registration is withdrawn or when Home Assistant
-  stops.
+- One UDP socket for the whole process, bound to `0.0.0.0:20005` with
+  `SO_REUSEPORT` wherever the system has the option
+  (`reuse_port=hasattr(socket, "SO_REUSEPORT")`), so that the port is
+  shared with the other listeners of the host, each of which receives every
+  broadcast. A single socket serves every device, since a datagram sent to
+  the host alone would reach only one socket of such a group. It is kept in
+  the data of Home Assistant (`_RINGS` in
+  `custom_components/tapo_kasa/rings.py`), opened by the first
+  registration, closed when the last registration is withdrawn or when
+  Home Assistant stops.
 - A device registers a callback under its host. A host name is resolved
   once, at registration, to its IPv4 addresses; an address that cannot be
-  resolved or a port that cannot be bound raises `TapoKasaConnectionError`.
+  resolved, a port that cannot be bound (another socket holds it without
+  `SO_REUSEPORT`) or a system that refuses the option on the socket raises
+  `TapoKasaConnectionError`.
 - A datagram is dispatched by source address only; the payload is never
   read, kept or logged. Datagrams from an unregistered address are dropped.
 - A datagram less than 2 s after the previous one from the same address
@@ -568,12 +735,27 @@ only.
 and the entry holds it, the ring is sent at once on the dispatcher signal
 `tapo_kasa_ring_<device identifier>` (`ring_signal`). Otherwise, with
 several doorbells behind a hub, whichever entry holds each, every doorbell
-the entry holds is read at once (`async_request_refresh`, one after the
-other since they share the hub's connection), and the one whose last alarm
-reports a ring fires it: the ring of a doorbell another entry holds fires
-none of them, and that entry learns it from the last alarm of its doorbell
-at its next refresh. A datagram arriving while the entry unloads, or once
-its last doorbell left, is dropped.
+the entry holds is read at once (`_async_attribute`: `async_refresh`, one
+after the other since they share the hub's connection, even within the
+cooldown of a refresh asked for just before), and the one whose last alarm
+reports a ring fires it, which its entity tells back on the signal
+`tapo_kasa_ring_fired_<device identifier>` (`ring_fired_signal`): the ring
+of a doorbell another entry holds fires none of them, and that entry learns
+it from the last alarm of its doorbell at its next refresh. One round of
+reads runs at a time per entry, and the announcements that arrive during it
+have the doorbells read once more when it ends (`_async_read`). A datagram
+arriving while the entry unloads, or once its last doorbell left, is
+dropped.
+
+**Lost rings.** When a round fires no ring, while every doorbell the device
+is or pairs is held by the entry, was read by a refresh that succeeded and
+has its ring entity, the ring is lost and a warning is logged once per
+loaded entry, with the name and model of the device and of its doorbells,
+never an address: "Ring announced by %s is lost: none of its doorbells (%s)
+reports it as its last alarm". When a read failed or a doorbell has no ring
+entity, only "Ring announced by %s not found: %s could not report it" is
+logged, at debug level. A doorbell the entry does not hold may be the one
+that rang, and then nothing is logged.
 
 ### Event entity
 
@@ -588,7 +770,7 @@ A ring is fired once whichever way it arrives first:
 
 - **Announced** (`_async_announced`): the signal fires `ring` at once,
   unless a ring learned from the last alarm was fired less than 2 s before
-  (`_SAME_RING`).
+  (`_SAME_RING`). The event carries the time the announcement arrived.
 - **From the last alarm** (`_apply`, at each refresh of the doorbell):
   when `last_alarm_time` changes to a value other than the one known, and
   `last_alarm_type` is `ring` or `doorbell` in any case
@@ -596,12 +778,20 @@ A ring is fired once whichever way it arrives first:
   since the previous change. The first value known after the entity is
   created (a restart included) is history and fires nothing. An earlier time
   than the known one is a new alarm too: a camera kept off the internet sets
-  its clock back after a power cut.
+  its clock back after a power cut. A time of `0` or an empty string is no
+  ring whatever its type, and a negative time or one past
+  `LATEST_TIMESTAMP` (the end of the year 9999) is unreadable and changes
+  nothing. The event carries the `last_alarm_time` of the alarm, however
+  old.
+
+Every ring carries the attribute `alarm_time` (`ATTR_ALARM_TIME`, "Ring
+time"): the time of the press in ISO 8601 to the second, in UTC (for
+example `2026-12-20T12:35:00+00:00`).
 
 Status: doorbell press **Implemented**. A doorbell whose firmware does not
 report its rings in its last alarm, and that shares a hub with another
 doorbell, loses its announced rings (the hub's datagram cannot be
-attributed). Unconfirmed: a battery doorbell such as the D210 does not
+attributed), which the warning above reports. Unconfirmed: a battery doorbell such as the D210 does not
 update its last alarm at all, so it only rings through datagrams; a read of
 its last alarm right after a press would confirm it.
 
@@ -738,17 +928,28 @@ The request, relayed to the paired device (`control_child` on a smart hub,
 | `result.sum` | Number of entries the log holds |
 | `result.logs` | Entries, newest first: `id` (positive integer), `timestamp` (Unix seconds by the clock of the hub), `event` (name of the event), `params` (object, optional, such as `rotate_deg` for a turn of a dial or `on_off` for a press on a battery light switch) |
 
-The hub numbers the entries of all its paired devices with one counter, so
-the identifiers of one device grow with gaps. Identifiers only grow: a log
-whose newest entry is below one read before was cleared, by a new pairing
-of the device or a reset of the hub that started its counter again. A hub
+The identifiers of the log of one device increase with time. They may run
+without gaps (1 to 7 for a motion sensor paired with an H110 on firmware
+1.4.4) or leave gaps between consecutive entries, and a gap does not mean a
+lost entry; the identifiers of two devices cannot be compared, only the
+timestamps order their entries. Unconfirmed: that the gaps come from one
+counter the hub shares between its paired devices (see
+[trigger logs of a smart hub](../devices/hubs.md#trigger-logs-and-event-history)).
+Identifiers only grow: a log whose newest entry is below one read before
+was cleared, by a new pairing of the device or a reset of the hub that
+started its numbering again. A hub
 also discards the oldest entries of a log as they age.
 
-Unconfirmed: that every hub takes a `page_size` of 10, and that a hub
-answers 5 entries when the request leaves `page_size` out; whether a page
-asked from a `start_id` includes the entry of that identifier or starts
-below it. A client that reads further back only keeps, from each page, the
-entries older than every entry it already gathered, which works either way.
+A request that leaves `page_size` out is answered with the 5 latest
+entries, newest first, `result.start_id` being the identifier of the newest
+(a T100 and an S200D on firmware 1.12.0, a T300 on 1.7.0, with 14 to 86
+entries logged). A smart hub answers pages of 10, and much larger ones too
+(a page of 5000 was answered with 907 entries); a page asked from a
+`start_id` starts with the entry of that identifier itself. A client that
+reads further back only keeps, from each page, the entries older than every
+entry it already gathered, so the repeated entry is dropped. Unconfirmed:
+whether an H200 takes `page_size` for the devices paired with it, as a
+smart hub does (the integration asks 10, then 5 after a refusal).
 
 ### How the integration reads them
 
@@ -783,19 +984,21 @@ is logged once at debug level (`log_unknown`).
 | `contact_event` | Contact sensors | `open` → `opened`, `close` → `closed`, `keepOpen` → `left_open` | No |
 | `leak` | Leak sensors | `waterLeak` → `leak_detected`, `waterDry` → `leak_cleared` | No |
 | `comfort` | Temperature and humidity sensors | `tooDry` → `too_dry`, `tooWet` and `tooHumid` → `too_humid`, `tooHot` → `too_hot`, `tooCold` → `too_cold` | No |
-| `button` (named after its device) | Buttons | `singleClick` → `single_press`, `doubleClick` → `double_press`, `rotation` → `rotate_clockwise` for a positive `params.rotate_deg`, `rotate_counterclockwise` for a negative one, with the attribute `degrees` (`ATTR_DEGREES`) holding the angle without its sign; a turn without an angle fires nothing. The S200B (`_DIALLESS_MODELS`) offers no turn | Yes |
+| `button` (named after its device) | Buttons | `singleClick` → `single_press`, `doubleClick` → `double_press`, `rotation` → `rotate_clockwise` for a positive `params.rotate_deg`, `rotate_counterclockwise` for a negative one, with the attribute `degrees` (`ATTR_DEGREES`) holding the angle without its sign; a turn without an angle, or of no angle, fires nothing. Every button (`subg.trigger.button`: the S200B and the S200D) offers the four event types | Yes |
 | `press` | Battery light switches | `singleClick` with a boolean `params.on_off` → `turned_on` or `turned_off` | No |
 
 Only the buttons are enabled by default: the state of a sensor already comes
 with every refresh of its hub, and every enabled entity costs reads of its
 log.
 
-Unconfirmed: the names of the comfort alerts other than `tooDry`, which are
-taken from the names of the settings they follow; how an S200D logs a turn
-of its dial (the integration expects a `rotation` entry whose `rotate_deg`
-is positive clockwise and negative the other way). A capture of the log of
-a T310 or T315 after each alert, and of an S200D after turns in both
-directions, would confirm them.
+The S200B and the S200D log the turns of their dial as `rotation` entries
+with a signed `params.rotate_deg`, a multiple of 30 degrees, positive
+clockwise and negative anticlockwise (`-30`, `90`, `60` and `-60` seen on an
+S200B on firmware 1.10.0). A quick turn gives several entries, some stamped
+in the same second, whose angles add up to the turn; each fires its own
+event. Unconfirmed: the names of the comfort alerts other than `tooDry`,
+which are taken from the names of the settings they follow; a capture of
+the log of a T310 or T315 after each alert would confirm them.
 
 ## Status per event type
 
@@ -821,7 +1024,7 @@ the `last_alert` time and the doorbell press remain.
 | Event of a device paired over the sub-GHz radio of a hub | Status |
 |---|---|
 | Single and double press of a button | Implemented (trigger log; enabled by default) |
-| Turn of the dial of a button | Implemented (trigger log); Unconfirmed: the entry of an S200D |
+| Turn of the dial of a button (S200B, S200D) | Implemented (trigger log) |
 | Press on a battery light switch, with the state set | Implemented (trigger log; disabled by default) |
 | Motion detection | Implemented (trigger log; disabled by default) and as a binary sensor from the refresh of the hub |
 | Contact opened, closed, left open | Implemented (trigger log; disabled by default) and as a binary sensor from the refresh of the hub |
@@ -842,17 +1045,22 @@ Durations and times: `duration(600)` is `PT600S`; `zulu` writes
 
 ## Unconfirmed points
 
-- Whether Tapo firmware supports the ONVIF basic notification `Subscribe`
-  (push to a client endpoint).
-- The source item names Tapo firmware writes in its notifications.
-- On which vendor topic each Tapo data item arrives, per firmware, and
-  whether the `MyRuleDetector` and `UserAlarm/IVA` topics are ever sent.
+- Whether a Tapo camera serves the path of its pull point on port 2020 as
+  well as on the announced port.
+- Whether some firmware cancels every subscription it holds, those of other
+  clients included, on an `Unsubscribe`.
+- Whether the refusal of `SetSystemDateAndTime` from 1 February ends on
+  1 March.
+- On which vendor topic each Tapo data item arrives, per firmware, and the
+  child topic and the data item of the `IntrusionDetector` topic.
 - Which devices send the package items.
-- Whether every firmware resends the state at a renewal.
+- Whether every firmware resends the state at the creation and at a
+  renewal.
 - Whether any firmware sends sound detections (`IsBabyCry` or similar) over
   ONVIF.
 - Whether a wired hybrid doorbell (D235, D260) serves ONVIF.
-- Whether the ring datagram is a broadcast, and what its payload holds.
+- What the undocumented part of the payload of the ring datagram holds,
+  and whether the H100 and the H500 send it.
 - The `last_alarm_type` value of a doorbell press (`ring` or `doorbell`),
   and how long after the press the datagram arrives and the last alarm
   moves.
@@ -860,8 +1068,10 @@ Durations and times: `duration(600)` is `PT600S`; `zulu` writes
   answer around its items.
 - The delay between a detection and its ONVIF message, and the shortest
   time a detection stays `true`.
-- The `page_size` every hub takes for `get_trigger_logs` (10 is asked for,
-  5 after a refusal), the size a hub answers when it is left out (5), and
-  whether a page asked from a `start_id` includes that entry.
+- Whether an H200 takes `page_size` in `get_trigger_logs` for the devices
+  paired with it (10 is asked for, 5 after a refusal).
 - The names of the comfort alerts of the temperature and humidity sensors
-  other than `tooDry`, and how an S200D logs a turn of its dial.
+  other than `tooDry`.
+- Which firmware other than that of the C325WB leaves a vehicle or pet
+  detection without its end, and which models other than the C210 close a
+  held pull without answering.

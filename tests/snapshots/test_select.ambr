@@ -2893,12 +2893,12 @@
     'area_id': None,
     'capabilities': dict({
       <SelectEntityCapabilityAttribute.OPTIONS: 'options'>: list([
-        'Doorbell Ring 1',
-        'Doorbell Ring 2',
-        'Doorbell Ring 3',
-        'Phone Ring',
-        'Alarm 1',
-        'Dripping Tap',
+        '1',
+        '2',
+        '3',
+        '4',
+        '5',
+        '6',
       ]),
     }),
     'config_entry_id': <ANY>,
@@ -2936,12 +2936,12 @@
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Hallway chime Doorbell 1 ringtone',
       <SelectEntityCapabilityAttribute.OPTIONS: 'options'>: list([
-        'Doorbell Ring 1',
-        'Doorbell Ring 2',
-        'Doorbell Ring 3',
-        'Phone Ring',
-        'Alarm 1',
-        'Dripping Tap',
+        '1',
+        '2',
+        '3',
+        '4',
+        '5',
+        '6',
       ]),
     }),
     'context': <ANY>,
@@ -2949,7 +2949,7 @@
     'last_changed': <ANY>,
     'last_reported': <ANY>,
     'last_updated': <ANY>,
-    'state': 'Doorbell Ring 1',
+    'state': '1',
   })
 # ---
 # name: test_entities[chime_d100c][select.hallway_chime_doorbell_2_ringtone-entry]
@@ -2960,12 +2960,12 @@
     'area_id': None,
     'capabilities': dict({
       <SelectEntityCapabilityAttribute.OPTIONS: 'options'>: list([
-        'Doorbell Ring 1',
-        'Doorbell Ring 2',
-        'Doorbell Ring 3',
-        'Phone Ring',
-        'Alarm 1',
-        'Dripping Tap',
+        '1',
+        '2',
+        '3',
+        '4',
+        '5',
+        '6',
       ]),
     }),
     'config_entry_id': <ANY>,
@@ -3003,12 +3003,12 @@
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Hallway chime Doorbell 2 ringtone',
       <SelectEntityCapabilityAttribute.OPTIONS: 'options'>: list([
-        'Doorbell Ring 1',
-        'Doorbell Ring 2',
-        'Doorbell Ring 3',
-        'Phone Ring',
-        'Alarm 1',
-        'Dripping Tap',
+        '1',
+        '2',
+        '3',
+        '4',
+        '5',
+        '6',
       ]),
     }),
     'context': <ANY>,
@@ -3016,7 +3016,7 @@
     'last_changed': <ANY>,
     'last_reported': <ANY>,
     'last_updated': <ANY>,
-    'state': 'Doorbell Ring 2',
+    'state': '2',
   })
 # ---
 # name: test_entities[chime_d100c][select.hallway_chime_ring_tone-entry]
@@ -3027,12 +3027,12 @@
     'area_id': None,
     'capabilities': dict({
       <SelectEntityCapabilityAttribute.OPTIONS: 'options'>: list([
-        'Doorbell Ring 1',
-        'Doorbell Ring 2',
-        'Doorbell Ring 3',
-        'Phone Ring',
-        'Alarm 1',
-        'Dripping Tap',
+        '1',
+        '2',
+        '3',
+        '4',
+        '5',
+        '6',
       ]),
     }),
     'config_entry_id': <ANY>,
@@ -3070,12 +3070,12 @@
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Hallway chime Ring tone',
       <SelectEntityCapabilityAttribute.OPTIONS: 'options'>: list([
-        'Doorbell Ring 1',
-        'Doorbell Ring 2',
-        'Doorbell Ring 3',
-        'Phone Ring',
-        'Alarm 1',
-        'Dripping Tap',
+        '1',
+        '2',
+        '3',
+        '4',
+        '5',
+        '6',
       ]),
     }),
     'context': <ANY>,
@@ -3094,12 +3094,12 @@
     'area_id': None,
     'capabilities': dict({
       <SelectEntityCapabilityAttribute.OPTIONS: 'options'>: list([
-        'Doorbell Ring 1',
-        'Doorbell Ring 2',
-        'Doorbell Ring 3',
-        'Phone Ring',
-        'Alarm 1',
-        'Dripping Tap',
+        '1',
+        '2',
+        '3',
+        '4',
+        '5',
+        '6',
       ]),
     }),
     'config_entry_id': <ANY>,
@@ -3137,12 +3137,12 @@
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Kitchen chime Doorbell 1 ringtone',
       <SelectEntityCapabilityAttribute.OPTIONS: 'options'>: list([
-        'Doorbell Ring 1',
-        'Doorbell Ring 2',
-        'Doorbell Ring 3',
-        'Phone Ring',
-        'Alarm 1',
-        'Dripping Tap',
+        '1',
+        '2',
+        '3',
+        '4',
+        '5',
+        '6',
       ]),
     }),
     'context': <ANY>,
@@ -3150,7 +3150,7 @@
     'last_changed': <ANY>,
     'last_reported': <ANY>,
     'last_updated': <ANY>,
-    'state': 'Doorbell Ring 1',
+    'state': '3',
   })
 # ---
 # name: test_entities[chime_d100c_shared][select.kitchen_chime_ring_tone-entry]
@@ -3161,12 +3161,12 @@
     'area_id': None,
     'capabilities': dict({
       <SelectEntityCapabilityAttribute.OPTIONS: 'options'>: list([
-        'Doorbell Ring 1',
-        'Doorbell Ring 2',
-        'Doorbell Ring 3',
-        'Phone Ring',
-        'Alarm 1',
-        'Dripping Tap',
+        '1',
+        '2',
+        '3',
+        '4',
+        '5',
+        '6',
       ]),
     }),
     'config_entry_id': <ANY>,
@@ -3204,12 +3204,12 @@
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Kitchen chime Ring tone',
       <SelectEntityCapabilityAttribute.OPTIONS: 'options'>: list([
-        'Doorbell Ring 1',
-        'Doorbell Ring 2',
-        'Doorbell Ring 3',
-        'Phone Ring',
-        'Alarm 1',
-        'Dripping Tap',
+        '1',
+        '2',
+        '3',
+        '4',
+        '5',
+        '6',
       ]),
     }),
     'context': <ANY>,
@@ -6137,9 +6137,9 @@
     'area_id': None,
     'capabilities': dict({
       <SelectEntityCapabilityAttribute.OPTIONS: 'options'>: list([
-        'Alarm 1',
-        'Alarm 2',
-        'Alarm 3',
+        'Siren',
+        'Tone',
+        'Red Alert',
       ]),
     }),
     'config_entry_id': <ANY>,
@@ -6177,9 +6177,9 @@
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Garden camera Alarm sound',
       <SelectEntityCapabilityAttribute.OPTIONS: 'options'>: list([
-        'Alarm 1',
-        'Alarm 2',
-        'Alarm 3',
+        'Siren',
+        'Tone',
+        'Red Alert',
       ]),
     }),
     'context': <ANY>,
@@ -6187,7 +6187,7 @@
     'last_changed': <ANY>,
     'last_reported': <ANY>,
     'last_updated': <ANY>,
-    'state': 'Alarm 1',
+    'state': 'Siren',
   })
 # ---
 # name: test_entities[hub_h200][select.garden_camera_light_frequency-entry]
@@ -7377,9 +7377,9 @@
     'area_id': None,
     'capabilities': dict({
       <SelectEntityCapabilityAttribute.OPTIONS: 'options'>: list([
-        'Alarm 1',
-        'Alarm 2',
-        'Alarm 3',
+        'Siren',
+        'Tone',
+        'Red Alert',
       ]),
     }),
     'config_entry_id': <ANY>,
@@ -7417,9 +7417,9 @@
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Main doorbell Alarm sound',
       <SelectEntityCapabilityAttribute.OPTIONS: 'options'>: list([
-        'Alarm 1',
-        'Alarm 2',
-        'Alarm 3',
+        'Siren',
+        'Tone',
+        'Red Alert',
       ]),
     }),
     'context': <ANY>,
@@ -7427,7 +7427,7 @@
     'last_changed': <ANY>,
     'last_reported': <ANY>,
     'last_updated': <ANY>,
-    'state': 'Alarm 1',
+    'state': 'Siren',
   })
 # ---
 # name: test_entities[hub_h200_doorbell][select.main_doorbell_light_frequency-entry]
@@ -8737,9 +8737,9 @@
     'area_id': None,
     'capabilities': dict({
       <SelectEntityCapabilityAttribute.OPTIONS: 'options'>: list([
-        'Alarm 1',
-        'Alarm 2',
-        'Alarm 3',
+        'Siren',
+        'Tone',
+        'Red Alert',
       ]),
     }),
     'config_entry_id': <ANY>,
@@ -8777,9 +8777,9 @@
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Side doorbell Alarm sound',
       <SelectEntityCapabilityAttribute.OPTIONS: 'options'>: list([
-        'Alarm 1',
-        'Alarm 2',
-        'Alarm 3',
+        'Siren',
+        'Tone',
+        'Red Alert',
       ]),
     }),
     'context': <ANY>,
@@ -8787,7 +8787,7 @@
     'last_changed': <ANY>,
     'last_reported': <ANY>,
     'last_updated': <ANY>,
-    'state': 'Alarm 1',
+    'state': 'Siren',
   })
 # ---
 # name: test_entities[hub_h200_sensors][select.side_doorbell_light_frequency-entry]
@@ -10467,9 +10467,9 @@
     'area_id': None,
     'capabilities': dict({
       <SelectEntityCapabilityAttribute.OPTIONS: 'options'>: list([
-        'Alarm 1',
-        'Alarm 2',
-        'Alarm 3',
+        'Siren',
+        'Tone',
+        'Red Alert',
       ]),
     }),
     'config_entry_id': <ANY>,
@@ -10507,9 +10507,9 @@
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Driveway camera Alarm sound',
       <SelectEntityCapabilityAttribute.OPTIONS: 'options'>: list([
-        'Alarm 1',
-        'Alarm 2',
-        'Alarm 3',
+        'Siren',
+        'Tone',
+        'Red Alert',
       ]),
     }),
     'context': <ANY>,
@@ -10517,7 +10517,7 @@
     'last_changed': <ANY>,
     'last_reported': <ANY>,
     'last_updated': <ANY>,
-    'state': 'Alarm 1',
+    'state': 'Siren',
   })
 # ---
 # name: test_entities[hub_h500_ipcamera][select.driveway_camera_light_frequency-entry]
@@ -12587,7 +12587,7 @@
         method='set_chime_alarm_configure',
         params=dict({
           'mac': '02-00-00-00-D2-25',
-          'type': 'Doorbell Ring 2',
+          'type': '2',
         }),
       ),
     ]),
@@ -12596,7 +12596,7 @@
         method='set_chime_alarm_configure',
         params=dict({
           'mac': '02-00-00-00-D2-30',
-          'type': 'Doorbell Ring 1',
+          'type': '1',
         }),
       ),
     ]),
@@ -12609,7 +12609,7 @@
         method='set_chime_alarm_configure',
         params=dict({
           'mac': '02-00-00-00-D2-25',
-          'type': 'Doorbell Ring 2',
+          'type': '1',
         }),
       ),
     ]),
@@ -12755,7 +12755,7 @@
           'quick_response': dict({
             'play_quick_resp_audio': dict({
               'force': 'force',
-              'id': 1,
+              'id': '1',
             }),
           }),
         }),
@@ -13168,7 +13168,7 @@
         method='setAlarmConfig',
         params=dict({
           'msg_alarm': dict({
-            'siren_type': 'Alarm 2',
+            'siren_type': 'Tone',
           }),
         }),
       ),
@@ -13369,7 +13369,7 @@
         method='setAlarmConfig',
         params=dict({
           'msg_alarm': dict({
-            'siren_type': 'Alarm 2',
+            'siren_type': 'Tone',
           }),
         }),
       ),
@@ -13442,7 +13442,7 @@
           'quick_response': dict({
             'play_quick_resp_audio': dict({
               'force': 'force',
-              'id': 1,
+              'id': '1',
             }),
           }),
         }),
@@ -13595,7 +13595,7 @@
         method='setAlarmConfig',
         params=dict({
           'msg_alarm': dict({
-            'siren_type': 'Alarm 2',
+            'siren_type': 'Tone',
           }),
         }),
       ),
@@ -13668,7 +13668,7 @@
           'quick_response': dict({
             'play_quick_resp_audio': dict({
               'force': 'force',
-              'id': 1,
+              'id': '1',
             }),
           }),
         }),
@@ -13871,7 +13871,7 @@
         method='setAlarmConfig',
         params=dict({
           'msg_alarm': dict({
-            'siren_type': 'Alarm 2',
+            'siren_type': 'Tone',
           }),
         }),
       ),

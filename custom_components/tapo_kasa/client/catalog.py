@@ -19,7 +19,10 @@ these devices the parameters, far more than the method name, decide what is
 answered. They carry distinct keys. The reads of the image module are the
 opposite case: a camera reached directly answers each of them with the whole
 section, while the child of a hub only answers the field the method is named
-after, so each setting is read through the method that owns it.
+after, so each setting is read through the method that owns it. A read may
+also have a second form of its parameters, under its one key, for firmware
+that refuses the first form or answers it with nothing: the device layer
+then sends the second form instead.
 
 Reads of the SMART vocabulary are named after the vocabulary when they ask
 what any device speaking it answers, and after the chime when they ask what
@@ -592,7 +595,10 @@ ALARM_CONFIG: Final = TapoKasaQuery(
 )
 
 # Alarm settings of current cameras, with the ranges they accept and the
-# sounds recorded by the user.
+# sounds recorded by the user. The children of a hub give their alarm
+# settings through the flat read instead and do not answer this one, so they
+# are not asked: the read would cost them a relayed request of its own each
+# time, since it shares its method with the read below.
 ALERT_CONFIG: Final = TapoKasaQuery(
     key="alert_config",
     method="getAlertConfig",
@@ -603,15 +609,17 @@ ALERT_CONFIG: Final = TapoKasaQuery(
         }
     },
     kinds=LENSED_KINDS,
+    children=False,
 )
 
 # Same alarm settings without the ranges, for firmware that refuses the read
-# when the ranges are asked.
+# when the ranges are asked, kept away from the children of a hub as well.
 ALERT_CONFIG_BASIC: Final = TapoKasaQuery(
     key="alert_config_basic",
     method="getAlertConfig",
     params={"msg_alarm": {"name": ["chn1_msg_alarm_info"], "table": ["usr_def_audio"]}},
     kinds=LENSED_KINDS,
+    children=False,
 )
 
 # Alarm settings again, through the only method older firmware reads them by.
@@ -782,11 +790,16 @@ MUSIC_LIST: Final = TapoKasaQuery(
     kinds=LENSED_KINDS,
 )
 
-# Messages a doorbell can play to a visitor.
+# Messages a doorbell can play to a visitor, asked for by the table that
+# lists them, as the Tapo app asks: some firmware answers the bare section
+# with nothing in it. A device that refuses the table, or answers it with
+# nothing, is asked for the bare section instead, which other firmware
+# answers with the messages.
 QUICK_RESPONSES: Final = TapoKasaQuery(
     key="quick_responses",
     method="getQuickRespList",
-    params={"quick_response": {}},
+    params={"quick_response": {"table": ["quick_resp_audio"]}},
+    fallback_params={"quick_response": {}},
     kinds=LENSED_KINDS,
 )
 
@@ -1487,6 +1500,11 @@ SCAN_CATEGORIES: Final = ("subg.trv", "subg.trigger", "subg.plugswitch")
 # requests about the devices a hub pairs.
 _CHILD_CONTROL: Final = "childControl"
 
+# Category a camera hub may answer among those it can pair -> the name its
+# search takes for it: such a hub lists the cameras it can pair as ipcamera
+# and is asked to search for them as camera.
+_SCAN_NAMES: Final = {"ipcamera": "camera"}
+
 
 def alarm_volume(level: float) -> TapoKasaAlarmVolume:
     """Return the volume of the siren of a SMART hub a level from 0 to 1 stands for.
@@ -1522,23 +1540,33 @@ def play_alarm(
     )
 
 
+def chime_text(value: object) -> str | None:
+    """Return a ringtone or a volume of a chime as the text it takes back, else None.
+
+    A chime numbers its ringtones and its volumes, as texts on the firmware
+    known, and takes them back as texts: a whole number is taken as its
+    text. An empty text and a boolean, which is a JSON true or false rather
+    than a number, give None like any other value.
+    """
+    return str(value) if type(value) is int else as_text(value)
+
+
 def chime_ringtone(snapshot: TapoKasaSnapshot, mac: str) -> JsonObject | None:
     """Return the parameters that play the ringtone a chime stores for a doorbell.
 
     The doorbell is named by its MAC address as the chime lists it. The
-    settings need a sound that is a text, a volume that is a text or a whole
-    number and a duration in whole seconds; settings that lack one, or hold
-    one of another type, give None. The chime takes the volume back as a
-    text.
+    settings need a sound and a volume that chime_text reads and a duration
+    in whole seconds; settings that lack one, or hold one of another type,
+    give None. The chime takes the sound and the volume back as texts.
     """
     sound, volume, duration = (
         snapshot.get(CHIME_ALARMS, mac, *path)
         for path in (ALARM_SETTING_SOUND, ALARM_SETTING_VOLUME, ALARM_SETTING_DURATION)
     )
     return (
-        {ALARM_DURATION: duration, ALARM_TYPE: sound, ALARM_VOLUME: str(volume)}
-        if isinstance(sound, str)
-        and (isinstance(volume, str) or type(volume) is int)
+        {ALARM_DURATION: duration, ALARM_TYPE: tone, ALARM_VOLUME: level}
+        if (tone := chime_text(sound)) is not None
+        and (level := chime_text(volume)) is not None
         and type(duration) is int
         else None
     )
@@ -1654,15 +1682,20 @@ def trigger_page(result: object) -> TapoKasaTriggerPage | None:
     )
 
 
-def scan_categories(result: object) -> tuple[str, ...]:
-    """Return the categories a hub can pair from its answer, in its order.
+def scan_categories(result: object, dialect: TapoKasaDialect) -> tuple[str, ...]:
+    """Return the categories a hub can pair from its answer, as its search takes them.
 
-    A category listed twice is kept once and an entry without a category is
+    The categories keep the order of the answer. A camera hub has the name
+    of the cameras it answers replaced by the one its search takes, so that
+    it searches for camera where it answered ipcamera; a SMART hub keeps
+    every name. A category listed twice, under either name of a camera hub,
+    is kept once, where it first appears, and an entry without a category is
     skipped; an answer that lists none gives an empty tuple.
     """
+    names = _SCAN_NAMES if dialect is TapoKasaDialect.CAMERA else {}
     return tuple(
         dict.fromkeys(
-            category
+            names.get(category, category)
             for entry in as_objects(as_object(result).get("device_category_list"))
             if (category := as_text(entry.get("category")))
         )
@@ -1712,16 +1745,27 @@ def scan_poll(dialect: TapoKasaDialect, categories: Sequence[str]) -> TapoKasaRe
     )
 
 
-def scan_add(dialect: TapoKasaDialect, found: Sequence[JsonObject]) -> TapoKasaRequest:
+def scan_add(
+    dialect: TapoKasaDialect, found: Sequence[JsonObject], answer: Mapping[str, Any]
+) -> TapoKasaRequest:
     """Return the request that pairs the devices a hub found in a search.
 
-    The entries are sent back as the hub listed them.
+    The entries are sent back as the hub listed them. A SMART hub takes them
+    in the latest answer of its search, sent back whole with the entries
+    given in place of its list: its other members, such as the state of the
+    search and its duration, go back as the hub answered them, whatever that
+    state. A camera hub takes the list alone, whatever the answer.
     """
-    return TapoKasaRequest(
-        method="add_child_device_list"
+    return (
+        TapoKasaRequest(
+            method="add_child_device_list",
+            params={**answer, CHILD_LIST_KEY: [*found]},
+        )
         if dialect is TapoKasaDialect.SMART
-        else "addScanChildDeviceList",
-        params=_child_control(dialect, {CHILD_LIST_KEY: [*found]}),
+        else TapoKasaRequest(
+            method="addScanChildDeviceList",
+            params=_child_control(dialect, {CHILD_LIST_KEY: [*found]}),
+        )
     )
 
 

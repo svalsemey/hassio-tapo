@@ -25,21 +25,29 @@ envelope, or in clear when the device did not wrap it.
 
 The failures of a login are told apart because their remedies differ: logins
 suspended for a while, firmware that only accepts the SPAKE2+ login, which
-another transport speaks, a device whose third-party compatibility setting
-turns the client away, an account name or a password the device refuses.
-The first two answer a login request alike, as one that misses parameters;
-the discover request, which takes no credential, tells them apart by
-whether the device offers the SPAKE2+ login. Once the device refused the
-account name or the password, the guard of every login lets no other one out
-until the credentials change.
+another transport speaks, an account name or a password the device refuses.
+A login request refused as one that misses parameters comes from firmware
+that only takes the SPAKE2+ login from local applications, whatever it
+answers to the discover request, which some cameras refuse as well: the
+device is identified again for that login, which tells whether its
+third-party compatibility setting turns the client away. Once the device
+refused the account name or the password, the guard of every login lets no
+other one out until the credentials change.
 
 Once a session is open, an answer telling that the device no longer knows it
 drops the session before the failure is raised, so that the next request
-logs in again.
+logs in again. The expired status, and in an encrypted session a session
+code at the top of the envelope, come before the device opens the request,
+which the failure tells; in a session without encryption the code at the
+top is the answer of the request itself, and only the code of an expired
+session tells that much. Every request goes out on a connection of its own,
+closed once its answer is read, as camera hubs close theirs after each
+answer while they announce that they keep it.
 """
 
 from collections.abc import Iterator
 from dataclasses import dataclass, field
+from http import HTTPStatus
 from itertools import count
 import logging
 from secrets import token_hex
@@ -64,11 +72,11 @@ from .const import (
 from .crypto import md5_hex, sha256_hex
 from .errors import (
     TapoKasaAuthError,
-    TapoKasaCompatibilityError,
     TapoKasaDeviceError,
     TapoKasaError,
     TapoKasaResponseError,
     TapoKasaRetryableError,
+    TapoKasaSessionLostError,
     TapoKasaUnsupportedError,
 )
 from .http import async_post, encode_json
@@ -81,13 +89,11 @@ from .models import (
     as_text,
 )
 from .transport import (
-    DISCOVER_PARAMS,
     TapoKasaEnvelopeCipher,
     TapoKasaTransport,
     login_codes,
     login_result,
     register_transport,
-    spake_offer,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -122,8 +128,12 @@ _HEADERS: Final = APP_HEADERS | {
 }
 
 # HTTP statuses that answer a request of a session the device dropped: 401
-# for an expired one, 500 for one displaced by a newer login.
-_LOST_STATUSES: Final = frozenset({401, 500})
+# for an expired one, which the device answers before it opens the request,
+# and 500 for one displaced by a newer login, which may follow a request it
+# ran.
+_LOST_STATUSES: Final = frozenset(
+    {HTTPStatus.UNAUTHORIZED, HTTPStatus.INTERNAL_SERVER_ERROR}
+)
 
 # Codes of a login reply that refuse the credentials. The two codes of a lost
 # session mean something else during a login, where no session exists yet:
@@ -272,7 +282,11 @@ class TapoKasaPassthroughTransport(TapoKasaTransport):
         sends bytes untouched. A session the device no longer knows is
         forgotten and reported as retryable: by its HTTP status, by a code
         that can mean nothing else, or by an answer its keys cannot read.
-        Any other reply without an encrypted answer is the answer itself.
+        The expired status, a session code at the top of an encrypted
+        envelope and the code of an expired session raise
+        TapoKasaSessionLostError, since the device then ran nothing of the
+        request. Any other reply without an encrypted answer is the answer
+        itself.
         """
         async with self._lock:
             if (channel := self._channel) is None:
@@ -287,14 +301,21 @@ class TapoKasaPassthroughTransport(TapoKasaTransport):
                 data=body,
                 headers=headers,
                 timeout=self._timeout,
+                pooled=self._pooled,
             )
             if response.status in _LOST_STATUSES:
-                raise self._lost(request)
+                raise self._lost(
+                    request, unrun=response.status == HTTPStatus.UNAUTHORIZED
+                )
             if (
                 type(code := (reply := response.json()).get(KEY_ERROR_CODE)) is int
                 and code in SESSION_CODES
             ):
-                raise self._lost(request, code)
+                raise self._lost(
+                    request,
+                    code,
+                    unrun=cipher is not None or code == CODE_SESSION_EXPIRED,
+                )
             if cipher is None or not isinstance(
                 text := as_object(reply.get("result")).get("response"), str
             ):
@@ -303,41 +324,36 @@ class TapoKasaPassthroughTransport(TapoKasaTransport):
                 raise self._lost(request)
             return answer
 
-    def _lost(self, request: JsonObject, code: int = 0) -> TapoKasaRetryableError:
-        """Forget the session and return the failure that reports it lost."""
+    def _lost(
+        self, request: JsonObject, code: int = 0, *, unrun: bool = False
+    ) -> TapoKasaRetryableError:
+        """Forget the session and return the failure that reports it lost.
+
+        With unrun, the device turned the request down before running it,
+        which TapoKasaSessionLostError tells.
+        """
         self.reset()
-        return TapoKasaRetryableError(code=code, method=request.get("method"))
+        return (TapoKasaSessionLostError if unrun else TapoKasaRetryableError)(
+            code=code, method=request.get("method")
+        )
 
     async def _async_exchange(self, params: JsonObject) -> JsonObject:
         """Send one login request and return its reply.
 
         A reply that tells a failure whatever the step raises it, a lockout
-        first. A request refused as missing parameters raises the failure
-        the discover request then tells. The HTTP status is not looked at:
-        firmware does not agree on the status of a refusal, and the body
-        always tells it.
+        first. A request refused as missing parameters raises
+        TapoKasaUnsupportedError naming the SPAKE2+ scheme, without any
+        further request: firmware that turns the login down that way takes
+        that login, and some refuse the discover request that would offer
+        it. The HTTP status is not looked at: firmware does not agree on the
+        status of a refusal, and the body always tells it.
         """
         reply = await self._async_login_step(params, self._headers)
         if reply.get(KEY_ERROR_CODE) == CODE_MISSING_PARAMS:
-            raise await self._async_refusal()
+            raise TapoKasaUnsupportedError(scheme=TapoKasaEncryption.TPAP)
         if (error := _verdict(reply)) is not None:
             raise error
         return reply
-
-    async def _async_refusal(self) -> TapoKasaError:
-        """Return why the device refuses the login as missing parameters.
-
-        Firmware that moved to the SPAKE2+ login offers it in its answer to
-        the discover request, which names that scheme. A device that offers
-        nothing turns the client away through its third-party compatibility
-        setting.
-        """
-        return (
-            TapoKasaCompatibilityError()
-            if spake_offer(await self._async_login_step(DISCOVER_PARAMS, self._headers))
-            is None
-            else TapoKasaUnsupportedError(scheme=TapoKasaEncryption.TPAP)
-        )
 
     async def _async_login(self) -> _Channel:
         """Open a session with the login the device speaks, and return it.

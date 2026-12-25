@@ -23,6 +23,7 @@ from custom_components.tapo_kasa.client.errors import (
     TapoKasaError,
     TapoKasaResponseError,
     TapoKasaRetryableError,
+    TapoKasaSessionLostError,
     TapoKasaTimeoutError,
     TapoKasaUnsupportedError,
 )
@@ -34,6 +35,7 @@ from custom_components.tapo_kasa.client.models import (
     TapoKasaCredentials,
     TapoKasaDialect,
     TapoKasaEncryption,
+    TapoKasaPriority,
     TapoKasaRequest,
 )
 from custom_components.tapo_kasa.client.protocol import TapoKasaProtocol
@@ -815,14 +817,13 @@ async def test_session_forgotten_by_the_device(
     transport: TapoKasaKlapTransport,
     forget: Callable[[KlapWire], None],
 ) -> None:
-    """Test that a forbidden status drops the session and asks for another attempt."""
+    """Test that a forbidden status drops the session the device ran nothing on."""
     await transport.async_send(INFO)
     forget(wire)
 
-    with pytest.raises(TapoKasaRetryableError) as raised:
+    with pytest.raises(TapoKasaSessionLostError) as raised:
         await transport.async_send(INFO)
 
-    assert type(raised.value) is TapoKasaRetryableError
     assert raised.value.code == 0
     assert transport._klap is None
     assert wire.names() == [*OPENING, REQUEST]
@@ -1095,13 +1096,13 @@ async def test_counter_used_up(
 async def test_counter_drawn_at_its_last_value(
     session: ClientSession, aioclient_mock: AiohttpClientMocker, device: FakeDevice
 ) -> None:
-    """Test that a session without any number left asks for another attempt."""
+    """Test that a session without any number left is lost before any request."""
     wire = vector_wire(aioclient_mock, device, VECTORS[1])
     transport = TapoKasaKlapTransport(session, CONNECTION, VECTOR_CREDENTIALS)
 
     with patch.object(klap, "_SEQUENCE_END", VECTORS[1].start + 1):
         for _ in range(2):
-            with pytest.raises(TapoKasaRetryableError):
+            with pytest.raises(TapoKasaSessionLostError):
                 await transport.async_send(INFO)
     assert wire.names() == HANDSHAKE * 2
 
@@ -1295,11 +1296,42 @@ async def test_session_lost_with_the_forbidden_status(
     await transport.async_send(INFO)
     wire.fail(REQUEST, 403)
 
-    with pytest.raises(TapoKasaRetryableError) as raised:
+    with pytest.raises(TapoKasaSessionLostError):
         await transport.async_send(INFO)
 
-    assert type(raised.value) is TapoKasaRetryableError
     assert transport._klap is None
+
+
+async def test_write_forbidden_for_its_session_sent_again_once(
+    wire: KlapWire, transport: TapoKasaKlapTransport, device: FakeDevice
+) -> None:
+    """Test that a write the device forbade for its session goes again on a new one.
+
+    The forbidden status tells that the device ran nothing: the write is
+    sent once more after a new handshake, and runs once. A second forbidden
+    status ends the write.
+    """
+    protocol = TapoKasaProtocol(
+        transport, TapoKasaDialect.SMART, pause=(pause := AsyncMock())
+    )
+    await protocol.async_call("get_device_info")
+    wire.fail(REQUEST, 403)
+
+    assert (
+        await protocol.async_call("set_led_off", priority=TapoKasaPriority.WRITE) == {}
+    )
+    assert wire.names() == [*OPENING, REQUEST, *OPENING]
+    assert len(device.requests("set_led_off")) == 1
+    pause.assert_awaited_once_with(RETRY_PAUSE)
+
+    wire.fail(REQUEST, 403, 403)
+
+    with pytest.raises(TapoKasaSessionLostError):
+        await protocol.async_call("set_led_off", priority=TapoKasaPriority.WRITE)
+
+    assert wire.names() == [*OPENING, REQUEST, *OPENING, REQUEST, *OPENING]
+    assert len(device.requests("set_led_off")) == 1
+    assert pause.await_count == 2
 
 
 async def test_child_out_of_reach_times_out(

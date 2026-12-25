@@ -316,11 +316,19 @@ Answer `{"system": {"dst": {...}}}`:
 | `enabled` | numstr | `"1"` when DST applies, `"0"` otherwise. |
 | `synced` | numstr | `"1"` when the rule came from the vendor cloud. |
 | `has_rule` | numstr | `"1"` when the device holds a rule. |
-| `dst_offset` | numstr | DST shift in minutes, `"60"`. |
-| `start`, `end` | str | Start and end of DST as POSIX `TZ` rules, such as `M3.5.0/1` and `M10.5.0/2` (last Sunday of March at 01:00, last Sunday of October at 02:00, local time). |
-| `dst_rule` | str | On some firmware, the whole rule as one POSIX `TZ` text instead of `dst_offset`, `start` and `end`, such as `CET-1CEST,M3.5.0,M10.5.0/3`; empty when the device has none. |
+| `dst_rule` | str | The whole rule as one text, `DST-hh:mm,Mm.w.d/hh:mm:ss,Mm.w.d/hh:mm:ss`: the offset from UTC in force during DST, written with its sign reversed as in a POSIX `TZ` text (`DST-02:00` stands for UTC+02:00), then the start and the end of DST, each as month `m`, week `w` of the month (`5` for the last) and day `d` of the week (`0` for Sunday), followed by the local time of the change. `DST-02:00,M3.5.0/02:00:00,M10.5.0/03:00:00` is the rule of central Europe (last Sunday of March at 02:00, last Sunday of October at 03:00), `DST-03:00,M3.5.0/03:00:00,M10.5.0/04:00:00` that of the zone Europe/Athens. |
 
-Unconfirmed: which firmware reports `dst_rule` and which reports `dst_offset`, `start` and `end`; reads on several firmware lines would tell.
+Older firmware reports numbered members instead of `dst_rule`:
+
+| Member | Type | Values seen (C200 on 1.3.15, central European zone) |
+|---|---|---|
+| `dst_offset` | str | `DST-02:00`. |
+| `dst_local_start`, `dst_local_end` | str | `3.5.0/02:00:00` and `10.5.0/03:00:00`. |
+| `dst_start_1`, `dst_end_1` | str | `2024:3:5:1:60` and `2024:10:4:1:60`. |
+| `dst_savings_1` | numstr | `"60"`. |
+| `dst_start_2`, `dst_end_2`, `dst_savings_2` | str | `"---"`. |
+
+A C225 on 1.0.17, a C320WS and a C200 (hardware 3.0) on 1.4.2 report `enabled`, `synced`, `has_rule` and `dst_rule`, the rule written `DST-02:00,M3.5.0/02:00:00,M10.5.0/03:00:00` (`DST-03:00,M3.5.0/03:00:00,M10.5.0/04:00:00` in the zone Europe/Athens). The same C200 on 1.3.15 reported `enabled` `"0"` with `dst_start_1`, `dst_end_1`, `dst_savings_1`, `dst_start_2`, `dst_end_2`, `dst_savings_2`, `dst_offset`, `dst_local_start` and `dst_local_end`, and no `dst_rule`. Unconfirmed: which other firmware reports which form, and the meaning of the values of the numbered members (`dst_offset`, `dst_local_start` and `dst_local_end` are expected to carry the offset, the start and the end as `dst_rule` does, `dst_savings_1` the DST shift in minutes, and `dst_start_1` and `dst_end_1` the year and the days of the changes); reads of each form on several firmware lines would tell.
 
 The rule is filled, and `enabled` turns to `"1"`, only once the device reached the internet (or after a restart that followed). A device set up and kept off the internet may therefore have no DST rule: its local time is then one hour off during summer, whatever the time zone and the clock say. Some 1.3.x firmware adds the meta members `.name` and `.type`.
 
@@ -348,9 +356,9 @@ The camera dialect has no request that sets the clock. Mains cameras and doorbel
 - `GetSystemDateAndTime` needs no credentials on most devices; its `UTCDateTime` block is optional in ONVIF and may be absent.
 - Some firmware (C200 hardware 3 on 1.4.5, C120 on 1.4.3 and 1.9.1) refuses `SetSystemDateAndTime` with a fault whose text is `error time` during the whole month of February, every year, whatever the time sent. The setting works again from March.
 - The network diagnosis reports `-69061` (ONVIF_SET_WRONG_TIME) for a time set through ONVIF that it considers wrong.
-- Battery cameras, battery doorbells, children and camera hubs serve no ONVIF: nothing local sets their clock. Unconfirmed: whether a child takes its time from its hub; the clock of a child compared with the clock of its hub after the hub was set would tell.
+- Battery cameras and battery doorbells serve no ONVIF, and a camera paired with a hub has no address of its own on the LAN: no local way to set their clock is known, nor the clock of a camera hub, and the integration sets none of them. Unconfirmed: whether a camera hub serves ONVIF for itself or its children (see [camera hubs](../camera-hubs.md#events)). Unconfirmed: whether a child takes its time from its hub; the clock of a child compared with the clock of its hub after the hub was set would tell.
 
-Unconfirmed: whether every mains model applies the setting, and whether a manual setting through ONVIF changes `timing_mode` to `manual`; a `GetSystemDateAndTime` and a `getTimezone` after the setting would tell.
+A C320WS logs `Set timing mode to MANUAL` when its clock is set through ONVIF, so that `timing_mode` turns to `manual`. Unconfirmed: whether every mains model applies the setting and changes its mode the same way; a `GetSystemDateAndTime` and a `getTimezone` after the setting would tell.
 
 ### Chime and hubs
 
@@ -363,8 +371,8 @@ The chime reads its time with `get_device_time` (`timestamp`, `time_diff` in min
 | Time zone read | Implemented | `TIMEZONE` (`getTimezone`, every kind) in `client/catalog.py`. `_async_time_zone` in `custom_components/tapo_kasa/coordinator.py` turns `zone_id` into the time zone of the device, falling back to the time zone of Home Assistant when the device tells none or one unknown to the host; that zone dates the recordings (see [storage-and-recordings.md](storage-and-recordings.md)). |
 | Time zone write | Implemented | Select `time_zone` ("Time zone", category configuration, disabled by default), `TapoKasaTimeZoneSelect` and `TIME_ZONE` in `custom_components/tapo_kasa/select.py`: options are every IANA zone known to the host, plus the device zone when the host does not know it; the current option is `zone_id`. The write is `setTimezone` with `zone_id` and the *standard* offset of the zone as `UTC±HH:MM` (`_time_zone_setting`, `_standard_offset`): the offset in force less the DST in force, and for a zone whose DST is negative in winter (Ireland) the lower of the offsets seen over the coming year. A zone unknown to the host is written back with the `timezone` the device reported. `timing_mode` is never written. |
 | Clock read | Implemented | `CLOCK` (`getClockStatus`, every kind) in `client/catalog.py`, read at every refresh while an entity wants it. Sensor `device_time` ("Device time", device class timestamp, diagnostic, disabled by default) in `custom_components/tapo_kasa/sensor.py` shows `system.clock_status.seconds_from_1970`; the read also decides whether the button `sync_clock` exists, and gives a camera hub the time by which the trigger logs of its sub-GHz devices are aged. |
-| DST rule | Partially implemented | `DST` (`getDstRule`, root only) in `client/catalog.py`, read at every refresh, shown only in the diagnostics, where `start` and `end` are redacted together with `timezone`, `zone_id` and `local_time`, since they reveal the location (`TO_REDACT` in `custom_components/tapo_kasa/diagnostics.py`). |
-| Time source | Not implemented | `timing_mode` is neither shown nor written. |
+| DST rule | Partially implemented | `DST` (`getDstRule`, root only) in `client/catalog.py`, read at every refresh, shown only in the diagnostics. The redaction list (`TO_REDACT` in `custom_components/tapo_kasa/diagnostics.py`) names `start` and `end` together with `timezone`, `zone_id` and `local_time`, since they reveal the location; `dst_rule`, `dst_offset`, `dst_local_start`, `dst_local_end` and the numbered members are not in it and are shown as the device reports them. |
+| Time source | Not implemented | `timing_mode` is neither shown nor written; a clock setting through ONVIF turns it to `manual` on a C320WS (see [Setting the clock](#setting-the-clock)). |
 | Clock setting, on demand | Implemented | Button `sync_clock` ("Synchronize clock", category configuration, disabled by default), `CLOCK_BUTTONS` and `TapoKasaClockButton` in `custom_components/tapo_kasa/button.py`, for a device reached directly whose entry has ONVIF access (`onvif_factory` in `custom_components/tapo_kasa/events.py`: a device with RTSP streams, that is a mains camera or doorbell, and a camera account in the entry). It calls `async_set_clock` of `custom_components/tapo_kasa/clock.py`; an ONVIF authentication fault gives the translated error `camera_account_refused`. |
 | Clock setting, kept in step | Implemented | Option `time_sync` ("Synchronize the clock", default off) of the options flow in `custom_components/tapo_kasa/config_flow.py`, offered only to an entry with a camera account. `async_start_clock` in `clock.py` starts a background task of the entry that sets the clock at setup and then every hour (`_SYNC_INTERVAL` 3600 s); the first failure after a success is logged as a warning ("Clock of %s not set: %s"), the following ones at debug level, and a return to success at info level. An entry without ONVIF access logs a warning once ("needs the camera account of a mains powered camera or doorbell"). |
 | ONVIF time requests | Implemented | `TapoKasaOnvifClient.async_set_time` and `async_get_time`, `time_request` and `parse_system_time` in `custom_components/tapo_kasa/client/onvif.py`: the clock is read first to keep its `DaylightSavings` flag; a clock outside 1900 to 3000 (`_CLOCK_RANGE`) reads as absent; faults whose code or text contains `auth`, `invalidsecurity` or `failedcheck` (`_AUTH_MARKERS`) are authentication refusals. |
@@ -386,7 +394,7 @@ The parameter may also be an empty object (`{}`); both forms are accepted. The a
 | `ssid` | str | Name of the Wi-Fi network, Base64 of its UTF-8 bytes (`RXhhbXBsZU5ldA==` is `ExampleNet`); `""` when the device is not associated. |
 | `rssi` | numstr | Signal level in bars, `"0"` to `"4"`; `"-1"` when the device is not associated. Despite its name this member is not in dBm. |
 | `rssiValue` | int | Signal strength in dBm, negative (such as `-57`); `0` when the device is not associated. |
-| `channel` | int | Wi-Fi channel; only some devices report it (TD21). Unconfirmed: whether it comes as a number or as digits in a string. |
+| `channel` | int | Wi-Fi channel; only some devices report it (TD21). A TD21 on 1.1.5 gives it as a JSON number. |
 
 A wired device answers `link_type` alone: a wired H200 answers `{"link_type": "ethernet"}`. Unconfirmed: what a camera with both an Ethernet port and Wi-Fi (`module_spec.network` `["wifi", "ethernet"]`) answers when it is wired; a wired C520WS would tell.
 
@@ -865,9 +873,9 @@ Option `time_sync` ("Synchronize the clock", options flow, entries with a camera
 - Unit of `random_range` (automatic update and scheduled restart); numbering of `timing_reboot.reboot.day`; whether `setReboot` keeps members it is not given.
 - Whether a child accepts `rebootDevice`, `setDeviceAlias` and `setMsgPushConfig` relayed through its hub, and whether it follows the automatic update setting of its hub.
 - Maximum length of the device name.
-- Which firmware reports `dst_rule` and which `dst_offset`, `start` and `end`; types of `enabled`, `synced`, `has_rule`.
-- Time servers used with `timing_mode` `ntp`; effect of writing `timing_mode` `manual`; drift of a clock off the internet; whether a manual setting through ONVIF changes `timing_mode`; whether a child takes its time from its hub; whether a new DST rule is computed locally after `zone_id` changes.
-- Answer of `getConnectionType` on a wired camera that also has Wi-Fi; type of `channel`; `proto` value for a fixed address.
+- Which firmware reports `dst_rule` and which the numbered members, and the meaning of the values of the numbered members.
+- Time servers used with `timing_mode` `ntp`; effect of writing `timing_mode` `manual`; drift of a clock off the internet; whether every mains model turns `timing_mode` to `manual` when its clock is set through ONVIF; whether a child takes its time from its hub; whether a new DST rule is computed locally after `zone_id` changes.
+- Answer of `getConnectionType` on a wired camera that also has Wi-Fi; `proto` value for a fixed address.
 - Members of `getWifiBackup`, `getTapoCareServiceList`, `getThirdAccount`.
 - Whether a device that fails to join a new network falls back to the previous one.
 - Whether `setLedStatus` accepts `auto`.

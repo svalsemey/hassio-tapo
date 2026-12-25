@@ -52,7 +52,7 @@ lists `targetTrack`. The other motor components are optional extras.
 | C220 | 1.0, 1.2.2 and 1.2.5 | 1 | 1 | 1 | 1 | 1 | |
 | C225 | 2.0, 1.0.11 | 1 | 1 | 1 | 1 | 1 | |
 | C246D | | listed | | | | | Dual lens: a fixed wide lens and a moving lens; `ptz` is listed by the camera itself; the rest of its component list is not documented |
-| C520WS | 1.0, 1.2.8 | 1 | 1 | 1 | 1 | 1 | Outdoor. Unconfirmed: hardware 2.0 with firmware 1.2.6 refuses the native `do` move |
+| C520WS | 1.0, 1.2.8 | 1 | 1 | 1 | 1 | 1 | Outdoor. Hardware 2.0 with firmware 1.2.6 refuses the native `do` move with -40107 |
 | TC40 | 2.0, 1.0.4 | 1 | 1 | 1 | | | Outdoor |
 | TC70 | 3.0, 1.3.11 | 1 | 1 | | | | Legacy firmware |
 | C230, C530W, C545D, TC71, TC72 | | | | | | | Unconfirmed: a pan and tilt motor is expected; component lists not known. The Tapo app offers the C530W a surveillance mode that patrols its presets |
@@ -134,7 +134,7 @@ answer comes before or after the end of the move.
 | Method | `motorMove` |
 | Params | `{"motor": {"move": {"x_coord": "15", "y_coord": "0"}}}` |
 | `x_coord` | whole number as a text; positive pans right, negative pans left; `"0"` does not pan |
-| `y_coord` | whole number as a text; positive tilts up, negative tilts down (Unconfirmed: the sign of the tilt on every model); `"0"` does not tilt |
+| `y_coord` | whole number as a text; positive tilts up, negative tilts down; `"0"` does not tilt |
 | Unit | Unconfirmed: degrees are likely, since the C200 capability gives its pan range as -170 to 170 and its tilt range as -35 to 35 |
 | Native form | `{"method": "do", "motor": {"move": {"x_coord": "15", "y_coord": "0"}}}` |
 
@@ -143,13 +143,12 @@ answer comes before or after the end of the move.
   area the user masked for the motor with `-64336`. Unconfirmed: whether the
   motor first moves up to the end stop or to the edge of the area, and how
   such an area is defined in the Tapo app.
-- Firmware differences: older firmware accepts the native form.
-  Unconfirmed: the C520WS hardware 2.0 with firmware 1.2.6 refuses the
-  native `do` form with `-40107`, and a generic method or a `motor` section
-  without `move` with `-40209`, while the named method `motorMove` works; a
-  diagnostics file of that firmware would confirm it.
-- Unconfirmed: a positive `x_coord` pans right on the TC72, the C520WS and
-  the C225; a move of each would confirm it.
+- Firmware differences: older firmware accepts the native form. The C520WS
+  hardware 2.0 with firmware 1.2.6 refuses the native `do` form with
+  `-40107` (Builds 260528 and 260628); on Build 260528, a generic method or
+  a `motor` section without `move` is refused with `-40209`, while the
+  named method `motorMove` works, and so does `manualCalibrate`.
+- A positive `x_coord` pans right on the TC72, the C520WS and the C225.
 
 What the integration does (`custom_components/tapo_kasa/button.py`,
 `BUTTONS`, `_move`):
@@ -186,9 +185,12 @@ What the integration does (`custom_components/tapo_kasa/button.py`,
 | Params | `{"motor": {"movestep": {"direction": "<angle>"}}}`, the angle a whole number from 0 to 359 as a text |
 | Four directions in use | `"0"` (clockwise), `"180"` (counter-clockwise), `"90"` (vertical), `"270"` (horizontal) |
 
-Unconfirmed: the geometry of the angle (which way 0 points, how far one
-request moves) and the result of angles other than the four; moving a
-camera with `"45"` and comparing stills would tell.
+The C520WS hardware 2.0 with firmware 1.2.6 also takes `relativeMove` with
+the params of a step move,
+`{"motor": {"move": {"x_coord": "15", "y_coord": "0"}}}`. Unconfirmed: the
+geometry of the angle (which way 0 points, how far one request moves) and
+the result of angles other than the four; moving a camera with `"45"` and
+comparing stills would tell.
 
 What the integration does: no entity or action sends `relativeMove`; the
 device layer only counts it among the motor requests that are retried when
@@ -277,9 +279,10 @@ Example with two presets (made-up names):
 - A camera without any preset answers every list empty.
 - Positions are normalised on every firmware, including legacy firmware whose
   motor capability speaks in degrees.
-- Unconfirmed: a C220 with firmware 1.1.1 answers an empty list while the
-  Tapo app shows presets; another read of the presets on that firmware would
-  confirm it.
+- A C220 with firmware 1.1.1 (Build 250818) answers every list empty,
+  `read_only` and `position_zoom` included, while presets are set in the
+  Tapo app and a preset patrol runs. Unconfirmed: whether another read gives
+  its presets.
 
 What the integration does (`entity.py`, `presets`): the presets are read on
 every refresh and paired by position from `id` and `name`, keeping only pairs
@@ -293,7 +296,7 @@ by the actions. Preset names are redacted from diagnostics
 |---|---|
 | Method | `motorMoveToPreset` |
 | Params | `{"preset": {"goto_preset": {"id": "1"}}}` |
-| Errors | `-64302` or `-64321` when the preset no longer exists; `-40214` has been seen now and then on the C210 and the C246D (Unconfirmed meaning) |
+| Errors | `-64302` or `-64321` when the preset no longer exists; `-40214` has been seen now and then on the C200, the C210 (firmware 1.4.7) and the C246D (Unconfirmed meaning) |
 
 What the integration does: select `preset` (Preset), no category
 (`select.py`, `SELECTS`, `_preset_choices`, `_labelled`, `_presets_usable`).
@@ -460,7 +463,9 @@ Calibrating helps when moves or presets drift, for example after the camera
 was turned by hand. The legacy capability announces it (`calibrate`
 `"enabled"`, `calibrate_supported` `"1"`). Unconfirmed: how long it takes,
 where the motor stops afterwards, and whether the answer comes before the
-end; timing a calibration on a C210 would tell.
+end; timing a calibration on a C210 would tell. The C520WS hardware 2.0
+with firmware 1.2.6, which refuses the native `do` move, takes
+`manualCalibrate`.
 
 What the integration does: button `ptz_calibrate` (PTZ calibrate),
 configuration category, disabled by default (`button.py`, `BUTTONS`). It
@@ -617,8 +622,8 @@ retry sends `cruiseStop` to the same child.
 | `-64306` | Presets full | `presets_full`: "The camera cannot store more presets" |
 | `-64305` | Preset added while the motor moves | `method_refused` with the method and the code |
 | `-64324` | Refused because privacy mode is on | `privacy_mode_on`: "The device refuses this request while privacy mode is on" |
-| `-40214` | Seen now and then on `motorMoveToPreset` (C210, C246D); Unconfirmed meaning | `method_refused` |
-| `-40107` | Unconfirmed: native `do` move refused (C520WS hardware 2.0, firmware 1.2.6) | not met: the integration sends `motorMove` |
+| `-40214` | Seen now and then on `motorMoveToPreset` (C200, C210, C246D); Unconfirmed meaning | `method_refused` |
+| `-40107` | Native `do` move refused (C520WS hardware 2.0, firmware 1.2.6) | not met: the integration sends `motorMove` |
 | `-40209` | Invalid arguments, for example a `motor` section without `move` | `invalid_params` with the method |
 | `-40106`, `-40105`, `-40210` | Method or section not supported | a read is held back then given up; a write raises `unsupported_setting` (`-40106`), `invalid_params` (`-40210`) or `method_refused` (`-40105`) |
 
@@ -661,8 +666,7 @@ power-off positions, panoramic view and tap to locate.
 
 1. Whether the answer to a move, a preset move or a calibration comes before
    or after the end of the motion.
-2. The unit of `x_coord` and `y_coord` of `motorMove` on current firmware,
-   and the sign of `y_coord` on every model.
+2. The unit of `x_coord` and `y_coord` of `motorMove` on current firmware.
 3. The geometry of `relativeMove` and the effect of angles other than 0, 90,
    180 and 270.
 4. The params of `absoluteMove`, of a continuous move and of `stopMove`.
@@ -675,8 +679,8 @@ power-off positions, panoramic view and tap to locate.
 8. What `save_ptz` `"0"` does, and whether a preset can be renamed.
 9. Whether `deletePreset` takes several identifiers, and on which firmware a
    delete answers success without deleting.
-10. Another read of the presets on the C220 1.1.1, which answers an empty
-    list.
+10. Another read of the presets on the C220 1.1.1, which answers every list
+    empty.
 11. The meaning of `-40214` on `motorMoveToPreset`.
 12. Whether the axis patrol stops by itself.
 13. The value of `patrol.patrol.action` while a preset patrol runs, the values

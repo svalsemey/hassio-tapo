@@ -177,6 +177,9 @@ HUB_ORDERS: Final = frozenset(
 SILENT: Final = {"status": "off", "time_left": 0}
 SOUNDING: Final = {"status": "on", "time_left": 5}
 
+# Seconds a camera answers a manual alarm start with, as the time it sounds.
+TIMER: Final = 30
+
 # Error code of a method a camera does not have, which it also answers to a
 # manual alarm it does not accept.
 UNSUPPORTED: Final = -40106
@@ -1296,6 +1299,111 @@ async def test_manual_alarm(hass: HomeAssistant, fake_device: FakeDevice) -> Non
     assert hass.states.get(CAMERA_SIREN).state == STATE_UNKNOWN
 
 
+def _assumed_end(hass: HomeAssistant) -> object:
+    """Return the end the siren of the default camera planned for a timed alarm."""
+    return hass.data[DATA_COMPONENT].get_entity(CAMERA_SIREN)._assumed_end
+
+
+@pytest.mark.usefixtures("init_integration")
+async def test_manual_alarm_for_its_duration(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, fake_device: FakeDevice
+) -> None:
+    """Test a manual alarm the camera answers with the seconds it sounds.
+
+    The siren shows on, as an assumed state, until the seconds and a margin
+    have passed, refreshes in between included, then off; a start answered
+    without the seconds shows an unknown state again.
+    """
+    fake_device.set("do", {"timer": TIMER})
+
+    await _switch(hass, SERVICE_TURN_ON, CAMERA_SIREN)
+    state = hass.states.get(CAMERA_SIREN)
+    assert state.state == STATE_ON
+    assert state.attributes[ATTR_ASSUMED_STATE] is True
+
+    await advance(hass, freezer, timedelta(seconds=TIMER))
+    assert hass.states.get(CAMERA_SIREN).state == STATE_ON
+
+    await advance(hass, freezer, timedelta(seconds=1))
+    state = hass.states.get(CAMERA_SIREN)
+    assert state.state == STATE_OFF
+    assert state.attributes[ATTR_ASSUMED_STATE] is True
+    assert _assumed_end(hass) is None
+
+    fake_device.set("do", {})
+    await _switch(hass, SERVICE_TURN_ON, CAMERA_SIREN)
+    assert hass.states.get(CAMERA_SIREN).state == STATE_UNKNOWN
+    assert fake_device.writes() == [MANUAL_START, MANUAL_START]
+
+
+@pytest.mark.usefixtures("init_integration")
+async def test_manual_alarm_stopped_before_its_end(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, fake_device: FakeDevice
+) -> None:
+    """Test a timed manual alarm stopped by hand before its seconds have passed.
+
+    The stop shows the siren off and drops the end planned, so a start
+    that follows is not cut short by it.
+    """
+    fake_device.set("do", {"timer": TIMER})
+    await _switch(hass, SERVICE_TURN_ON, CAMERA_SIREN)
+
+    await _switch(hass, SERVICE_TURN_OFF, CAMERA_SIREN)
+    assert hass.states.get(CAMERA_SIREN).state == STATE_OFF
+    assert _assumed_end(hass) is None
+
+    await advance(hass, freezer, timedelta(seconds=TIMER - 10))
+    await _switch(hass, SERVICE_TURN_ON, CAMERA_SIREN)
+    await advance(hass, freezer, timedelta(seconds=11))
+    assert hass.states.get(CAMERA_SIREN).state == STATE_ON
+
+    await advance(hass, freezer, timedelta(seconds=TIMER))
+    assert hass.states.get(CAMERA_SIREN).state == STATE_OFF
+    assert fake_device.writes() == [MANUAL_START, MANUAL_STOP, MANUAL_START]
+
+
+@pytest.mark.parametrize(
+    "timer",
+    [
+        pytest.param(0, id="zero"),
+        pytest.param(6001, id="too_long"),
+        pytest.param(str(TIMER), id="text"),
+        pytest.param(True, id="boolean"),
+        pytest.param(30.5, id="fraction"),
+    ],
+)
+@pytest.mark.usefixtures("init_integration")
+async def test_manual_alarm_without_usable_duration(
+    hass: HomeAssistant, fake_device: FakeDevice, timer: object
+) -> None:
+    """Test that a manual alarm answered with seconds out of use shows no state."""
+    fake_device.set("do", {"timer": timer})
+
+    await _switch(hass, SERVICE_TURN_ON, CAMERA_SIREN)
+
+    assert hass.states.get(CAMERA_SIREN).state == STATE_UNKNOWN
+    assert _assumed_end(hass) is None
+
+
+async def test_manual_alarm_end_dropped_with_the_entity(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    init_integration: MockConfigEntry,
+    fake_device: FakeDevice,
+) -> None:
+    """Test that the end planned for a timed manual alarm goes with the siren."""
+    fake_device.set("do", {"timer": TIMER})
+    await _switch(hass, SERVICE_TURN_ON, CAMERA_SIREN)
+    siren_entity = hass.data[DATA_COMPONENT].get_entity(CAMERA_SIREN)
+    assert siren_entity._assumed_end is not None
+
+    assert await hass.config_entries.async_unload(init_integration.entry_id)
+    await advance(hass, freezer, timedelta(seconds=TIMER + 1))
+
+    assert siren_entity._assumed_end is None
+    assert siren_entity.is_on is True
+
+
 @pytest.mark.usefixtures("init_integration")
 async def test_manual_alarm_other_form(
     hass: HomeAssistant, fake_device: FakeDevice
@@ -1573,9 +1681,10 @@ async def test_manual_alarm_refused_then_session_dropped(
 ) -> None:
     """Test a camera that refuses the manual alarm, then drops the session.
 
-    The alarm the siren falls back to is refused for the session and never
-    sent again on a new one; the next refresh logs in and finds the
-    credentials refused.
+    The alarm the siren falls back to is refused for a session the device no
+    longer knows, which it ran nothing for, so it is sent again once on a new
+    session: the login of that session finds the credentials refused, and
+    the write asks for them at once.
     """
 
     def refuse(_payload: JsonObject) -> int:
@@ -1592,15 +1701,7 @@ async def test_manual_alarm_refused_then_session_dropped(
         await _switch(hass, SERVICE_TURN_ON, CAMERA_SIREN)
     await hass.async_block_till_done()
 
-    assert raised.value.translation_key == "method_refused"
-    assert raised.value.translation_placeholders == {"method": "do", "code": "-40401"}
-    assert len(camera_wire.logins) == logins
-    assert not flow_sources(hass)
-
-    (coordinator,) = init_integration.runtime_data.coordinators.values()
-    await coordinator.async_refresh()
-    await hass.async_block_till_done()
-
+    assert raised.value.translation_key == "invalid_auth"
     assert len(camera_wire.logins) == logins + 1
     assert flow_sources(hass) == [SOURCE_REAUTH]
     assert fake_device.writes() == [MANUAL_START]
@@ -1750,6 +1851,28 @@ async def test_alarm_without_end(
 
     assert _reads(fake_device) == reads
     assert hass.states.get(HUB_SIREN).state == STATE_ON
+
+
+@pytest.mark.parametrize("fixture_name", [HUB_FIXTURE])
+async def test_paired_camera_status_without_time_left(
+    hass: HomeAssistant, mock_config_entry: MockConfigEntry, fake_device: FakeDevice
+) -> None:
+    """Test the siren of a paired camera whose status tells no time left.
+
+    The status alone tells whether the siren sounds, and no read is planned
+    for an end the camera does not tell.
+    """
+    child = fake_device.children[HUB_CAMERA_ID]
+    await setup_integration(hass, mock_config_entry)
+    state = hass.states.get(CHILD_SIREN)
+    assert state.state == STATE_OFF
+    assert state.attributes.get(ATTR_ASSUMED_STATE) is None
+
+    child.set("getSirenStatus", {"status": "on"})
+    await mock_config_entry.runtime_data.coordinators[HUB_CAMERA_ID].async_refresh()
+
+    assert hass.states.get(CHILD_SIREN).state == STATE_ON
+    assert not _planned(hass, CHILD_SIREN)
 
 
 @pytest.mark.parametrize("fixture_name", [HUB_FIXTURE])

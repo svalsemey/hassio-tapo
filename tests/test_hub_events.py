@@ -58,9 +58,9 @@ CAMERA_HUB: Final = "hub_h200_sensors"
 # Unix seconds the hubs of the fixtures report as their time.
 HUB_TIME: Final = 1766239255
 
-# Devices paired with the SMART hub: a button without a dial, one with a
-# dial, a motion sensor, a climate sensor with an empty log, and a contact
-# sensor the hub lists out of reach.
+# Devices paired with the SMART hub: an S200B button and an S200D remote
+# dimmer, both with a dial, a motion sensor, a climate sensor with an empty
+# log, and a contact sensor the hub lists out of reach.
 BUTTON: Final = "99AB37C7338780BBAC9AE2B39D1FE22D548CD2E6"
 DIAL: Final = "2565656D96605F5C8BED4449851F7E7922BAEE91"
 MOTION: Final = "499F30543B78E71EFBB8DF3EF846EC961FA1034F"

@@ -11,18 +11,26 @@ the device announced must name it in its WS-Addressing headers.
 
 The device keeps a clock of its own (now), which the time requests read and
 set, and any number of pull-point subscriptions with their termination
-times, each served up to its termination time included. It writes its
-addresses with another host than the one it is reached at, as cameras
-behind a translated address do, so that the tests see the client keep its
-own host. Notification messages queued in messages are served by the pulls,
-as many as each pull allows.
+times, each served up to its termination time included. Each pull point
+gets a port of its own, from 1024 upward, and the path /event-<port>_<port>,
+the way the cameras announce them; the pull point is served on that port
+and on the port of the device as well. It writes its addresses with another
+host than the one it is reached at, as cameras behind a translated address
+do, so that the tests see the client keep its own host. Notification
+messages queued in messages are served by the pulls, as many as each pull
+allows, and the messages of resend are queued at each synchronization
+point, as the current states the device sends again.
 
 What can be changed: the account, the clock and its daylight saving flag,
 whether GetCapabilities and GetServices are answered (capabilities,
 services), whether the clock reading needs a token (secure_clock), how long
 a relative termination time is honoured (granted, to imitate firmware that
 mishandles relative times), the reference parameters attached to a
-subscription (parameters), and expire() drops every subscription.
+subscription (parameters), the port of the next pull point (pull_port, None
+to announce the pull points on the port of the device, with the path
+/event-<number>_<port>), whether the port of the device serves the pull
+points (shared_port), the ports that refuse the connection (refused), and
+expire() drops every subscription.
 
 fail() queues faults for the next calls of one operation, one per call:
 
@@ -49,6 +57,8 @@ import re
 from typing import Final, NamedTuple
 from xml.etree.ElementTree import Element
 
+from aiohttp import ClientConnectorError
+from aiohttp.client_reqrep import ConnectionKey
 from custom_components.tapo_kasa.client import ONVIF_PORT
 from defusedxml.ElementTree import fromstring
 from pytest_homeassistant.test_util.aiohttp import (
@@ -70,10 +80,12 @@ PASSWORD: Final = "synthetic@camera-password"
 # Initial clock of the device.
 DEVICE_TIME: Final = datetime(2026, 12, 20, 12, 34, 56, tzinfo=UTC)
 
-# Paths of the device, event and subscription services.
+# Paths of the device and event services.
 DEVICE_PATH: Final = "/onvif/device_service"
 EVENTS_PATH: Final = "/onvif/service"
-SUBSCRIPTION_PATH: Final = "/onvif/Subscription"
+
+# Port of the first pull point, each new one taking the next.
+PULL_PORT: Final = 1024
 
 # Largest difference in seconds between the creation time of a token and the
 # device clock that the device accepts.
@@ -101,6 +113,9 @@ ACTIONS: Final = {
     "CreatePullPointSubscription": (
         f"{TEV}/EventPortType/CreatePullPointSubscriptionRequest"
     ),
+    "SetSynchronizationPoint": (
+        f"{TEV}/PullPointSubscription/SetSynchronizationPointRequest"
+    ),
     "PullMessages": f"{TEV}/PullPointSubscription/PullMessagesRequest",
     "Renew": "http://docs.oasis-open.org/wsn/bw-2/SubscriptionManager/RenewRequest",
     "Unsubscribe": (
@@ -109,7 +124,9 @@ ACTIONS: Final = {
 }
 
 # Operations on a subscription, which echo its reference parameters.
-SUBSCRIPTION_OPERATIONS: Final = frozenset({"PullMessages", "Renew", "Unsubscribe"})
+SUBSCRIPTION_OPERATIONS: Final = frozenset(
+    {"SetSynchronizationPoint", "PullMessages", "Renew", "Unsubscribe"}
+)
 
 # Operations on a service the device announced, which need the WS-Addressing
 # headers.
@@ -125,14 +142,16 @@ type OnvifFault = int | bytes | tuple[int, bytes] | Exception
 class OnvifCall(NamedTuple):
     """One call the device received, with the status it answered.
 
-    The operation is the local name of the body element, the token holds the
-    UsernameToken children by local name (empty without a token) and the
-    addressing headers are the WS-Addressing ones by local name. The status
-    is 0 when an exception replaced the answer.
+    The operation is the local name of the body element, the port is the one
+    the call was posted to, the token holds the UsernameToken children by
+    local name (empty without a token) and the addressing headers are the
+    WS-Addressing ones by local name. The status is 0 when an exception
+    replaced the answer.
     """
 
     operation: str
     path: str
+    port: int
     content_type: str | None
     token: dict[str, str]
     addressing: dict[str, str]
@@ -265,19 +284,32 @@ class OnvifWire:
         self.secure_clock = False
         self.granted: int | None = None
         self.parameters = ""
+        self.pull_port: int | None = PULL_PORT
+        self.shared_port = True
+        self.refused: set[int] = set()
         self.messages: deque[str] = deque()
+        self.resend: list[str] = []
         self.subscriptions: dict[str, datetime] = {}
         self.calls: list[OnvifCall] = []
         self.waiting: set[str] = set()
+        self.port = port
         self.announced = f"http://{ANNOUNCED_HOST}:{port}"
+        # Announced address of each service by path, and port of each pull
+        # point by path.
+        self.addresses = {EVENTS_PATH: f"{self.announced}{EVENTS_PATH}"}
+        self._ports: dict[str, int] = {}
         self._mock = mock
+        self._host = host
         self._nonces: set[str] = set()
         self._serial = 0
         self._faults: defaultdict[str, deque[OnvifFault]] = defaultdict(deque)
         self._holds: dict[str, asyncio.Event] = {}
-        self.origin = f"http://{f'[{host}]' if ':' in host else host}:{port}"
+        authority = f"[{host}]" if ":" in host else host
+        self.origin = f"http://{authority}:{port}"
+        # The port of the device and those of the pull points, which no other
+        # service of the simulated devices uses.
         mock.post(
-            re.compile(rf"^{re.escape(str(URL(self.origin)))}/"),
+            re.compile(rf"^{re.escape(f'http://{authority}:')}(?:{port}|1\d{{3}})/"),
             side_effect=self._handle,
         )
 
@@ -321,6 +353,17 @@ class OnvifWire:
         headers = _elements(_child(root, "Header"))
         body = _elements(_child(root, "Body"))[0]
         operation = _local(body.tag)
+        port = url.port or 0
+        if port in self.refused:
+            self.calls.append(
+                OnvifCall(
+                    operation, url.path_qs, port, content_type, {}, {}, [], body, 0
+                )
+            )
+            raise ClientConnectorError(
+                ConnectionKey(self._host, port, False, True, None, None, None, None),
+                ConnectionRefusedError(111, "Connection refused"),
+            )
         if (event := self._holds.pop(operation, None)) is not None:
             self.waiting.add(operation)
             await event.wait()
@@ -340,6 +383,7 @@ class OnvifWire:
             OnvifCall,
             operation,
             url.path_qs,
+            port,
             content_type,
             token,
             addressing,
@@ -363,7 +407,7 @@ class OnvifWire:
 
     def _answer(self, call: OnvifCall) -> tuple[int, bytes]:
         """Return the status and body the device answers to a call."""
-        operation, path, content_type, token, _, _, body, _ = call
+        operation, path, port, content_type, token, _, _, body, _ = call
         if content_type != (
             f'application/soap+xml; charset=utf-8; action="{ACTIONS.get(operation)}"'
         ):
@@ -376,6 +420,8 @@ class OnvifWire:
             return HTTPStatus.BAD_REQUEST, INVALID
         if operation in SUBSCRIPTION_OPERATIONS:
             return self._subscription(call)
+        if port != self.port:
+            return HTTPStatus.NOT_FOUND, b""
         match operation, path:
             case "GetSystemDateAndTime", "/onvif/device_service":
                 return HTTPStatus.OK, self._clock()
@@ -487,9 +533,15 @@ class OnvifWire:
         )
 
     def _subscribe(self, body: Element) -> tuple[int, bytes]:
-        """Create a pull point and announce its address."""
+        """Create a pull point on a port of its own, and announce its address."""
         self._serial += 1
-        path = f"{SUBSCRIPTION_PATH}?Idx={self._serial}"
+        if self.pull_port is None:
+            port, path = self.port, f"/event-{self._serial}_{self.port}"
+        else:
+            port, path = self.pull_port, f"/event-{self.pull_port}_{self.pull_port}"
+            self.pull_port += 1
+        self._ports[path] = port
+        address = self.addresses[path] = f"http://{ANNOUNCED_HOST}:{port}{path}"
         self.subscriptions[path] = self._termination(
             _text(body, "InitialTerminationTime")
         )
@@ -500,7 +552,7 @@ class OnvifWire:
         )
         return HTTPStatus.OK, envelope(
             "<tev:CreatePullPointSubscriptionResponse><tev:SubscriptionReference>"
-            f"<wsa5:Address>{self.announced}{path}</wsa5:Address>{parameters}"
+            f"<wsa5:Address>{address}</wsa5:Address>{parameters}"
             f"</tev:SubscriptionReference>{self._times(path)}"
             "</tev:CreatePullPointSubscriptionResponse>"
         )
@@ -512,11 +564,11 @@ class OnvifWire:
         address of the service the request is posted to; a request to a
         subscription echoes its reference parameters as well.
         """
-        operation, path, _, _, addressing, headers, _, _ = call
+        operation, path, _, _, _, addressing, headers, _, _ = call
         return (
             addressing.get("Action") == ACTIONS[operation]
             and addressing.get("MessageID", "").startswith("urn:uuid:")
-            and addressing.get("To") == f"{self.announced}{path}"
+            and addressing.get("To") == self.addresses.get(path)
             and (
                 operation not in SUBSCRIPTION_OPERATIONS
                 or not self.parameters
@@ -528,12 +580,21 @@ class OnvifWire:
         )
 
     def _subscription(self, call: OnvifCall) -> tuple[int, bytes]:
-        """Answer an operation on a subscription the device still serves."""
-        operation, path, _, _, _, _, body, _ = call
+        """Answer an operation on a subscription the device still serves.
+
+        A pull point answers on its own port, and on the port of the device
+        when that port serves the pull points.
+        """
+        operation, path, port, _, _, _, _, body, _ = call
+        if port not in {self._ports.get(path), self.port if self.shared_port else None}:
+            return HTTPStatus.NOT_FOUND, b""
         if (end := self.subscriptions.get(path)) is None or end < self.now:
             self.subscriptions.pop(path, None)
             return HTTPStatus.BAD_REQUEST, UNKNOWN_SUBSCRIPTION
         match operation:
+            case "SetSynchronizationPoint":
+                self.messages.extend(self.resend)
+                return HTTPStatus.OK, envelope("<tev:SetSynchronizationPointResponse/>")
             case "PullMessages":
                 if not _DURATION.match(_text(body, "Timeout")):
                     return HTTPStatus.BAD_REQUEST, INVALID

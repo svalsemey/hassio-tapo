@@ -23,7 +23,6 @@ from custom_components.tapo_kasa.client.errors import (
     TapoKasaDeviceError,
     TapoKasaResponseError,
     TapoKasaTimeoutError,
-    TapoKasaUnsupportedError,
 )
 from custom_components.tapo_kasa.client.media import TapoKasaMediaSession
 from custom_components.tapo_kasa.client.models import JsonObject
@@ -299,10 +298,41 @@ def test_key_known_answers(
     assert media._decrypt(cipher, bytes.fromhex(hello)) == b"hello"
 
 
-def test_key_known_answer_without_encryption() -> None:
-    """Test the vector of media not encrypted with the password."""
-    assert media._media_cipher("none", "nonce", "")[1].hex() == (
-        "71cda8ecaf172f909cfe0a57cc07e56c"
+@pytest.mark.parametrize("hashed", ["", "A1234B3161B4FBFDFB96DD576B65BBEA"])
+def test_key_known_answer_without_account(hashed: str) -> None:
+    """Test the key of media announced without an account, whatever the password.
+
+    Such media is keyed with the secret every firmware shares, in place of
+    the hashed password.
+    """
+    cipher = media._key_exchange(
+        {"key-exchange": 'username="none" nonce="nonce"'}, hashed
+    )
+
+    assert (cipher[0].hex(), cipher[1].hex()) == (
+        "5d3ea6721fb789544c86a0e91a574e45",
+        "71cda8ecaf172f909cfe0a57cc07e56c",
+    )
+    assert cipher == (
+        hashlib.md5(b"nonce:TPL075526460603").digest(),
+        hashlib.md5(b"none:nonce").digest(),
+    )
+    assert aes_cbc_encrypt(*cipher, b"hello").hex() == (
+        "8458b0f5a5d013c8df14a8d0b2b0e00b"
+    )
+    assert media._decrypt(
+        cipher, bytes.fromhex("8458b0f5a5d013c8df14a8d0b2b0e00b")
+    ) == (b"hello")
+
+
+def test_key_exchange_of_an_account() -> None:
+    """Test that the key of an account named in the key exchange takes the password."""
+    assert (
+        media._key_exchange(
+            {"key-exchange": 'username="admin" nonce="nonce"'},
+            "A1234B3161B4FBFDFB96DD576B65BBEA",
+        )
+        == CIPHER_KEY
     )
 
 
@@ -334,12 +364,6 @@ def test_cipher_refuses_malformed_bodies(body: bytes) -> None:
     """Test bodies that cannot be AES ciphertexts."""
     with pytest.raises(TapoKasaResponseError):
         media._decrypt(CIPHER_KEY, body)
-
-
-def test_cipher_unknown_key() -> None:
-    """Test an encrypted body when the device announced media without key."""
-    with pytest.raises(TapoKasaUnsupportedError):
-        media._decrypt(None, TS_CIPHERTEXT)
 
 
 async def test_known_part_on_the_wire(wire: MediaWire) -> None:
@@ -613,6 +637,7 @@ async def test_child_of_a_hub(wire: MediaWire) -> None:
 
     snapshot, live = wire.connections
     player = snapshot.heads[0]["x-client-uuid"]
+    assert player == str(session.player)
     assert snapshot.lines[0] == (
         f"POST /stream?deviceId={CHILD_ID}&playerId={player}&type=sdvod&start_time="
         " HTTP/1.1"
@@ -1091,19 +1116,29 @@ async def test_device_boundary(
         )
 
 
-async def test_media_without_password_key(wire: MediaWire) -> None:
-    """Test a device whose media is not encrypted with the password."""
+async def test_media_without_account(wire: MediaWire) -> None:
+    """Test a device that announces media without an account in its key exchange.
+
+    The parts it marks encrypted are keyed with the secret the firmware
+    shares in place of the password: a still and a recording are decrypted,
+    a part in clear is taken as it is, and a padding that does not check out
+    reports a key that is not the one of the device.
+    """
     wire.key_user = "none"
-    wire.scripts["download"] = lambda connection, request: [
-        connection.response(request),
-        connection.part(JPEG, kind="image/jpeg", encrypt=False),
-        connection.finished(),
-    ]
 
     async with media_session() as session:
         assert await session.async_snapshot(user_id=USER_ID) == JPEG
+        assert await collect(session.async_download(START, END, user_id=0)) == list(
+            TS_PAYLOADS
+        )
+        wire.scripts["download"] = lambda connection, request: [
+            connection.response(request),
+            connection.part(JPEG, kind="image/jpeg", encrypt=False),
+            connection.finished(),
+        ]
+        assert await session.async_snapshot(user_id=USER_ID) == JPEG
         wire.scripts["download"] = scripted(ENCRYPTED_IMAGE)
-        with pytest.raises(TapoKasaUnsupportedError):
+        with pytest.raises(TapoKasaAuthError):
             await session.async_snapshot(user_id=USER_ID)
 
 
@@ -1258,6 +1293,25 @@ async def test_exit_with_unresponsive_close(
         monkeypatch.setattr(link.writer, "wait_closed", asyncio.Event().wait)
 
     assert link.writer.transport.is_closing()
+
+
+async def test_exit_with_reset_close(
+    wire: MediaWire, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Test that a connection the device resets while it closes ends the session."""
+
+    async def reset() -> None:
+        """Fail the close as a reset by the device does."""
+        raise ConnectionResetError
+
+    async with media_session() as session:
+        await session.async_snapshot(user_id=USER_ID)
+        link = session._link
+        assert link is not None
+        monkeypatch.setattr(link.writer, "wait_closed", reset)
+
+    assert link.writer.transport.is_closing()
+    assert session._link is None
 
 
 async def test_talk(wire: MediaWire, no_drain: None) -> None:
@@ -1433,7 +1487,83 @@ async def test_talk_cancelled(wire: MediaWire) -> None:
             await task
         await wire.settle()
         assert wire.last.closed
-        assert session._link is None
+        assert session._link is session._talk is None
+
+
+async def held_download(wire: MediaWire) -> asyncio.Event:
+    """Make recordings stop after their first part until the event is set."""
+    release = asyncio.Event()
+    wire.scripts["download"] = lambda connection, request: [
+        connection.response(request),
+        connection.part(TS_PAYLOADS[0], sequence=1),
+        release,
+        connection.finished(),
+    ]
+    return release
+
+
+async def test_talk_next_to_a_download(wire: MediaWire, no_drain: None) -> None:
+    """Test a playback on its own connection while a recording holds the shared one.
+
+    The playback neither waits for the recording nor disturbs it: both end
+    with everything they carry.
+    """
+    release = await held_download(wire)
+
+    async with media_session() as session:
+        async with aclosing(session.async_download(START, END, user_id=0)) as stream:
+            assert await anext(stream) == TS_PAYLOADS[0]
+            async with asyncio.timeout(0.5):
+                await session.async_talk(feed(bytes(320)))
+            assert not wire.connections[0].closed
+            release.set()
+            assert [payload async for payload in stream] == []
+        await wire.settle()
+
+    download, talk = wire.connections
+    assert [next(iter(request["params"])) for request in download.requests] == [
+        "download"
+    ]
+    assert [next(iter(request["params"])) for request in talk.requests] == ["talk"]
+    assert [part.body for part in talk.speaker][0] == talk_header()
+    assert talk.closed
+
+
+async def test_talk_busy_next_to_a_download(wire: MediaWire) -> None:
+    """Test that the device busy with a recording refuses a playback at once."""
+    release = await held_download(wire)
+    wire.scripts["talk"] = lambda connection, request: [
+        connection.response(request, code=-52405)
+    ]
+
+    async with media_session() as session:
+        async with aclosing(session.async_download(START, END, user_id=0)) as stream:
+            assert await anext(stream) == TS_PAYLOADS[0]
+            async with asyncio.timeout(0.5):
+                with pytest.raises(TapoKasaDeviceError) as raised:
+                    await session.async_talk(feed(bytes(320)))
+            release.set()
+            assert [payload async for payload in stream] == []
+        await wire.settle()
+        assert session._talk is None
+
+    assert (raised.value.code, raised.value.method) == (-52405, "talk")
+    assert wire.last.closed
+    assert wire.last.speaker == []
+
+
+async def test_exit_during_a_talk(wire: MediaWire) -> None:
+    """Test that leaving the session closes the speaker connection of a playback."""
+    async with media_session() as session:
+        task = asyncio.create_task(session.async_talk(feed(bytes(320), pause=5)))
+        while not wire.connections or len(wire.last.speaker) < 2:
+            await asyncio.sleep(0.01)
+    with pytest.raises(TapoKasaConnectionError):
+        await task
+    await wire.settle()
+
+    assert wire.last.closed
+    assert session._link is session._talk is None
 
 
 async def test_real_sockets(socket_enabled: None) -> None:

@@ -12,13 +12,14 @@ import asyncio
 from base64 import b64decode
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta, timezone
+import logging
 import random
 import string
 from typing import Final
 from unittest.mock import patch
 from xml.etree.ElementTree import Element
 
-from aiohttp import ClientConnectionError, ClientSession
+from aiohttp import ClientConnectionError, ClientSession, ServerDisconnectedError
 from custom_components.tapo_kasa.client import DEFAULT_TIMEOUT, onvif
 from custom_components.tapo_kasa.client.errors import (
     TapoKasaAuthError,
@@ -38,11 +39,14 @@ from custom_components.tapo_kasa.client.onvif import (
     TapoKasaOnvifEvent,
     TapoKasaOnvifSubscriptionError,
     addressing_headers,
+    announced_port,
     build_envelope,
     detection,
     duration,
     is_auth_fault,
+    item_state,
     normalize_topic,
+    origin,
     parse_answer,
     parse_envelope,
     parse_events,
@@ -58,6 +62,7 @@ from custom_components.tapo_kasa.client.onvif import (
     zulu,
 )
 from defusedxml.ElementTree import fromstring
+from hypothesis import given, strategies as st
 import pytest
 from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 from yarl import URL
@@ -73,6 +78,7 @@ from .wire_onvif import (
     TEV,
     UNKNOWN_SUBSCRIPTION,
     USERNAME,
+    OnvifFault,
     OnvifWire,
     envelope,
     fault,
@@ -96,9 +102,26 @@ VECTOR_NONCE_TEXT: Final = "AAECAwQFBgcICQoLDA0ODw=="
 MOTION: Final = "tns1:RuleEngine/CellMotionDetector/Motion"
 SMART: Final = "tns1:RuleEngine/TPSmartEventDetector/TPSmartEvent"
 
-# Address of the event service and of the first subscription, as announced.
+# Address of the event service and of the first subscription, as announced,
+# and the path of that subscription.
 EVENTS_ADDRESS: Final = f"http://{ANNOUNCED_HOST}:2020/onvif/service"
-SUBSCRIPTION_ADDRESS: Final = f"http://{ANNOUNCED_HOST}:2020/onvif/Subscription?Idx=1"
+SUBSCRIPTION_PATH: Final = "/event-1024_1024"
+SUBSCRIPTION_ADDRESS: Final = f"http://{ANNOUNCED_HOST}:1024{SUBSCRIPTION_PATH}"
+
+# Operations of the camera that create a subscription, in order.
+SUBSCRIBE: Final = [
+    "GetSystemDateAndTime",
+    "GetCapabilities",
+    "CreatePullPointSubscription",
+    "SetSynchronizationPoint",
+]
+
+# Logger of the ONVIF client.
+ONVIF_LOGGER: Final = "custom_components.tapo_kasa.client.onvif"
+
+# Topic of a detector that the topic table does not list, as a camera
+# announces it.
+INTRUSION_DETECTOR: Final = "tns1:RuleEngine/IntrusionDetector/Intrusion"
 
 # Reference parameter a device may attach to a subscription.
 REFERENCE: Final = (
@@ -242,11 +265,70 @@ def test_normalize_topic(topic: str, normalised: str) -> None:
             TapoKasaOnvifDetection.PET,
         ),
         ("tns1:Device/Trigger/Relay", "LogicalState", None),
+        (INTRUSION_DETECTOR, "IsIntrusion", TapoKasaOnvifDetection.INTRUSION),
+        (INTRUSION_DETECTOR, "IsPeople", TapoKasaOnvifDetection.PERSON),
+        (INTRUSION_DETECTOR, "State", None),
+        (INTRUSION_DETECTOR, "IsMotion", None),
+        (
+            "tns1:RuleEngine/NewDetector/Thing",
+            "IsVehicle",
+            TapoKasaOnvifDetection.VEHICLE,
+        ),
+        ("tns1:RuleEngine/IntrusionDetector", "IsIntrusion", None),
+        (f"{INTRUSION_DETECTOR}/Extra", "IsIntrusion", None),
+        ("tns1:RuleEngine/Intrusion/Intrusion", "IsIntrusion", None),
+        ("ns2:RuleEngine/IntrusionDetector/Intrusion", "IsIntrusion", None),
+        ("tns1:VideoSource/IntrusionDetector/Intrusion", "IsIntrusion", None),
     ],
 )
 def test_detection(topic: str, item: str, key: TapoKasaOnvifDetection | None) -> None:
-    """Test the lookup of a topic and a data item in the table."""
+    """Test the lookup of a topic and a data item in the table.
+
+    A detector topic of the rule engine the table does not list takes the
+    vendor items of the smart detections, and nothing else.
+    """
     assert detection(topic, item) is key
+
+
+@pytest.mark.parametrize(
+    ("name", "value", "state"),
+    [
+        ("IsMotion", "true", True),
+        ("IsMotion", " FALSE ", False),
+        ("IsMotion", "1", True),
+        ("IsMotion", " 0 ", False),
+        ("IsVehicle", "1", True),
+        ("IsMotion", "2", None),
+        ("IsMotion", "01", None),
+        ("IsMotion", "yes", None),
+        ("State", "true", True),
+        ("State", "1", None),
+        ("Count", "0", None),
+        ("Isolated", "1", None),
+        ("Is", "1", None),
+        ("isMotion", "1", None),
+        ("", "1", None),
+    ],
+)
+def test_item_state(name: str, value: str, state: bool | None) -> None:
+    """Test that 1 and 0 are only booleans for the data item of a detection."""
+    assert item_state(name, value) is state
+
+
+@given(st.text(max_size=12), st.text(max_size=8))
+def test_item_state_spellings(name: str, value: str) -> None:
+    """Test that only the spellings of xs:boolean read as a boolean.
+
+    True and false are read for any item, 1 and 0 only for an item named Is
+    followed by a capital letter.
+    """
+    detection_item = (
+        len(name) > 2 and name[:2] == "Is" and name[2] in string.ascii_uppercase
+    )
+    expected = {"true": True, "false": False} | (
+        {"1": True, "0": False} if detection_item else {}
+    )
+    assert item_state(name, value) is expected.get(value.strip().lower())
 
 
 def test_topic_table() -> None:
@@ -491,7 +573,7 @@ def test_parse_events_address(xml: str, address: str | None) -> None:
     ("address", "url"),
     [
         (EVENTS_ADDRESS, "http://192.0.2.40:2020/onvif/service"),
-        (SUBSCRIPTION_ADDRESS, "http://192.0.2.40:2020/onvif/Subscription?Idx=1"),
+        (SUBSCRIPTION_ADDRESS, f"http://192.0.2.40:2020{SUBSCRIPTION_PATH}"),
         ("https://203.0.113.5/a%20b?x=1#frag", "http://192.0.2.40:2020/a%20b?x=1"),
         ("onvif/relative", "http://192.0.2.40:2020/onvif/relative"),
         ("", "http://192.0.2.40:2020/"),
@@ -508,6 +590,55 @@ def test_parse_events_address(xml: str, address: str | None) -> None:
 def test_rebase_address(address: str, url: str) -> None:
     """Test that only the path and query of an announced address are kept."""
     assert rebase_address("http://192.0.2.40:2020", address) == url
+
+
+@pytest.mark.parametrize(
+    ("address", "port"),
+    [
+        (SUBSCRIPTION_ADDRESS, 1024),
+        (EVENTS_ADDRESS, 2020),
+        (" http://192.0.2.99:1028/x ", 1028),
+        ("http://192.0.2.99:1024?x=1", 1024),
+        ("//192.0.2.99:1027", 1027),
+        ("http://user:secret@192.0.2.99:1025/x", 1025),
+        ("http://[2001:db8::99]:1026/x", 1026),
+        ("http://192.0.2.99:65535/x", 65535),
+        ("http://[2001:db8::99]/x", None),
+        ("http://192.0.2.99/event", None),
+        ("http://192.0.2.99:/event", None),
+        ("http://192.0.2.99:0/x", None),
+        ("http://192.0.2.99:65536/x", None),
+        ("http://192.0.2.99:123456/x", None),
+        ("http://192.0.2.99:2020:2020/onvif/Subscription", None),
+        ("http://[::1]x:1024/", None),
+        ("http://192.0.2.99:10a4/", None),
+        (SUBSCRIPTION_PATH, None),
+        ("192.0.2.99:1024/x", None),
+        ("", None),
+    ],
+)
+def test_announced_port(address: str, port: int | None) -> None:
+    """Test the port an announced address names, none for a malformed one."""
+    assert announced_port(address) == port
+
+
+def test_origin() -> None:
+    """Test that an IPv6 address is written between brackets in an origin."""
+    assert origin(HOST, 1024) == "http://192.0.2.40:1024"
+    assert origin("2001:db8::40", 2020) == "http://[2001:db8::40]:2020"
+
+
+@given(
+    st.sampled_from(("", "http://", "//", "http://user@", "http://[::1]")),
+    st.text(alphabet=string.printable + "[]@:%/\\#?", max_size=24),
+)
+def test_announced_port_stays_on_the_host(prefix: str, text: str) -> None:
+    """Test that a pull point, however announced, stays on the host given."""
+    address = prefix + text
+    port = announced_port(address)
+    assert port is None or 0 < port <= 65535
+    url = URL(rebase_address(origin(HOST, port or 2020), address))
+    assert (url.host, url.port, url.user) == (HOST, port or 2020, None)
 
 
 def test_rebase_address_stays_on_the_origin() -> None:
@@ -640,7 +771,9 @@ def test_parse_events() -> None:
                 operation="Initialized",
                 source={"VideoSourceConfigurationToken": "vsconf", "Rule": "MyMotion"},
             )
-            + notification(SMART, {"IsPeople": "FALSE", "IsVehicle": "1"}, time=None)
+            + notification(
+                SMART, {"IsPeople": "FALSE", "IsVehicle": "1", "Count": "0"}, time=None
+            )
             + notification(
                 "tns1:Device/Trigger/Relay", None, operation=None, time="bad"
             )
@@ -673,6 +806,15 @@ def test_parse_events() -> None:
             key=TapoKasaOnvifDetection.VEHICLE,
             name="IsVehicle",
             value="1",
+            state=True,
+            operation="Changed",
+            time=None,
+        ),
+        TapoKasaOnvifEvent(
+            topic=SMART,
+            key=None,
+            name="Count",
+            value="0",
             state=None,
             operation="Changed",
             time=None,
@@ -743,11 +885,7 @@ async def test_tokens_follow_the_device_clock(
 ) -> None:
     """Test that the first token waits for the device clock and is dated by it."""
     await client.async_subscribe()
-    assert wire.operations() == [
-        "GetSystemDateAndTime",
-        "GetCapabilities",
-        "CreatePullPointSubscription",
-    ]
+    assert wire.operations() == SUBSCRIBE
     token = wire.calls[1].token
     assert token["Username"] == USERNAME
     assert token["Created"] == zulu(DEVICE_TIME)
@@ -887,6 +1025,7 @@ async def test_event_service_from_services(
         "GetCapabilities",
         "GetServices",
         "CreatePullPointSubscription",
+        "SetSynchronizationPoint",
     ]
     assert client.subscribed
 
@@ -909,14 +1048,20 @@ async def test_no_event_service(client: TapoKasaOnvifClient, wire: OnvifWire) ->
 async def test_subscription(
     client: TapoKasaOnvifClient, wire: OnvifWire, aioclient_mock: AiohttpClientMocker
 ) -> None:
-    """Test the subscription: addresses moved onto the host, lifetime, renewal."""
+    """Test the subscription: addresses moved onto the host, lifetime, renewal.
+
+    The event service is reached on the port of the client, the pull point
+    on the port it announces, and the announced host is never contacted.
+    """
     assert not client.subscribed
     assert client.expires is None
+    assert client.synchronized is None
     await client.async_subscribe()
     assert client.subscribed
+    assert client.announced_ports
     assert client.expires == CLIENT_TIME + timedelta(seconds=SUBSCRIPTION_LIFETIME)
-    create = wire.calls[-1]
-    assert create.path == "/onvif/service"
+    create = wire.calls[-2]
+    assert (create.path, create.port) == ("/onvif/service", 2020)
     assert create.addressing["To"] == EVENTS_ADDRESS
     assert create.addressing["Action"] == (
         f"{TEV}/EventPortType/CreatePullPointSubscriptionRequest"
@@ -924,7 +1069,7 @@ async def test_subscription(
     assert create.body[0].text == "PT600S"
     await client.async_renew(lifetime=120)
     renew = wire.calls[-1]
-    assert renew.path == "/onvif/Subscription?Idx=1"
+    assert (renew.path, renew.port, renew.status) == (SUBSCRIPTION_PATH, 1024, 200)
     assert renew.addressing["To"] == SUBSCRIPTION_ADDRESS
     assert renew.addressing["Action"] == (
         "http://docs.oasis-open.org/wsn/bw-2/SubscriptionManager/RenewRequest"
@@ -932,8 +1077,16 @@ async def test_subscription(
     assert renew.body[0].text == "PT120S"
     assert client.expires == CLIENT_TIME + timedelta(seconds=120)
     assert wire.subscriptions == {
-        "/onvif/Subscription?Idx=1": DEVICE_TIME + timedelta(seconds=120)
+        SUBSCRIPTION_PATH: DEVICE_TIME + timedelta(seconds=120)
     }
+    assert await client.async_pull() == []
+    await client.async_unsubscribe()
+    assert [(call.operation, call.port) for call in wire.calls[3:]] == [
+        ("SetSynchronizationPoint", 1024),
+        ("Renew", 1024),
+        ("PullMessages", 1024),
+        ("Unsubscribe", 1024),
+    ]
     assert {call[1].host for call in aioclient_mock.mock_calls} == {HOST}
 
 
@@ -941,10 +1094,15 @@ async def test_subscribe_again(client: TapoKasaOnvifClient, wire: OnvifWire) -> 
     """Test that a new subscription cancels the previous one and reuses the service."""
     await client.async_subscribe()
     await client.async_subscribe(lifetime=300)
-    assert wire.operations()[3:] == ["Unsubscribe", "CreatePullPointSubscription"]
+    assert wire.operations()[4:] == [
+        "Unsubscribe",
+        "CreatePullPointSubscription",
+        "SetSynchronizationPoint",
+    ]
     assert wire.subscriptions == {
-        "/onvif/Subscription?Idx=2": DEVICE_TIME + timedelta(seconds=300)
+        "/event-1025_1025": DEVICE_TIME + timedelta(seconds=300)
     }
+    assert wire.calls[-1].port == 1025
 
 
 async def test_relative_times_shortened(
@@ -953,13 +1111,21 @@ async def test_relative_times_shortened(
     """Test the switch to absolute times on a device that shortens relative ones."""
     wire.granted = 10
     await client.async_subscribe()
-    assert wire.operations()[2:] == ["CreatePullPointSubscription", "Renew"]
+    assert wire.operations()[2:] == [
+        "CreatePullPointSubscription",
+        "Renew",
+        "SetSynchronizationPoint",
+    ]
     absolute = zulu(DEVICE_TIME + timedelta(seconds=SUBSCRIPTION_LIFETIME))
-    assert wire.calls[-1].body[0].text == absolute
+    assert wire.calls[-2].body[0].text == absolute
     assert client.expires == CLIENT_TIME + timedelta(seconds=SUBSCRIPTION_LIFETIME)
     await client.async_subscribe(lifetime=60)
-    assert wire.operations()[4:] == ["Unsubscribe", "CreatePullPointSubscription"]
-    assert wire.calls[-1].body[0].text == zulu(DEVICE_TIME + timedelta(seconds=60))
+    assert wire.operations()[5:] == [
+        "Unsubscribe",
+        "CreatePullPointSubscription",
+        "SetSynchronizationPoint",
+    ]
+    assert wire.calls[-2].body[0].text == zulu(DEVICE_TIME + timedelta(seconds=60))
     assert client.expires == CLIENT_TIME + timedelta(seconds=60)
 
 
@@ -977,7 +1143,11 @@ async def test_subscription_without_times(
     )
     await client.async_subscribe(lifetime=90)
     assert client.expires == CLIENT_TIME + timedelta(seconds=90)
-    assert wire.operations()[-1] == "CreatePullPointSubscription"
+    assert client.synchronized == DEVICE_TIME
+    assert wire.operations()[-2:] == [
+        "CreatePullPointSubscription",
+        "SetSynchronizationPoint",
+    ]
 
 
 async def test_subscription_without_address(
@@ -1023,11 +1193,287 @@ async def test_pull(client: TapoKasaOnvifClient, wire: OnvifWire) -> None:
     (event,) = await client.async_pull()
     assert event.key is None
     assert event.value == "active"
-    assert [child.text for child in wire.calls[-1].body] == [
-        duration(PULL_TIMEOUT),
-        str(PULL_LIMIT),
-    ]
+    assert [child.text for child in wire.calls[-1].body] == ["PT20S", str(PULL_LIMIT)]
+    assert post.call_args.kwargs["timeout"] == DEFAULT_TIMEOUT + 5
+    assert duration(PULL_TIMEOUT) == "PT20S"
     assert await client.async_pull() == []
+
+
+async def test_pull_closed_without_answer(
+    client: TapoKasaOnvifClient, wire: OnvifWire, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Test that a pull the device closes without answering keeps the subscription."""
+    caplog.set_level(logging.DEBUG, logger=ONVIF_LOGGER)
+    await client.async_subscribe()
+    wire.fail("PullMessages", ServerDisconnectedError())
+    assert await client.async_pull() is None
+    assert client.subscribed
+    assert "ONVIF pull closed by the device without an answer" in caplog.text
+    wire.messages.append(notification(MOTION, {"IsMotion": "1"}))
+    (event,) = await client.async_pull()
+    assert event.state is True
+    assert wire.operations()[-2:] == ["PullMessages", "PullMessages"]
+
+
+async def test_synchronization_point(
+    client: TapoKasaOnvifClient, wire: OnvifWire
+) -> None:
+    """Test that a new subscription asks the device to send its states again.
+
+    The states the device sends again come with the next pull, and the
+    device time of the request is recorded.
+    """
+    wire.parameters = REFERENCE
+    wire.resend = [notification(MOTION, {"IsMotion": "false"}, operation="Initialized")]
+    await client.async_subscribe()
+    call = wire.calls[-1]
+    assert (call.operation, call.path, call.port, call.status) == (
+        "SetSynchronizationPoint",
+        SUBSCRIPTION_PATH,
+        1024,
+        200,
+    )
+    assert call.addressing["To"] == SUBSCRIPTION_ADDRESS
+    assert call.addressing["Action"] == (
+        f"{TEV}/PullPointSubscription/SetSynchronizationPointRequest"
+    )
+    assert [block.text for block in call.headers][-1] == "7"
+    assert client.synchronized == DEVICE_TIME
+    (event,) = await client.async_pull()
+    assert (event.state, event.operation) == (False, "Initialized")
+
+
+@pytest.mark.parametrize(
+    "answer",
+    [
+        (500, NOT_SUPPORTED),
+        (400, INVALID),
+        404,
+        b"not xml",
+        (400, UNKNOWN_SUBSCRIPTION),
+        ClientConnectionError(),
+        ServerDisconnectedError(),
+        TimeoutError(),
+    ],
+    ids=[
+        "not_supported",
+        "invalid",
+        "not_found",
+        "not_xml",
+        "unknown_subscription",
+        "connection_failed",
+        "disconnected",
+        "timed_out",
+    ],
+)
+async def test_synchronization_point_refused(
+    client: TapoKasaOnvifClient,
+    wire: OnvifWire,
+    caplog: pytest.LogCaptureFixture,
+    answer: OnvifFault,
+) -> None:
+    """Test that a synchronization point refused or unanswered keeps the subscription.
+
+    The failure is logged, whether the device refuses the request or its
+    answer does not arrive, and the device time of the subscription stays
+    the one its creation answered, here behind the device time the clock
+    offset tells. The subscription is neither cancelled nor created again.
+    """
+    caplog.set_level(logging.DEBUG, logger=ONVIF_LOGGER)
+    await client.async_get_time()
+    wire.now -= timedelta(seconds=3)
+    wire.fail("SetSynchronizationPoint", answer)
+    await client.async_subscribe()
+    assert client.subscribed
+    assert client.synchronized == DEVICE_TIME - timedelta(seconds=3)
+    assert "ONVIF synchronization point not set" in caplog.text
+    assert await client.async_pull() == []
+    assert wire.calls[-1].status == 200
+    assert wire.operations()[-3:] == [
+        "CreatePullPointSubscription",
+        "SetSynchronizationPoint",
+        "PullMessages",
+    ]
+
+
+async def test_synchronization_point_needs_the_account(
+    client: TapoKasaOnvifClient, wire: OnvifWire
+) -> None:
+    """Test that a synchronization point refusing the token fails the subscription."""
+    wire.fail("SetSynchronizationPoint", (400, NOT_AUTHORIZED))
+    with pytest.raises(TapoKasaAuthError):
+        await client.async_subscribe()
+
+
+@pytest.mark.parametrize(("shift", "synchronized"), [(3, 3), (-3, 0)])
+async def test_synchronized_by_the_device_clock(
+    client: TapoKasaOnvifClient, wire: OnvifWire, shift: int, synchronized: int
+) -> None:
+    """Test the device time of the synchronization of a subscription.
+
+    It is the later of the time the creation answers and the device time
+    the clock offset tells at the synchronization point. A renewal then
+    records the time it answers.
+    """
+    await client.async_get_time()
+    wire.now += timedelta(seconds=shift)
+    await client.async_subscribe()
+    assert client.synchronized == DEVICE_TIME + timedelta(seconds=synchronized)
+    wire.now += timedelta(seconds=2)
+    await client.async_renew()
+    assert client.synchronized == wire.now
+
+
+async def test_pull_point_on_the_device_port(
+    client: TapoKasaOnvifClient, wire: OnvifWire
+) -> None:
+    """Test a pull point the device announces on its own port."""
+    wire.pull_port = None
+    await client.async_subscribe()
+    assert await client.async_pull() == []
+    assert [(call.path, call.port, call.status) for call in wire.calls[-2:]] == [
+        ("/event-1_2020", 2020, 200),
+        ("/event-1_2020", 2020, 200),
+    ]
+
+
+async def test_pull_point_port_refused(
+    client: TapoKasaOnvifClient,
+    wire: OnvifWire,
+    caplog: pytest.LogCaptureFixture,
+    aioclient_mock: AiohttpClientMocker,
+) -> None:
+    """Test that a pull point refusing its port is reached on the port of the client.
+
+    The request goes once more with a new token to the port of the client,
+    which every request to the pull points uses from then on, the later
+    subscriptions included. The change is logged once.
+    """
+    caplog.set_level(logging.DEBUG, logger=ONVIF_LOGGER)
+    wire.refused = {1024, 1025}
+    await client.async_subscribe()
+    assert not client.announced_ports
+    refused, answered = wire.calls[-2:]
+    assert [
+        (call.operation, call.port, call.status) for call in (refused, answered)
+    ] == [
+        ("SetSynchronizationPoint", 1024, 0),
+        ("SetSynchronizationPoint", 2020, 200),
+    ]
+    assert answered.path == SUBSCRIPTION_PATH
+    assert answered.addressing["To"] == SUBSCRIPTION_ADDRESS
+    assert await client.async_pull() == []
+    await client.async_renew()
+    await client.async_subscribe()
+    assert [(call.operation, call.port, call.status) for call in wire.calls[-5:]] == [
+        ("PullMessages", 2020, 200),
+        ("Renew", 2020, 200),
+        ("Unsubscribe", 2020, 200),
+        ("CreatePullPointSubscription", 2020, 200),
+        ("SetSynchronizationPoint", 2020, 200),
+    ]
+    assert wire.calls[-1].path == "/event-1025_1025"
+    assert (
+        caplog.text.count(
+            "ONVIF pull points refused on the ports the device announces, "
+            "using port 2020"
+        )
+        == 1
+    )
+    assert {call[1].host for call in aioclient_mock.mock_calls} == {HOST}
+
+
+async def test_client_without_announced_ports(
+    session: ClientSession, wire: OnvifWire
+) -> None:
+    """Test a client told to reach the pull points on its own port."""
+    client = TapoKasaOnvifClient(
+        session, HOST, CREDENTIALS, clock=lambda: CLIENT_TIME, announced_ports=False
+    )
+    await client.async_subscribe()
+    assert await client.async_pull() == []
+    assert not client.announced_ports
+    assert [(call.operation, call.port) for call in wire.calls[-2:]] == [
+        ("SetSynchronizationPoint", 2020),
+        ("PullMessages", 2020),
+    ]
+
+
+async def test_pull_point_unserved_on_the_device_port(
+    client: TapoKasaOnvifClient, wire: OnvifWire, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Test that a port of the client that does not serve the pull point is not kept.
+
+    The subscription is then forgotten, and the next one tries the port the
+    device announces again.
+    """
+    caplog.set_level(logging.DEBUG, logger=ONVIF_LOGGER)
+    wire.refused = {1024}
+    wire.shared_port = False
+    await client.async_subscribe()
+    assert client.subscribed
+    assert "ONVIF synchronization point not set" in caplog.text
+    with pytest.raises(TapoKasaOnvifSubscriptionError):
+        await client.async_pull()
+    assert not client.subscribed
+    assert client.announced_ports
+    await client.async_subscribe()
+    assert [(call.operation, call.port, call.status) for call in wire.calls[-4:]] == [
+        ("PullMessages", 1024, 0),
+        ("PullMessages", 2020, 404),
+        ("CreatePullPointSubscription", 2020, 200),
+        ("SetSynchronizationPoint", 1025, 200),
+    ]
+    assert "ONVIF pull points refused" not in caplog.text
+
+
+async def test_pull_point_unreachable(
+    client: TapoKasaOnvifClient, wire: OnvifWire
+) -> None:
+    """Test that a pull point unreachable on both ports keeps the subscription."""
+    await client.async_subscribe()
+    wire.refused = {1024, 2020}
+    with pytest.raises(TapoKasaConnectionError):
+        await client.async_pull()
+    assert client.subscribed
+    assert client.announced_ports
+    wire.refused = set()
+    assert await client.async_pull() == []
+    assert [(call.port, call.status) for call in wire.calls[-3:]] == [
+        (1024, 0),
+        (2020, 0),
+        (1024, 200),
+    ]
+
+
+async def test_pull_point_refused_by_concurrent_requests(
+    client: TapoKasaOnvifClient, wire: OnvifWire, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Test that requests refused at the same time switch the port once.
+
+    A pull held on the port of the client while a renewal falls back as well
+    leaves the subscription the renewal moved, and the change is logged once.
+    """
+    caplog.set_level(logging.DEBUG, logger=ONVIF_LOGGER)
+    await client.async_subscribe()
+    wire.refused = {1024}
+    released = wire.hold("PullMessages")
+    pull = asyncio.create_task(client.async_pull())
+    while "PullMessages" not in wire.waiting:
+        await asyncio.sleep(0)
+    await client.async_renew()
+    released.set()
+    assert await pull == []
+    assert not client.announced_ports
+    assert caplog.text.count("ONVIF pull points refused") == 1
+    await client.async_unsubscribe()
+    assert [(call.operation, call.port, call.status) for call in wire.calls[-5:]] == [
+        ("PullMessages", 1024, 0),
+        ("Renew", 1024, 0),
+        ("Renew", 2020, 200),
+        ("PullMessages", 2020, 200),
+        ("Unsubscribe", 2020, 200),
+    ]
 
 
 async def test_reference_parameters(
@@ -1067,7 +1513,11 @@ async def test_expired_subscription(
     assert not client.subscribed
     assert client.expires is None
     await client.async_subscribe()
-    assert wire.operations()[-2:] == [operation, "CreatePullPointSubscription"]
+    assert wire.operations()[-3:] == [
+        operation,
+        "CreatePullPointSubscription",
+        "SetSynchronizationPoint",
+    ]
 
 
 @pytest.mark.parametrize(
@@ -1112,9 +1562,10 @@ async def test_subscription_replaced_during_pull(
     with pytest.raises(TapoKasaOnvifSubscriptionError):
         await pull
     assert client.subscribed
-    assert wire.operations()[-3:] == [
+    assert wire.operations()[-4:] == [
         "Unsubscribe",
         "CreatePullPointSubscription",
+        "SetSynchronizationPoint",
         "PullMessages",
     ]
 
@@ -1129,7 +1580,7 @@ async def test_unsubscribe(client: TapoKasaOnvifClient, wire: OnvifWire) -> None
     assert wire.calls[-1].addressing["To"] == SUBSCRIPTION_ADDRESS
     await client.async_unsubscribe()
     assert wire.operations()[-1] == "Unsubscribe"
-    assert len(wire.calls) == 4
+    assert len(wire.calls) == 5
 
 
 @pytest.mark.parametrize(
@@ -1161,8 +1612,12 @@ async def test_relative_times_granted_nothing(
     """Test that a grant of nothing switches to absolute times at once."""
     wire.granted = 0
     await client.async_subscribe()
-    assert wire.operations()[2:] == ["CreatePullPointSubscription", "Renew"]
-    assert wire.calls[-1].body[0].text == zulu(
+    assert wire.operations()[2:] == [
+        "CreatePullPointSubscription",
+        "Renew",
+        "SetSynchronizationPoint",
+    ]
+    assert wire.calls[-2].body[0].text == zulu(
         DEVICE_TIME + timedelta(seconds=SUBSCRIPTION_LIFETIME)
     )
     assert client.expires == CLIENT_TIME + timedelta(seconds=SUBSCRIPTION_LIFETIME)
@@ -1228,12 +1683,7 @@ async def test_clock_unreadable(session: ClientSession, wire: OnvifWire) -> None
     wire.fail("GetSystemDateAndTime", (500, NOT_SUPPORTED), b"not xml")
     await client.async_subscribe()
     assert client.offset == timedelta()
-    assert wire.operations() == [
-        "GetSystemDateAndTime",
-        "GetSystemDateAndTime",
-        "GetCapabilities",
-        "CreatePullPointSubscription",
-    ]
+    assert wire.operations() == ["GetSystemDateAndTime", *SUBSCRIBE]
     assert wire.calls[0].token == {}
     assert wire.calls[1].token["Created"] == zulu(DEVICE_TIME)
 

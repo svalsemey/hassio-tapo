@@ -13,6 +13,7 @@ from dataclasses import fields
 from functools import partial
 from http import HTTPStatus
 import json
+import logging
 import os
 from pathlib import Path
 import sys
@@ -58,6 +59,7 @@ from .wire_media import (
     MediaConnection,
     MediaScript,
     MediaWire,
+    device_clock,
 )
 
 # Device id the simulated camera reached directly reports.
@@ -73,9 +75,11 @@ NINE_TEN: Final = 1773130200
 TEN: Final = 1773133200
 TEN_FIVE: Final = 1773133500
 
-# Error codes of a device without memory card, and of a refused image.
+# Error codes of a device without memory card, of a refused image and of a
+# method the device does not have.
 NO_CARD: Final = -71114
 NO_IMAGE: Final = -71108
+NO_METHOD: Final = -40106
 
 # A-law audio the device sends in its recording, a synthetic ramp.
 AUDIO: Final = bytes(range(256)) * 2
@@ -264,7 +268,11 @@ async def view_fixture(
     fake_device: FakeDevice,
     init_integration: MockConfigEntry,
 ) -> None:
-    """Set up the entry and the media source, with recordings on the camera."""
+    """Set up the entry and the media source, with recordings on the camera.
+
+    The clock of the camera follows the time of the test.
+    """
+    fake_device.set("getClockStatus", device_clock())
     fake_device.set(
         "searchVideoOfDay",
         {
@@ -431,6 +439,124 @@ async def test_recording_in_progress(
     response = await (await hass_client()).get(url(hass, end - 60, end))
     assert response.status == HTTPStatus.CONFLICT
     assert media_wire.connections == []
+
+
+def listed(fake_device: FakeDevice, start: int, end: int) -> None:
+    """Make the camera list one recording for every day."""
+    fake_device.set(
+        "searchVideoOfDay",
+        {"playback": {"search_video_results": [video(start, end, vedio_type=2)]}},
+    )
+
+
+@pytest.mark.parametrize(
+    ("shift", "ended", "status"),
+    [(3600, 120, HTTPStatus.OK), (-3600, 30, HTTPStatus.CONFLICT)],
+    ids=["ahead", "behind"],
+)
+async def test_recording_by_the_device_clock(
+    hass: HomeAssistant,
+    hass_client: ClientSessionGenerator,
+    media_wire: MediaWire,
+    fake_device: FakeDevice,
+    shift: int,
+    ended: int,
+    status: HTTPStatus,
+) -> None:
+    """Test that the end of a recording is read on the clock of its device.
+
+    Read on the clock of Home Assistant, the recording that ended two
+    minutes ago on a clock an hour ahead looks still written, and the one
+    still written on a clock an hour behind looks long closed: the offset
+    of the device clock tells both apart.
+    """
+    fake_device.set("getClockStatus", device_clock(shift))
+    end = int(time.time() + shift) - ended
+    listed(fake_device, end - 60, end)
+    reads = len(fake_device.requests("getClockStatus"))
+
+    response = await (await hass_client()).get(url(hass, end - 60, end))
+
+    assert response.status == status
+    assert len(fake_device.requests("getClockStatus")) == reads + 1
+    assert len(media_requests(media_wire)) == (status == HTTPStatus.OK)
+
+
+async def test_device_clock_kept(
+    hass: HomeAssistant, hass_client: ClientSessionGenerator, fake_device: FakeDevice
+) -> None:
+    """Test that the offset of the device clock is measured again after a while."""
+    client = await hass_client()
+    end = int(time.time()) - 30
+    reads = len(fake_device.requests("getClockStatus"))
+
+    for _ in range(2):
+        response = await client.get(url(hass, end - 60, end))
+        assert response.status == HTTPStatus.CONFLICT
+    assert len(fake_device.requests("getClockStatus")) == reads + 1
+
+    with patch.object(media_view, "_OFFSET_LIFETIME", 0):
+        response = await client.get(url(hass, end - 60, end))
+    assert response.status == HTTPStatus.CONFLICT
+    assert len(fake_device.requests("getClockStatus")) == reads + 2
+
+
+@pytest.mark.parametrize(
+    ("answer", "reason"),
+    [
+        (NO_METHOD, "getClockStatus"),
+        ({"system": {"clock_status": {"seconds_from_1970": 0}}}, "no time"),
+    ],
+    ids=["refused", "no_time"],
+)
+async def test_device_clock_unread(
+    hass: HomeAssistant,
+    hass_client: ClientSessionGenerator,
+    init_integration: MockConfigEntry,
+    fake_device: FakeDevice,
+    caplog: pytest.LogCaptureFixture,
+    answer: object,
+    reason: str,
+) -> None:
+    """Test that a device clock that cannot be read counts as on time, logged once."""
+    fake_device.set("getClockStatus", answer)
+    client = await hass_client()
+    end = int(time.time())
+
+    with caplog.at_level(logging.DEBUG, logger=media_view.__name__):
+        for ended in (30, 90):
+            listed(fake_device, end - ended - 60, end - ended)
+            response = await client.get(url(hass, end - ended - 60, end - ended))
+            assert response.status == (
+                HTTPStatus.CONFLICT if ended == 30 else HTTPStatus.OK
+            )
+
+    (message,) = (
+        record.getMessage()
+        for record in caplog.records
+        if record.getMessage().startswith(f"Clock of {init_integration.title} not")
+    )
+    assert reason in message
+
+
+async def test_cached_recording_not_judged(
+    hass: HomeAssistant,
+    hass_client: ClientSessionGenerator,
+    media_wire: MediaWire,
+    fake_device: FakeDevice,
+) -> None:
+    """Test that a recording already converted is served without a read of the clock."""
+    client = await hass_client()
+    assert (await client.get(url(hass, EIGHT, EIGHT_ONE))).status == HTTPStatus.OK
+    fake_device.set("getClockStatus", device_clock(-(10**8)))
+    reads = len(fake_device.requests("getClockStatus"))
+
+    with patch.object(media_view, "_OFFSET_LIFETIME", 0):
+        response = await client.get(url(hass, EIGHT, EIGHT_ONE))
+
+    assert response.status == HTTPStatus.OK
+    assert len(fake_device.requests("getClockStatus")) == reads
+    assert len(media_requests(media_wire)) == 1
 
 
 @pytest.mark.parametrize(

@@ -46,7 +46,7 @@ No binary integer travels on this channel, so no byte order question arises.
 |---|---|---|---|
 | `SMART.IPCAMERA` | `mgt_encrypt_schm.is_support_https: true`, `encrypt_info.sym_schm: "AES"`, top-level `encrypt_type: ["3"]` (secure login) or a list of lower generations (plain-hash login), no `tpap` offer | This channel | Supported (`TapoKasaEncryption.PASSTHROUGH`) |
 | `SMART.TAPODOORBELL` | Same as cameras | This channel | Supported (`TapoKasaEncryption.PASSTHROUGH`) |
-| `SMART.TAPOHUB` with `is_support_https: true` and scheme AES (H200; H500 Unconfirmed: no discovery answer of an H500 was examined) | Same as cameras; the hub relays requests to the cameras paired with it | This channel, camera dialect | Supported (`TapoKasaEncryption.PASSTHROUGH`, `TapoKasaDialect.CAMERA`) |
+| `SMART.TAPOHUB` with `is_support_https: true` and scheme AES (H200, H500) | Same as cameras; the hub relays requests to the cameras paired with it | This channel, camera dialect | Supported (`TapoKasaEncryption.PASSTHROUGH`, `TapoKasaDialect.CAMERA`) |
 | `SMART.IPCAMERA`, `SMART.TAPODOORBELL`, camera hubs | Top-level `encrypt_type: ["4"]` with a `tpap` object whose `pake` list holds `2` (for example a C101 hardware 5.0 on firmware 1.4.3: `{"noc":1,"pake":[2],"port":443,"tls":1}`), or scheme `TPAP` | [TPAP](tpap.md) on the same port | Supported (`TapoKasaEncryption.TPAP`) |
 | `SMART.TAPOCHIME` | KLAP | Not this channel | See [Transports](transports.md) |
 | `SMART.TAPOHUB` with `is_support_https: false` (H100), `SMART.KASAHUB` (KH100) | AES over plain HTTP, KLAP or TPAP | Not this channel | See [Hubs](../devices/hubs.md) |
@@ -60,7 +60,7 @@ whole answer):
 | `mgt_encrypt_schm.encrypt_type` | string | Scheme of the management channel (`AES`, `KLAP`, `TPAP`); absent on cameras. |
 | `mgt_encrypt_schm.http_port` | integer | Port of the management channel when not the usual one; absent on cameras. |
 | `mgt_encrypt_schm.lv` | integer | Login version; absent on cameras. |
-| `encrypt_info.sym_schm` | string | `AES` on cameras, doorbells and H200 hubs. |
+| `encrypt_info.sym_schm` | string | `AES` on cameras, doorbells and camera hubs (H200, H500). |
 | `encrypt_type` (top level) | array of strings | Login generations the HTTPS port offers, as decimal text: `["3"]` for the secure login, `["1","2"]` style lists for the plain-hash login, `["4"]` for the SPAKE2+ login. |
 | `tpap` (top level) | object | Offer of the SPAKE2+ login (`pake`, `port`, `tls`, `noc`); see [TPAP](tpap.md). |
 
@@ -97,8 +97,10 @@ on the plain HTTP port (see
 [discovery.md](discovery.md#http-part-_async_probe_http)), since it counts
 towards the login lockout of the device like any other login request. A
 `result.tpap.pake` list holding `2` selects TPAP. Reply `error_code`
-`-40211` sends the `discover` request to the same port: an offer selects
-TPAP, none raises `TapoKasaCompatibilityError`. `-40413` or `-40401` select
+`-40211` sends the `discover` request to the same port and selects TPAP,
+with the settings it offers, or with the usual settings of the cameras
+(HTTPS, the typed port or 443, `pake` `[2]`) when it offers none or refuses
+the request. `-40413` or `-40401` select
 this channel, with the generation read from `result.data.encrypt_type`;
 anything else means "not a camera". Both requests are sent through
 `async_login_request`, like every login request: a camera whose logins are
@@ -129,8 +131,8 @@ Integration: `client/transport.py` (`TapoKasaTransport.__init__` builds
 
 | Item | Device behaviour | Integration (`client/http.py`) |
 |---|---|---|
-| Certificate | Self-signed, matching no host name; it cannot be verified. Unconfirmed: its subject is `CN=TPRI-DEVICE` and its key RSA with 1024 bits, which a client that verifies the certificate at the OpenSSL security level 2 refuses for its size; the certificate of a device would confirm it. | Verification off: `ssl.CERT_NONE`, `check_hostname = False` (`_tls_context`). |
-| Protocol versions | TLS 1.2 is negotiated by every firmware examined. Unconfirmed: recent firmware (C120 1.9.2, C200 hardware 3.0 1.9.1, C210 hardware 2.0 1.5.2, C220 1.5.4, C225 version 2 1.3.1, C230 1.4.2, C260 1.1.3, C320WS 1.6.3, D235 1.2.1, and recent C201, C530WS and TC70) offers no TLS 1.3 and only the ECDHE suites `ECDHE-RSA-AES128-GCM-SHA256` and `ECDHE-RSA-AES256-GCM-SHA384`, while older firmware offers only static-RSA suites; a TLS handshake with each would confirm it. Unconfirmed: whether any firmware still needs TLS 1.0 or 1.1. | Platform defaults of `ssl.PROTOCOL_TLS_CLIENT` (TLS 1.2 minimum, TLS 1.3 allowed). |
+| Certificate | Self-signed, matching no host name; it cannot be verified. Subject and key depend on the model: `CN=TPRI-DEVICE, O=TPRI, C=US` with an RSA key of 1 024 bits on a C260 (hardware 1.0, firmware 1.1.3), which a client that verifies the certificate at the OpenSSL security level 2 refuses for its size; `CN=TAPO-DEVICE, O=TP, C=US` with an ECDSA key on the P-256 curve on a D235 (firmware 1.2.1). | Verification off: `ssl.CERT_NONE`, `check_hostname = False` (`_tls_context`). |
+| Protocol versions | TLS 1.2 is negotiated by every firmware examined. A C260 (hardware 1.0, firmware 1.1.3) offered TLS 1.3 answers with TLS 1.2 and `ECDHE-RSA-AES128-GCM-SHA256` over X25519; a D235 on firmware 1.2.1 negotiates `ECDHE-ECDSA-AES128-GCM-SHA256`; both support secure renegotiation, and the C260 closes connections without a TLS close alert. Unconfirmed: the other recent firmware (C120 1.9.2, C200 hardware 3.0 1.9.1, C210 hardware 2.0 1.5.2, C220 1.5.4, C225 version 2 1.3.1, C230 1.4.2, C320WS 1.6.3, and recent C201, C530WS and TC70) offers no TLS 1.3 and only the ECDHE suites `ECDHE-RSA-AES128-GCM-SHA256` and `ECDHE-RSA-AES256-GCM-SHA384`, while older firmware offers only static-RSA suites; a TLS handshake with each would confirm it. Unconfirmed: whether any firmware still needs TLS 1.0 or 1.1. | Platform defaults of `ssl.PROTOCOL_TLS_CLIENT` (TLS 1.2 minimum, TLS 1.3 allowed). |
 | Cipher suites | Some firmware, old and recent, negotiates only static-RSA key exchange suites or SHA-1 MAC suites, which the platform defaults leave out. | The enabled default suites, followed by the eight suites of `_LEGACY_CIPHERS`: `AES256-GCM-SHA384`, `AES256-SHA256`, `AES128-GCM-SHA256`, `AES128-SHA256`, `AES256-SHA`, `AES128-SHA`, `ECDHE-RSA-AES128-SHA`, `ECDHE-RSA-AES256-SHA`. They are appended, never substituted, so that suites newer firmware relies on stay available. The security level is unchanged. |
 | Context | — | One context for the whole process, built once in memory (`functools.cache`); it loads no certificate, so building it does no blocking I/O. It is passed as `ssl=` on every request, whatever the configuration of the shared HTTP session (`async_get_clientsession(hass, verify_ssl=False)`). |
 
@@ -141,8 +143,12 @@ replayable MD5 form of the password and requests in clear inside a TLS
 session that nobody authenticates. See
 [Downgrade protection](#downgrade-protection).
 
-Unconfirmed: whether any device needs more than these eight additional suites
-(security level 0, other suites, smaller Diffie-Hellman groups).
+The devices examined need nothing beyond the platform defaults and these
+eight suites: a C260 on firmware 1.1.3 and a D235 on firmware 1.2.1
+negotiate ECDHE suites of the defaults, and the security level does not
+refuse the 1 024-bit key of a certificate that is not verified. Unconfirmed:
+whether any device needs more (security level 0, other suites, smaller
+Diffie-Hellman groups).
 
 ## HTTP conventions
 
@@ -168,8 +174,12 @@ The probe of `client/probe.py` (`_async_probe_camera`) sends a smaller set:
 `requestByApp`, `User-Agent`, `Accept: application/json`, `Referer`, and the
 `Content-Type: application/json` and `Host` the HTTP helper writes.
 
-A `Connection: keep-alive` header is not needed: HTTP/1.1 keeps connections
-open by default, and the shared HTTP session of Home Assistant pools them.
+Every request of this channel, login requests and probes included, carries
+`Connection: close` and goes out on a connection of its own, which the
+integration closes once the answer is read, whatever the answer announces:
+camera hubs close the connection after each answer while they announce
+`Connection: keep-alive` (see
+[Concurrency and connection reuse](#concurrency-and-connection-reuse)).
 
 ### Bodies
 
@@ -218,8 +228,8 @@ opened or breaks raises `TapoKasaConnectionError`. Implemented.
 | Account | What it is | Use on this channel |
 |---|---|---|
 | Local administrator, name `admin` | The device binds its administrator to the TP-Link account it is registered to in the Tapo app. The password of `admin` is the **password of that TP-Link (cloud) account**; the e-mail address of the account is not the login name. | The only account whose session controls the device: the login reply names it `user_group: "root"`. |
-| TP-Link account e-mail address | Name of the cloud account. | Not accepted as login name by secure-login firmware: the first login request is answered `-40401` with `result.data.code` `-60502` and `encrypt_type: ["1","2"]`. Plain-hash firmware answers `result.data.code` `-40411`. Unconfirmed: a D235 on firmware 1.2.2 accepted the e-mail address and refused `admin`; a first login request with each name would confirm it. |
-| Camera account | A local account created in the Tapo app, under the settings of the device, *Advanced settings > Camera account*. It serves RTSP and ONVIF (see [Media](media.md), [Events](events.md)). | Not the account of this channel. Unconfirmed: a secure-login device grants it a session with `user_group` `third_account`, on which every request is answered `{"error_code":-1,"msg":"Check tapo tag failed"}`; a login with the camera account followed by one request would confirm it. |
+| TP-Link account e-mail address | Name of the cloud account. | Not accepted as login name by secure-login firmware: the first login request is answered under an outer `-40401`, with `result.data.code` `-40411` and `encrypt_type: ["1","2"]` (C200 hardware 3.0, firmware 1.3.15) or with `result.data.code` `-60502` and no `encrypt_type` (H200, H500). Neither code tells the login generation of the firmware. Unconfirmed: a D235 on firmware 1.2.2 accepted the e-mail address and refused `admin`; a first login request with each name would confirm it. |
+| Camera account | A local account created in the Tapo app, under the settings of the device, *Advanced settings > Camera account*. It serves RTSP and ONVIF (see [Media](media.md), [Events](events.md)). | Not the account of this channel: a secure-login device (C200 on firmware 1.3.9) grants it a session with `user_group` `third_account`, on which every request is refused with `error_code` `-1` and the message `Check tapo tag failed`, at the top of the answer and in each element of `result.responses`. |
 | Factory account | A device that is not bound to any TP-Link account accepts `admin` with the password `TPL075526460603` on login generation 3 and `admin` on older generations. Hash forms: `HEX(MD5("TPL075526460603"))` = `A47A311F06A938E1A3D057A2F9D56A1C`, `HEX(SHA256("TPL075526460603"))` = `8A18A1FB002968D780C4ABBF8C5D7CEF07AD2834D3B76D41A40E7DAEA0DA4B62`. Unconfirmed: firmware range. | Only before the device is set up in the Tapo app. |
 
 Integration:
@@ -254,47 +264,59 @@ same switch keeps the KLAP or AES scheme available next to TPAP
 (`tpap_preferred: false` in discovery; see [TPAP](tpap.md)).
 
 `-40211` has two other causes: a first request without `cnonce`, and
-firmware that only accepts SPAKE2+ whatever the switch. Unconfirmed: the
-switch can be left unapplied on a device that was offline when it was turned
-on, so that of two identical cameras on the same firmware one answers the
-challenge (`-40413`) and the other `-40211`; turning the switch off and on
-while the device is online, then closing the Tapo app, cures it. A first
-login request before and after that remedy would confirm it.
+firmware that only accepts SPAKE2+ whatever the switch. The switch can also
+be left unapplied on one device: of two identical C121 cameras on firmware
+1.9.4 under the same account, one answers the challenge (`-40413`) and the
+other `-40211`, which a restart does not change; turning the switch off and
+on in the Tapo app while the camera is online makes it answer the challenge
+at once. Unconfirmed: that the device missed the switch because it was
+offline when the switch was turned on.
 
 Unconfirmed: Mercusys cameras (MC510, MC210) speak the protocol of this
 channel, but their app has no such switch: `device_confirm` never matches the
 password of the account, and a few attempts bring the 1800 s suspension (see
 [Lockout](#lockout)). A login on such a camera would confirm it.
 
-Unconfirmed: whether every firmware that answers `-40211` offers the
-challenge-and-digest login once the switch is on, how long the device takes to
-apply the switch, and whether the switch changes anything for the SPAKE2+
-login itself.
+A C121 on firmware 1.9.4 that answered `-40211` offers the
+challenge-and-digest login immediately once the switch is applied.
+Unconfirmed: whether every firmware that answers `-40211` does so, and
+whether the switch changes anything for the SPAKE2+ login itself.
 
-Integration: a `-40211` reply to any login request is followed by the
-`discover` request on the same HTTPS port (`_async_refusal` in
-`client/passthrough.py`). A device that offers the SPAKE2+ login there raises
-`TapoKasaUnsupportedError(scheme="tpap")`, after which the flow logs in once
-more with TPAP (`_announced_scheme`, `_async_login` in `config_flow.py`), and
-a loaded entry is reloaded and identified again, the SPAKE2+ login first
-(`TapoKasaCoordinator.async_handle_failure`, `_async_connect` in
-`__init__.py`; see
+Integration: a `-40211` reply to any login request raises
+`TapoKasaUnsupportedError(scheme="tpap")` at once, without any other request
+(`_async_exchange` in `client/passthrough.py`): firmware that refuses the
+login that way only takes the SPAKE2+ login from local applications, while
+its switch is off as well as when it moved to that login, and some of it
+refuses the `discover` request that would offer it. The flow then logs in
+once more with TPAP (`_announced_scheme`, `_async_login` in
+`config_flow.py`), and a loaded entry is reloaded and identified again, the
+SPAKE2+ login first (`TapoKasaCoordinator.async_handle_failure`,
+`_async_connect` in `__init__.py`; see
 [Identification again after a firmware update](discovery.md#identification-again-after-a-firmware-update)).
-A device that offers nothing raises `TapoKasaCompatibilityError`: the flow
-shows the `third_party_compatibility` error, which names the switch, and a
-loaded entry gets the `third_party_compatibility` repair issue, its setup
-being tried again after 30 s at the earliest (`_COMPATIBILITY_RETRY`), then
-at the growing pace of Home Assistant. The identification of a device
-without UDP does the same (`_async_probe_camera` in `client/probe.py`). The
+The SPAKE2+ login tells whether the switch turns the client away: a camera
+that refuses `pake_register` itself with `-40211` or `-40209` raises
+`TapoKasaCompatibilityError`, and a camera that takes the register and
+refuses every proof, as a C230 on firmware 1.9.1 does while its switch is
+off, is reported as refused credentials (see
+[TPAP](tpap.md#third-party-compatibility)). On `TapoKasaCompatibilityError`
+the flow shows the `third_party_compatibility` error, which names the
+switch, and a loaded entry gets the `third_party_compatibility` repair
+issue at once, its setup being tried again after 30 s at the earliest
+(`_COMPATIBILITY_RETRY`), then at the growing pace of Home Assistant. The
+identification of a device without UDP takes the SPAKE2+ login after a
+`-40211` the same way (`_async_probe_camera` in `client/probe.py`). The
 first request of the integration always carries a `cnonce`
 (`_async_login` in `client/passthrough.py`, `_async_probe_camera` in
 `client/probe.py`). The switch is also named in the description of the
 `cloud_password` and `reauth_confirm` steps and in the `invalid_auth` error
 of the config flow (`strings.json`). Implemented.
 
-Unconfirmed: what a camera whose firmware has no SPAKE2+ login answers to
-the `discover` request; `-40210` is expected, and any refusal is read as the
-switch being off.
+A camera whose firmware has no SPAKE2+ login answers the `discover` request
+like the older secure login, without any offer (a C460 on firmware 1.2.2:
+see [The discover sub-method on port 443](#the-discover-sub-method-on-port-443));
+such a camera answers the first request with its challenge, not `-40211`,
+so the integration only sends it `discover` when it identifies the device
+for the SPAKE2+ login.
 
 ## Login at a glance
 
@@ -358,10 +380,10 @@ any step of the login.
 | Case | Reply | Meaning |
 |---|---|---|
 | (a) Challenge | `{"error_code":-40413,"result":{"data":{"code":<int>,"encrypt_type":["3"],"key":"<base64>","nonce":"<N>","device_confirm":"<D>"}}}` | Secure login offered. `N` is the device nonce (16 upper-case hexadecimal characters on the devices examined; treated as opaque text). `result.data.code` is `-40413` or `-40401` depending on the firmware and carries no meaning. `time` and `max_time` may be present. |
-| (b) Name refused by a secure-login device | `{"error_code":-40401,"result":{"data":{"code":-60502,"encrypt_type":["1","2"],"key":"<base64>","nonce":"<text>"}}}` | The account name is not accepted for the secure login; seen on a C200 and an H200 given an e-mail address. Although it lists generations 1 and 2, the device does not grant a plain-hash login. |
+| (b) Name refused by a secure-login device | `{"error_code":-40401,"result":{"data":{"code":-40411,"encrypt_type":["1","2"],"key":"<base64>","nonce":"<text>"}}}` (C200 hardware 3.0, firmware 1.3.15) or `{"error_code":-40401,"result":{"data":{"code":-60502}}}` (H200, H500) | The account name is not accepted for the secure login, for example an e-mail address given instead of `admin`, which gets the challenge (a). Although the first form lists generations 1 and 2, the device does not grant a plain-hash login. Unconfirmed: a C200 hardware 1.0 on firmware 1.3.17 answers `-60502` with `encrypt_type: ["1","2"]`, `key` and `nonce`. |
 | (c) Plain-hash firmware | `{"error_code":-40401,"result":{"data":{"code":-40401,"time":9,"max_time":10,"sec_left":0,"encrypt_type":["1","2"],"key":"<base64>","nonce":"<text>"}}}` | The firmware expects the plain-hash login. |
-| (d) Plain-hash firmware, name refused | Same as (c) with `result.data.code` `-40411` and without the counters; some firmware sends it with HTTP status 401. | The account name (or the credentials) is refused. |
-| (e) Logins suspended | `{"error_code":-40401,"data":{"code":-40404,"sec_left":1685}}` | Too many failed logins. Note the `data` object at the **root** of the reply, not under `result`. `sec_left` is the number of seconds left. Unconfirmed: other firmware answers `{"error_code":-40404,"result":{"sec_left":<seconds>}}`, with the code at the top and `sec_left` under `result` (see [Lockout](#lockout)). |
+| (d) Plain-hash firmware, name refused | Same as (c) with `result.data.code` `-40411` and without the counters; some firmware sends it with HTTP status 401. | The account name (or the credentials) is refused. As the first form of (b) shows, `-40411` does not tell the login generation of the firmware. |
+| (e) Logins suspended | `{"error_code":-40401,"data":{"code":-40404,"sec_left":1685}}` | Too many failed logins. Note the `data` object at the **root** of the reply, not under `result`. `sec_left` is the number of seconds left. The SPAKE2+ login of a C120 or a C121 on firmware 1.9.4 answers `{"error_code":-40404,"result":{"sec_left":166}}` instead, with the code at the top and `sec_left` under `result` (see [Lockout](#lockout)). Unconfirmed: that the first request of this login answers in that form on some firmware. |
 | (f) Login scheme withdrawn | `{"error_code":-40211}` | Missing necessary parameters. Three causes: the firmware only offers the SPAKE2+ login (see [TPAP](tpap.md)); Third-Party Compatibility is off, or was not applied to this device (see [Third-party compatibility](#third-party-compatibility-in-the-tapo-app)); the request carried no `cnonce`. |
 
 Members of `result.data` (JSON types): `code` integer, `encrypt_type` array of
@@ -380,10 +402,10 @@ then `_verdict`, `_async_login` and `_failure` in `client/passthrough.py`):
    `TapoKasaLockoutError(seconds=…)`, 0 when no duration is told, and the
    suspension is remembered (see [Lockout](#lockout)). Case (e).
 2. **Scheme withdrawn or client turned away.** Top-level `error_code`
-   `-40211` sends the `discover` request (`_async_refusal`): an offer of the
-   SPAKE2+ login raises `TapoKasaUnsupportedError(scheme="tpap")`, no offer
-   raises `TapoKasaCompatibilityError`, and a lockout announced in that
-   reply raises `TapoKasaLockoutError`. Case (f).
+   `-40211` raises `TapoKasaUnsupportedError(scheme="tpap")` without any
+   other request (`_async_exchange`): the device is driven over SPAKE2+
+   from then on, and that login tells whether the switch turns the client
+   away. Case (f).
 3. **Name refused.** Any code of the reply (detail codes first, then the top
    code; `login_codes`) in `USERNAME_CODES` (`-40411`, `-60502`) raises
    `TapoKasaAuthError` with that code. Cases (b) and (d), whatever the HTTP
@@ -637,8 +659,14 @@ Normal reply:
 
 1. HTTP status 401 or 500: the session is lost (see
    [Session token, expiry and renewal](#session-token-expiry-and-renewal)).
+   The device answers 401, an expired session, before it opens the request;
+   500, a session displaced by a newer login, may follow a request it ran.
 2. A top-level `error_code` of `SESSION_CODES` (`9999`, `1112`, `1002`,
-   `-40401`, `-40413`, `-1`, `-40421`, `-2402`): the session is lost.
+   `-40401`, `-40413`, `-1`, `-40421`, `-2402`): the session is lost. In an
+   encrypted session, the code takes the place of the encrypted answer, so
+   the device ran nothing of the request; in a session without encryption
+   the code at the top is the answer of the request itself, and only
+   `-40401` (session expired) tells that much.
 3. `result.response` present and a string: Base64-decode it, decrypt it with
    `lsk` and `ivb`, remove the PKCS#7 padding, decode UTF-8, parse JSON. That
    object is the answer to `inner`. Some firmware puts the clear JSON answer
@@ -651,10 +679,14 @@ Normal reply:
    no longer shares: the session is lost.
 
 Integration: `async_send` and `_Cipher.open` in `client/passthrough.py`.
-A lost session is forgotten (`reset`) and reported as
-`TapoKasaRetryableError` carrying the code (0 for a status or an unreadable
-answer) and the method of the request; the request layer then logs in again
-and repeats a read once, never a write (see
+A lost session is forgotten (`reset`) and reported with the code (0 for a
+status or an unreadable answer) and the method of the request: as
+`TapoKasaSessionLostError` for HTTP 401, a code of `SESSION_CODES` in an
+encrypted session and `-40401` in a session without encryption, and as
+`TapoKasaRetryableError` for HTTP 500, an answer the keys cannot read and
+the other codes of a session without encryption. The request layer then
+logs in again and repeats a read once; it sends a write again once, on the
+new session, only after `TapoKasaSessionLostError` (see
 [Retries](requests.md#retries)). The answer is
 otherwise returned untouched: its `error_code` and the codes of the batch
 elements are the business of the request layer. Implemented.
@@ -700,11 +732,17 @@ Integration:
   drop the old session, and repeats a read once on a new session
   (`DEFAULT_RETRIES` = 1), unless a session opened to repeat an earlier
   query has not served one yet; the next request logs in again. A write is
-  never repeated, since the device may have run it. A read that ran out of
+  repeated once, on a new session, only when the device turned it down for
+  its session before running it (`TapoKasaSessionLostError`, see
+  [Reply decoding](#reply-decoding)), since otherwise the device may have
+  run it. A read that ran out of
   time is handled the same way, except a read relayed to a paired device,
   whose hub was only waiting for it: it fails on the session it used, which
   is kept. A broken connection is retried once for a read, after
   `CONNECTION_PAUSE` (0.25 s), on the same session with the next `Seq`. A
+  connection the camera refused to open is opened again after 1, 2 and 4 s,
+  for a read and a write alike, once the camera answered on the connection
+  and while the time limit of the query allows it. A
   request refused with `-40109` (the same request less than a second after
   it) is sent once more after 1 s, read or write. Any other failure forgets
   the session and ends the query. Implemented.
@@ -722,7 +760,7 @@ login that never sends a digest.
 
 | Members | Location | Meaning |
 |---|---|---|
-| `time`, `max_time` | `result.data` | Attempt counter and its maximum (values seen: 10 and 10 on a first contact, 9 and 10 after a failure). Unconfirmed: whether `time` counts the attempts left (the values seen suggest so). |
+| `time`, `max_time` | `result.data` | Attempt counter and its maximum: `time` counts the attempts left, going down with failed logins (values seen: 10 of 10 on a first contact, 9 after a failure, then 4, 2 and 0 before the logins are suspended). |
 | `sec_left` | `result.data` | Seconds of suspension left, 0 when logins are not suspended. |
 | `code` `-40404`, `sec_left` | Root `data` | Logins suspended, seconds left. Values seen: 1685 and 1799, that is about half an hour. |
 
@@ -731,20 +769,20 @@ whatever the credentials. Unconfirmed: the number of failures that triggers
 the suspension, whether requests sent during a suspension prolong it, and
 whether the counter resets after a successful login.
 
-Unconfirmed, from a C460 on firmware 1.2.2: every login-phase request lowers
-`time` (shown with `max_time` 10), the `discover` sub-method and a first
-request without password included; only a successful login resets it; at
-zero the camera suspends logins for 1800 seconds and does not recover within
-10 minutes. A client that sends several requests per login attempt can thus
-suspend the camera during its own setup. Counting `time` before and after
-each kind of request would confirm it.
+A C460 on firmware 1.2.2 lowers `time` (shown with `max_time` 10) with every
+login-phase request, the `discover` sub-method and a first request without
+password included, and at zero suspends logins for 1800 seconds. A client
+that sends several requests per login attempt can thus suspend the camera
+during its own setup. Unconfirmed: that only a successful login resets the
+counter, and that the camera does not recover within 10 minutes.
 
-Unconfirmed: the suspension can come with the code at the top of the reply
-and `sec_left` under `result`, `{"error_code":-40404,"result":{"sec_left":166}}`;
-the TPAP step `pake_register` of a C120 and a C121 on firmware 1.9.4 answered
-that way (see [TPAP](tpap.md#lockout)). A client that looks for `sec_left`
-under `data` or `error_info` only takes such a reply for an unknown error. A
-login attempt during a suspension on that firmware would confirm it.
+The suspension can come with the code at the top of the reply and
+`sec_left` under `result`: the TPAP step `pake_register` of a C120 and a C121
+on firmware 1.9.4 answers `{"error_code":-40404,"result":{"sec_left":166}}`
+while the camera is locked (see [TPAP](tpap.md#lockout)). A client that looks
+for `sec_left` under `data` or `error_info` only takes such a reply for an
+unknown error. Unconfirmed: that the login of this channel answers in that
+form on some firmware.
 
 Integration (`_async_login_step`, `_seconds_left` in `client/transport.py`):
 
@@ -797,12 +835,12 @@ Integration (`_async_login_step`, `_seconds_left` in `client/transport.py`):
 | `-40413` | Top level, first reply | Challenge of the secure login (with `result.data.nonce` and `device_confirm`). | Secure login. |
 | `-40413` | Top level, digest reply or reply without challenge | Digest or nonce refused. | `TapoKasaAuthError`: translation key `invalid_auth`, reauthentication. |
 | `-40401` | Top level, first reply | Invitation to the plain-hash login (generations 1 and 2 listed). | Plain-hash login when allowed by [downgrade protection](#downgrade-protection), else `TapoKasaAuthError`. |
-| `-40401` | Top level, session request | Invalid `stok`: session expired. | Session forgotten, `TapoKasaRetryableError`, new login. |
+| `-40401` | Top level, session request | Invalid `stok`: session expired. | Session forgotten, `TapoKasaSessionLostError`, new login; the request is sent again once, a write included. |
 | `-40404` | Root `data.code`, `result.data.code`, or top level with `result.sec_left` | Logins suspended; `sec_left` seconds left. | `TapoKasaLockoutError`, no login sent until the end (1800 s when no `sec_left` is told). |
-| `-40411` | `result.data.code` (HTTP 200 or 401) | Account name or credentials refused (plain-hash firmware). | `TapoKasaAuthError`. |
-| `-60502` | `result.data.code` | Account name not accepted for the secure login (an e-mail address given instead of `admin`). | `TapoKasaAuthError`. |
-| `-40211` | Top level | Missing necessary parameters: the firmware only offers the SPAKE2+ login, Third-Party Compatibility is off or was not applied to the device, or the request carried no `cnonce`. | The `discover` request is sent. An offer raises `TapoKasaUnsupportedError(scheme="tpap")`: the config flow logs in again with TPAP, a loaded entry is reloaded and its device identified again. No offer raises `TapoKasaCompatibilityError`: translation key `third_party_compatibility`, as a form error or a repair issue. |
-| `-40209` | Top level | Login refused ("invalid login credentials"); also how some SPAKE2+ firmware refuses the discover request. | `TapoKasaDeviceError` during a login: translation key `method_refused`. Answered to the `discover` request that follows a `-40211`, it is read as an absence of offer: `TapoKasaCompatibilityError`. |
+| `-40411` | `result.data.code` under a top-level `-40401` (HTTP 200 or 401) | Account name or credentials refused: a name other than `admin` on secure-login firmware (C200 hardware 3.0, firmware 1.3.15, with `encrypt_type` `["1","2"]`), or refused credentials on plain-hash firmware. | `TapoKasaAuthError`. |
+| `-60502` | `result.data.code` under a top-level `-40401`, without `encrypt_type` | Account name not accepted for the secure login (an e-mail address given instead of `admin`; H200, H500). | `TapoKasaAuthError`. |
+| `-40211` | Top level | Missing necessary parameters: the firmware only takes the SPAKE2+ login from local applications, Third-Party Compatibility is off or was not applied to the device, or the request carried no `cnonce`. | `TapoKasaUnsupportedError(scheme="tpap")` without any other request: the config flow logs in again with TPAP, a loaded entry is reloaded and its device identified again for the SPAKE2+ login, which tells whether the switch turns the client away (see [TPAP](tpap.md#third-party-compatibility)). |
+| `-40209` | Top level | Login refused ("invalid login credentials"); also how some SPAKE2+ firmware refuses the discover request. | `TapoKasaDeviceError` during a login: translation key `method_refused`. Answered to the `discover` request that follows a `-40211` during the identification, it is read as an absence of offer: the camera takes the SPAKE2+ login with the usual settings. |
 | `-40405` | Detail code | Device in factory state (not set up). | `TapoKasaDeviceError`. Not handled specifically. |
 | `-40406` | Detail code | Out of limit. | `TapoKasaDeviceError`. Not handled specifically. |
 | `-40407` | Detail code | Other error. | `TapoKasaDeviceError`. Not handled specifically. |
@@ -813,7 +851,7 @@ Integration (`_async_login_step`, `_seconds_left` in `client/transport.py`):
 | `-60506` | Detail code | Old password of the local account. | `TapoKasaDeviceError`. Not handled specifically. |
 | `-90000`, `-90001` | Detail code | No password set on the device. | `TapoKasaDeviceError`. Not handled specifically. |
 | `-1501`, `1111`, `1100`, `1003`, `-1005` | Top level | Credentials refused (codes shared with the other transports). | `TapoKasaAuthError`. |
-| `9999`, `1112`, `1002`, `-1`, `-40421`, `-1001`, `-40210` | Top level | Transient or session failure. | `TapoKasaRetryableError` during a login; see [Request dialects](requests.md) for session requests. |
+| `9999`, `1112`, `1002`, `-1`, `-40421`, `-1001`, `-40210` | Top level | Transient or session failure. | `TapoKasaRetryableError` during a login; see [Reply decoding](#reply-decoding) and [Request dialects](requests.md#retries) for session requests. |
 
 How the reactions reach the user: in the config flow (`_error` in
 `config_flow.py`) a lockout shows the form error `account_locked`, a
@@ -850,18 +888,21 @@ posted to the login URL without credentials. Replies:
 |---|---|
 | `{"error_code":-40413,"result":{"data":{"code":-40401,"encrypt_type":["3"],"time":10,"max_time":10}}}` | The secure login of this document is offered. This reply belongs to the login phase and counts towards the lockout. |
 | `{"error_code":0,"result":{"tpap":{"pake":[2],…}}}` | The SPAKE2+ login is offered (see [TPAP](tpap.md)). |
-| `{"error_code":-40209}` | Discover refused; seen on a C510W with firmware 1.3.4, which answers the first request of this channel's login with `-40211`. |
+| `{"error_code":-40209}` | Discover refused; seen on a C510W with firmware 1.3.4, which answers the first request of this channel's login with `-40211` and still takes the SPAKE2+ login on port 443: the refusal does not mean that the camera turns the client away. |
 
-Integration: the passthrough transport sends it only after a `-40211` reply,
-to tell a firmware of the SPAKE2+ login from a camera that turns the client
-away (`_async_refusal`). The TPAP transport sends it once before its first
-login (see [TPAP](tpap.md)). The probe of `client/probe.py` sends it after a
-`-40211` reply to the first request of the login (`_async_probe_camera`),
-and `async_probe_spake` sends it alone when a known camera refuses its
-stored login (see
+Integration: the passthrough transport never sends it: a `-40211` reply
+moves the device to the SPAKE2+ login at once. The TPAP transport sends it
+once before its first login (see [TPAP](tpap.md)). The probe of
+`client/probe.py` sends it after a `-40211` reply to the first request of
+the login (`_async_probe_camera`), for the settings the camera offers, the
+usual settings of the cameras being taken when it offers none or refuses
+it, and `async_probe_spake` sends it alone when a known camera refuses its
+stored login, with the usual settings taken when the camera refuses it with
+an error code (see
 [How the integration chooses this channel](#how-the-integration-chooses-this-channel)).
-Unconfirmed: what a camera without the SPAKE2+ login answers to it; `-40210`
-is expected.
+A camera without the SPAKE2+ login answers it with the first reply of the
+table (a C460 on firmware 1.2.2), and the request counts towards its
+lockout.
 
 ## Concurrency and connection reuse
 
@@ -871,9 +912,32 @@ is expected.
   lets one query through at a time, writes first (see
   [Priority gate](requests.md#priority-gate)), and the cameras paired with a
   hub share the protocol object, hence the gate, of the hub. Implemented.
-- Connections are kept alive and pooled by the shared HTTP session of Home
-  Assistant; a new login does not need a new TCP or TLS connection. A session
-  is bound to its token, not to a connection. Implemented.
+- No connection serves two requests: every request of this channel, login
+  requests, TPAP frames of cameras and camera hubs and the probes included,
+  carries `Connection: close` and goes out on a connection of its own, which
+  the integration closes once the answer is read, even when the answer
+  announces `Connection: keep-alive` (`async_post` with `pooled=False` in
+  `client/http.py`, `TapoKasaTransport._pooled`). A session is bound to its
+  token, not to a connection, so a new connection needs no new login. The
+  SMART dialect, which cameras do not speak, keeps its connections.
+  Implemented.
+- Devices do not all keep a connection open. A camera hub (H200, hardware
+  1.0, firmware 1.7.5) answers with `Connection: keep-alive` and closes the
+  connection after each answer anyway: a request written on that pooled
+  connection, even a fraction of a millisecond after the previous answer,
+  fails as a broken connection, and a new connection for each request
+  avoids the failure (see [Transports](transports.md#connections)). A C220
+  (hardware 2.0, firmware 1.3.1) polled every few seconds resets its
+  connection after 36 to 99 s and then refuses every new TCP connection for
+  8 to 9 s; a request in that window never reaches the camera. Unconfirmed:
+  whether the age of the connection or the pace of the requests causes that
+  reset. In the integration, a broken connection is a
+  `TapoKasaConnectionError`: a read is sent once more after 0.25 s, a write
+  is raised. A refused connection is a `TapoKasaRefusedError`: once the
+  camera answered on the connection, the request, read or write, is sent
+  again after 1 s, 2 s and 4 s in turn, as long as each pause ends within
+  the time limit of the query, which covers the window of the C220 (see
+  [Session token, expiry and renewal](#session-token-expiry-and-renewal)).
 - Each exchange is limited to 10 s (`DEFAULT_TIMEOUT`); the integration sends
   no request faster than the previous one completes, and adds no pacing
   between requests. Implemented.
@@ -1053,8 +1117,9 @@ The plain-hash login of password `secret pw` therefore sends
 | Lost session detection (401, 500, session codes, unreadable answer) and new login | Implemented | `async_send`, `_lost`, `TapoKasaProtocol._async_attempts` |
 | Lockout reading, memory and back-off | Implemented | `client/transport.py` (`lockout_of`, `_seconds_left`, `suspend`, `suspension`), `lockout_delay` in `coordinator.py` |
 | No login after refused credentials | Implemented | `TapoKasaTransport._async_logged_in`, `note_refusal` |
-| `-40211` switch to TPAP, told by the `discover` offer | Implemented | `_async_refusal`, `config_flow.py` (`_announced_scheme`), `__init__.py` (`_async_connect`) |
-| `-40211` on a device that offers nothing: remedy named, logins spaced | Implemented | `TapoKasaCompatibilityError`, `third_party_compatibility` form error and repair issue, `_COMPATIBILITY_RETRY` in `__init__.py` |
+| `-40211` switch to TPAP, with the offered settings or the usual ones when `discover` offers none or is refused | Implemented | `_async_exchange`, `client/probe.py`, `config_flow.py` (`_announced_scheme`), `__init__.py` (`_async_connect`) |
+| Third-party compatibility told by a camera that refuses the SPAKE2+ register: remedy named, logins spaced | Implemented | `TapoKasaCompatibilityError`, `third_party_compatibility` form error and repair issue, `_COMPATIBILITY_RETRY` in `__init__.py` |
+| One connection per request, closed once the answer is read | Implemented | `async_post` (`pooled=False`), `TapoKasaTransport._pooled` |
 | Factory credentials, account name fallback | Not implemented | On purpose: only a device bound to an account is supported. |
 | Specific handling of `-40405` to `-40409`, `-40414`, `-60506`, `-90000`, `-90001` | Not implemented | Reported as a refused request. |
 | Logout | Not implemented | No logout request is known to be in use. |
@@ -1062,32 +1127,29 @@ The plain-hash login of password `secret pw` therefore sends
 
 ## Unconfirmed points
 
-- Whether an H500 camera hub announces and speaks this channel like an H200.
 - Whether any firmware still needs TLS 1.0 or 1.1, or cipher suites beyond the
   eight added ones (security level 0, small Diffie-Hellman groups).
-- Whether a secure-login device grants a session to the camera account, and
-  with which `user_group`.
 - The firmware range on which the factory password `TPL075526460603` applies.
 - Whether every firmware that answers `-40211` offers the secure login again
-  once *Third-Party Compatibility* is on, and how long the change takes;
-  whether the switch stays unapplied on a device that was offline, and the
-  off-and-on remedy.
-- What a camera without the SPAKE2+ login answers to the `discover` request
-  (`-40210` expected), and whether a refusal of that request (such as the
-  `-40209` of a C510W on firmware 1.3.4) always means the switch is off.
-- The certificate subject and key size, and the TLS versions and suites of
-  recent firmware (TLS 1.2 with ECDHE only, no TLS 1.3).
-- The `third_account` session of the camera account, the D235 1.2.2 that
-  accepts the e-mail address, and the Mercusys cameras without the switch.
-- The lockout counter of a C460 1.2.2 (every login-phase request counts, a
-  1800 s suspension), and the `result.sec_left` placement of the lockout
-  reply.
+  once *Third-Party Compatibility* is on, and whether the switch stays
+  unapplied on a device that was offline when it was turned on. The
+  integration takes the SPAKE2+ login after any `-40211`, so this only
+  decides which login a camera ends on.
+- Whether cameras other than the C460 on 1.2.2 answer the `discover` request
+  like the older secure login when their firmware has no SPAKE2+ login.
+- The TLS versions and suites of recent firmware other than the C260 on
+  1.1.3 and the D235 on 1.2.1 (TLS 1.2 with ECDHE only, no TLS 1.3).
+- The D235 1.2.2 that accepts the e-mail address, the C200 1.3.17 that
+  answers `-60502` with `encrypt_type` `["1","2"]`, and the Mercusys cameras
+  without the switch.
+- Whether only a successful login resets the counter of a C460 on 1.2.2,
+  and whether the login of this channel places `sec_left` under `result`, as
+  the SPAKE2+ login of a C120 and a C121 on 1.9.4 does.
 - Whether the password hash form follows the login generation.
 - What tells login generation 1 from generation 2.
 - How long a challenge stays valid before `-40409`.
-- The meaning of `time` (attempts left or used), the failure count that
-  triggers a suspension, whether requests during a suspension prolong it, and
-  whether a success resets the counter.
+- The failure count that triggers a suspension, whether requests during a
+  suspension prolong it, and whether a success resets the counter.
 - The location and the top-level code of the replies carrying `-40405` to
   `-40409`, `-40414`, `-60506`, `-90000` and `-90001`.
 - The lifetime of `stok` when the session is used regularly, and whether an

@@ -71,7 +71,7 @@ from .conftest import (
 )
 from .fake_device import LENSED_FIXTURES, FakeCall, FakeDevice
 from .platform_layers import assert_state_follows_device
-from .wire_media import MediaAction, MediaConnection, MediaWire
+from .wire_media import MediaAction, MediaConnection, MediaScript, MediaWire
 
 pytestmark = pytest.mark.usefixtures("entity_registry_enabled_by_default")
 
@@ -105,8 +105,14 @@ AUDIO: Final = bytes(range(64)) * 25
 # Lead-in of silence of the tests, one frame long instead of a second.
 LEAD_IN: Final = b"\xd5" * 320
 
-# Error code of a device whose speaker is busy with another client.
+# Error codes of a media service busy with too many requests and of a
+# speaker busy with another client, and a code of no known reason.
+MEDIA_BUSY: Final = -52405
 SPEAKER_BUSY: Final = -52407
+UNKNOWN_REFUSAL: Final = -52499
+
+# Start of the warning of a playback that failed after the device accepted it.
+STOPPED: Final = "Living room camera stopped playing on its speaker"
 
 # Warning of a playback whose media ffmpeg could not convert.
 UNREADABLE: Final = "FFmpeg could not convert the media for the speaker"
@@ -232,9 +238,14 @@ def _played(connection: MediaConnection) -> bytes:
     )
 
 
-def _refused_talk(connection: MediaConnection, request: JsonObject) -> list[bytes]:
-    """Refuse the speaker, busy with another client."""
-    return [connection.response(request, code=SPEAKER_BUSY)]
+def _refused_talk(code: int) -> MediaScript:
+    """Return a script that refuses the speaker with a code."""
+    return lambda connection, request: [connection.response(request, code=code)]
+
+
+def _silent_talk(connection: MediaConnection, request: JsonObject) -> list[MediaAction]:
+    """Leave a speaker request unanswered for an hour."""
+    return [3600.0]
 
 
 def _music_follows_writes(device: FakeDevice) -> None:
@@ -594,21 +605,102 @@ async def test_unreadable_media(
     assert process.returncode is not None
 
 
+@pytest.mark.parametrize("code", [MEDIA_BUSY, SPEAKER_BUSY])
+@pytest.mark.usefixtures("init_integration")
+async def test_talk_busy(
+    hass: HomeAssistant,
+    media_wire: MediaWire,
+    spawn: AsyncMock,
+    caplog: pytest.LogCaptureFixture,
+    code: int,
+) -> None:
+    """Test that a device busy with other streams refuses the playback at once.
+
+    The action raises the translated error of a busy device, the speaker is
+    idle and ffmpeg is ended, without a warning in the log.
+    """
+    media_wire.scripts["talk"] = _refused_talk(code)
+
+    with pytest.raises(HomeAssistantError) as raised:
+        await _play(hass)
+
+    assert raised.value.translation_domain == DOMAIN
+    assert raised.value.translation_key == "media_player_busy"
+    assert _state(hass) == MediaPlayerState.IDLE
+    assert spawn.return_value.killed
+    assert STOPPED not in caplog.text
+    await media_wire.settle()
+    assert media_wire.last.closed
+
+
 @pytest.mark.usefixtures("init_integration")
 async def test_talk_refused(
+    hass: HomeAssistant, media_wire: MediaWire, spawn: AsyncMock
+) -> None:
+    """Test that a playback refused for another reason raises the code and the method."""
+    media_wire.scripts["talk"] = _refused_talk(UNKNOWN_REFUSAL)
+
+    with pytest.raises(HomeAssistantError) as raised:
+        await _play(hass)
+
+    assert raised.value.translation_key == "method_refused"
+    assert raised.value.translation_placeholders == {
+        "method": "talk",
+        "code": str(UNKNOWN_REFUSAL),
+    }
+    assert _state(hass) == MediaPlayerState.IDLE
+    assert spawn.return_value.killed
+
+
+@pytest.mark.usefixtures("init_integration")
+async def test_talk_interrupted(
     hass: HomeAssistant,
     media_wire: MediaWire,
     spawn: AsyncMock,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    """Test that a device whose speaker is busy ends the playback with a warning."""
-    media_wire.scripts["talk"] = _refused_talk
+    """Test that a playback the device ends after accepting it is logged only."""
+
+    def script(
+        connection: MediaConnection, request: JsonObject
+    ) -> Iterator[MediaAction]:
+        """Accept the speaker request, then close the connection."""
+        yield connection.response(request)
+        yield 0.05
+        yield None
+
+    process = spawn.return_value = FakeFfmpeg(endless=True)
+    media_wire.scripts["talk"] = script
     await _play(hass)
+
+    assert _state(hass) == MediaPlayerState.PLAYING
     await hass.async_block_till_done(wait_background_tasks=True)
 
     assert _state(hass) == MediaPlayerState.IDLE
-    assert "Living room camera stopped playing on its speaker" in caplog.text
-    assert spawn.return_value.killed
+    assert f"{STOPPED}: Connection to the device failed" in caplog.text
+    assert process.killed
+
+
+async def test_unload_while_starting(
+    hass: HomeAssistant,
+    init_integration: MockConfigEntry,
+    media_wire: MediaWire,
+    spawn: AsyncMock,
+) -> None:
+    """Test that a playback ended before the device accepted it returns quietly."""
+    process = spawn.return_value = FakeFfmpeg(endless=True)
+    media_wire.scripts["talk"] = _silent_talk
+    play = hass.async_create_task(_play(hass))
+    async with asyncio.timeout(5):
+        while not media_wire.connections or not media_wire.last.requests:
+            await asyncio.sleep(0.01)
+
+    await hass.config_entries.async_unload(init_integration.entry_id)
+    await play
+
+    assert process.killed
+    await media_wire.settle()
+    assert media_wire.last.closed
 
 
 @pytest.mark.usefixtures("spawn")
@@ -618,7 +710,7 @@ async def test_talk_credentials_refused(
     caplog: pytest.LogCaptureFixture,
     wires: list[object],
 ) -> None:
-    """Test that a refused password ends the playback with a warning only.
+    """Test that a refused password raises a translated error only.
 
     The media service answers apart from the connection the reauthentication
     checks, so that no reauthentication starts. Its wire fake joins those of
@@ -626,29 +718,29 @@ async def test_talk_credentials_refused(
     """
     async with MediaWire(password="another password") as media_wire:
         wires.append(media_wire)
-        await _play(hass)
+        with pytest.raises(HomeAssistantError) as raised:
+            await _play(hass)
         await hass.async_block_till_done(wait_background_tasks=True)
 
+    assert raised.value.translation_key == "invalid_auth"
     assert _state(hass) == MediaPlayerState.IDLE
     assert not flow_sources(hass)
-    assert (
-        "Living room camera stopped playing on its speaker: "
-        "Credentials refused by the device" in caplog.text
-    )
+    assert STOPPED not in caplog.text
     assert init_integration.state is ConfigEntryState.LOADED
 
 
 @pytest.mark.usefixtures("spawn")
-async def test_talk_undecryptable(
+async def test_talk_without_account(
     hass: HomeAssistant,
     init_integration: MockConfigEntry,
     media_wire: MediaWire,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    """Test that media the client cannot decrypt ends the playback with a warning only.
+    """Test a device that announces its media without an account.
 
-    The device announces media encrypted with a key the client cannot
-    derive, which neither reloads the entry nor starts its reauthentication.
+    Its encrypted messages are keyed with the secret the firmware shares,
+    which the client derives: the audio plays to its end, without a warning,
+    a reload or a reauthentication.
     """
 
     def script(
@@ -663,12 +755,11 @@ async def test_talk_undecryptable(
     with patch.object(hass.config_entries, "async_schedule_reload") as reload:
         await _play(hass)
         await hass.async_block_till_done(wait_background_tasks=True)
+    await media_wire.settle()
 
     assert _state(hass) == MediaPlayerState.IDLE
-    assert (
-        "Living room camera stopped playing on its speaker: Device not supported"
-        in caplog.text
-    )
+    assert _played(media_wire.last) == LEAD_IN + AUDIO
+    assert STOPPED not in caplog.text
     assert init_integration.state is ConfigEntryState.LOADED
     reload.assert_not_called()
     assert not flow_sources(hass)
@@ -702,9 +793,13 @@ async def test_play_media_after_close(
 async def test_lead_in() -> None:
     """Test that the first audio comes after a second of silence, and only the first."""
     audio = bytes(range(256)) * 20
-    chunks = [chunk async for chunk in media_player._async_audio(FakeFfmpeg(audio))]
+    started: asyncio.Future[Any] = asyncio.get_running_loop().create_future()
+    chunks = [
+        chunk async for chunk in media_player._async_audio(FakeFfmpeg(audio), started)
+    ]
 
     assert chunks == [b"\xd5" * 8000 + audio[:4000], audio[4000:]]
+    assert started.result() is None
 
 
 @pytest.mark.usefixtures("init_integration")

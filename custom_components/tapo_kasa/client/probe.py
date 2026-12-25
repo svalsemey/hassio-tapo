@@ -35,11 +35,16 @@ older scheme refuses that key exchange in a way of its own. The first request
 of a camera login comes last, on the HTTPS port: it shows whether the camera
 speaks the challenge and digest login or only the SPAKE2+ one, and some
 cameras count it towards their lockout. A camera that refuses it as missing
-parameters is asked the discover request as well, which offers the SPAKE2+
-login when the firmware moved to it, and nothing when the third-party
-compatibility setting of the camera turns the client away. None of these
+parameters only takes the SPAKE2+ login from local applications: it is asked
+the discover request as well, for the settings it offers, and takes the
+usual ones of the cameras when it offers none, as cameras that refuse that
+request do. These answers do not show whether its third-party compatibility
+setting turns the client away: a camera also refuses the older login as
+missing parameters while that setting is not applied to it. None of these
 answers reveals the family, the model or the MAC address, which are then
-left unknown.
+left unknown. Every request of the camera dialect goes out on a connection
+of its own, closed once its answer is read, as camera hubs close theirs
+after each answer.
 
 A device already identified that turns its login down for the SPAKE2+
 login, or that turns local applications away, may keep announcing its
@@ -50,10 +55,10 @@ A host that answers nothing is reported as unreachable. A device that is
 recognised but belongs to a family, or announces a scheme, that the client
 does not drive is reported as unsupported, with the scheme it announced:
 the first generation of Kasa devices and robot vacuums are in that case. A
-device that suspended its logins and one that turns the client away are
-reported as such. The login requests among these requests go through the
-memory of suspended logins the transports share: while a device suspends
-them, none is sent to it, and a suspension one of them meets is remembered.
+device that suspended its logins is reported as such. The login requests
+among these requests go through the memory of suspended logins the
+transports share: while a device suspends them, none is sent to it, and a
+suspension one of them meets is remembered.
 """
 
 import asyncio
@@ -91,7 +96,6 @@ from .const import (
     SECURE_GENERATION,
 )
 from .errors import (
-    TapoKasaCompatibilityError,
     TapoKasaConnectionError,
     TapoKasaDeviceError,
     TapoKasaLockoutError,
@@ -110,7 +114,13 @@ from .models import (
     as_text,
 )
 from .tpap import offered_channel
-from .transport import DISCOVER_PARAMS, async_login_request, login_result, spake_offer
+from .transport import (
+    DISCOVER_PARAMS,
+    async_login_request,
+    login_codes,
+    login_result,
+    spake_offer,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -732,6 +742,24 @@ async def _async_probe_aes(
     return connection
 
 
+async def _async_camera_login(
+    session: ClientSession, origin: str, params: JsonObject, timeout: float
+) -> JsonObject:
+    """Send one login request to the HTTPS port of a camera and return its reply.
+
+    The request goes out on a connection of its own, as every request of the
+    camera dialect does.
+    """
+    return await async_login_request(
+        session,
+        origin,
+        params,
+        headers=_headers(origin),
+        timeout=timeout,
+        pooled=False,
+    )
+
+
 def _camera_spake(host: str, port: int | None, offer: JsonObject) -> TapoKasaConnection:
     """Return the parameters of the SPAKE2+ login a camera offers.
 
@@ -760,15 +788,15 @@ async def _async_probe_camera(
     camera with the challenge and digest login answers with its challenge,
     older firmware with a refusal that lists its login generations, and
     firmware that only speaks the SPAKE2+ login with the key exchange suites
-    it offers or with a complaint about missing parameters. A camera whose
-    third-party compatibility setting turns the client away complains alike:
-    only the discover request, sent then, tells the two apart, and such a
-    camera raises TapoKasaCompatibilityError. A camera whose logins are
-    suspended raises TapoKasaLockoutError without any request while the
-    suspension is known, and with the reply that announces it otherwise.
-    Any other reply is not the one of a camera and gives None.
+    it offers or with a complaint about missing parameters. Such a camera is
+    asked the discover request then, and takes the SPAKE2+ login with the
+    settings it offers, or with the usual ones when it offers none or
+    refuses the request. A camera whose logins are suspended raises
+    TapoKasaLockoutError without any request while the suspension is known,
+    and with the reply that announces it otherwise. Any other reply is not
+    the one of a camera and gives None.
     """
-    reply = await async_login_request(
+    reply = await _async_camera_login(
         session,
         origin := _origin(True, host, port or CAMERA_PORT),
         {
@@ -776,24 +804,18 @@ async def _async_probe_camera(
             "encrypt_type": str(SECURE_GENERATION),
             "username": _CAMERA_ACCOUNT,
         },
-        headers=_headers(origin),
-        timeout=timeout,
+        timeout,
     )
     result = as_object(reply.get("result"))
     if (code := reply.get(KEY_ERROR_CODE)) == CODE_MISSING_PARAMS:
-        if (
-            offer := spake_offer(
-                await async_login_request(
-                    session,
-                    origin,
-                    DISCOVER_PARAMS,
-                    headers=_headers(origin),
-                    timeout=timeout,
-                )
+        return _camera_spake(
+            host,
+            port,
+            spake_offer(
+                await _async_camera_login(session, origin, DISCOVER_PARAMS, timeout)
             )
-        ) is None:
-            raise TapoKasaCompatibilityError
-        return _camera_spake(host, port, offer)
+            or {},
+        )
     if _SPAKE_SUITE in _items((offer := as_object(result.get("tpap"))).get("pake")):
         return _camera_spake(host, port, offer)
     if code in _CAMERA_CODES:
@@ -831,8 +853,7 @@ async def _async_probe_http(
     scheme. A host none of them reaches raises TapoKasaConnectionError. A
     host that answers without being recognised raises
     TapoKasaUnsupportedError: something is there, but nothing the client
-    speaks to. A device whose logins are suspended, one whose third-party
-    compatibility setting turns the client away and an offer the client
+    speaks to. A device whose logins are suspended and an offer the client
     cannot take end the identification with their own error.
     """
     unreachable = list[TapoKasaConnectionError]()
@@ -865,8 +886,9 @@ async def async_probe(
     A host that answers nothing raises TapoKasaConnectionError, and a device
     the client cannot drive raises TapoKasaUnsupportedError, with the scheme
     it announced when it announced one. A device that suspended its logins
-    raises TapoKasaLockoutError, and one whose third-party compatibility
-    setting turns the client away TapoKasaCompatibilityError.
+    raises TapoKasaLockoutError. The identification never tells whether the
+    third-party compatibility setting of a device turns the client away:
+    only its login may tell it.
     """
     if (result := await _async_discover(host)) is not None:
         return _identify(host, port, result)
@@ -899,8 +921,11 @@ async def async_probe_spake(
     the usual ones when it offers none: one whose third-party compatibility
     setting keeps the older scheme answers that it does not expect the
     login, yet takes it, and only gets here once it refused the older
-    scheme for it. Nothing offered, a refusal of the request and an answer
-    that is not the one of a device give None.
+    scheme for it. A camera that refuses the request with an error code
+    takes the usual settings of the cameras, as firmware that only takes
+    the SPAKE2+ login may refuse it. A camera that grants the request
+    without an offer, a SMART device that refuses it and an answer that is
+    not the one of a device give None.
 
     A host that answers nothing raises TapoKasaConnectionError, a device
     whose logins are suspended TapoKasaLockoutError, and an offer the client
@@ -915,16 +940,12 @@ async def async_probe_spake(
                 if login_result(reply) is None
                 else _smart_spake(host, port, spake_offer(reply))
             )
-        offer = spake_offer(
-            await async_login_request(
-                session,
-                origin := _origin(True, host, port or CAMERA_PORT),
-                DISCOVER_PARAMS,
-                headers=_headers(origin),
-                timeout=timeout,
-            )
+        reply = await _async_camera_login(
+            session, _origin(True, host, port or CAMERA_PORT), DISCOVER_PARAMS, timeout
         )
     except TapoKasaResponseError:
         _LOGGER.debug("Answer of the host is not the one of a device")
         return None
-    return None if offer is None else _camera_spake(host, port, offer)
+    if (offer := spake_offer(reply)) is None and not any(login_codes(reply)):
+        return None
+    return _camera_spake(host, port, offer or {})

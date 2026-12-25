@@ -16,7 +16,7 @@ This document describes the local storage of the Tapo cameras and doorbells that
 | Cloud storage | none locally | cameras with a subscription | Not implemented | none |
 | Recording on a camera hub | child search through the hub; `getGeneralDeviceList`, `searchDateWithVideo` and `searchVideoWithUTC` with `child_device_id`; `getHubStorage` | H200, H500, their children, and the cameras a hub lists apart (the Wi-Fi cameras that use an H200 as storage, every camera of an H500) | Partially implemented: the recordings of the paired cameras are searched and played; the cameras listed apart are read with `getGeneralDeviceList`, but the recordings the hub keeps for them, and the hub storage read, are not offered | media source, binary sensors |
 | Days with recordings | `searchDateWithVideo` | cameras, doorbells, children | Implemented | media source |
-| Recordings of a day | `getUserID`, `searchVideoOfDay`, `searchVideoWithUTC` | cameras, doorbells, children | Partially implemented: the `player_id` form of newer playback versions is not sent | media source |
+| Recordings of a day | `getUserID`, `searchVideoOfDay`, `searchVideoWithUTC` | cameras, doorbells, children | Implemented: the identifier kept, a new one, then the `player_id` form some devices of playback version 6 need; a day the date finds nothing for searched once more by Unix times on a device reached directly | media source |
 | Detection list | `searchDetectionList` | cameras, doorbells | Not implemented | none |
 | Playing a recording | media service (see [media.md](../../protocols/media.md)) | cameras, doorbells, children | Implemented | media source and recordings view |
 
@@ -43,7 +43,7 @@ Members of `hd_info_1` on a camera with current firmware:
 | `disk_name` | numstr | `"1"`. |
 | `status` | str | `offline`: no card in the slot. `normal`: card mounted and in use. Unconfirmed: the values for a card that is unformatted, being formatted, damaged or read-only (`unformatted`, `formatting`, `abnormal` are expected); a camera with such a card would give them. |
 | `detect_status` | str | Same value as `status` on every known answer. |
-| `loop_record_status` | numstr | `"1"` while the card is full and the oldest recordings are being overwritten, `"0"` otherwise; also `"1"` on hubs and children without a card. |
+| `loop_record_status` | numstr | On cameras and doorbells, `"1"` while the card is full and the oldest recordings are being overwritten, `"0"` otherwise. `"1"` on hubs whether or not their card is full (an H200 on 1.3.0 whose card had 192.46 GB free), and on children, which have no card. |
 | `rw_attr` | str | `rw` with a card, `r` without. |
 | `type` | str | `local`. |
 | `write_protect` | numstr | `"0"`. |
@@ -58,9 +58,9 @@ Members of `hd_info_1` on a camera with current firmware:
 | `picture_*_accurate`, `msg_push_*_accurate`, `crossline_*_accurate` | str | `"0B"`. |
 | `security_status`, `hardware_security_config`, `password` | numstr, numstr, str | Only on a few models (C460): `"2"`, `"0"`, `""`. Unconfirmed: their meaning (card encryption or card password); the D205 on 1.2.8 also has an option that encrypts the card, which may affect local playback; a camera with the option set would tell. |
 
-Sizes: the rounded members are a decimal number followed by `B`, `KB`, `MB`, `GB` or `TB`, and the multiples are binary even though the names are decimal: `59.4GB` is 59.4 × 1024³ bytes, which matches `63803752448B`. The share in use is `1 − free / total`, from the exact pair when present, otherwise from the rounded pair. Hubs write their rounded sizes with a space before the unit: `221.2 GB` on an H200, `"<n> GB"` on the disk of an H500 (see [camera-hubs.md](../camera-hubs.md#h500)); a client reads a size with or without that space. Unconfirmed: whether the multiples of the hubs are binary too; the answer of a hub with a card or a disk, next to its size, would confirm it.
+Sizes: the rounded members are a decimal number followed by `B`, `KB`, `MB`, `GB` or `TB`, and the multiples are binary even though the names are decimal: `59.4GB` is 59.4 × 1024³ bytes, which matches `63803752448B`. The share in use is `1 − free / total`, from the exact pair when present, otherwise from the rounded pair. Hubs write their rounded sizes with a space before the unit and up to two decimals: `221.2 GB` and `238.23 GB` on an H200, `"<n> GB"` on the disk of an H500 (see [camera-hubs.md](../camera-hubs.md#h500)); a client reads a size with or without that space. Unconfirmed: whether the multiples of the hubs are binary too. An H200 on 1.3.0 reports `238.23 GB` as the total of its card, close to the binary size of a card sold as 256 GB (about 256 × 10⁹ bytes); the answer of a hub next to the size printed on its card would confirm it.
 
-Card states seen:
+Card states seen on cameras and doorbells:
 
 | State | `status` | `free_space` | `loop_record_status` | `percent` |
 |---|---|---|---|---|
@@ -74,7 +74,7 @@ Card states seen:
 |---|---|
 | Camera or doorbell, current firmware | The 31 members above (34 with the security members). |
 | Camera on legacy firmware (C100 1.3.x) | 19 members: no `*_accurate`, no `crossline_*`. |
-| H200 hub | Four members: `disk_name`, `status`, `detect_status`, `loop_record_status`. Unconfirmed: whether an H200 with a card adds the space members; an H200 with a card would tell. |
+| H200 hub | Without a card, four members: `disk_name`, `status`, `detect_status`, `loop_record_status`. With a card (firmware 1.3.0), twelve members, all strings: `disk_name`, `loop_record_status`, `rw_attr`, `total_space`, `write_protect`, `type`, `status`, `detect_status`, `percent`, `free_space`, `video_total_space`, `video_free_space`, the sizes with a space before the unit (`238.23 GB`) and no `*_accurate` member; `loop_record_status` is `"1"` while the card still has free space. |
 | H500 hub | `harddisk_manage.hd_info`, a list of one object keyed `hd_info_1`, with twelve members, all strings: `detect_status`, `disk_name`, `free_space`, `loop_record_status`, `percent`, `rw_attr`, `status`, `total_space`, `type`, `video_free_space`, `video_total_space`, `write_protect`; the sizes as `"<n> GB"`, with a space. No `*_accurate` member. |
 | Child (through its hub) | The same four members, `status` `offline`: a child has no card of its own and records on the hub. |
 
@@ -290,7 +290,7 @@ The search of a day names a playback client, identified by a number the device h
 
 The answer is flat: `{"user_id": 1}` (a number, or digits in a string on some firmware). The device holds only a few such identifiers: asking for a new one before every search uses them up. A device whose identifiers are all in use answers `-71101` (USER_ID_FULL), typically while a download is running; a second request usually gets one. The same identifier is taken by the media service for downloads and stills (see [media.md](../../protocols/media.md)).
 
-Playback version 6 (component `playback` at version 6: C510W on 1.3.4, H200 from 1.3.6) refuses the identifier in the search of a day with `-71103`, twice in a row when a new identifier is asked in between; the search names the client instead by a member `player_id`, in place of `id`, whose value the client chooses. An H200 takes a version 4 UUID in its usual form with hyphens (`0f1e2d3c-4b5a-4968-8776-655443322110`), the same form as the `player_id` of the media service (see [media.md](../../protocols/media.md#channels)). Unconfirmed: the form a C510W on 1.3.4 takes (32 hexadecimal characters, which is a UUID without its hyphens, rather than the hyphenated form), whether the search and the media service must use the same value, whether `player_id` alone is enough and whether `getUserID` is still needed on such devices; searches with both forms on a C510W 1.3.4 would tell. On these devices the type of a recording is spelled `video_type` and given as digits in a string (see below).
+Some devices whose `playback` component is version 6 (C510W on 1.3.4) refuse the identifier in both searches of a day with `-71103`, twice in a row when a new identifier is asked in between; the search names the client instead by a member `player_id`, in place of `id`, whose value the client chooses. The search an H200 runs for the Wi-Fi cameras it stores names the client by `player_id` too, a version 4 UUID in its usual form with hyphens (`0f1e2d3c-4b5a-4968-8776-655443322110`), the same form as the `player_id` of the media service (see [Wi-Fi cameras stored on an H200](#wi-fi-cameras-stored-on-an-h200) and [media.md](../../protocols/media.md#channels)). Unconfirmed: a C510W on 1.3.4 takes 32 hexadecimal characters of the client's choice, and a C500 on 1.3.5 with the playback component at version 6 answers the search in the `id` form, as an H200 on 1.7.7 does for a paired D230; whether the search and the media service must use the same value, whether `player_id` alone is enough and whether `getUserID` is still needed on such devices would be confirmed by searches with both forms. On the devices that take `player_id` the type of a recording is spelled `video_type` and given as digits in a string (see below).
 
 ### Days with recordings
 
@@ -333,8 +333,8 @@ As in the list of days, each item is a single-member object whose member name do
 | Member | Type | Values |
 |---|---|---|
 | `startTime`, `endTime` | int or numstr | Unix times of the start and end of the recording, device clock. |
-| `vedio_type` | int | Type of the recording (spelled so by the firmware); see [Recording types](#recording-types). |
-| `video_type` | str | The same, spelled correctly and as digits in a string, on playback version 6. |
+| `vedio_type` | int or numstr | Type of the recording (spelled so by the firmware), a number on some firmware and digits in a string on others (`"1"` on a C560WS); see [Recording types](#recording-types). |
+| `video_type` | str | The same, spelled correctly and as digits in a string, on the devices of playback version 6 that take `player_id`. |
 | `events_1` | int | On some battery cameras: bit field of the events in the recording, bit *i* standing for type *i* + 1 (`2` motion, `32` person, `34` both, `128` vehicle). Unconfirmed: whether it is in this answer or only in an event read of the same cameras; a search on a C410 would tell. |
 
 Paging: `start_index` and `end_index` select a window of the list, both included. A day is read window by window until a window comes back shorter than asked or brings nothing new. A recording is listed while it is still being written: its end moves until it is closed. Unconfirmed: whether the answer tells the total count (a `sum` member as in other paged lists); an answer of a busy day would tell.
@@ -389,7 +389,7 @@ Integration: Not implemented.
 |---|---|---|
 | -71101 | USER_ID_FULL | Every playback client identifier is in use (a download is running); ask again. |
 | -71102 | USER_ID_EMPLOYED | The identifier is used by another client. Unconfirmed: it is answered while the Tapo app holds the media service of the device (a live view or a playback open in the app); a search while the app shows the device would confirm it. |
-| -71103 | USER_ID_INVALID | The identifier is no longer accepted: ask for a new one and search again. On playback version 6, the `id` form itself is refused (see above). |
+| -71103 | USER_ID_INVALID | The identifier is no longer accepted: ask for a new one and search again. On some devices of playback version 6 (C510W on 1.3.4), the `id` form itself is refused (see above). |
 | -71105 | PLAYBACK_SEARCH_FAILED | Search without result: a day without recordings, a window past the end of the list, or an identifier the device dropped (asking for a new one and searching again tells them apart). |
 | -71112 | unknown | Answered by some cameras when their recordings are browsed right after start-up. Unconfirmed: its meaning. |
 | -71114, -52409 | STORAGE_NOT_EXIST, SD_CARD_UNPLUGGED | No card. |
@@ -397,7 +397,7 @@ Integration: Not implemented.
 
 ### Quirks of the search
 
-- On the autumn DST day (25 October 2026, for example) some cameras (C100, C200, C211, C510W) answer the search of that date with `-71105` although they list the day among the days with recordings; the search by Unix times over the 25 hours of the local day returns its recordings.
+- On the autumn DST day (25 October 2026, for example) some cameras (C100, C200, C211, C510W) answer the search of that date with `-71105` although they list the day among the days with recordings. The search by Unix times over the 25 hours of the local day returns its recordings on a C510W on 1.3.4 that names the client by `player_id` (136 recordings). Unconfirmed: that it does on the other models; the same search on a C211 on 1.2.7 would tell.
 - The C100 version 2 on 1.3.17 (playback version 4, no `recordDownload`) lists its recordings but never sends one over the media service; the Tapo app reads them through another channel. See [media.md](../../protocols/media.md).
 - The search over many years is slow on hubs (see [Recording on a camera hub](#recording-on-a-camera-hub)).
 - Detections of battery cameras show up only once their clip is written: the recordings of the card are not a live event source.
@@ -410,13 +410,13 @@ Implemented in `custom_components/tapo_kasa/client/recordings.py` (`TapoKasaReco
 |---|---|
 | Identifier | `async_user_id`: `getUserID` once, kept; on `-71101` asked a second time; a `user_id` that is not an integer or digits raises `TapoKasaResponseError`. |
 | Days | `async_days`: `searchDateWithVideo` over a span, items wrapped or not (`_entries`), dates outside the span or invalid left out, sorted. `async_month_days` searches one month but is used by nothing. |
-| Day | `async_recordings`: `searchVideoOfDay` for a device reached directly, `searchVideoWithUTC` from local midnight to the next local midnight minus one second for a child (`_search`, chosen by whether the device has a parent). Windows of 1000 indexes (`_PAGE_SIZE`), at most 20 windows (`_MAX_PAGES`), stopped by a short window or one with nothing new; recordings deduplicated by their start and end, sorted by start. |
-| Errors | `-71103` or `-71105` makes the search ask for a new identifier and send the window again, once. `-71105` after the renewal on the first window means a day without recordings, and `-71105` on a later window the end of the list. An answer without `playback` raises `TapoKasaUnsupportedError`. |
+| Day | `async_recordings`: `searchVideoOfDay` for a device reached directly, `searchVideoWithUTC` from local midnight to the next local midnight minus one second for a child (`_search`, chosen by whether the device has a parent). A device reached directly whose search by date finds nothing on its first window is searched once more by Unix times over the local day (`_async_span`), with the identity it took: `-71105` again gives an empty day without any log, any other refusal an empty day logged at debug level ("Search of a day by Unix times refused, the day is listed without recordings: %s"); refused credentials, a lost session and a busy device are raised. Windows of 1000 indexes (`_PAGE_SIZE`), at most 20 windows (`_MAX_PAGES`), stopped by a short window or one with nothing new; recordings deduplicated by their start and end, sorted by start. |
+| Identity of the client | `_async_page` tries `id` with the identifier kept, `id` with a new identifier, then `player_id` (`_IDENTITIES`): the 32 hexadecimal digits, without hyphens, of the random UUID of the media session of the device (`player`, handed in by the coordinator). A device that took `player_id` in its latest day search is searched with it first. |
+| Errors | `-71103` or `-71105` on the identifier kept makes the search ask for a new identifier and send the window again; `-71103` on the new identifier gives way to `player_id`, and is raised once no identity is left. `-71105` with any identity other than the identifier kept, on the first window, means a day without recordings, and `-71105` on a later window the end of the list. An answer without `playback` raises `TapoKasaUnsupportedError`. |
 | Recording | `startTime` and `endTime` as numbers or digits, kept between 1 and 2³² − 1 (`_MIN_EPOCH`, `_MAX_EPOCH`), end not before start; type from `vedio_type`, else `video_type` (`_TYPE_KEYS`), as an integer or `None`. Times are given back as datetimes in the time zone of the device. |
 | Other codes | `-71102`, `-71112` and any other refusal are raised as they come, without a retry, and shown as the generic refusal (`method_refused` or `request_refused` of `error_translation`): no text of its own tells that the Tapo app holds the device. |
-| `player_id` (playback version 6) | Not implemented: `id` is always sent, so the search fails on such devices once the identifier was renewed. |
 | Wi-Fi cameras stored on an H200 (`child_device_id`, pages of 100) | Not implemented. |
-| DST day refused with `-71105` | Not implemented: the day is shown as empty. |
+| DST day refused with `-71105` | Implemented on a device reached directly: the day is searched once more by Unix times (see the Day row). |
 | Detection list, `events_1` | Not implemented. |
 
 ## Media source and recordings view
@@ -428,10 +428,10 @@ Implemented in `custom_components/tapo_kasa/media_source.py` (media source "Tapo
 | Devices with recordings | A camera or doorbell (reached directly or paired with a hub) that lists the `playback` component (`has_recordings`). |
 | Tree | One folder per loaded entry that holds such a device. An entry of a camera or doorbell lists its days directly; an entry of a hub lists its paired cameras, each with its days. Days are the device's days with recordings from 2000-01-01 (`_FIRST_DAY`) to the device's today, in one `searchDateWithVideo`, newest first, titled `YYYY-MM-DD`. A day lists its recordings, newest first, titled with their start and end in the local time of Home Assistant (`HH:MM:SS - HH:MM:SS`). |
 | Identifiers | `<entry id>/<device registry id>/<YYYYMMDD>/<start>/<end>`, identifiers only, matched against strict patterns (`ENTRY_ID_PATTERN`, `DEVICE_ID_PATTERN`, `DAY_PATTERN`, `TIME_PATTERN`); the registry id stands for the device so that no device identifier reaches the state of a media player. |
-| Errors | `recordings_invalid_identifier`, `recordings_unavailable` (entry not loaded, device not registered or unavailable), `recordings_unsupported` (no `playback` module), `recordings_none` (no day with recordings), `recordings_unknown` (the device no longer lists the recording), `recordings_in_progress` (a recording that ended less than 60 seconds ago, `_RECORDING_MARGIN`, may still be written), and the storage errors `sd_card_missing`, `sd_card_loading`, `method_refused` of the device. |
+| Errors | `recordings_invalid_identifier`, `recordings_unavailable` (entry not loaded, device not registered or unavailable), `recordings_unsupported` (no `playback` module), `recordings_none` (no day with recordings), `recordings_unknown` (the device no longer lists the recording), `recordings_in_progress` (a recording whose end, a Unix time of the device's clock moved back by the offset of that clock, is less than 60 seconds, `_RECORDING_MARGIN`, before the time of Home Assistant may still be written; the offset is read from `getClockStatus`, `seconds_from_1970`, and kept 300 seconds, `_OFFSET_LIFETIME`; a clock that cannot be read counts as no offset, logged once per entry at debug level; `recording_in_progress` and `async_in_progress` in `media_view.py`), and the storage errors `sd_card_missing`, `sd_card_loading`, `method_refused` of the device. |
 | Playing | A recording resolves to the relative URL `/api/tapo_kasa/recordings/<entry id>/<device registry id>/<YYYYMMDD>/<start>/<end>.mp4` of the authenticated view, which Home Assistant signs for the player. The view searches the day again right before the download, downloads the transport stream over the media service shared by the entry (at most 2 GiB, `_MAX_DOWNLOAD`), extracts the G.711 audio, and remuxes with the ffmpeg binary of the ffmpeg integration into an MP4 (video copied, audio encoded in AAC, index at the start), within 600 seconds (`_CONVERSION_TIMEOUT`). The audio rate is the microphone `sampling_rate` (`"8"` or `"16"` kHz), else 8000 Hz for A-law and 16000 Hz for µ-law. Details of the transfer are in [media.md](../../protocols/media.md). |
 | Thumbnails | `.jpg` of the same URL, only for recordings whose type is known and not 1 (`has_thumbnail`); the thumbnails of a day reuse the listing read in the last 60 seconds (`_LISTING_LIFETIME`) instead of searching again, and a thumbnail is refused (503) rather than delaying a recording or a listing that waits for the device. |
-| Turns | A device serves one media connection at a time and only the day searched last, so listings, downloads and thumbnails of a device take turns. |
+| Turns | A device sends only the day searched last and serves few playback sessions, and the integration keeps one shared media connection per device, so listings, downloads and thumbnails of a device take turns; the speaker plays on a connection of its own. A cached recording is served without asking the device. |
 | Cache | Converted files and thumbnails are kept per entry under the cache folder of Home Assistant (`.cache/tapo_kasa/<entry id>`), served with range requests; files unused for 3 days (`_CACHE_MAX_AGE`) and then the least recently used beyond 1 GiB (`_CACHE_MAX_SIZE`) are deleted after each addition. The folder of an entry is deleted with the entry and when its card is formatted (`async_remove_recordings`). |
 | Not implemented | Browsing by recording type, deleting recordings, downloading the original transport stream, and the second lens of a dual-lens recording (only the first video stream is kept). |
 
@@ -455,13 +455,14 @@ Implemented in `custom_components/tapo_kasa/media_source.py` (media source "Tapo
 ## Unconfirmed points
 
 - Values of `status` for an unformatted, formatting, damaged or read-only card; meaning of `security_status`, `hardware_security_config` and `password`, and the effect of card encryption on local playback.
-- Whether an H200 with a card reports the space members, and whether the hubs write sizes in binary multiples; the meaning of the twelve members of the H500 disk; whether the H500 formats its disk with `formatSdCard`.
+- Whether the hubs write sizes in binary multiples; the meaning of the twelve members of the H500 disk; whether the H500 formats its disk with `formatSdCard`.
 - Behaviour during a format (status, duration, recording and media service).
 - Behaviour with loop recording off once the card is full.
 - Meaning of `record_max_slot_cnt`; detections that trigger an event recording; whether a write of some days keeps the others; whether a dual-lens camera has `chn2_channel`.
 - JSON type of the clip settings and whether one member can be written alone.
 - Members of `getTapoCareServiceList` and `getHubStorage`; the meaning of `hubManage`; the members of the items of the hub search of a Wi-Fi camera, whether the hub serves pages past a start index of 12288, whether that search exists below H200 firmware 1.6, and the members it takes on the H500.
-- The form of `player_id` a C510W on 1.3.4 takes (hyphenated UUID or 32 hexadecimal characters), whether the search and the media service must share it, whether `player_id` alone is enough on playback version 6, and whether `getUserID` is still needed there.
+- The form of `player_id` a C510W on 1.3.4 takes (32 hexadecimal characters, or a hyphenated UUID as well), whether the search and the media service must share it, whether `player_id` alone is enough on playback version 6, whether `getUserID` is still needed there, and which devices of playback version 6 answer the `id` form (a C500 on 1.3.5 among them).
+- Whether the search by Unix times returns the autumn DST day on the cameras that answer `-71105` to the search by date.
 - Item member names of `searchDateWithVideo` on each firmware; whether the search of a day tells a total count; whether `events_1` is in the search answer.
 - Whether `-71102` is answered while the Tapo app holds the media service; meaning of `-71112`; meaning of the recording types 23 to 29, 32, 34 and 35.
 - Members of the `searchDetectionList` answer around its items.

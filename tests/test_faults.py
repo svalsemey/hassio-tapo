@@ -63,10 +63,11 @@ Along the way:
   before the suspension is over, and a request refused with a code of a
   user name is not sent again right after a new login;
 - a write reaches the device at most as often as in the clean run, so never
-  twice; a write an HTTP fault kept from the device is not sent again; a
-  write that raised nothing shows its new state; and a write relayed to a
-  device a hub pairs that the device ran raises nothing, the device being
-  read back;
+  twice; a write an HTTP fault kept from the device is not sent again,
+  unless its status tells a request the device turned down for its
+  session; a write that raised nothing shows its new state; and a write
+  relayed to a device a hub pairs that the device ran raises nothing, the
+  device being read back;
 - every error an action raised is an error of the integration that is
   translated, nothing logged a traceback or a secret, no message of the
   integration ends with a period, and nothing but a failed refresh logged an
@@ -87,6 +88,7 @@ from dataclasses import dataclass, field, replace
 from datetime import timedelta
 from enum import StrEnum
 from functools import partial
+from http import HTTPStatus
 from itertools import groupby, pairwise, takewhile
 import json
 import logging
@@ -240,6 +242,17 @@ FIXTURES: Final = tuple(name for name in fixtures_to_set_up() if name not in UNP
 # attempt read, so a setup with a fault is not compared with a clean one on
 # those; the steps of their later lists are broken by the other scenarios.
 REREAD_FIXTURES: Final = frozenset({"hub_h500"})
+
+# Statuses by which the transport of a login scheme tells a request the
+# device turned down for its session before running it: the forbidden
+# status of KLAP and the expired status of the camera channel and of the
+# SPAKE2+ frames. A write met with one of them is sent again once, on a new
+# session.
+UNRUN_STATUSES: Final = {
+    TapoKasaEncryption.KLAP: frozenset({HTTPStatus.FORBIDDEN}),
+    TapoKasaEncryption.PASSTHROUGH: frozenset({HTTPStatus.UNAUTHORIZED}),
+    TapoKasaEncryption.TPAP: frozenset({HTTPStatus.UNAUTHORIZED}),
+}
 
 # Entities of the devices a hub pairs that a write is sent to through the
 # hub, per fixture: the switch and the LED of a battery light switch, the
@@ -1504,6 +1517,7 @@ class Bench:
                     writes,
                     None if raised else outcome.target,
                     clean,
+                    encryption=encryption_of(self.device),
                     relayed=self.scenario is Scenario.CHILD_WRITE
                     and raised
                     and unwritten is not None
@@ -1797,14 +1811,17 @@ def _write_problems(
     shown: str | None,
     clean: Run,
     *,
+    encryption: TapoKasaEncryption,
     relayed: bool,
 ) -> Iterator[str]:
     """Yield what a faulty run did wrong with the write of its scenario.
 
     A write reaches the device at most as often as in the clean run, and a
     write of the faulty step an HTTP fault kept from the device is not sent
-    again: nothing tells the client that the device did not run it. A
-    device that refuses a write ran nothing, so the write may follow in
+    again: nothing tells the client that the device did not run it, but for
+    a status by which the transport of the login scheme of the device, its
+    encryption, tells a request turned down for its session. A device that
+    refuses a write ran nothing, so the write may follow in
     another form, alone after a batch the device did not take, or as the
     fallback the integration sends for a write refused. A write that raised
     nothing shows, as the state of its entity once the run settled, the
@@ -1824,6 +1841,7 @@ def _write_problems(
         step.writes & frozenset(clean.writes)
         and not fault.decoded
         and not fault.ran
+        and fault.status not in UNRUN_STATUSES.get(encryption, ())
         and any(writes[method] for method in step.writes)
     ):
         yield "write kept from the device sent again"

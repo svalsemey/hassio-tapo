@@ -4151,7 +4151,7 @@
     'last_changed': <ANY>,
     'last_reported': <ANY>,
     'last_updated': <ANY>,
-    'state': '30',
+    'state': '5',
   })
 # ---
 # name: test_entities[hub_h200][number.garden_camera_siren_volume-entry]
@@ -4747,7 +4747,7 @@
     'last_changed': <ANY>,
     'last_reported': <ANY>,
     'last_updated': <ANY>,
-    'state': '30',
+    'state': '5',
   })
 # ---
 # name: test_entities[hub_h200_doorbell][number.main_doorbell_siren_volume-entry]
@@ -5343,7 +5343,7 @@
     'last_changed': <ANY>,
     'last_reported': <ANY>,
     'last_updated': <ANY>,
-    'state': '30',
+    'state': '5',
   })
 # ---
 # name: test_entities[hub_h200_sensors][number.side_doorbell_siren_volume-entry]
@@ -6059,7 +6059,7 @@
     'last_changed': <ANY>,
     'last_reported': <ANY>,
     'last_updated': <ANY>,
-    'state': '30',
+    'state': '5',
   })
 # ---
 # name: test_entities[hub_h500_ipcamera][number.driveway_camera_siren_volume-entry]
@@ -8322,7 +8322,7 @@
         method='setAlarmConfig',
         params=dict({
           'msg_alarm': dict({
-            'siren_volume': '1',
+            'siren_volume': 'low',
           }),
         }),
       ),
@@ -8434,7 +8434,7 @@
         method='setAlarmConfig',
         params=dict({
           'msg_alarm': dict({
-            'siren_volume': '1',
+            'siren_volume': 'low',
           }),
         }),
       ),
@@ -8550,7 +8550,7 @@
         method='setAlarmConfig',
         params=dict({
           'msg_alarm': dict({
-            'siren_volume': '1',
+            'siren_volume': 'low',
           }),
         }),
       ),
@@ -8690,7 +8690,7 @@
         method='setAlarmConfig',
         params=dict({
           'msg_alarm': dict({
-            'siren_volume': '1',
+            'siren_volume': 'low',
           }),
         }),
       ),

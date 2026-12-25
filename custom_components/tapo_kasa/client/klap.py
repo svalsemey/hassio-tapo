@@ -26,7 +26,10 @@ the credentials change.
 The session is opened by the first request and replaced, never extended, when
 its lifetime is over, when its counter is used up or when the device stops
 recognising it. A request is never repeated here: a lost session is reported
-as a failure worth another attempt, which opens a new one.
+as a failure worth another attempt, which opens a new one. A device that no
+longer recognises the session turns the request down before it decrypts it,
+and a session opened without any number left sends nothing, which both
+failures tell, so that even a write can be sent again on a new session.
 
 Two answers to the handshake tell something other than a wrong account. A
 device whose third-party compatibility setting is off turns either exchange
@@ -47,7 +50,7 @@ from typing import Final, Self, override
 
 from aiohttp import ClientSession
 
-from .const import DEFAULT_TIMEOUT
+from .const import DEFAULT_TIMEOUT, FIRMWARE_SECRET
 from .crypto import aes_cbc_decrypt, aes_cbc_encrypt, digest, md5_hex, sha256_digest
 from .errors import (
     TapoKasaAuthError,
@@ -55,7 +58,7 @@ from .errors import (
     TapoKasaConnectionError,
     TapoKasaError,
     TapoKasaResponseError,
-    TapoKasaRetryableError,
+    TapoKasaSessionLostError,
     TapoKasaUnsupportedError,
 )
 from .http import TapoKasaHttpResponse, async_post, decode_json, encode_json
@@ -117,7 +120,7 @@ _BUILTIN_ACCOUNTS: Final = (
     ("admin", md5_hex("admin")),
     ("test@tp-link.net", "test"),
     ("admin", "admin"),
-    ("admin", "TPL075526460603"),
+    ("admin", FIRMWARE_SECRET),
     ("", ""),
 )
 
@@ -252,7 +255,8 @@ class _KlapSession:
         """Return the object a device answered to the request of a sequence number.
 
         A device that no longer recognises the session answers with the
-        forbidden status, which raises TapoKasaRetryableError, and a device
+        forbidden status, before it runs anything, which raises
+        TapoKasaSessionLostError, and a device
         too busy to serve the request with a server error, which raises
         TapoKasaConnectionError. Any other status than a success, a
         signature that does not match, a body that cannot be decrypted and a
@@ -261,7 +265,7 @@ class _KlapSession:
         answers instead of a message.
         """
         if answer.status == HTTPStatus.FORBIDDEN:
-            raise TapoKasaRetryableError
+            raise TapoKasaSessionLostError
         if answer.status >= HTTPStatus.INTERNAL_SERVER_ERROR:
             raise TapoKasaConnectionError
         if answer.status != HTTPStatus.OK or not compare_digest(
@@ -329,9 +333,10 @@ class TapoKasaKlapTransport(TapoKasaTransport):
             ):
                 session = await self._async_logged_in(self._async_handshake)
                 # A counter drawn at its last value leaves no number for a
-                # request: only another handshake gives a usable session.
+                # request: only another handshake gives a usable session, and
+                # the request was not sent.
                 if (sequence := next(session.sequence, None)) is None:
-                    raise TapoKasaRetryableError
+                    raise TapoKasaSessionLostError
             answer = await self._async_post(
                 f"request?seq={sequence}",
                 session.seal(sequence, request),

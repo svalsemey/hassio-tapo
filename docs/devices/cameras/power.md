@@ -25,7 +25,7 @@ camera hub in [../camera-hubs.md](../camera-hubs.md) and
 | TC90 | Camera | Battery with solar charging | Directly | Supported, as a battery device |
 | TD21, D210 | Doorbell | Battery | Directly | Supported, as a battery device |
 | D230 | Doorbell | Battery | Through an H200 hub | Supported, as a battery device |
-| D235, D260 | Doorbell | Hybrid: battery or doorbell wiring | Directly | Supported, as a battery device whenever it reports its battery (see [Hybrid devices](#hybrid-devices)) |
+| D235, D260 | Doorbell | Hybrid: battery or doorbell wiring | Directly | Supported, as a mains powered device while it is wired and kept awake (`power` or `power_mode` containing `ALWAYS`), whatever battery it reports, and as a battery device otherwise (see [Hybrid devices](#hybrid-devices)) |
 
 "Supported, as a battery device" means that the integration reads the
 device slowly, serves no live stream and no ONVIF for it, and shows still
@@ -60,7 +60,7 @@ and firmware:
 | Member | Where | Values seen | Meaning |
 |---|---|---|---|
 | `power` | `getDeviceInfo` `device_info.basic_info`; the child list of a hub; the discovery answer on UDP port 20004 | `BATTERY` | The device runs on its battery |
-| `power`, `power_mode` | `basic_info` of hybrid doorbells | `wired_always_on` | A hybrid doorbell on the wiring, kept awake |
+| `power`, `power_mode` | `basic_info` of hybrid doorbells | `wired_always_on`; `W-ALWAYS-ON` on a D235 (firmware 1.2.2), which still reports `battery_percent` (90) and lists the `battery` component | A hybrid doorbell on the wiring, kept awake |
 | `power_mode` | `getPowerMode` (`{"battery":{"name":"power"}}`) | `SOLAR` on a C460 (firmware 1.2.2) | The device is charged by its solar panel |
 | `battery_installed` | Child list of a hub | `1` | A battery is fitted |
 | `battery` component | `getAppComponentList` | version 3 on a C460 | The device has the battery requests below |
@@ -81,7 +81,7 @@ Battery devices also announce components of their own in
 | Component | Models (version) | Meaning |
 |---|---|---|
 | `battery` | C460 (3), D230, TD21 | The battery requests below |
-| `noHubBatteryCam` | C460, TD21 | Unconfirmed: a battery camera that runs without a hub, as its name suggests |
+| `noHubBatteryCam` | C460, TD21 (1), reached directly; not listed by the D230 behind an H200 | Unconfirmed: a battery camera that runs without a hub, as its name suggests |
 | `batCamStatistics` | D230 (1) | Battery statistics, read with `getBatteryStatistic` |
 | `batCamOsd` | D230 (1) | Unconfirmed: the on-screen display of a battery camera, likely its battery level |
 | `aov`, `aovSupportHub` | C460 (1 each) | Unconfirmed: meaning (the name suggests always-on video, a continuous recording at a low frame rate, and its support behind a hub) |
@@ -108,7 +108,7 @@ discovery answer on UDP port 20004 (see [Sleep and wake-up](#sleep-and-wake-up))
 | `battery_overheated` | boolean | `false` | The battery is overheated | `basic_info`, hub child list |
 | `battery_temperature` | number (or numeric text) | °C, for example `12` or `3` | Temperature of the battery | Hub child list only (D230, C420 behind an H200) |
 | `battery_voltage` | number | millivolts, for example `3985` or `4022` | Voltage of the battery | Hub child list only |
-| `power_save_mode` | text | `on`, `off` | Whether power saving is set | `basic_info`, hub child list |
+| `power_save_mode` | text | `on`, `off`, `auto` (a C420 on 1.2.17 behind an H200) | Whether power saving is set; `auto` is the value `setBatteryPowerSave` writes to turn it on | `basic_info`, hub child list |
 | `power_save_status` | text | `on`, `off` | Whether power saving is active now | `basic_info`, hub child list, port 20004 |
 
 Charging values: only `NO`, `false` and `NORMAL` have been observed. `NO`
@@ -144,8 +144,9 @@ Other members of a battery device that relate to its power:
 | `anti_theft_status` | State of the anti-theft alarm (`antiTheft` component) |
 
 Unconfirmed: the exact meaning of `cam_uptime` (whether it restarts at each
-wake-up) and of `last_activity_timestamp`; two `getDeviceInfo` answers
-around a wake-up would confirm it.
+wake-up) and of `last_activity_timestamp`. A C420 on 1.2.17 behind an H200
+reported `cam_uptime` 9036 next to `uptime` 751607; two `getDeviceInfo`
+answers around a wake-up would confirm it.
 
 ## Battery requests
 
@@ -199,14 +200,15 @@ each read would confirm:
 
 ## Power saving
 
-`power_save_mode` tells whether power saving is set, `power_save_status`
-whether it is active now. Power saving is set by `setBatteryPowerSave`
-(`auto` for on). Unconfirmed: what power saving changes exactly (fewer
-wake-ups for detections and shorter clips are expected), how it combines
-with the operating mode, and whether `power_save_status` turns on by itself
-on a low battery when `power_save_mode` is `off`; `getDeviceInfo` and
-`getBatteryPowerSave` answers of a device on a low battery would confirm
-it.
+`power_save_mode` tells whether power saving is set (`on` or `auto`),
+`power_save_status` whether it is active now: a C420 on 1.2.17 behind an
+H200 reported `power_save_mode` `auto` with `power_save_status` `off`. Power
+saving is set by `setBatteryPowerSave` (`auto` for on). Unconfirmed: what
+power saving changes exactly (fewer wake-ups for detections and shorter
+clips are expected), how it combines with the operating mode, and whether
+`power_save_status` turns on by itself on a low battery when
+`power_save_mode` is `off`; `getDeviceInfo` and `getBatteryPowerSave`
+answers of a device on a low battery would confirm it.
 
 ## Sleep and wake-up
 
@@ -319,17 +321,16 @@ detection in `events_1` (256, event type 9, by the numbering above).
 
 The D235 and D260 doorbells run either on their battery or on the doorbell
 wiring. On the wiring they can be kept awake (`power` or `power_mode`
-`wired_always_on`). On battery they serve neither RTSP nor ONVIF, and on
-battery, or on the wiring without "always on", they sleep like any battery
-device.
+`wired_always_on`, or `W-ALWAYS-ON`). On battery they serve neither RTSP nor
+ONVIF, and on battery, or on the wiring without "always on", they sleep like
+any battery device. Wired and always on, a D235 still reports its battery
+(`battery_percent`, `battery_charging`, the `battery` component) and serves
+RTSP (from firmware 1.1.14 on).
 
-Unconfirmed: whether a hybrid doorbell wired and always on serves RTSP and
-ONVIF like a mains powered doorbell (a D235 was found without any ONVIF
-service), whether it still reports `battery_percent` and the `battery`
-component in that mode, and why a D235 in the "always on" mode stopped
-setting off automations until the mode was turned off; a `getDeviceInfo`
-and a `getAppComponentList` answer and a check of ports 554 and 2020 in
-each mode would confirm it.
+Unconfirmed: whether a hybrid doorbell wired and always on serves ONVIF (a
+D235 on firmware 1.2.3 was found without any ONVIF service), and why a D235
+in the "always on" mode stopped setting off automations until the mode was
+turned off; a check of port 2020 in each mode would confirm it.
 
 ## Integration behaviour
 
@@ -341,7 +342,12 @@ holds:
 
 - it lists the `battery` component;
 - its identity answer has a `battery_percent` member;
-- its `power` member is `BATTERY` (any case).
+- its `power` member is `BATTERY` (any case);
+
+unless its `power` or its `power_mode` member contains `ALWAYS` in any case
+(`W-ALWAYS-ON`, `wired_always_on`, `_ALWAYS_ON`): a hybrid doorbell kept
+awake on its wiring is not battery powered, whatever battery it reports
+(`_battery_powered`). It keeps its battery sensors.
 
 `TapoKasaDeviceInfo.streams` (in `custom_components/tapo_kasa/client/models.py`)
 is true only for a camera or doorbell that is not battery powered: it
@@ -353,15 +359,17 @@ Partially implemented, with these limits:
 
 - a device that reports its source only as `power_mode` `SOLAR`, without
   the component nor `battery_percent`, would be taken as mains powered;
-- a hybrid doorbell that reports its battery while it runs wired and
-  always on is taken as battery powered, and gets no stream, no ONVIF
-  events and the 10-minute refresh: the value `wired_always_on` of `power`
-  or `power_mode` is not considered;
-- the `noHubBatteryCam` component is not considered either;
-- the refresh interval of a device and its ONVIF access are set when the
-  entry is set up, and the still pace of its camera entity when the entity
-  is created: a change of power source takes full effect at the next
-  reload of the entry.
+- the `noHubBatteryCam` component is not considered.
+
+A hybrid doorbell wired and always on gets the RTSP streams, the ONVIF
+events, the clock setting and the 30-second refresh of a mains powered
+device. The stream, the events and the interval are set up with the entry,
+so a device reached directly whose power source changes while the entry
+runs has the entry reloaded once ("Reloading %s because it runs on its
+wiring", or "on its battery"; `_async_follow_power` in
+`custom_components/tapo_kasa/coordinator.py`); a change read while the
+entry is set up is that setup's own and reloads nothing. A device paired
+with a hub only changes its refresh interval.
 
 ### Setup
 
@@ -382,7 +390,9 @@ password costs a single login attempt of the device.
   (see [../../protocols/requests.md](../../protocols/requests.md)).
 - A read that times out, or whose session is lost, is tried once more
   (`DEFAULT_RETRIES` 1) on a new session, after a pause of 1 second
-  (`RETRY_PAUSE`), within the same refresh; a write is never sent twice. A
+  (`RETRY_PAUSE`), within the same refresh; a write is sent again only
+  when the device is known to have run nothing (see
+  [../../protocols/requests.md](../../protocols/requests.md#retries)). A
   first failure within two intervals of the last success keeps the last
   readings; a refresh that still fails makes the device unavailable until
   the next one, 10 minutes later: there is no faster retry. A battery

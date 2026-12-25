@@ -266,7 +266,10 @@ def test_login_reply_readers(
 async def test_login_step(
     session: ClientSession, aioclient_mock: AiohttpClientMocker
 ) -> None:
-    """Test one login request: its address, its body, its headers and its reply."""
+    """Test one login request: its address, its body, its headers and its reply.
+
+    A device of the camera dialect gets it on a connection of its own.
+    """
     reply = {"error_code": -40413, "result": {"data": {"sec_left": 0, "time": 9}}}
     aioclient_mock.post("https://192.0.2.10:443", json=reply)
     transport = EchoTransport(session, CONNECTION, CREDENTIALS, timeout=3.5)
@@ -281,13 +284,44 @@ async def test_login_step(
             == reply
         )
 
-    assert post.call_args.kwargs["timeout"] == 3.5
+    assert (post.call_args.kwargs["timeout"], post.call_args.kwargs["pooled"]) == (
+        3.5,
+        False,
+    )
     ((method, url, body, headers),) = aioclient_mock.mock_calls
     assert (method, str(url)) == ("POST", "https://192.0.2.10")
     assert loads(body) == {"method": "login", "params": {"username": "admin"}}
     assert b" " not in body
     assert headers["Accept"] == "application/json"
     assert headers["Content-Type"] == "application/json"
+    assert headers.getall("Connection") == ["close"]
+
+
+async def test_login_step_of_the_smart_dialect(
+    session: ClientSession, aioclient_mock: AiohttpClientMocker
+) -> None:
+    """Test that a login request of the SMART dialect leaves its connection open."""
+    aioclient_mock.post("http://192.0.2.10:80", json={"error_code": 0, "result": {}})
+    transport = EchoTransport(
+        session,
+        replace(
+            CONNECTION,
+            port=80,
+            https=False,
+            encryption=TapoKasaEncryption.TPAP,
+            dialect=TapoKasaDialect.SMART,
+        ),
+        CREDENTIALS,
+    )
+
+    assert await transport._async_login_step({}, {}) == {"error_code": 0, "result": {}}
+    assert await async_login_request(
+        session, "http://192.0.2.10:80", DISCOVER_PARAMS, headers={}, timeout=1
+    ) == {"error_code": 0, "result": {}}
+
+    assert [
+        headers.getall("Connection", []) for *_, headers in aioclient_mock.mock_calls
+    ] == [[], []]
 
 
 async def test_login_step_reply_that_cannot_be_used(

@@ -19,7 +19,7 @@ infrared hub) are described in [hubs.md](hubs.md) and
 | Model | Family | Dialect and transport | Status |
 |---|---|---|---|
 | D100C | `SMART.TAPOCHIME` | Smart dialect over KLAP version 2, plain HTTP on TCP port 80 | Supported |
-| D100C announcing TPAP (Unconfirmed, see [Quirks](#quirks)) | `SMART.TAPOCHIME` | TPAP on HTTP port 80 | Supported (the TPAP login of the smart dialect is Partially implemented) |
+| D100C announcing TPAP (seen on firmware 1.3.1, see [Quirks](#quirks)) | `SMART.TAPOCHIME` | TPAP on HTTP port 80 | Supported (the TPAP login of the smart dialect is Partially implemented) |
 | Other chimes (D230C, D325C) | Unconfirmed | Unconfirmed | Supported when they announce `SMART.TAPOCHIME` with KLAP, TPAP or AES; Unconfirmed otherwise |
 
 ## Identification
@@ -97,7 +97,7 @@ requests carry only their `method` and `params`:
   "params": {
     "requests": [
       {"method": "get_device_info"},
-      {"method": "get_chime_alarm_configure", "params": {"mac": "00-00-5E-00-53-25"}}
+      {"method": "get_chime_alarm_configure", "params": {"mac": "00005E005325"}}
     ]
   }
 }
@@ -112,8 +112,10 @@ The integration sends up to 5 requests per batch (`_RULES` in
 one when a chime refuses the batch. Answers are matched to requests by
 their `method`, so a batch never holds the same method twice: the ring
 settings of each paired doorbell (`get_chime_alarm_configure`) travel in
-different batches. Unconfirmed: the largest batch a chime accepts; a batch
-of 6 or more reads would confirm it.
+different batches. A D100C with one paired doorbell answers a batch of 5
+reads. Unconfirmed: the largest batch a chime accepts, and whether it
+answers a batch that holds `get_chime_alarm_configure` more than once, once
+per paired doorbell; a batch of 6 or more reads would confirm it.
 
 ## Requests
 
@@ -135,7 +137,7 @@ of the chime:
 | `hw_id`, `fw_id`, `oem_id` | text | Hardware, firmware and OEM identifiers (hexadecimal) |
 | `ssid` | text, Base64 of UTF-8 | Wi-Fi network |
 | `rssi` | number | Signal strength in dBm (negative) |
-| `signal_level` | number | Signal in bars, 0 to 3 |
+| `signal_level` | number | Signal in bars, 3 the strongest (below) |
 | `led_off` | number | `0` while the status LED is on, `1` while it is off |
 | `specs` | text | Regional variant of the hardware, for example `EU` |
 | `lang` | text | Language of the device, possibly empty |
@@ -143,27 +145,29 @@ of the chime:
 | `time_diff` | number | Offset from UTC in minutes |
 | `has_set_location_info` | boolean | Whether a location was set in the Tapo app |
 
-Unconfirmed: the range of `signal_level` (0 to 3 is the one of the other
-smart dialect devices; a D100C close to its access point reports 3); a
-`get_device_info` answer with a weak signal would confirm it.
+A D100C reports `signal_level` 3 at -24 dBm and 1 at -74 dBm. Unconfirmed:
+that 0 to 3 is the whole range; a `get_device_info` answer with a very weak
+signal would confirm it.
 
 ### Paired doorbells
 
 `get_pair_list`, without parameters, answers `mac_list`: the MAC addresses
 of the doorbells paired with the chime, in the order the chime keeps them,
-written the way the chime expects them back (upper case with dashes on the
-D100C). Pairing and unpairing are done in the Tapo app; no local request is
-known for them.
+written the way the chime expects them back (upper case without separators
+on a D100C on firmware 1.1.5, for example `00005E005325`, while its own
+`mac` has dashes). Pairing and unpairing are done in the Tapo app; no local
+request is known for them.
 
 ### Ring tones
 
 `get_support_alarm_type_list`, without parameters, answers `alarm_type_list`:
-the names of the tones the chime can play, which are also their
-identifiers. The D100C lists names such as `Doorbell Ring 1`,
-`Doorbell Ring 2`, `Doorbell Ring 3`, `Phone Ring`, `Alarm 1` and
-`Dripping Tap`. Unconfirmed: the complete list of a D100C, which may hold
-more `Doorbell Ring N` and `Alarm N` entries; the answer of a chime on a
-recent firmware would confirm it.
+the tones the chime can play, each entry being also the identifier of its
+tone. The tones of a D100C are numbered: a D100C on firmware 1.1.5 reports
+the tone of its paired doorbell as `3`, and takes a tone back written as
+text (`"3"`). The integration takes a tone or a volume given as a whole
+number as its text, so either JSON type works. Unconfirmed: the complete
+list of a D100C and the JSON type of its entries (numbered texts are
+expected); the answer of a chime would confirm it.
 
 ### Ring settings per doorbell
 
@@ -177,7 +181,7 @@ A chime keeps one ring setting per paired doorbell:
 | Member | JSON type | Range | Meaning |
 |---|---|---|---|
 | `on_off` | number | `1` or `0` | Whether the chime rings for that doorbell |
-| `type` | text | a name of `alarm_type_list` | Tone played for that doorbell |
+| `type` | text | an entry of `alarm_type_list` | Tone played for that doorbell |
 | `volume` | text | `"1"` to `"15"` | Volume, 15 the loudest |
 | `duration` | number | `0`, or `5` to `30` | Duration of the ring in seconds, `0` standing apart (below) |
 | `mac` | text | | The doorbell; Unconfirmed whether a chime includes it in its answer |
@@ -194,14 +198,14 @@ several firmware versions would confirm it.
 `play_alarm` plays a tone at once, with no doorbell involved:
 
 ```json
-{"method": "play_alarm", "params": {"alarm_duration": 0, "alarm_type": "Doorbell Ring 1", "alarm_volume": "15"}}
+{"method": "play_alarm", "params": {"alarm_duration": 0, "alarm_type": "3", "alarm_volume": "15"}}
 ```
 
-`alarm_duration` is a number of seconds, `alarm_type` a name of
-`alarm_type_list` and `alarm_volume` a text from `"1"` to `"15"`, the same
-types as the ring settings. The request names no doorbell. Unconfirmed:
-whether a duration of 1 to 4 seconds is refused as in the ring settings,
-and whether a running tone can be stopped by a request.
+`alarm_duration` is a number of seconds, `alarm_type` an entry of
+`alarm_type_list` written as text and `alarm_volume` a text from `"1"` to
+`"15"`, the same types as the ring settings. The request names no doorbell.
+Unconfirmed: whether a duration of 1 to 4 seconds is refused as in the ring
+settings, and whether a running tone can be stopped by a request.
 
 ### Status LED
 
@@ -212,13 +216,12 @@ and whether a running tone can be stopped by a request.
 
 The `get_led_info` / `set_led_info` pair of the other smart dialect devices
 (`led_rule` `always`, `never` or `night_mode`) is not the one the chime is
-known to use. Unconfirmed: a D100C sharing a doorbell with a second chime
-(an H100 hub paired with the same doorbell) answered `get_led_info` with
-`SCHEDULE_INDEX_ERROR` at every start, and whether a D100C answers
-`get_led_info` at all in other set-ups; a `get_led_info` read on a chime
-that is the only one of its doorbell would confirm it. Unconfirmed: that
-the chime applies `set_led_off`, since no write was read back; a
-`get_device_info` read after the write would confirm it.
+known to use. A D100C on firmware 1.1.6 sharing its doorbell with a second
+chime (an H100 hub) answered `get_led_info` with `SCHEDULE_INDEX_ERROR` at
+every start. Unconfirmed: whether a D100C that is the only chime of its
+doorbell answers `get_led_info`; a `get_led_info` read on such a chime
+would confirm it. The chime applies `set_led_off`, and reports the new
+state in `led_off`.
 
 ### Restart
 
@@ -253,7 +256,7 @@ would confirm it.
 
 | Request | Answer |
 |---|---|
-| `get_connect_cloud_state` | `status`, an integer. Unconfirmed: that `0` means the chime is connected to the vendor cloud, and the meaning of the other values; the integration shows `0` as connected |
+| `get_connect_cloud_state` | `status`, an integer: `0` while the chime is connected to the vendor cloud. Unconfirmed: the meaning of the other values; the integration shows `0` as connected |
 | `get_device_usage` | `{}` on a D100C |
 | `get_wireless_scan_info` | The Wi-Fi networks the chime sees |
 
@@ -374,9 +377,11 @@ of the chime; a press of the play button is not, since it changes nothing
 the chime reports, and a restart is followed by a new login at the next
 refresh.
 
-The two tone selects (`doorbell_ringtone` and `ring_tone`) offer the names
-of `alarm_type_list` in the order the chime gives them. Since the chime
-sends that list, at most the first 64 names are offered, and any name longer than 255 characters (the longest state Home Assistant keeps) is left out; a list cut either way is logged once at debug level (`_offered` in `custom_components/tapo_kasa/entity.py`).
+The two tone selects (`doorbell_ringtone` and `ring_tone`) offer the
+entries of `alarm_type_list` that are texts, in the order the chime gives
+them, and do not exist when the list holds none (`_listed` in
+`custom_components/tapo_kasa/select.py`). Since the chime sends that list,
+at most the first 64 names are offered, and any name longer than 255 characters (the longest state Home Assistant keeps) is left out; a list cut either way is logged once at debug level (`_offered` in `custom_components/tapo_kasa/entity.py`).
 
 ### Ring duration rule
 
@@ -393,9 +398,13 @@ The "Play chime" button (`play_chime` in
 `custom_components/tapo_kasa/button.py`) sends `play_alarm`:
 
 1. It starts from the settings of the first paired doorbell, in the order of
-   the pair list, whose settings are complete: `type` text, `volume` text or
-   number, `duration` number (`_ringtone`). Its parameters are
-   `{"alarm_duration":<duration>,"alarm_type":<type>,"alarm_volume":"<volume>"}`.
+   the pair list, whose settings are complete: `type` and `volume` each a
+   non-empty text or a whole number, which is taken as its text (a JSON
+   `true` or `false` is neither), and `duration` a whole number
+   (`chime_ringtone` and `chime_text` in
+   `custom_components/tapo_kasa/client/catalog.py`). Its parameters are
+   `{"alarm_duration":<duration>,"alarm_type":"<type>","alarm_volume":"<volume>"}`,
+   the tone and the volume always sent as texts.
 2. The parameter entities override them when they hold a value
    (`_RING_MEMBERS`): `ring_tone` as text, `ring_volume` as text,
    `ring_duration` as a number.
@@ -466,14 +475,13 @@ alone and the `time_sync` option does not apply to it.
 
 ## Quirks
 
-- **HTTP 403 at login**: Unconfirmed: a D100C on firmware 1.3.1, or after
-  some time of use, answers `/app/handshake1` with HTTP 403, and one
-  discovery answer of such a chime announced `encrypt_type` `TPAP` with
-  `http_port` 80 and `lv` 2; a reset of the chime, or turning the
-  Third-Party Compatibility option of the Tapo app off and on and
-  restarting the chime, brought KLAP back. A discovery answer and a
-  handshake1 of a D100C on 1.3.1, before and after the remedy, would confirm
-  it. The integration drives a chime that announces TPAP with the TPAP
+- **HTTP 403 at login**: a D100C on firmware 1.3.1 answers
+  `/app/handshake1` with HTTP 403 and announces `encrypt_type` `TPAP` with
+  `http_port` 80 and `lv` 2. Unconfirmed: that a reset of the chime, or
+  turning the Third-Party Compatibility option of the Tapo app off and on
+  and restarting the chime, brings KLAP back; a discovery answer and a
+  handshake1 of a D100C on 1.3.1 after the remedy would confirm it. The
+  integration drives a chime that announces TPAP with the TPAP
   login (`async_probe` in `custom_components/tapo_kasa/client/probe.py`),
   and identifies a chime again when it refuses its stored scheme. A 403 at
   handshake1 or handshake2 raises `TapoKasaCompatibilityError`
@@ -486,7 +494,10 @@ alone and the `time_sync` option does not apply to it.
   them.
 - **Base64 texts**: `nickname` and `ssid` are Base64 of UTF-8.
 - **No doorbell names**: the chime only knows its doorbells by their MAC
-  addresses.
+  addresses, which a D100C on firmware 1.1.5 lists in upper case without
+  separators, while it gives its own `mac` with dashes.
+- **Numbered tones**: the tones of a D100C are numbered (`3`), and the
+  chime takes a tone back written as text.
 - **LED**: the chime keeps an `led_off` flag, the reverse of an LED state,
   and is not known to use the `led_rule` requests of the other smart
   dialect devices.
@@ -497,10 +508,11 @@ alone and the `time_sync` option does not apply to it.
 
 - Whether chimes other than the D100C (D230C, D325C) speak the same dialect
   and requests.
-- Whether a chime keeps a KLAP session for 24 hours, and the largest batch
-  it accepts.
-- The range of `signal_level`.
-- The complete `alarm_type_list` of a D100C on recent firmware.
+- Whether a chime keeps a KLAP session for 24 hours, and whether it answers
+  a batch of 6 or more reads.
+- Whether `signal_level` takes values beyond 1 to 3 (0 to 3 is expected).
+- The complete `alarm_type_list` of a D100C and the JSON type of its
+  entries (numbered texts are expected).
 - Whether `get_chime_alarm_configure` answers carry the `mac` member, and
   whether every firmware version answers these requests with the same
   members.
@@ -510,10 +522,10 @@ alone and the `time_sync` option does not apply to it.
   window, and the status values of `get_fw_download_state` other than 0, 2
   and 3.
 - The request of the silent hours (do not disturb) of a chime.
-- When and why a D100C switches from KLAP to TPAP, and whether its HTTP
-  403 at handshake1 always comes with that switch.
-- Whether a D100C answers `get_led_info` (`SCHEDULE_INDEX_ERROR` was seen
-  on a chime that shares its doorbell with a second chime), and whether it
-  applies `set_led_off`.
+- Why a D100C on firmware 1.3.1 switches from KLAP to TPAP, and whether
+  the remedy always brings KLAP back.
+- Whether a D100C that is the only chime of its doorbell answers
+  `get_led_info`.
 - Whether `fw_download` behaves on a D100C as on the other smart dialect
-  devices, and the values of `get_connect_cloud_state.status` other than 0.
+  devices, and the values of `get_connect_cloud_state.status` other than 0
+  (connected).

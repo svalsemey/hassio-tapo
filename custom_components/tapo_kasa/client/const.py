@@ -1,8 +1,8 @@
 """Constants of the Tapo / Kasa client.
 
-Ports, time limits, size bounds and device error codes shared by the
-modules of the client. This module imports nothing from the package, so
-every other module can rely on it.
+Ports, time limits, size bounds, the secret the firmware shares and device
+error codes used by the modules of the client. This module imports nothing
+from the package, so every other module can rely on it.
 
 The error codes are the integers a device returns in the error_code member of
 its answers. Only the codes the client reacts to are named here; any other
@@ -88,6 +88,16 @@ ONVIF_PORT: Final = 2020
 # TCP port of the media service that carries recordings, live video and
 # two-way audio.
 MEDIA_PORT: Final = 8800
+
+# Secret every firmware shares, the same on every device: it stands for the
+# password in the key of the media a device announces without an account,
+# and it is the password of one of the accounts built into the KLAP login.
+FIRMWARE_SECRET: Final = "TPL075526460603"
+
+# Codes by which the media service refuses a stream while it is busy with
+# others: too many requests, too many clients, recording session occupied and
+# recording sessions all in use.
+MEDIA_BUSY_CODES: Final = frozenset({-52405, -52407, -52417, -52435})
 
 # First login generation of the camera dialect whose firmware speaks the
 # challenge and digest login, announced as text in the first request of that

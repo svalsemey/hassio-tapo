@@ -32,23 +32,25 @@ and the code organisation in [architecture.md](../integration/architecture.md).
 | Mains camera or doorbell reached directly (C100, C200, C210, C220, C520WS, D130…) | Yes | Yes | Yes | Yes, with a memory card | Supported |
 | Dual-lens camera (C246D…) | Yes, four paths | Yes | Yes | Yes | Supported |
 | Battery camera or doorbell reached directly (C410, C425, C460, D210, D230…) | No | No | Yes, wakes the device | Yes | Supported (stills, recordings, speaker; no live video) |
-| Hybrid doorbell (D235, D260) | Unconfirmed when wired | Unconfirmed: absent on the D235; not known on a wired D260 | Yes | Yes | Supported as a battery device when it lists the `battery` component |
+| Hybrid doorbell (D235, D260) | On battery, no; wired and always on, yes on a D235 from firmware 1.1.14 (Unconfirmed: the D260) | No on battery; Unconfirmed when wired and always on (a D235 on 1.2.3 was found without it) | Yes | Yes | Supported: as a battery device on battery, as a mains device wired and always on |
 | Camera or doorbell paired with a camera hub | No | No | Yes, through the hub | Yes, through the hub | Supported (stills, recordings, speaker; no live video) |
 | Camera hub (H200 family) | No video of its own | No | Relays for its children | Relays for its children | Supported |
 
 A device is classed as battery powered when it lists the `battery` component,
-reports `battery_percent`, or reports `power` as `BATTERY`
-(`custom_components/tapo_kasa/client/device.py`, `_info`). The property
+reports `battery_percent`, or reports `power` as `BATTERY`, unless its
+`power` or `power_mode` contains `ALWAYS` (a hybrid doorbell kept awake on
+its wiring, `W-ALWAYS-ON` or `wired_always_on`)
+(`custom_components/tapo_kasa/client/device.py`, `_battery_powered`). The property
 `TapoKasaDeviceInfo.streams` in `custom_components/tapo_kasa/client/models.py`
 is true only for a lensed device (camera or doorbell) that is not battery
 powered; the camera platform adds the condition that the device is reached
 directly, not through a hub (`custom_components/tapo_kasa/camera.py`,
 `_streams`).
 
-Unconfirmed: whether a hybrid doorbell running on its wired supply
-(`power_mode` `wired_always_on`) opens RTSP and ONVIF. A diagnostics file of a
-wired D235 or D260 with the camera account set, and a test of port 554 on it,
-would confirm it.
+A D235 wired and always on serves RTSP from firmware 1.1.14 on. Unconfirmed:
+whether a D260 does, and whether a hybrid doorbell wired and always on
+serves ONVIF; a diagnostics file of such a doorbell with the camera account
+set, and a test of ports 554 and 2020 on it, would confirm it.
 
 ## RTSP
 
@@ -217,16 +219,19 @@ WWW-Authenticate: Digest realm="TP-LINK IP-Camera", qop="auth", nonce="a1b2c3d4e
 
 | Parameter | Meaning |
 |---|---|
-| `realm` | Always `TP-LINK IP-Camera` |
+| `realm` | `TP-LINK IP-Camera` on most devices, `TP-Link IP-Camera` on a C500 on 1.3.5; a client echoes it as received (`_authorization` does) |
+| `algorithm` | `MD5` on cameras (a C500 on 1.3.5 names it); `SHA-256` on a camera hub that serves the request shape of [Recordings stored on a camera hub](#recordings-stored-on-a-camera-hub) (an H200 on 1.7.5). The integration does not read it and always answers with MD5 |
 | `qop` | `auth` |
 | `nonce` | 32 hexadecimal characters, new per connection |
 | `opaque` | Echoed back when present |
 | `encrypt_type` | `3` announces that the secret is the SHA-256 form of the password; absent otherwise |
 
-Some firmware sends a body `HTTP ERROR 401` after the head without announcing
-it with `Content-Length`; those bytes then precede the next status line. The
+The status lines are not always HTTP/1.1: a C500 on 1.3.5 answers
+`HTTP/1.0 401 Unauthorized`, with a `Server: Streamd` header. Some firmware
+sends a body `HTTP ERROR 401` after the head without announcing it with
+`Content-Length`; those bytes then precede the next status line. The
 integration's `_status` skips everything before `HTTP/` when it reads a
-status line.
+status line, and accepts any HTTP version there.
 
 **Hashed password.** The secret is a hash of the **TP-Link account
 password** (the cloud account the device is bound to), written in upper-case
@@ -320,14 +325,18 @@ vector (the chaining restarts at every part). The integration decrypts with
 
 **Encryption with a device secret.** A `Key-Exchange` with
 `username="none"` announces media encrypted with a fixed secret of the
-firmware instead of the password: `key = MD5(key_nonce ":" <firmware secret>)`
-and `iv = MD5("none:" key_nonce)`. The integration does not know the secret:
-`_key_exchange` returns no cipher, and any part marked encrypted then raises
-`TapoKasaUnsupportedError`. Status: **Not implemented**.
+firmware instead of the password. The firmware secret is the text
+`TPL075526460603`: `key = MD5(key_nonce ":TPL075526460603")` and
+`iv = MD5("none:" key_nonce)`. The integration derives this key:
+`_key_exchange` in `custom_components/tapo_kasa/client/media.py` takes the
+secret `FIRMWARE_SECRET` (`client/const.py`) in place of the hashed password
+when the key exchange names the account `none` (`_NO_ACCOUNT`), and the
+hashed password accepted at login for any other account; the key and the
+vector come from `_media_cipher` either way. A padding that does not check
+out raises `TapoKasaAuthError` with either secret. Status: **Implemented**.
 
-Unconfirmed: which firmware and settings make a device announce `none`, and
-the value of the firmware secret. A capture of such a key exchange together
-with a known plaintext would confirm both.
+Unconfirmed: which firmware and settings make a device announce `none`; a
+capture of such a key exchange would tell.
 
 ### Multipart framing
 
@@ -367,8 +376,8 @@ Content-Length: 65
 {"type":"notification","params":{"event_type":"stream_sequence"}}
 ```
 
-**Parts sent by the device.** The device writes its boundary, then a head
-ended by an empty line, then the body:
+**Parts sent by the device.** The device writes a delimiter line, `--`
+followed by its boundary, then a head ended by an empty line, then the body:
 
 | Header | Values | Meaning |
 |---|---|---|
@@ -384,10 +393,10 @@ decrypts when `X-If-Encrypt` is `1`, and parses a JSON body. The stream id is
 taken from `params.session_id` of a JSON body first, then from
 `X-Session-Id`.
 
-Unconfirmed: whether the device's delimiter line is the bare boundary
-`--device-stream-boundary--` or the boundary prefixed with `--`. The
+The device's delimiter line is the boundary prefixed with `--`, that is
+`----device-stream-boundary--`, as for the parts of the client. The
 integration searches for the boundary text inside the line, which matches
-both; a raw capture would settle it.
+it.
 
 ### Requests, responses and notifications
 
@@ -442,7 +451,12 @@ acknowledgements would confirm it.
 | `-52435` | Playback sessions full | Busy, as above |
 | any other | Refused request (a thumbnail that does not exist, an invalid time) | Raised, except for a thumbnail, which gives no image |
 
-The busy codes are `_BUSY_CODES` in `custom_components/tapo_kasa/client/media.py`.
+The busy codes are `MEDIA_BUSY_CODES` in
+`custom_components/tapo_kasa/client/const.py`. A refused password is never
+taken as a refusal of an image: it is raised for a thumbnail as well. The
+speaker media player turns a busy code into the translated error
+`media_player_busy` (a device that cannot serve the speaker next to its
+other streams).
 
 ### Channels
 
@@ -494,6 +508,10 @@ last JPEG received before `finished`; no image raises
 Unconfirmed: whether `channels` `[1]` gives a still of the second lens of a
 dual-lens camera. The integration always asks `[0]` and lets the second-lens
 cameras take their stills from their RTSP stream.
+
+Unconfirmed: a C200 on 1.3.17 does not answer the snapshot request within
+4 s, while a frame of its RTSP stream comes in about 0.3 s; repeated
+snapshot requests to such a device would confirm it.
 
 ### Recording thumbnail
 
@@ -585,7 +603,10 @@ The device streams encrypted `video/mp2t` parts without end. Every lens of
 a dual-lens camera comes as its own video stream inside the same transport
 stream, next to the microphone audio; the video is H.264 (H.265 on 4K
 models) and the audio G.711. This is the only live video of battery devices
-and of cameras paired with a hub.
+and of cameras paired with a hub. Unconfirmed: a battery C425 on 1.2.4
+streams 2560x1440 for `HD` and 1280x720 for `VGA`, both H.264 next to 8 kHz
+A-law audio, and wakes up for it; a capture of both resolutions would
+confirm it.
 
 Integration: `async_live(hd=True)` builds the request and yields the
 decrypted payloads, but nothing calls it. Status: **Not implemented** in
@@ -609,10 +630,15 @@ G.711 A-law in packetised elementary streams (see
 [The speaker stream](#the-speaker-stream)). The device plays what it
 receives and keeps its speaker until the connection is closed.
 
-Integration: `async_talk(frames)`:
+Integration: `async_talk(frames)` runs under a lock of its own (`_talk_lock`),
+on a connection of its own (`_talk`) opened for each playback and closed at
+its end, next to the connection the other operations share, so that it never
+waits for a recording being downloaded, a still or a thumbnail:
 
-1. sends the request on the `_TALK` channel, then the tables from
-   `talk_header()`;
+1. sends the request on the `_TALK` channel and waits for the response; a
+   refusal, such as a busy code, is raised then, before any audio is asked
+   for, since the audio iterator is first read once the device accepted the
+   playback; then sends the tables from `talk_header()`;
 2. regroups the audio into frames of 320 bytes (40 ms, `_TALK_FRAME`), the
    last one shorter;
 3. sends each frame as one PES when its playback time is less than 0.2 s
@@ -761,17 +787,28 @@ it sends no heartbeat and no stop request (`_query`, `_authorization` in
 - No stop request is known on cameras: the integration ends a live preview,
   a talk or a download by closing the connection. The newer shape of hub
   transfers has one (`do` with `stop`).
+- A device serves a talk session on a second connection while a live
+  preview runs on the first. Unconfirmed: whether every device does so next
+  to a download or a snapshot; one that cannot refuses the talk with a busy
+  code.
 - A device serves a few media clients at a time and few playback sessions
   (codes `-52407`, `-52417`, `-52435`). The Tapo app holds the media port
   while it shows the device; the playback client identifiers are a small
   pool too (see `getUserID`).
 
-The integration keeps **one connection per device at a time**:
-`TapoKasaMediaSession` holds an `asyncio.Lock` per session, every operation
-runs under it, and an iterator holds it until it ends or is closed. The
-connection is reused for the next operation of the same channel when the
-device left it in a known state, and aborted when a stream was abandoned or
-failed. Leaving the session's context closes the connection.
+The integration keeps **at most two connections per device**: one that
+stills, thumbnails, recordings and the live preview share, and one of the
+speaker. `TapoKasaMediaSession` holds an `asyncio.Lock` for the shared
+connection, every operation on it runs under it, and an iterator holds it
+until it ends or is closed. That connection is reused for the next operation
+of the same channel when the device left it in a known state, replaced for
+another channel (the firmware binds a connection to the media type of its
+first request), and aborted when a stream was abandoned or failed. The
+speaker runs under a lock of its own (`_talk_lock`), on a connection opened
+for each playback and closed at its end, since the device keeps its speaker
+until then. Leaving the session's context closes both connections; the only
+task of the session, which reads the device while the speaker plays,
+belongs to that playback.
 
 ### Time limits and bounds of the integration
 
@@ -791,7 +828,6 @@ failed. Leaving the session's context closes the connection.
 | Device silent beyond the time limit | `TapoKasaTimeoutError` |
 | Connection closed or broken | `TapoKasaConnectionError` |
 | Malformed or oversized answer | `TapoKasaResponseError` |
-| Media encrypted with a key the client cannot derive | `TapoKasaUnsupportedError` |
 
 Nothing received from the device, no hash, nonce or key, is logged.
 
@@ -900,9 +936,9 @@ packets:
 The next frame starts with PTS 3600 (`21 00 01 1c 21`) and continuity
 counter 2.
 
-Unconfirmed: whether the device reads the PTS at all, or plays the samples
-as they arrive; a test with a PTS counted in samples instead of 90 kHz ticks
-would tell.
+The device plays a speaker stream whose PTS counts 90 kHz ticks as well as
+one whose PTS counts 8 kHz samples. Unconfirmed: whether it reads the PTS at
+all, or plays the samples as they arrive.
 
 ## Recordings search
 
@@ -929,7 +965,7 @@ the media session `download` requests.
 |---|---|---|
 | `-71101` | Every identifier in use (a download in progress causes it) | Asked once more |
 | `-71102` | Identifier "employed" by another client. Unconfirmed: answered while the Tapo app holds the media port | Not handled: raised, shown as the generic refusal |
-| `-71103` | Identifier no longer accepted (answered by the day search) | New identifier, search sent again once |
+| `-71103` | Identifier no longer accepted (answered by the day search) | New identifier, search sent again once, then the identity of the client (`player_id`, see [Identity of the client](#identity-of-the-client)) |
 
 ### Days with recordings
 
@@ -963,6 +999,26 @@ search and answers an empty list beyond about 10 s, so that a search
 from 2000 could come back empty on a hub. A timed search over growing ranges
 on an H200 would confirm it; asking month by month (`async_month_days`)
 would avoid it.
+
+### Identity of the client
+
+A day search names the playback client either by `id`, the playback client
+identifier above, or by `player_id`, an identity the client chooses. The
+integration tries, in turn (`_IDENTITIES` in `client/recordings.py`):
+
+1. `id` with the identifier kept (`KEPT`);
+2. `id` with a new identifier asked with `getUserID` (`RENEWED`), after
+   `-71103` or `-71105` on the identifier kept;
+3. `player_id` (`PLAYER`), after `-71103` on the new identifier: the 32
+   hexadecimal digits, without hyphens, of the random UUID the media session
+   of the device carries (`TapoKasaMediaSession.player`, handed to
+   `TapoKasaRecordings` by the coordinator; a listing given none draws its
+   own).
+
+A device that took `player_id` in its latest day search (`_by_player`) is
+searched with it first, then with `id` kept and renewed. `-71105` with an
+identity other than the identifier kept, or on a later window, is no result:
+that identity is the one the device took.
 
 ### Recordings of a day, camera reached directly
 
@@ -1016,8 +1072,8 @@ most 20 windows (`_MAX_PAGES`).
 
 | Code | Meaning | Integration (`_async_page`) |
 |---|---|---|
-| `-71103` | Identifier refused | New identifier, search sent again once, then raised |
-| `-71105` | Search failed: no recording that day, or an identifier the device dropped | First window: new identifier and search again, then the day is empty; later window: end of the list |
+| `-71103` | Identifier refused | Next identity of the client (see [Identity of the client](#identity-of-the-client)); raised once none is left |
+| `-71105` | Search failed: no recording that day, or an identifier the device dropped | First window with the identifier kept: new identifier and search again; with any other identity, the day is empty (then searched by Unix times for a camera reached directly, see below); later window: end of the list |
 
 **Day selection.** A day search also selects that day for the media
 session: a device sends nothing of a recording before the day that holds it
@@ -1025,21 +1081,33 @@ was searched.
 
 **Daylight saving time.** On the autumn change day some cameras (C100,
 C200, C211, C510W) answer `-71105` to `searchVideoOfDay` for a day that
-`searchDateWithVideo` lists, while a `searchVideoWithUTC` over the 25-hour
-local day returns the whole day. The integration uses the date form for a
-camera reached directly, so that day comes out empty on those models
-(**Partially implemented**).
+`searchDateWithVideo` lists. A `searchVideoWithUTC` over the 25-hour local
+day returns the whole day on a C510W on 1.3.4 that names the client by
+`player_id` (136 recordings). Unconfirmed: that it does on the other models;
+the same search on a C211 on 1.2.7 would tell. The integration searches a
+day by its date for a camera reached directly, and a first window that finds
+nothing by the date is searched once more by Unix times (`_async_span`), over
+the local day from midnight to one second before the next midnight, with the
+identity the device took: `-71105` again gives an empty day without any log,
+any other refusal an empty day logged at debug level ("Search of a day by
+Unix times refused, the day is listed without recordings: %s"); refused
+credentials, a lost session and a busy device are raised (**Implemented**).
 
-**Playback component version 6.** Devices whose `playback` component is
-version 6 (a C510W on 1.3.4, an H200 from 1.3.6) refuse the `id` form with
-`-71103`, also after a new identifier; the search then names the client by
-`player_id` in place of `id`, and the answer spells the type `video_type`, as
-a string. An H200 takes a version 4 UUID with hyphens, the form of the media
-session's `player_id`. The integration always sends `id`: the search fails on
-such devices (**Not implemented**). Unconfirmed: the form a C510W on 1.3.4
-takes (32 hexadecimal characters, a UUID without its hyphens, rather than
-the hyphenated form), and whether the search must use the same value as the
-media session; searches with both forms on a C510W 1.3.4 would confirm it.
+**Playback component version 6.** Some devices whose `playback` component
+is version 6 (a C510W on 1.3.4) refuse the `id` form of both day searches
+with `-71103`, also after a new identifier; the search then names the client
+by `player_id` in place of `id`, and the answer spells the type
+`video_type`, as a string. The integration falls back on `player_id` as
+described in [Identity of the client](#identity-of-the-client)
+(**Implemented**), with the UUID of the media session written as 32
+hexadecimal digits. Unconfirmed: that a C510W on 1.3.4 takes 32 hexadecimal
+characters of the client's choice, while a C500 on 1.3.5, whose `playback`
+component is version 6 as well, and an H200 on 1.7.7 for a paired D230
+answer the `id` form; whether a C510W also takes the hyphenated form, and
+whether the search must use the same value as the media session; searches
+with both forms would confirm it. The search an
+H200 runs for the Wi-Fi cameras it stores names the client by `player_id`,
+a version 4 UUID with hyphens (see below).
 
 **Wi-Fi cameras stored on a hub.** An H200 searches the recordings it keeps
 for a Wi-Fi camera on the hub itself, with `child_device_id` and `player_id`
@@ -1093,10 +1161,12 @@ runtime data of the config entry, creates on first use one
 | Member | Content |
 |---|---|
 | `session` | `TapoKasaMediaSession(entry host, entry password, child_id=...)`. The password is the TP-Link account password of the entry (`CONF_PASSWORD`). `child_id` is the device id of a camera paired with a hub, whose session then goes to the hub at the entry host; `None` for a device reached directly |
-| `recordings` | `TapoKasaRecordings(device, time_zone)`, which keeps the playback client identifier; its time zone follows the latest `TIMEZONE` read |
+| `recordings` | `TapoKasaRecordings(device, time_zone, player=session.player)`, which keeps the playback client identifier and names the client by the identity of the session when the device asks for `player_id`; its time zone follows the latest `TIMEZONE` read |
 
 Every user of a device's media service (camera stills, the recording view,
-the speaker) shares that session, hence that single connection and its lock.
+the speaker) shares that session: the stills and the recording view take
+turns on its shared connection and lock, and the speaker plays on a
+connection of its own.
 The sessions are left when the entry unloads; a call after that raises a
 translated `HomeAssistantError` (`media_closed`).
 
@@ -1120,6 +1190,12 @@ translated `HomeAssistantError` (`media_closed`).
   wakes it; a mains device has no minimum interval. After a failure the
   device is not asked again for 1 minute (`_STILL_RETRY`), and a refused
   password does not start the reauthentication of the entry.
+- A streaming camera whose device did not deliver 3 stills in a row in time
+  (`_STILL_FAILURES`) takes its stills from its stream without asking the
+  device for 1 hour (`_STREAM_STILLS`), logged at debug level ("The device
+  of %s did not deliver %s stills in a row in time, the stills of the camera
+  come from its stream until %s"); after that hour a single failure more
+  starts it again, and a still delivered clears the count.
 
 Status: **Implemented**. The snapshot is 640x360 whatever the stream; a
 full-resolution still of a streaming camera only comes from its stream
@@ -1146,7 +1222,8 @@ device still).
 - Resolving a recording gives `PlayMedia("/api/tapo_kasa/recordings/...mp4",
   "video/mp4")`; Home Assistant signs the URL for the player.
 - Translated errors: `recordings_invalid_identifier`, `recordings_unavailable`,
-  `recordings_in_progress` (a recording that ended less than 60 s ago),
+  `recordings_in_progress` (a recording that may still be written, see
+  [Recording view](#recording-view)),
   `recordings_none` (no day with recordings), `recordings_unknown` (a span
   the device no longer lists), `recordings_unsupported` (no playback
   service); other client failures use the generic error translations.
@@ -1173,14 +1250,28 @@ GET /api/tapo_kasa/recordings/{entry_id}/{device_id}/{day}/{start}/{end}.{mp4|jp
 |---|---|
 | 200 | File served from the cache, with range requests |
 | 404 | Unknown entry or device, a device without recordings, a recording the device does not list for that day, or no thumbnail |
-| 409 | MP4 of a recording that ended less than 60 s ago (`_RECORDING_MARGIN`) |
+| 409 | MP4 of a recording that may still be written and is not cached yet; a cached file is served without that check |
 | 502 | The device failed (client error, logged as a warning for MP4 only) |
 | 503 | A thumbnail asked while a recording or a listing waits for the same device, or an entry unloading meanwhile |
 | 500 | ffmpeg failed to convert |
 
-**Turns.** A device serves one media connection and sends only the day it
-searched last, so everything that reads its card takes turns on one lock per
-device (`_DeviceState`). Downloads and listings are urgent; a thumbnail
+**Recording in progress.** A device lists a recording before it closes it.
+A recording may still be written (`recording_in_progress`,
+`async_in_progress`) when its end, read on the device clock and moved back
+by the offset of that clock, is less than 60 s (`_RECORDING_MARGIN`) before
+the time of Home Assistant. The offset is the device clock
+(`getClockStatus`, `system.clock_status.seconds_from_1970`, read at once
+with `async_read_now`) minus the clock of Home Assistant; it stands for 300 s
+(`_OFFSET_LIFETIME`) per device, then the clock is read again. A device whose
+clock cannot be read gets an offset of 0, which is logged once per entry at
+debug level ("Clock of %s not read (%s), its recordings are judged by the
+clock of Home Assistant"). The clock offset ONVIF measures is not used.
+
+**Turns.** A device sends only the day it searched last and serves few
+playback sessions at a time, and the integration keeps one shared media
+connection per device, so everything that reads its card takes turns on one
+lock per device (`_DeviceState`); the speaker plays on a connection of its
+own. Downloads and listings are urgent; a thumbnail
 whose turn comes while an urgent request waits is refused with 503, and the
 browser asks for it again later. Thumbnails of a day reuse the listing the
 media source has just read for 60 s (`_LISTING_LIFETIME`); a download always
@@ -1239,12 +1330,22 @@ reports `audio_config.speaker.volume` (`getAudioConfig`):
 - One second of A-law silence (`0xD5` × 8000, `_LEAD_IN`) precedes the
   audio, as the device needs it to wake its speaker; a battery C425 needs
   between 1 and 2 s.
-- The audio goes to `session.async_talk`. The playback runs as a background
-  task of the entry; a new playback, `stop` and the removal of the entity
-  end it with its ffmpeg process.
+- The audio goes to `session.async_talk`, on the speaker's own connection,
+  so a recording being downloaded or a still being taken does not hold it
+  back. The playback runs as a background task of the entry; a new playback,
+  `stop` and the removal of the entity end it with its ffmpeg process.
+- `play_media` returns once the device accepted the playback, or once the
+  playback was stopped before: a refusal raises its translated error once
+  the playback ended, `media_player_busy` for a busy code
+  (`MEDIA_BUSY_CODES`), the translation of the client error otherwise. A
+  failure after the acceptance is logged as a warning ("%s stopped playing
+  on its speaker: %s"), since nobody waits for the playback then. Neither a
+  refused password nor media the client cannot decrypt starts the
+  reauthentication or the reload of the entry.
 - Translated errors: `media_player_enqueue` (enqueue is not supported),
   `media_player_unsupported_url`, `media_player_ffmpeg_failed`,
-  `media_player_unreadable_media`, `media_player_removed`.
+  `media_player_unreadable_media`, `media_player_removed`,
+  `media_player_busy`.
 
 The music player of baby monitors (`TapoKasaMusicPlayer`, key
 `music_player`) drives the device's own tracks over the control channel and
@@ -1260,20 +1361,20 @@ Status: **Implemented**.
 | RTSP transport option and wall-clock timestamps | Same | Implemented | `camera.py` `stream_options` |
 | Live video of battery devices and hub children (media `preview`) | Battery cameras and doorbells, hub children | Not implemented (`async_live` exists, unused) | `client/media.py` |
 | Snapshots from the media service | Every lensed device | Implemented | `camera.py` `_async_take_still` |
-| Full-resolution stills | Streaming cameras | Partially implemented: from the stream only when the 640x360 device still fails or times out | `camera.py` |
+| Full-resolution stills | Streaming cameras | Partially implemented: from the stream only when the 640x360 device still fails or times out, and for 1 hour after 3 device stills in a row not delivered in time | `camera.py` |
 | Recordings browsing | Lensed devices with `playback` | Implemented | `media_source.py` |
 | Recording download and MP4 conversion | Same | Implemented | `media_view.py` |
 | Second lens in downloaded recordings | Dual-lens cameras | Partially implemented: first video stream only | `media_view.py` `_remux_command` |
 | Recording thumbnails | Detection recordings | Implemented | `media_view.py` `_async_capture` |
 | Real-time `playback` (fallback for hubs whose `download` sends nothing) | H200 1.7.7 and similar | Not implemented | — |
 | Newer hub transfer shape (`type=download`, SHA-256 digest over path and query, `dev_id`, heartbeat, `stop`) | H200 1.7.5 and later firmware | Not implemented | `client/media.py` `_query`, `_authorization` |
-| Search with `player_id` (`playback` version 6) | C510W 1.3.4, H200 from 1.3.6 | Not implemented | `client/recordings.py` |
+| Search with `player_id` (`playback` version 6) | C510W 1.3.4 | Implemented: after `-71103` on the identifier kept and on a new one | `client/recordings.py` `_async_page` |
 | Recordings an H200 keeps for Wi-Fi cameras (`child_device_id`) | H200 from 1.6 | Not implemented | — |
-| Day search over the UTC span for a camera reached directly (daylight saving day) | C100, C200, C211, C510W | Partially implemented (hub children only) | `client/recordings.py` `_search` |
+| Day search over the UTC span for a camera reached directly (daylight saving day) | C100, C200, C211, C510W | Implemented: once more by Unix times when the search by date finds nothing on its first window | `client/recordings.py` `_async_span` |
 | `-71102` (identifier held by the Tapo app) | All | Not implemented | `client/recordings.py` |
-| Speaker (talk) | Every lensed device with a speaker | Implemented | `media_player.py` `TapoKasaSpeaker` |
+| Speaker (talk), on a connection of its own | Every lensed device with a speaker | Implemented | `media_player.py` `TapoKasaSpeaker`, `client/media.py` `async_talk` |
 | Two-way audio from the browser | — | Not implemented | — |
-| Media encrypted with the firmware secret (`username="none"`) | Unconfirmed | Not implemented | `client/media.py` `_key_exchange` |
+| Media encrypted with the firmware secret (`username="none"`) | Unconfirmed | Implemented | `client/media.py` `_key_exchange` |
 | Login without challenge (device without cloud account) | C101 1.5.7 | Not implemented | `client/media.py` `_async_login` |
 | MJPEG or transcoded streams | — | Not implemented (the stream integration plays the source) | — |
 
@@ -1317,10 +1418,11 @@ Digest username="admin",realm="TP-LINK IP-Camera",uri="/stream",algorithm=MD5,no
 | `cloud`, SHA-256 form | `admin` | `nonce` | `db00092159754fc8a37b657b964b7f56` | `d4450458f96f08ec17f996d9844db796` |
 | `wrong`, MD5 form | `admin` | `nonce` | `e4b86ba438aae25e5383647cd55d0504` | `d4450458f96f08ec17f996d9844db796` |
 | `cloud`, MD5 form | `admin` | `f1e2d3c4b5a69788f1e2d3c4b5a69788` | `e5d16027648f195912b6ee742d2595e8` | `6c0125bf9c97851fce8b07573768c7dc` |
-| firmware secret | `none` | `nonce` | `5c9d2f25619fd83963c8ce1368df64f0` | `71cda8ecaf172f909cfe0a57cc07e56c` |
+| `TPL075526460603` (firmware secret) | `none` | `nonce` | `5d3ea6721fb789544c86a0e91a574e45` | `71cda8ecaf172f909cfe0a57cc07e56c` |
 
-The last line checks a candidate firmware secret *S*: it is right when
-`MD5("nonce:" S)` equals that key.
+The last line is the firmware secret `TPL075526460603`:
+`MD5("nonce:TPL075526460603")` gives that key and `MD5("none:nonce")` that
+vector.
 
 ### AES-128-CBC with PKCS#7
 
@@ -1376,17 +1478,15 @@ See [The speaker stream](#the-speaker-stream) for the exact bytes of
 
 ## Unconfirmed points
 
-- Whether a wired hybrid doorbell (D235, D260) opens RTSP and ONVIF.
+- Whether a D260 wired and always on opens RTSP, and whether a hybrid
+  doorbell wired and always on opens ONVIF.
 - Whether every firmware decodes a `%20`-encoded space in the RTSP
   credentials (some firmware may need `+`).
 - The sub stream resolution per model, and the number of simultaneous RTSP
   sessions per model.
 - How a device provisioned without a cloud account (C101 1.5.7) expects the
   media login, since it answers without a challenge.
-- Which devices announce `username="none"` in the key exchange, and the
-  firmware secret then used.
-- Whether the device's part delimiter is the bare boundary or prefixed with
-  `--`.
+- Which devices announce `username="none"` in the key exchange.
 - Whether a device stops sending when a window is left unacknowledged.
 - Whether `channels` `[1]` gives a snapshot of the second lens.
 - The request shape of recent camera hub firmware for paired cameras
@@ -1400,8 +1500,11 @@ See [The speaker stream](#the-speaker-stream) for the exact bytes of
 - Whether the device uses the PTS of the speaker stream.
 - Whether and when the device closes an idle media connection.
 - The duration of the day-range search on camera hubs.
-- The `player_id` form of the day search on a C510W (32 hexadecimal
-  characters or a hyphenated UUID), and whether it must match the media
-  session's.
+- The `player_id` form of the day search on a C510W on 1.3.4 (32
+  hexadecimal characters, or a hyphenated UUID as well), whether it must
+  match the media session's, and which devices of `playback` version 6
+  answer the `id` form (a C500 on 1.3.5 among them).
+- Whether the search by Unix times returns the autumn daylight saving day
+  on the cameras that answer `-71105` to the search by date.
 - Whether `-71102` always means that the Tapo app holds the media service.
 - The recording type numbers beyond 1, 2, 6 and 8.

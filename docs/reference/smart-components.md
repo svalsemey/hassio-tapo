@@ -206,7 +206,7 @@ Members present on most families (devices reached on the network):
 | `region` | string | IANA zone (`Europe/Paris`), sometimes a short code or empty | time zone |
 | `time_diff` | integer, minutes | -600 to 720 | offset from UTC |
 | `lang` | string | `""`, `de_DE`, `en_US`, `it_IT`, `zh_TW` | language of the app |
-| `latitude`, `longitude` | integer | | location set in the app (Unconfirmed: scale, 1/10 000 degree suspected) |
+| `latitude`, `longitude` | integer | | location set in the app, in ten-thousandths of a degree; personal data, never logged or exposed |
 | `has_set_location_info` | boolean | | location set |
 | `device_on` | boolean | | output on or off (plugs, sockets, switches, bulbs; absent on chimes, hubs, sensors, vacuums and locks) |
 | `on_time` | integer, seconds | 0 to 936 394 | time since the output was turned on |
@@ -297,7 +297,7 @@ the chime.
 
 | Request | Members | Meaning |
 |---|---|---|
-| `get_latest_fw` | `fw_ver` (string), `fw_size` (integer, bytes, 0 when none), `need_to_upgrade` (boolean), `type` (integer 0 to 3), `release_date` (string), `release_note` (string), `hw_id`, `oem_id` (string, empty when none) | the firmware the vendor cloud offers; `type` 0 when there is none (Unconfirmed: meaning of 1 to 3) |
+| `get_latest_fw` | `fw_ver` (string), `fw_size` (integer, bytes, 0 when none), `need_to_upgrade` (boolean), `type` (integer 0 to 3), `release_date` (string), `release_note` (string), `hw_id`, `oem_id` (string, empty when none) | the firmware the vendor cloud offers; `type` 0 when there is none, any other value when a firmware is offered (Unconfirmed: what tells 1, 2 and 3 apart) |
 | `get_fw_download_state` | `status` (integer: 0 idle, 2 downloading, 3 flashing, 4 seen once, negative = error), `download_progress` (integer, %), `reboot_time` (integer, seconds, 5 or 10), `upgrade_time` (integer, seconds), `auto_upgrade` (boolean), `cloud_cache_seconds` (children), `upgrade_begin_time` (DL110 lock) | progress of an update (Unconfirmed: meaning of status 4) |
 | `get_auto_update_info` | `enable` (boolean), `time` (integer, minutes after midnight, 180 to 900), `random_range` (integer, minutes, 120) | automatic updates at night; version 2 |
 | `set_auto_update_info` | the whole object `{enable, time, random_range}` | |
@@ -339,11 +339,13 @@ first page shorter than `sum`); a client reads the following pages with
 ### Cloud (component `cloud_connect`)
 
 `get_connect_cloud_state` answers `status` (integer, -1001 to 2 seen): the
-state of the connection to the vendor cloud. Unconfirmed: the meaning of
-each value; reading it with the cloud reachable and then blocked would give
-them. The integration reads it hourly (`SMART_CLOUD`) for hubs, their
-children and the chime, and shows `status` 0 as connected (binary sensor
-`cloud_connection`). Component `iot_cloud` (binding to the account) has no read method.
+state of the connection to the vendor cloud, `status` 0 when the device is
+connected to the vendor cloud, any other value when it is not. Unconfirmed:
+what each value other than 0 tells; reading it with the cloud reachable and
+then blocked would give them. The integration reads it hourly
+(`SMART_CLOUD`) for hubs, their children and the chime, and shows `status` 0
+as connected (binary sensor `cloud_connection`). Component `iot_cloud`
+(binding to the account) has no read method.
 
 ### Settings carried over (component `inherit`)
 
@@ -478,7 +480,7 @@ components without versions.
 | `firmware` | 1, 2 (and children of strips) | KASAENERGY, KASAHUB, KASAPLUG, KASASWITCH, TAPOBULB, TAPOCHIME, TAPOHUB, TAPOLOCK, TAPOPLUG, TAPOROBOVAC, TAPOSENSOR, TAPOSWITCH | `get_latest_fw`, `get_fw_download_state`, `fw_download`; `get_auto_update_info`, `set_auto_update_info` (version 2) | version 2 adds the automatic update settings; children answer `-1001` to them |
 | `inherit` | 1 | KASAHUB, KASASWITCH, TAPOBULB, TAPOHUB, TAPOPLUG, TAPOROBOVAC, TAPOSWITCH | `get_inherit_info` | `inherit_status`, or success without `result` |
 | `migrate` | 1 | KASAHUB | none known | Unconfirmed: moving the children to another hub |
-| `quick_setup` | 1, 3 (and children of strips) | KASAENERGY, KASAHUB, KASAPLUG, KASASWITCH, TAPOBULB, TAPOCHIME, TAPOHUB, TAPOLOCK, TAPOPLUG, TAPOROBOVAC, TAPOSENSOR, TAPOSWITCH | `qs_component_nego`, `set_qs_info` | version 3 adds `extra_info.is_klap` to `qs_component_nego`; Unconfirmed: parameters of `set_qs_info` |
+| `quick_setup` | 1, 3 (and children of strips) | KASAENERGY, KASAHUB, KASAPLUG, KASASWITCH, TAPOBULB, TAPOCHIME, TAPOHUB, TAPOLOCK, TAPOPLUG, TAPOROBOVAC, TAPOSENSOR, TAPOSWITCH | `qs_component_nego`, `set_qs_info` | version 3 adds `extra_info.is_klap` to `qs_component_nego`; `set_qs_info` takes `account` `{username, password}` (both Base64 of UTF-8) and `time` (the object `get_device_time` answers), and to join a Wi-Fi network `wireless` `{ssid, password, key_type}` (network name and key in Base64) |
 | `satellite_check` | 1 | TAPOSWITCH | none known | Unconfirmed |
 | `sunrise_sunset` | 1 (and children of strips) | KASAENERGY, KASAHUB, KASAPLUG, KASASWITCH, TAPOBULB, TAPOCHIME, TAPOHUB, TAPOPLUG, TAPOSWITCH | none known | sunrise and sunset times from the location, used by `s_type` `sunset` in schedules and by the LED night mode (Unconfirmed: by its name) |
 | `synchronize` | 1 (and children of strips) | KASAENERGY, KASAHUB, KASAPLUG, KASASWITCH, TAPOBULB, TAPOCHIME, TAPOHUB, TAPOPLUG, TAPOSENSOR, TAPOSWITCH | none known | Unconfirmed: what it synchronises |
@@ -506,7 +508,7 @@ Device behaviour: [plugs-and-switches.md](../devices/plugs-and-switches.md).
 |---|---|---|---|---|
 | `antitheft` | 1 (and children of strips) | KASAPLUG, KASASWITCH, TAPOBULB, TAPOCHIME, TAPOPLUG, TAPOSWITCH | `get_antitheft_rules`; writes Unconfirmed | one rule at most |
 | `auto_light_control` | 1 (and children of strips) | TAPOBULB, TAPOPLUG | none known | Unconfirmed |
-| `auto_off` | 2 (and children of strips) | KASAPLUG, KASASWITCH, TAPOPLUG, TAPOSWITCH | `get_auto_off_config`; `get_device_info.auto_off_status`, `auto_off_remain_time` | `enable`, `delay_min` (minutes, 20 to 120 seen); Unconfirmed: the write method |
+| `auto_off` | 2 (and children of strips) | KASAPLUG, KASASWITCH, TAPOPLUG, TAPOSWITCH | `get_auto_off_config`; `get_device_info.auto_off_status`, `auto_off_remain_time` | `enable`, `delay_min` (minutes, 20 to 120 seen); `set_auto_off_config` `{enable, delay_min}` writes it, both members sent together |
 | `charging_protection` | 2 (and children of strips) | KASAPLUG, TAPOPLUG | `get_device_info.charging_status` | `normal` seen; Unconfirmed: other members |
 | `countdown` | 1, 2 (and children of strips) | KASAENERGY, KASAPLUG, KASASWITCH, TAPOBULB, TAPOCHIME, TAPOPLUG, TAPOSWITCH | `get_countdown_rules`; writes Unconfirmed | one rule `C1`: `delay`, `remain`, `desired_states.on` |
 | `current_protection` | 1 (and children of strips) | KASAPLUG, TAPOPLUG, TAPOSWITCH | `get_device_info.overcurrent_status` | `normal` seen |
@@ -558,7 +560,7 @@ Device behaviour: [plugs-and-switches.md](../devices/plugs-and-switches.md).
 
 | Component | Versions | Families | Methods and members | Notes |
 |---|---|---|---|---|
-| `fan_control` | 1 (and children of strips) | KASASWITCH | `get_device_info.fan_speed_level`, `fan_sleep_mode_on`; `set_device_info` | KS240 fan socket; levels 3 and 4 seen (Unconfirmed: range) |
+| `fan_control` | 1 (and children of strips) | KASASWITCH | `get_device_info.fan_speed_level`, `fan_sleep_mode_on`; `set_device_info` | KS240 fan socket; levels 1 to 4, written with `device_on` true; level 0 is the output off (`device_on` false) |
 
 ### Hubs, strips and children
 
@@ -701,7 +703,7 @@ The methods of the general components are described in
 | `get_child_device_component_list` | `{"start_index": n}` | `child_component_list[]` `{device_id, component_list[] {id, ver_code}}`, `start_index`, `sum`; not in the same order as `get_child_device_list`: join by `device_id` |
 | `get_support_child_device_category` | none | `device_category_list[].category`: `subg.trv`, `subg.trigger`, `subg.plugswitch` |
 | `begin_scanning_child_device` | none | starts pairing |
-| `get_scan_child_device_list` | `{"scan_list": ...}` (Unconfirmed: content) | `child_device_list[]` `{device_id, category, device_model, name}`, `scan_status` (`scanning`, `idle`), `scan_wait_time` (seconds, 28) |
+| `get_scan_child_device_list` | `{"scan_list": [...]}`: the `device_category_list` that `get_support_child_device_category` answered, entries `{category}` | `child_device_list[]` `{device_id, category, device_model, name}`, `scan_status` (`scanning`, `idle`), `scan_wait_time` (seconds, 28) |
 | `add_child_device_list` | the whole answer of the scan | pairs the children found |
 | `remove_child_device_list` | `{"child_device_list": [{"device_id": ...}]}` | unpairs |
 | `get_device_load_info` | none | `cur_load_num` (0 to 24), `max_load_num` (64), `load_level` (`light`), `total_memory`, `used_memory` |
@@ -931,12 +933,12 @@ components without versions.
 - The component behind each member of `get_device_info` listed by name in
   [get_device_info](#get_device_info-component-device).
 - `get_alarm_triggers` of `alarm_logs`, never answered.
-- Values of `get_connect_cloud_state.status`, of `get_latest_fw.type`, and
+- What each value of `get_connect_cloud_state.status` other than 0 tells,
+  what tells the values 1, 2 and 3 of `get_latest_fw.type` apart, and
   status 4 of `get_fw_download_state`.
 - Unit of `saved_power` in `get_device_usage`, items of
   `electricity_charge`, unit of the prices.
-- Write methods of countdown, schedules, away mode, automatic switch-off,
-  presets and effects, and the parameters of `set_qs_info`.
+- Write methods of countdown, schedules, away mode, presets and effects.
 - `set_double_click_info` as the write of `double_click`.
 - Members of `get_matter_setup_info` version 1 and of `get_homekit_info`
   version 1.

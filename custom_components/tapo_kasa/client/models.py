@@ -411,6 +411,8 @@ class TapoKasaDeviceInfo:
     # Category the hub lists a child under, such as subg.trigger.button;
     # None for a device reached directly.
     category: str | None = None
+    # Whether the device runs on its battery, which a hybrid doorbell kept
+    # awake on its wiring does not, whatever battery it reports.
     battery_powered: bool = False
     # Component name -> version negotiated with the device.
     components: Mapping[str, int] = field(default_factory=dict)
@@ -446,6 +448,10 @@ class TapoKasaQuery:
     key: str
     method: str
     params: JsonObject | None = None
+    # Second form of the parameters, which the device layer sends in place of
+    # the first to a device that refused the form it was last sent or
+    # answered it with nothing; None for a read of a single form.
+    fallback_params: JsonObject | None = None
     # Component the device must have negotiated; None sends the read anyway.
     component: str | None = None
     # Other components, any one of which the device may have negotiated in

@@ -633,6 +633,51 @@ async def test_battery_out_of_range(
     assert state_of(hass, CHILD_BATTERY) == STATE_UNKNOWN
 
 
+@pytest.mark.parametrize("fixture_name", ["doorbell_d225"])
+@pytest.mark.parametrize(
+    ("power_mode", "battery_powered"),
+    [
+        pytest.param("W-ALWAYS-ON", False, id="wired_always_on"),
+        pytest.param("WIRED_ALWAYS_ON", False, id="wired_always_on_underscored"),
+        pytest.param("BATTERY", True, id="battery"),
+    ],
+)
+async def test_battery_of_a_hybrid_doorbell(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    fake_device: FakeDevice,
+    power_mode: str,
+    battery_powered: bool,
+) -> None:
+    """Test that a doorbell with a battery reports its level on either power.
+
+    A doorbell kept awake on its wiring does not run on its battery, which
+    it still reports.
+    """
+    components = fake_device.responses["getAppComponentList"]
+    assert isinstance(components, dict)
+    components["app_component"]["app_component_list"].append(
+        {"name": "battery", "version": 3}
+    )
+    fake_device.set(
+        "getDeviceInfo",
+        _merged(
+            fake_device,
+            "getDeviceInfo",
+            "device_info",
+            "basic_info",
+            battery_percent=90,
+            power_mode=power_mode,
+        ),
+    )
+    await setup_integration(hass, mock_config_entry)
+
+    assert mock_config_entry.runtime_data.device.info.battery_powered is (
+        battery_powered
+    )
+    assert state_of(hass, "sensor.front_door_battery") == "90"
+
+
 @pytest.mark.parametrize("fixture_name", [HUB_FIXTURE])
 async def test_child_that_does_not_answer_at_setup(
     hass: HomeAssistant,

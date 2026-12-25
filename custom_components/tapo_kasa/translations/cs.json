@@ -528,6 +528,9 @@
             "state": {
               "ring": "Zvonění"
             }
+          },
+          "alarm_time": {
+            "name": "Čas zazvonění"
           }
         }
       },
@@ -848,6 +851,9 @@
     "media_player_removed": {
       "message": "Reproduktor byl odebrán dříve, než se médium začalo přehrávat"
     },
+    "media_player_busy": {
+      "message": "Zařízení je zaneprázdněné jinými streamy a nemůže přehrávat na svém reproduktoru, zkuste to znovu později"
+    },
     "camera_account_refused": {
       "message": "Zařízení odmítlo účet kamery, zkontrolujte jej v aplikaci Tapo a položku znovu nastavte"
     },
@@ -901,6 +907,9 @@
     },
     "remove_listed_camera": {
       "message": "Hub {hub} stále uvádí zařízení {device}: odeberte jej z hubu v aplikaci Tapo, poté samo zmizí z Home Assistant nebo jej bude možné odstranit"
+    },
+    "quick_response_unknown": {
+      "message": "Rychlá odpověď už ve zvonku neexistuje"
     }
   },
   "config": {

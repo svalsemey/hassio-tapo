@@ -58,8 +58,10 @@ from custom_components.tapo_kasa.client.errors import (
     TapoKasaLockoutError,
     TapoKasaMethodError,
     TapoKasaRateError,
+    TapoKasaRefusedError,
     TapoKasaResponseError,
     TapoKasaRetryableError,
+    TapoKasaSessionLostError,
     TapoKasaTimeoutError,
 )
 from custom_components.tapo_kasa.client.models import (
@@ -120,6 +122,8 @@ SMART_RESPONSES: Final = {
 }
 # Entries of a list too long for one page of ten.
 CHILDREN: Final = [{"device_id": f"CHILD{index:04}"} for index in range(14)]
+# Pauses, in seconds, before the connections a device refused are opened again.
+REFUSED_PAUSES: Final = (1.0, 2.0, 4.0)
 
 
 class Bench(NamedTuple):
@@ -3364,12 +3368,11 @@ async def test_request_repeated_too_soon(dialect: TapoKasaDialect) -> None:
 @pytest.mark.parametrize(
     ("failure", "error", "resets"),
     [
-        (-40401, TapoKasaRetryableError, 1),
         (TapoKasaRetryableError(), TapoKasaRetryableError, 1),
         (TapoKasaTimeoutError(), TapoKasaTimeoutError, 1),
         (TapoKasaConnectionError(), TapoKasaConnectionError, 0),
     ],
-    ids=["session lost", "session lost at the transport", "timeout", "broken"],
+    ids=["ambiguous failure at the transport", "timeout", "broken"],
 )
 async def test_write_never_sent_again(
     failure: object, error: type[Exception], resets: int
@@ -3377,8 +3380,8 @@ async def test_write_never_sent_again(
     """Test that a write which may have reached the device is never sent again.
 
     Whatever the retries the caller allows, the failure is raised at once; a
-    lost session is forgotten without a pause, and the next write opens a
-    new one.
+    session the failure leaves in doubt is forgotten without a pause, and
+    the next write opens a new one.
     """
     protocol, transport, device, pauses = bench()
     transport.fail(failure)
@@ -3404,19 +3407,19 @@ async def test_write_never_sent_again(
 @pytest.mark.parametrize(
     ("failure", "error", "resets", "pause"),
     [
-        (-40401, TapoKasaRetryableError, 1, RETRY_PAUSE),
+        (TapoKasaTimeoutError(), TapoKasaTimeoutError, 1, RETRY_PAUSE),
         (TapoKasaConnectionError(), TapoKasaConnectionError, 0, CONNECTION_PAUSE),
     ],
-    ids=["session lost", "broken"],
+    ids=["timeout", "broken"],
 )
 async def test_urgent_read_sent_again(
     failure: object, error: type[Exception], resets: int, pause: float
 ) -> None:
     """Test that a read of the priority of writes is attempted again like any read.
 
-    Its caller tells it reads: it goes first, and a lost session or a broken
-    connection repeats it after the pause of a read, while the same query
-    taken as a write by its priority is sent once.
+    Its caller tells it reads: it goes first, and a time limit passed or a
+    broken connection repeats it after the pause of a read, while the same
+    query taken as a write by its priority is sent once.
     """
     protocol, transport, device, pauses = bench()
     transport.fail(failure)
@@ -3433,6 +3436,146 @@ async def test_urgent_read_sent_again(
     with pytest.raises(error):
         await protocol.async_call("getLedStatus", priority=TapoKasaPriority.WRITE)
     assert len(transport.sent) == 3
+
+
+@pytest.mark.parametrize(
+    "failure",
+    [-40401, 9999, TapoKasaSessionLostError()],
+    ids=["code of an expired session", "code of an unknown session", "transport"],
+)
+async def test_write_sent_again_for_a_lost_session(failure: object) -> None:
+    """Test that a write the device turned down for a lost session is sent again once.
+
+    The device ran nothing: whatever the retries the caller allows, the
+    write goes again on a new session after the pause, and the device runs
+    it once. A second refusal of the same kind is raised.
+    """
+    protocol, transport, device, pauses = bench()
+    transport.fail(failure)
+
+    assert (
+        await protocol.async_call(
+            "setLedStatus", {"led": {}}, retries=0, priority=TapoKasaPriority.WRITE
+        )
+        == {}
+    )
+    assert (len(transport.sent), transport.resets, pauses) == (2, 1, [RETRY_PAUSE])
+    assert len(device.writes()) == 1
+
+    transport.fail(failure, failure)
+
+    with pytest.raises(TapoKasaSessionLostError):
+        await protocol.async_call(
+            "setLedStatus", {"led": {}}, retries=3, priority=TapoKasaPriority.WRITE
+        )
+
+    assert (len(transport.sent), transport.resets) == (4, 3)
+    assert pauses == [RETRY_PAUSE] * 2
+    assert len(device.writes()) == 1
+
+
+async def test_write_kept_back_on_an_untried_session() -> None:
+    """Test that a write lost with its session waits for a session that served.
+
+    A read whose new session was lost as well leaves that session untried:
+    the write that loses its session next is raised without another one,
+    the way a poll waits for its next turn.
+    """
+    protocol, transport, device, pauses = bench()
+    transport.fail(-40401, -40401, -40401)
+
+    with pytest.raises(TapoKasaSessionLostError):
+        await protocol.async_call("getLedStatus")
+    with pytest.raises(TapoKasaSessionLostError):
+        await protocol.async_call(
+            "setLedStatus", {"led": {}}, priority=TapoKasaPriority.WRITE
+        )
+
+    assert (len(transport.sent), transport.resets, pauses) == (3, 3, [RETRY_PAUSE])
+    assert not device.writes()
+
+
+async def test_refused_connection_opened_again() -> None:
+    """Test that a connection the device refused is opened again after growing pauses.
+
+    Once a query succeeded on the connection, a read and a write alike are
+    attempted again after each pause in turn, on the same session and apart
+    from the retries, and the refusal is raised once the pauses are used up.
+    """
+    protocol, transport, device, pauses = bench()
+
+    assert await protocol.async_call("getLedStatus") == LED_RESULT
+
+    transport.fail(*(TapoKasaRefusedError() for _ in REFUSED_PAUSES))
+
+    assert (
+        await protocol.async_call(
+            "setLedStatus", {"led": {}}, retries=0, priority=TapoKasaPriority.WRITE
+        )
+        == {}
+    )
+    assert (len(transport.sent), transport.resets) == (5, 0)
+    assert pauses == list(REFUSED_PAUSES)
+    assert len(device.writes()) == 1
+
+    transport.fail(*(TapoKasaRefusedError() for _ in range(len(REFUSED_PAUSES) + 1)))
+
+    with pytest.raises(TapoKasaRefusedError):
+        await protocol.async_call("getLedStatus", retries=0)
+
+    assert (len(transport.sent), transport.resets) == (9, 0)
+    assert pauses == list(REFUSED_PAUSES) * 2
+
+
+async def test_refused_connection_before_any_answer() -> None:
+    """Test that a refusal fails the query at once until the device answered once.
+
+    A device that refuses the connection before any query succeeded on it
+    may be the wrong one, or not listen at all: nothing is attempted again,
+    whatever the query and the retries.
+    """
+    protocol, transport, _, pauses = bench()
+    transport.fail(
+        TapoKasaTimeoutError(), TapoKasaTimeoutError(), TapoKasaRefusedError()
+    )
+
+    with pytest.raises(TapoKasaTimeoutError):
+        await protocol.async_call("getLedStatus")
+    with pytest.raises(TapoKasaRefusedError):
+        await protocol.async_call("getLedStatus", retries=3)
+
+    assert (len(transport.sent), transport.resets, pauses) == (3, 2, [RETRY_PAUSE])
+
+
+def test_refused_connection_within_the_time_limit() -> None:
+    """Test that a refused connection is opened again only within the time limit.
+
+    A pause that would end past the time limit of the query is not taken:
+    the refusal is raised, before the time limit runs out.
+    """
+    loop = ClockLoop()
+    pauses: list[float] = []
+
+    async def pause(seconds: float) -> None:
+        """Record a pause and move the clock of the event loop past it."""
+        pauses.append(seconds)
+        loop.now += seconds
+
+    transport = FakeTransport(FakeDevice(CAMERA, CAMERA_RESPONSES))
+    protocol = TapoKasaProtocol(transport, CAMERA, pause=pause)
+    try:
+        assert loop.run_until_complete(protocol.async_call("getLedStatus")) == (
+            LED_RESULT
+        )
+
+        transport.fail(*(TapoKasaRefusedError() for _ in REFUSED_PAUSES))
+
+        with pytest.raises(TapoKasaRefusedError):
+            loop.run_until_complete(protocol.async_call("getLedStatus", timeout=3.5))
+
+        assert (len(transport.sent), pauses, loop.now) == (4, [1.0, 2.0], 3.0)
+    finally:
+        loop.close()
 
 
 async def test_write_repeated_after_coming_too_soon() -> None:
@@ -4056,7 +4199,9 @@ def test_relayed_write_of_several_methods_sent_once(
     Whatever the hub answers, a refusal of the whole batch or of one relay,
     for coming too soon included, answers out of place or no answer the
     client can read, the batch that carries the write is the only request
-    sent, and no pause precedes another attempt.
+    sent, and no pause precedes another attempt. A hub that turns the whole
+    batch down for a lost session ran none of it: the batch goes again
+    once, on a new session after the pause.
     """
     (protocol, transport, _, pauses), _ = camera_hub_of_smart_child()
     transport.fail({"result": {"responses": elements}, "error_code": code})
@@ -4074,7 +4219,9 @@ def test_relayed_write_of_several_methods_sent_once(
     else:
         assert len(outcomes) == 2
 
-    assert (len(transport.sent), pauses) == (1, [])
+    assert (len(transport.sent), pauses) == (
+        (2, [RETRY_PAUSE]) if code in SESSION_CODES else (1, [])
+    )
 
 
 async def test_relayed_write_refused_for_coming_too_soon() -> None:
@@ -5416,6 +5563,7 @@ class Fault(StrEnum):
     TOO_SOON = "repeated too soon"
     TIMEOUT = "time limit passed"
     CONNECTION = "connection broken"
+    REFUSED = "connection refused"
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -5457,11 +5605,12 @@ TAG: Final = "tag"
 TAGGED: Final = re.compile(rf'"{TAG}": "(\w+)"')
 # Error each failure raises once the query it hits cannot be attempted again.
 FAULT_ERRORS: Final = {
-    Fault.SESSION: TapoKasaRetryableError,
+    Fault.SESSION: TapoKasaSessionLostError,
     Fault.CREDENTIALS: TapoKasaAuthError,
     Fault.TOO_SOON: TapoKasaRateError,
     Fault.TIMEOUT: TapoKasaTimeoutError,
     Fault.CONNECTION: TapoKasaConnectionError,
+    Fault.REFUSED: TapoKasaRefusedError,
 }
 # Queries of the session machine.
 ASKS: Final = st.builds(
@@ -5525,8 +5674,8 @@ class SessionMachine(RuleBasedStateMachine):
 
     The device of a dialect, which relays to a child of the same dialect,
     answers the next requests with a lost session, refused credentials, a
-    request repeated too soon, a time limit passed or a broken connection,
-    as the rules set it to. Queries of every priority, of one method or
+    request repeated too soon, a time limit passed, a broken connection or
+    a refused one, as the rules set it to. Queries of every priority, of one method or
     several, to the device or relayed to its child, writes or reads, slow
     reads of a device or not, with the time limit of a slow read or not, run
     alone, or queue behind a query whose first request is on the wire.
@@ -5560,6 +5709,7 @@ class SessionMachine(RuleBasedStateMachine):
         self.pauses: list[float] = []
         self.resets = 0
         self.renewable = True
+        self.answered = False
         self.turns: dict[str, int] = {}
         self.stamps = count()
         self.tags = count()
@@ -5617,6 +5767,11 @@ class SessionMachine(RuleBasedStateMachine):
     def break_connection(self) -> None:
         """Have the connection of the next request break."""
         self._fail(Fault.CONNECTION, TapoKasaConnectionError())
+
+    @rule(times=st.integers(min_value=1, max_value=len(REFUSED_PAUSES) + 1))
+    def refuse_connection(self, times: int) -> None:
+        """Have the device refuse to open the connections of the next requests."""
+        self._fail(Fault.REFUSED, *(TapoKasaRefusedError() for _ in range(times)))
 
     @precondition(lambda machine: machine.closed is None)
     @rule(ask=ASKS)
@@ -5852,25 +6007,37 @@ class SessionMachine(RuleBasedStateMachine):
         the same session, or after a lost session or a time limit passed, on
         a new one, unless a new session already opened that way has not
         served a query yet; a relayed read that ran out of time keeps the
-        session and is not attempted again. Refused credentials drop the
-        session and end the query. sent tells that the first request is
-        already on the wire.
+        session and is not attempted again. A write lost with its session is
+        sent once more on a new session, under the same condition. Once a
+        query succeeded on the connection, a refused connection is opened
+        again after each pause in turn that ends within the time limit of
+        the query, the clock still. Refused credentials drop the session and
+        end the query. sent tells that the first request is already on the
+        wire.
         """
         write = (
             ask.priority is TapoKasaPriority.WRITE if ask.write is None else ask.write
         )
-        left, early = 0 if write else DEFAULT_RETRIES, True
+        left, early, resend = 0 if write else DEFAULT_RETRIES, True, write
+        refused = iter(REFUSED_PAUSES)
         while True:
             if not sent:
                 self.requests.append(name)
             sent = False
             match self.faults.popleft() if self.faults else None:
                 case None:
-                    self.renewable = True
+                    self.renewable = self.answered = True
                     return [echo(method, {TAG: name}) for method in self._methods(ask)]
                 case Fault.TOO_SOON if early:
                     early = False
                     self.pauses.append(RETRY_PAUSE)
+                    continue
+                case Fault.REFUSED if (
+                    self.answered
+                    and (pause := next(refused, None)) is not None
+                    and (not ask.limited or pause < SLOW_READ_TIMEOUT)
+                ):
+                    self.pauses.append(pause)
                     continue
                 case Fault.CREDENTIALS:
                     self.resets += 1
@@ -5881,6 +6048,8 @@ class SessionMachine(RuleBasedStateMachine):
                     fault is Fault.SESSION or not ask.relayed
                 ):
                     self.resets += 1
+                    if fault is Fault.SESSION and resend:
+                        left, resend = 1, False
                     if left <= 0 or not self.renewable:
                         return FAULT_ERRORS[fault]
                     self.renewable = False

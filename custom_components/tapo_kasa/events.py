@@ -13,10 +13,22 @@ device sends when it subscribes reaches all of them, and stops when the
 last listener goes. It runs as a background task of the config entry, so
 that it also ends when the entry is unloaded or Home Assistant stops; the
 subscription is then cancelled, the device having only a few of them to
-offer. While it runs, the manager pulls the pending messages, renews the
-subscription when half of its lifetime is spent, and creates a new one after
-any failure, with a client whose clock offset is read again. The delay
-before a new attempt grows with each failure in a row, up to ten minutes.
+offer. While it runs, the manager pulls the pending messages and renews the
+subscription when half of its lifetime is spent.
+
+A pull the device closes without answering, which some firmware does to a
+pull held for long, is sent again after a short pause: it is no failure, and
+it does not tell that the events work. A pull or a renewal that times out or
+loses its connection is tried again on the same subscription after a pause,
+a few times, so that a short outage keeps it. Any other failure, or one more
+such failure, gives the subscription up: a new one is created, with a client
+whose clock offset is read again, after a delay that grows with each failure
+in a row, up to ten minutes. The subscription given up is not cancelled,
+since some cameras then cancel the subscriptions of every client, the
+webhook of another integration included: the device drops it once its
+lifetime is spent. A pull point that refused the connection on the port the
+device announced, and answered on the port of the client, is reached on that
+port by the clients that follow.
 
 The device dates the tokens it accepts by its own clock, which moves when
 Home Assistant or its own time server sets it: the tokens of a client that
@@ -26,30 +38,36 @@ clock again, subscribes at once.
 
 The detections are only known while the subscription works, which the
 manager tells its listeners once a pull succeeded on it. The messages of
-that pull are handed over first, so that the state the device resends at
-each subscription reaches the entities before they become available again,
-instead of looking like a new detection. A failure is logged as a warning
-when the events were working, then at debug level while it lasts. When the
-attempts keep failing, a repair issue tells the user why in plain words:
-refused camera account, no event service, device out of reach, or anything
-else the device answered. The issue is deleted as soon as a pull succeeds
-again, when no detection sensor listens any more, when the entry no longer
-has a camera account, and when the entry is removed.
+that pull are handed over first, so that the state the device resends at the
+synchronization point of each subscription reaches the entities before they
+become available again, instead of looking like a new detection. A failure
+is logged as a warning when the events were working, then at debug level
+while it lasts. When the attempts keep failing, a repair issue tells the
+user why in plain words: refused camera account, no event service, device
+out of reach, or anything else the device answered. The issue is deleted as
+soon as a pull succeeds again, when no detection sensor listens any more,
+when the entry no longer has a camera account, and when the entry is
+removed.
 
 Each detection is handed over as an update that names the property it
 belongs to, the topic and the source items of the message, so that the
 lenses and rules of one device stay apart, whether the device reports the
-detection or its end, and whether the message only repeats the state the
-device resends at each subscription and renewal.
+detection or its end, and whether the message only repeats a state the
+device sends again. The device marks such a message Initialized, but some
+firmware marks a new detection Initialized as well: a message so marked
+only repeats a state when it is dated no later than a few seconds after
+the last creation, renewal or synchronization point of the subscription,
+or not dated at all.
 """
 
 import asyncio
 from collections.abc import Callable, Mapping
 from contextlib import suppress
 from dataclasses import dataclass
+from datetime import datetime, timedelta
 from functools import partial
 import logging
-from typing import Any, Final, Never
+from typing import Any, Final, Never, Protocol
 
 from homeassistant.const import CONF_HOST
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
@@ -68,6 +86,7 @@ from .client import (
     TapoKasaOnvifClient,
     TapoKasaOnvifDetection,
     TapoKasaOnvifEvent,
+    TapoKasaOnvifSubscriptionError,
     TapoKasaUnsupportedError,
 )
 from .const import CONF_STREAM_PASSWORD, CONF_STREAM_USERNAME, DOMAIN
@@ -91,8 +110,22 @@ _RETRY_DELAYS: Final = (10, 20, 40, 80, 160, 320, 600)
 _RENEW_MARGIN: Final = SUBSCRIPTION_LIFETIME / 2
 
 # Seconds to wait after a pull that brought nothing, so that a device that
-# answers at once instead of holding the pull is not asked continuously.
+# answers at once, or closes the pull at once, instead of holding it is not
+# asked continuously.
 _IDLE_PAUSE: Final = 1.0
+
+# Failures of the connection in a row that a subscription is kept through,
+# and seconds to wait before each new try. A camera that restarts refuses
+# the connection for longer, and once back no longer serves the
+# subscription, so that a new one is then created.
+_CONNECTION_RETRIES: Final = 2
+_CONNECTION_PAUSE: Final = 5.0
+
+# Time after the last creation, renewal or synchronization point of the
+# subscription within which a message marked Initialized repeats a state:
+# the device dates such a message by the second, and the time of the
+# synchronization point is estimated from the clock offset.
+_RESENT_MARGIN: Final = timedelta(seconds=5)
 
 # Seconds left to the device to cancel the subscription when the manager
 # stops, so that neither the unload of the entry nor the stop of Home
@@ -122,13 +155,21 @@ class TapoKasaDetectionUpdate:
     source: TapoKasaDetectionSource
     # Whether the property is detecting; a deleted property is not.
     detected: bool
-    # Whether the message only repeats the state at a subscription or a
-    # renewal, which is no new detection.
-    initial: bool
+    # Whether the message only repeats a state the device sends again at a
+    # subscription, a renewal or a synchronization point, which is no new
+    # detection.
+    resent: bool
 
 
 # Function called with each update of the detection it listens for.
 type TapoKasaDetectionListener = Callable[[TapoKasaDetectionUpdate], None]
+
+
+class TapoKasaOnvifFactory(Protocol):
+    """Create an ONVIF client of the device reached by an entry."""
+
+    def __call__(self, *, announced_ports: bool = True) -> TapoKasaOnvifClient:
+        """Return a new client, told whether pull points use their own ports."""
 
 
 def _issue_id(entry_id: str) -> str:
@@ -154,6 +195,21 @@ def async_delete_issue(hass: HomeAssistant, entry_id: str) -> None:
     ir.async_delete_issue(hass, DOMAIN, _issue_id(entry_id))
 
 
+def _resent(event: TapoKasaOnvifEvent, synchronized: datetime | None) -> bool:
+    """Tell whether an event only repeats a state the device sends again.
+
+    The event must be marked Initialized, and either not be dated or be
+    dated no later than the margin after the last synchronization of the
+    subscription. Without any synchronization known, every event marked
+    Initialized repeats a state.
+    """
+    return event.operation == _INITIALIZED and (
+        event.time is None
+        or synchronized is None
+        or event.time <= synchronized + _RESENT_MARGIN
+    )
+
+
 def stream_credentials(data: Mapping[str, Any]) -> TapoKasaCredentials | None:
     """Return the camera account of an entry, None without one.
 
@@ -170,7 +226,7 @@ def onvif_factory(
     hass: HomeAssistant,
     entry: coordinator.TapoKasaConfigEntry,
     info: TapoKasaDeviceInfo,
-) -> Callable[[], TapoKasaOnvifClient] | None:
+) -> TapoKasaOnvifFactory | None:
     """Return what creates an ONVIF client of the device reached by an entry.
 
     The result is None unless the device is a mains powered camera or
@@ -194,7 +250,7 @@ class TapoKasaEventManager:
         self,
         hass: HomeAssistant,
         entry: coordinator.TapoKasaConfigEntry,
-        client_factory: Callable[[], TapoKasaOnvifClient],
+        client_factory: TapoKasaOnvifFactory,
     ) -> None:
         """Prepare the manager of an entry; nothing is sent before it starts."""
         self.hass = hass
@@ -279,24 +335,20 @@ class TapoKasaEventManager:
         """Keep a subscription and dispatch its events until cancelled.
 
         A failure leaves the subscription to a new client after the delay it
-        calls for. The subscription held when the task ends is cancelled,
-        within a short time limit.
+        calls for, without cancelling the one given up. Each client reaches
+        the pull points on the ports the previous one used. The subscription
+        held when the task ends is cancelled, within a short time limit.
         """
         client: TapoKasaOnvifClient | None = None
         try:
             while True:
-                client = self._client_factory()
+                client = self._client_factory(
+                    announced_ports=client is None or client.announced_ports
+                )
                 try:
                     await self._async_serve(client)
                 except TapoKasaError as err:
                     delay = self._async_handle_failure(err)
-                    if isinstance(err, TapoKasaAuthError) and client.subscribed:
-                        # The cancellation would carry a token dated by the
-                        # same clock as the refused one: the clock is read
-                        # again first.
-                        with suppress(TapoKasaError):
-                            await client.async_get_time()
-                await client.async_unsubscribe()
                 await asyncio.sleep(delay)
         finally:
             self._async_set_available(False)
@@ -308,28 +360,53 @@ class TapoKasaEventManager:
     async def _async_serve(self, client: TapoKasaOnvifClient) -> Never:
         """Subscribe, then pull and renew until a failure raises.
 
-        The messages of a pull are handed over before the events are told to
-        work again.
+        A subscription whose lifetime is spent raises at once. A failure of
+        the connection is tried again after a pause, up to a few times in a
+        row, and a pull closed without an answer is sent again. The
+        messages of a pull are handed over before the events are told to work
+        again.
         """
         await client.async_subscribe()
+        failures = 0
         while True:
             now = dt_util.utcnow()
-            if ((client.expires or now) - now).total_seconds() <= _RENEW_MARGIN:
-                await client.async_renew()
-            events = await client.async_pull()
+            if (expires := client.expires) is None or expires <= now:
+                raise TapoKasaOnvifSubscriptionError
+            try:
+                if (expires - now).total_seconds() <= _RENEW_MARGIN:
+                    await client.async_renew()
+                events = await client.async_pull()
+            except TapoKasaConnectionError as err:
+                if (failures := failures + 1) > _CONNECTION_RETRIES:
+                    raise
+                _LOGGER.debug(
+                    "Events of %s not pulled, trying again on the same subscription:"
+                    " %s",
+                    self.entry.title,
+                    err,
+                )
+                await asyncio.sleep(_CONNECTION_PAUSE)
+                continue
+            failures = 0
+            if events is None:
+                await asyncio.sleep(_IDLE_PAUSE)
+                continue
             self._retried = False
-            self._async_dispatch(events)
+            self._async_dispatch(events, client.synchronized)
             self._async_set_working()
             if not events:
                 await asyncio.sleep(_IDLE_PAUSE)
 
     @callback
-    def _async_dispatch(self, events: list[TapoKasaOnvifEvent]) -> None:
+    def _async_dispatch(
+        self, events: list[TapoKasaOnvifEvent], synchronized: datetime | None
+    ) -> None:
         """Hand each detection event to the listeners of its detection.
 
         An event of a topic or a data item the topic table does not know, or
         whose value is not a boolean, is ignored. The first topics ignored
-        are each logged once.
+        are each logged once. The device time of the last synchronization of
+        the subscription tells the states the device only sends again.
         """
         for event in events:
             if event.key is None or event.state is None:
@@ -343,7 +420,7 @@ class TapoKasaEventManager:
             update = TapoKasaDetectionUpdate(
                 source=(event.topic, frozenset(event.source.items())),
                 detected=event.state and event.operation != _DELETED,
-                initial=event.operation == _INITIALIZED,
+                resent=_resent(event, synchronized),
             )
             for listener in tuple(self._listeners.get(event.key, ())):
                 listener(update)

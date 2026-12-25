@@ -23,7 +23,18 @@ protocol spoken over the exchange. Failures of the exchange itself are mapped
 to the exceptions of the client, and one debug record per answer names the
 host, the first path segment, the status and the duration. Paths and bodies
 are never logged, since they carry session tokens and credentials, and a
-failure never chains an error of the HTTP library whose text quotes them.
+failure never chains an error of the HTTP library whose text quotes them. A
+connection the host refused has an error of its own, since nothing was
+written: the request can be sent again, whatever it does.
+
+The session keeps the connection of an answer for the next request to the
+same host, which is how most devices are reached. Camera hubs close their
+connection after each answer while they announce that they keep it, and a
+request written on such a connection fails without reaching the device. The
+requests that must not take that risk ask for a connection of their own:
+the session marks it to be closed before it reads the head of the answer,
+whatever the device announces there, and the request asks the device to
+close it as well.
 
 An answer is read completely, within the time limit and up to a size no
 device comes near, so that a host posing as a device cannot exhaust the
@@ -40,22 +51,31 @@ from json import dumps, loads
 import logging
 import ssl
 from time import monotonic
-from typing import Any, Final
+from typing import Any, Final, override
 
 from aiohttp import (
     ClientConnectionError,
+    ClientConnectorError,
     ClientError,
+    ClientHandlerType,
+    ClientRequest,
     ClientResponse,
     ClientResponseError,
     ClientSession,
     ClientTimeout,
     hdrs,
 )
+from aiohttp.connector import Connection
 from multidict import CIMultiDict
 from yarl import URL
 
 from .const import DEFAULT_TIMEOUT
-from .errors import TapoKasaConnectionError, TapoKasaResponseError, TapoKasaTimeoutError
+from .errors import (
+    TapoKasaConnectionError,
+    TapoKasaRefusedError,
+    TapoKasaResponseError,
+    TapoKasaTimeoutError,
+)
 from .models import JsonObject
 
 _LOGGER = logging.getLogger(__name__)
@@ -207,6 +227,44 @@ async def _body(response: ClientResponse) -> bytes:
     return bytes(body)
 
 
+class _ClosingResponse(ClientResponse):
+    """Answer whose connection is closed once it is read, never kept for another."""
+
+    @override
+    async def start(self, connection: Connection) -> ClientResponse:
+        """Mark the connection to be closed, then read the head of the answer.
+
+        The session hands the connection back as soon as the whole answer
+        has arrived, which for a short answer happens while its head is
+        read: the mark has to come first, so that the connection is closed
+        then rather than kept, whatever the answer announces.
+        """
+        if (protocol := connection.protocol) is not None:
+            protocol.force_close()
+        return await super().start(connection)
+
+
+async def _unpooled(
+    request: ClientRequest, handler: ClientHandlerType
+) -> ClientResponse:
+    """Send a request whose connection is closed once its answer is read."""
+    request.response_class = _ClosingResponse
+    return await handler(request)
+
+
+def _refused(err: Exception) -> bool:
+    """Tell whether a failure of the exchange is a connection the host refused.
+
+    The HTTP library reports it with the error of the socket, and a failure
+    may also be that error itself. A name that does not resolve, a host out
+    of reach and a failed TLS handshake are other failures.
+    """
+    return isinstance(
+        err.os_error if isinstance(err, ClientConnectorError) else err,
+        ConnectionRefusedError,
+    )
+
+
 def _endpoint(url: URL) -> str:
     """Return the host and the first path segment of a URL, for the log.
 
@@ -225,6 +283,7 @@ async def async_post(
     headers: Mapping[str, str] | None = None,
     cookies: Mapping[str, str] | None = None,
     timeout: float = DEFAULT_TIMEOUT,
+    pooled: bool = True,
 ) -> TapoKasaHttpResponse:
     """Post a body to a device and return its complete answer.
 
@@ -233,17 +292,31 @@ async def async_post(
     limit covers the whole exchange, body included. Redirects are not
     followed, as no device sends any and the request may carry credentials.
 
+    A pooled request takes a connection the session kept from an earlier
+    answer, and leaves its own to the session. Without pooled, the request
+    goes out on a new connection, with the header that asks the device to
+    close it, and through a middleware of the session that replaces the
+    class of the answer by one that marks the connection to be closed
+    before the head of the answer is read: the session then closes it once
+    the answer is read, even when the device announces that it keeps it,
+    which the header alone would not achieve. The middlewares of the session
+    are left out for that request.
+
     A device that does not answer in time raises TapoKasaTimeoutError and an
     answer that is not valid HTTP or exceeds the size limit raises
-    TapoKasaResponseError. A connection that cannot be opened or breaks
-    raises TapoKasaConnectionError, and so does a request that cannot be
-    written at all, because the address does not make a URL or a header
-    value is not allowed on the wire.
+    TapoKasaResponseError. A connection the host refused to open raises
+    TapoKasaRefusedError, and one that cannot be opened otherwise or breaks
+    raises TapoKasaConnectionError, as does a request that cannot be written
+    at all, because the address does not make a URL or a header value is
+    not allowed on the wire. Both keep the error of the HTTP library as
+    their cause.
     """
     request_headers = CIMultiDict(headers or {})
     if json is not None:
         data = encode_json(json)
         request_headers.setdefault(hdrs.CONTENT_TYPE, "application/json")
+    if not pooled:
+        request_headers[hdrs.CONNECTION] = "close"
     if cookies:
         request_headers[hdrs.COOKIE] = "; ".join(
             f"{name}={value}" for name, value in cookies.items()
@@ -263,6 +336,7 @@ async def async_post(
                 ssl=_tls_context(),
                 allow_redirects=False,
                 timeout=_NO_LIMITS,
+                middlewares=None if pooled else (_unpooled,),
             ) as response,
         ):
             answer = TapoKasaHttpResponse(
@@ -273,7 +347,9 @@ async def async_post(
     except TimeoutError as err:
         raise TapoKasaTimeoutError from err
     except (ClientConnectionError, OSError, ValueError) as err:
-        raise TapoKasaConnectionError from err
+        raise (
+            TapoKasaRefusedError if _refused(err) else TapoKasaConnectionError
+        ) from err
     except ClientResponseError:
         # The text of this error quotes the complete address, and the address
         # of a session holds its token: the cause is left out of the failure.

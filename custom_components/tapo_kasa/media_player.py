@@ -6,22 +6,24 @@ speech message or a plain HTTP address. The music player drives the tracks a
 baby monitor holds and plays by itself.
 
 The speaker plays through the talk channel of the media service of the
-device, which it shares with every other use of that service through the
-runtime data of the config entry. The audio is converted by the ffmpeg of
-the ffmpeg integration into the 8 kHz mono A-law the device takes, read from
-its output pipe and handed to the talk channel, preceded by a second of
-silence that gives the device the time to wake its speaker up. The playback
-runs as a background task of the config entry, so that the action returns at
-once; a new playback, the stop action and the removal of the entity end it,
-together with its ffmpeg process. A playback that fails once started is
-reported by a warning in the log, and neither reloads the config entry nor
-starts its reauthentication, since the media service answers apart from
-the connection the coordinator checks; anything that fails before it
-starts raises a translated error. Only addresses of a host served over HTTP or
-HTTPS reach ffmpeg, which is limited to the network protocols, and its error
-output is discarded, as it may repeat the signed address of the media. The
-speaker is idle or playing, and its volume is the speaker volume setting of
-the device.
+device, which the runtime data of the config entry shares, on a connection
+of its own next to the stills, recordings and live preview of the device.
+The audio is converted by the ffmpeg of the ffmpeg integration into the
+8 kHz mono A-law the device takes, read from its output pipe and handed to
+the talk channel, preceded by a second of silence that gives the device the
+time to wake its speaker up. The playback runs as a background task of the
+config entry, and the action returns as soon as the device accepted it; a
+new playback, the stop action and the removal of the entity end it,
+together with its ffmpeg process. Anything that fails before the device
+accepted the playback raises a translated error, a device busy with other
+streams included. A playback that fails later is reported by a warning in
+the log. Neither reloads the config entry nor starts its
+reauthentication, since the media service answers apart from the
+connection the coordinator checks. Only addresses of a host served over HTTP
+or HTTPS reach ffmpeg, which is limited to the network protocols, and its
+error output is discarded, as it may repeat the signed address of the media.
+The speaker is idle or playing, and its volume is the speaker volume setting
+of the device.
 
 The music player shows what the device reports of its music: whether it
 plays, which track, at what volume and how it repeats. A track is known to
@@ -66,14 +68,16 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .client import (
     TALK_SAMPLE_RATE,
+    TapoKasaDeviceError,
     TapoKasaError,
     TapoKasaMediaSession,
     TapoKasaRequest,
     TapoKasaSnapshot,
     catalog,
 )
+from .client.const import MEDIA_BUSY_CODES
 from .const import DOMAIN
-from .coordinator import TapoKasaConfigEntry
+from .coordinator import TapoKasaConfigEntry, error_translation
 from .entity import (
     TapoKasaWriteEntity,
     TapoKasaWriteEntityDescription,
@@ -272,6 +276,20 @@ def _unsupported_url() -> ServiceValidationError:
     )
 
 
+def _refusal(err: TapoKasaError) -> HomeAssistantError:
+    """Return the translated error of a playback the device did not accept.
+
+    A device busy with other streams tells so by a code of its own.
+    """
+    return (
+        HomeAssistantError(
+            translation_domain=DOMAIN, translation_key="media_player_busy"
+        )
+        if isinstance(err, TapoKasaDeviceError) and err.code in MEDIA_BUSY_CODES
+        else HomeAssistantError(**error_translation(err))
+    )
+
+
 def _is_audio(item: BrowseMedia) -> bool:
     """Tell whether a media source item is audio, which the speaker plays."""
     return item.media_content_type.startswith("audio/")
@@ -296,15 +314,20 @@ async def _async_start_ffmpeg(binary: str, url: str) -> Process:
         ) from err
 
 
-async def _async_audio(process: Process) -> AsyncGenerator[bytes]:
+async def _async_audio(
+    process: Process, started: asyncio.Future[TapoKasaError | None]
+) -> AsyncGenerator[bytes]:
     """Yield the audio ffmpeg converts, the lead-in of silence first.
 
-    The lead-in only comes with the first audio, so that it is not played
-    long before the audio when ffmpeg takes time to reach its input. An
-    ffmpeg that ends without audio, or with a failure, raises a translated
-    HomeAssistantError once the audio it gave was yielded.
+    The talk channel first asks for audio once the device accepted the
+    playback, which the future of the start learns then. The lead-in only
+    comes with the first audio, so that it is not played long before the
+    audio when ffmpeg takes time to reach its input. An ffmpeg that ends
+    without audio, or with a failure, raises a translated HomeAssistantError
+    once the audio it gave was yielded.
     """
     assert process.stdout is not None
+    started.set_result(None)
     lead_in = _LEAD_IN
     while chunk := await process.stdout.read(_CHUNK):
         yield lead_in + chunk
@@ -410,7 +433,9 @@ class TapoKasaSpeaker(TapoKasaMediaPlayer):
         speaker that would have to resume after it. Audio cannot be queued.
         An entity removed while the playback starts ends its ffmpeg and
         raises a translated error, since nothing would stop the playback
-        afterwards.
+        afterwards. The action returns once the device accepted the
+        playback, or once the playback was stopped before; a playback the
+        device refused raises its translated error once it ended.
         """
         if kwargs.get(ATTR_MEDIA_ENQUEUE) in (
             MediaPlayerEnqueue.ADD,
@@ -435,14 +460,19 @@ class TapoKasaSpeaker(TapoKasaMediaPlayer):
             raise HomeAssistantError(
                 translation_domain=DOMAIN, translation_key="media_player_removed"
             )
+        started: asyncio.Future[TapoKasaError | None] = self.hass.loop.create_future()
         self._playback = playback = entry.async_create_background_task(
             self.hass,
-            self._async_play(media.session, process),
+            self._async_play(media.session, process, started),
             f"Playback of {self.entity_id}",
         )
         playback.add_done_callback(self._async_playback_done)
         self._attr_state = MediaPlayerState.PLAYING
         self.async_write_ha_state()
+        await asyncio.wait((started, playback), return_when=asyncio.FIRST_COMPLETED)
+        if started.done() and (err := started.result()) is not None:
+            await asyncio.wait((playback,))
+            raise _refusal(err) from err
 
     @override
     async def async_media_stop(self) -> None:
@@ -462,24 +492,31 @@ class TapoKasaSpeaker(TapoKasaMediaPlayer):
         await super().async_will_remove_from_hass()
 
     async def _async_play(
-        self, session: TapoKasaMediaSession, process: Process
+        self,
+        session: TapoKasaMediaSession,
+        process: Process,
+        started: asyncio.Future[TapoKasaError | None],
     ) -> None:
         """Play what ffmpeg converts on the speaker, then end ffmpeg.
 
-        A failure is reported in the log, since nobody waits for the
-        playback. Neither a refused password nor media the client cannot
-        decrypt starts the reauthentication or the reload of the config
-        entry: the media service answers apart from the connection the
-        coordinator checks.
+        A failure before the device accepted the playback is handed to the
+        action through the future of the start. A later one is reported in
+        the log, since nobody waits for the playback then. Neither a refused
+        password nor media the client cannot decrypt starts the
+        reauthentication or the reload of the config entry: the media
+        service answers apart from the connection the coordinator checks.
         """
         try:
-            await session.async_talk(_async_audio(process))
+            await session.async_talk(_async_audio(process, started))
         except (TapoKasaError, HomeAssistantError) as err:
-            _LOGGER.warning(
-                "%s stopped playing on its speaker: %s",
-                self.coordinator.device.info.name,
-                err,
-            )
+            if started.done() or not isinstance(err, TapoKasaError):
+                _LOGGER.warning(
+                    "%s stopped playing on its speaker: %s",
+                    self.coordinator.device.info.name,
+                    err,
+                )
+            else:
+                started.set_result(err)
         finally:
             await async_end_process(process)
 

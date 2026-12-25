@@ -7,13 +7,17 @@ itself or the hub, and that address is all a ring carries that can be relied
 on: what the payload holds is not documented, so it is never read, kept nor
 logged. A hub therefore tells that one of its doorbells rang, not which one.
 
-Sockets that share a port each receive only part of the datagrams sent to
-it, so two listeners in one process would lose rings. TapoKasaRingListener
-is that single socket. It is meant to be created once for the whole process,
-and any number of devices register with it a callback under the address of
-the device that announces their rings. A datagram is dispatched to the
-callbacks of its source address only, anything from another address is
-dropped without a look.
+The announcement is a limited broadcast, sent to 255.255.255.255, which the
+system hands to every socket bound to the port with SO_REUSEPORT. The socket
+is bound that way, so that the port is shared with the other listeners of
+the host, such as another program waiting for the same rings: each of them
+receives every announcement. A datagram sent to the host alone would reach
+only one socket of such a group, so the process keeps a single socket for
+all its devices. TapoKasaRingListener is that socket. It is meant to be
+created once for the whole process, and any number of devices register with
+it a callback under the address of the device that announces their rings. A
+datagram is dispatched to the callbacks of its source address only, anything
+from another address is dropped without a look.
 
 The socket is opened by the first registration and closed when the last one
 is withdrawn or when the listener is stopped, so a process without any
@@ -174,7 +178,12 @@ class TapoKasaRingListener:
             _LOGGER.warning("Doorbell ring listener lost its socket")
 
     async def _async_open(self) -> None:
-        """Open the socket on the ring port."""
+        """Open the socket on the ring port, which other listeners of the host share.
+
+        A system without SO_REUSEPORT binds the port alone, and one that
+        names the option without implementing it fails the opening, as does
+        a port another socket holds alone.
+        """
         try:
             (
                 self._transport,
@@ -182,8 +191,11 @@ class TapoKasaRingListener:
             ) = await asyncio.get_running_loop().create_datagram_endpoint(
                 partial(_TapoKasaRingProtocol, self),
                 local_addr=(_BIND_ADDRESS, self._port),
+                reuse_port=hasattr(socket, "SO_REUSEPORT"),
             )
-        except OSError as err:
+        except (OSError, ValueError) as err:
+            # The event loop raises ValueError when the system refuses
+            # SO_REUSEPORT on the socket.
             raise TapoKasaConnectionError from err
         _LOGGER.debug("Doorbell ring listener open on UDP port %s", self._port)
 

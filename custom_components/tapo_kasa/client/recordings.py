@@ -16,11 +16,19 @@ media session, which asks for a recording by them.
 The search of one day takes the identifier the device gives to a playback
 client, read once and kept: the device holds a few of them only, so asking
 for a new one each time would use them up. A device that no longer accepts
-the identifier kept is asked for a new one, once per search. A camera
-reached directly searches a day by its date; a camera paired with a hub
-only searches by Unix times, so its day runs from midnight to midnight in
-the time zone handed in. Either search is paged, by windows of indexes, and
-read to its end.
+the identifier kept is asked for a new one, once per search. Some firmware
+refuses that identifier whatever it is, and takes the identity of the
+client instead, the random one its media session carries: a search refused
+for a new identifier is sent once more with that identity, and a device
+that accepts it is searched with it first from then on.
+
+A camera reached directly searches a day by its date; a camera paired with a
+hub only searches by Unix times, so its day runs from midnight to midnight
+in the time zone handed in. Some firmware finds nothing by the date of a
+day that daylight saving time makes longer, which it still lists among the
+days with recordings: a day the date finds nothing for is searched once more
+by Unix times. Either search is paged, by windows of indexes, and read to
+its end.
 
 The search of a day also selects that day for the media session: a camera
 sends nothing of a recording before the day that holds it was searched.
@@ -30,17 +38,28 @@ not a date, or a recording whose times are not plausible, is left out.
 
 import asyncio
 from calendar import monthrange
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from contextlib import suppress
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta, tzinfo
+from enum import Enum, auto
 from functools import partial
+import logging
 from operator import attrgetter
 from typing import Any, Final
+from uuid import UUID, uuid4
 
 from .device import TapoKasaDevice
-from .errors import TapoKasaDeviceError, TapoKasaResponseError, TapoKasaUnsupportedError
+from .errors import (
+    TapoKasaAuthError,
+    TapoKasaDeviceError,
+    TapoKasaResponseError,
+    TapoKasaRetryableError,
+    TapoKasaUnsupportedError,
+)
 from .models import JsonObject, as_object
+
+_LOGGER = logging.getLogger(__name__)
 
 # Methods of the playback service: identifier of a playback client, days with
 # recordings, recordings of a day by date and by Unix times.
@@ -66,6 +85,11 @@ _CODE_SEARCH_FAILED: Final = -71105
 # Codes after which a search is sent again with a new identifier.
 _RENEW_CODES: Final = frozenset({_CODE_USER_ID_INVALID, _CODE_SEARCH_FAILED})
 
+# Codes after which a search is sent again with the next identity of the
+# client, once the identifier kept was replaced: only a refused identifier,
+# as a search without result tells that the device took the identity.
+_NEXT_IDENTITY_CODES: Final = frozenset({_CODE_USER_ID_INVALID})
+
 # Number of indexes asked for by one request of a day search, the end index
 # being included in the window.
 _PAGE_SIZE: Final = 1000
@@ -85,6 +109,34 @@ _MAX_DIGITS: Final = 20
 
 # Names under which a recording reports the kind of its trigger.
 _TYPE_KEYS: Final = ("vedio_type", "video_type")
+
+
+class _Identity(Enum):
+    """Identity by which a day search names the playback client."""
+
+    # Identifier the device gave, as kept.
+    KEPT = auto()
+    # New identifier asked of the device for this search.
+    RENEWED = auto()
+    # Identity of the client, the one its media session carries.
+    PLAYER = auto()
+
+
+# Order in which the identities are tried, by device, whether it took the
+# identity of the client last or not.
+_IDENTITIES: Final = {
+    False: (_Identity.KEPT, _Identity.RENEWED, _Identity.PLAYER),
+    True: (_Identity.PLAYER, _Identity.KEPT, _Identity.RENEWED),
+}
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class _Search:
+    """Day search: its method, the name of its selector and the selection."""
+
+    method: str
+    key: str
+    selector: JsonObject
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -112,12 +164,24 @@ class TapoKasaRecordings:
     device settings change.
     """
 
-    def __init__(self, device: TapoKasaDevice, time_zone: tzinfo) -> None:
-        """Bind the listing to a device and the time zone it is set to."""
+    def __init__(
+        self, device: TapoKasaDevice, time_zone: tzinfo, *, player: UUID | None = None
+    ) -> None:
+        """Bind the listing to a device and the time zone it is set to.
+
+        The player is the random identity of the client, which the media
+        session of the device carries; a listing given none draws its own.
+        """
         self.device = device
         self.time_zone = time_zone
         self._lock = asyncio.Lock()
         self._user_id: int | None = None
+        # Identity of the client as the day search takes it, in place of the
+        # identifier the device gives: 32 hexadecimal digits.
+        self._player = (player or uuid4()).hex
+        # Whether the device took the identity of the client in its latest
+        # day search, which is then tried first.
+        self._by_player = False
 
     async def async_user_id(self, *, refresh: bool = False) -> int:
         """Return the playback client identifier of the device, read once and kept.
@@ -171,8 +235,16 @@ class TapoKasaRecordings:
         search are read until one comes short or brings nothing new.
         """
         found: dict[tuple[int, int], TapoKasaRecording] = {}
+        search = self._search(
+            day, _METHOD_DAY if self.device.info.parent_id is None else _METHOD_SPAN
+        )
         for page in range(_MAX_PAGES):
-            entries = await self._async_page(day, page * _PAGE_SIZE)
+            if (entries := await self._async_page(search, page * _PAGE_SIZE)) is None:
+                if page or search.method == _METHOD_SPAN:
+                    break
+                search = self._search(day, _METHOD_SPAN)
+                if not (entries := await self._async_span(search)):
+                    break
             fresh = {
                 recording.span: recording
                 for entry in _entries(entries)
@@ -199,53 +271,113 @@ class TapoKasaRecordings:
             raise TapoKasaResponseError
         return user_id
 
-    async def _async_page(self, day: date, start: int) -> list[Any]:
-        """Return the entries of one window of the search of a day.
+    async def _async_page(
+        self,
+        search: _Search,
+        start: int,
+        identities: Sequence[_Identity] | None = None,
+    ) -> list[Any] | None:
+        """Return the entries of one window of a day search, None if it finds nothing.
 
-        A refused identifier is replaced once. A search without result means
-        a day without recordings on the first window, once a new identifier
-        did not change the answer, and the end of the list on a later one.
+        The identities of the client are tried in turn, from the order of
+        the device unless given: the identifier kept is replaced once when
+        refused, and a new identifier refused again gives way to the
+        identity of the client, or the other way round for a device that
+        took the latter last. A search without result on the identifier kept
+        and on the first window may come from an identifier the device
+        dropped, which is replaced as well; otherwise it means a day without
+        recordings on the first window, and the end of the list on a later
+        one. The identity the device took, by a result or by a search
+        without one, is the one tried first afterwards.
         """
-        method, key, selector = self._search(day)
-        refresh = False
-        while True:
-            window = selector | {
-                "id": await self.async_user_id(refresh=refresh),
-                "start_index": start,
-                "end_index": start + _PAGE_SIZE - 1,
-            }
-            try:
-                return _listing(
-                    await self.device.async_call(method, {_PLAYBACK: {key: window}}),
-                    "search_video_results",
-                )
-            except TapoKasaDeviceError as err:
-                if err.code == _CODE_SEARCH_FAILED and (refresh or start):
-                    return []
-                if refresh or err.code not in _RENEW_CODES:
-                    raise
-            refresh = True
-
-    def _search(self, day: date) -> tuple[str, str, JsonObject]:
-        """Return the method, the selector name and the selection of a day search.
-
-        A camera paired with a hub selects the day by the Unix times of its
-        first and last second in the time zone of the device, which also
-        holds on a day that daylight saving time makes shorter or longer.
-        """
-        if self.device.info.parent_id is None:
-            return (
-                _METHOD_DAY,
-                "search_video_utility",
-                {
-                    "channel": 0,
-                    "date": f"{day:%Y%m%d}",
-                },
+        identity, *others = identities or _IDENTITIES[self._by_player]
+        try:
+            entries = await self._async_send(
+                search, start, await self._async_identity(identity)
             )
-        return (
-            _METHOD_SPAN,
-            "search_video_with_utc",
-            {
+        except TapoKasaDeviceError as err:
+            if err.code == _CODE_SEARCH_FAILED and (
+                start or identity is not _Identity.KEPT
+            ):
+                self._by_player = identity is _Identity.PLAYER
+                return None
+            if not others or err.code not in (
+                _RENEW_CODES if identity is _Identity.KEPT else _NEXT_IDENTITY_CODES
+            ):
+                raise
+            return await self._async_page(search, start, others)
+        self._by_player = identity is _Identity.PLAYER
+        return entries
+
+    async def _async_span(self, search: _Search) -> list[Any]:
+        """Return the entries of the first window of a day searched by Unix times again.
+
+        The identity the device took for the search by date is used. A
+        refusal gives no entries: a device without result again has no
+        recordings that day, and one that does not have the method, or
+        refuses it for another reason, is logged. Refused credentials, a
+        lost session and a device too busy to answer are raised.
+        """
+        try:
+            return await self._async_send(
+                search,
+                0,
+                await self._async_identity(
+                    _Identity.PLAYER if self._by_player else _Identity.KEPT
+                ),
+            )
+        except TapoKasaAuthError, TapoKasaRetryableError:
+            raise
+        except TapoKasaDeviceError as err:
+            if err.code != _CODE_SEARCH_FAILED:
+                _LOGGER.debug(
+                    "Search of a day by Unix times refused, the day is listed"
+                    " without recordings: %s",
+                    err,
+                )
+            return []
+
+    async def _async_identity(self, identity: _Identity) -> JsonObject:
+        """Return the member by which a day search names the playback client."""
+        if identity is _Identity.PLAYER:
+            return {"player_id": self._player}
+        return {"id": await self.async_user_id(refresh=identity is _Identity.RENEWED)}
+
+    async def _async_send(
+        self, search: _Search, start: int, identity: JsonObject
+    ) -> list[Any]:
+        """Send one window of a day search and return its entries."""
+        return _listing(
+            await self.device.async_call(
+                search.method,
+                {
+                    _PLAYBACK: {
+                        search.key: search.selector
+                        | identity
+                        | {"start_index": start, "end_index": start + _PAGE_SIZE - 1}
+                    }
+                },
+            ),
+            "search_video_results",
+        )
+
+    def _search(self, day: date, method: str) -> _Search:
+        """Return the search of a day by a method: by its date or by Unix times.
+
+        By Unix times, the day runs from its first to its last second in the
+        time zone of the device, which also holds on a day that daylight
+        saving time makes shorter or longer.
+        """
+        if method == _METHOD_DAY:
+            return _Search(
+                method=method,
+                key="search_video_utility",
+                selector={"channel": 0, "date": f"{day:%Y%m%d}"},
+            )
+        return _Search(
+            method=method,
+            key="search_video_with_utc",
+            selector={
                 "channel": 0,
                 "start_time": int(
                     datetime.combine(day, time(), self.time_zone).timestamp()

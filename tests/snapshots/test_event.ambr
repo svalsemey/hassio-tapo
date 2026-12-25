@@ -193,6 +193,8 @@
       <EventEntityCapabilityAttribute.EVENT_TYPES: 'event_types'>: list([
         <TapoKasaTriggerEventType.SINGLE_PRESS: 'single_press'>,
         <TapoKasaTriggerEventType.DOUBLE_PRESS: 'double_press'>,
+        <TapoKasaTriggerEventType.ROTATE_CLOCKWISE: 'rotate_clockwise'>,
+        <TapoKasaTriggerEventType.ROTATE_COUNTERCLOCKWISE: 'rotate_counterclockwise'>,
       ]),
     }),
     'config_entry_id': <ANY>,
@@ -233,6 +235,8 @@
       <EventEntityCapabilityAttribute.EVENT_TYPES: 'event_types'>: list([
         <TapoKasaTriggerEventType.SINGLE_PRESS: 'single_press'>,
         <TapoKasaTriggerEventType.DOUBLE_PRESS: 'double_press'>,
+        <TapoKasaTriggerEventType.ROTATE_CLOCKWISE: 'rotate_clockwise'>,
+        <TapoKasaTriggerEventType.ROTATE_COUNTERCLOCKWISE: 'rotate_counterclockwise'>,
       ]),
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Bedside button',
     }),
@@ -927,6 +931,8 @@
       <EventEntityCapabilityAttribute.EVENT_TYPES: 'event_types'>: list([
         <TapoKasaTriggerEventType.SINGLE_PRESS: 'single_press'>,
         <TapoKasaTriggerEventType.DOUBLE_PRESS: 'double_press'>,
+        <TapoKasaTriggerEventType.ROTATE_CLOCKWISE: 'rotate_clockwise'>,
+        <TapoKasaTriggerEventType.ROTATE_COUNTERCLOCKWISE: 'rotate_counterclockwise'>,
       ]),
     }),
     'config_entry_id': <ANY>,
@@ -967,6 +973,8 @@
       <EventEntityCapabilityAttribute.EVENT_TYPES: 'event_types'>: list([
         <TapoKasaTriggerEventType.SINGLE_PRESS: 'single_press'>,
         <TapoKasaTriggerEventType.DOUBLE_PRESS: 'double_press'>,
+        <TapoKasaTriggerEventType.ROTATE_CLOCKWISE: 'rotate_clockwise'>,
+        <TapoKasaTriggerEventType.ROTATE_COUNTERCLOCKWISE: 'rotate_counterclockwise'>,
       ]),
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Bed button',
     }),
@@ -1050,6 +1058,8 @@
       <EventEntityCapabilityAttribute.EVENT_TYPES: 'event_types'>: list([
         <TapoKasaTriggerEventType.SINGLE_PRESS: 'single_press'>,
         <TapoKasaTriggerEventType.DOUBLE_PRESS: 'double_press'>,
+        <TapoKasaTriggerEventType.ROTATE_CLOCKWISE: 'rotate_clockwise'>,
+        <TapoKasaTriggerEventType.ROTATE_COUNTERCLOCKWISE: 'rotate_counterclockwise'>,
       ]),
     }),
     'config_entry_id': <ANY>,
@@ -1090,6 +1100,8 @@
       <EventEntityCapabilityAttribute.EVENT_TYPES: 'event_types'>: list([
         <TapoKasaTriggerEventType.SINGLE_PRESS: 'single_press'>,
         <TapoKasaTriggerEventType.DOUBLE_PRESS: 'double_press'>,
+        <TapoKasaTriggerEventType.ROTATE_CLOCKWISE: 'rotate_clockwise'>,
+        <TapoKasaTriggerEventType.ROTATE_COUNTERCLOCKWISE: 'rotate_counterclockwise'>,
       ]),
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Desk button',
     }),
@@ -2412,6 +2424,8 @@
       <EventEntityCapabilityAttribute.EVENT_TYPES: 'event_types'>: list([
         <TapoKasaTriggerEventType.SINGLE_PRESS: 'single_press'>,
         <TapoKasaTriggerEventType.DOUBLE_PRESS: 'double_press'>,
+        <TapoKasaTriggerEventType.ROTATE_CLOCKWISE: 'rotate_clockwise'>,
+        <TapoKasaTriggerEventType.ROTATE_COUNTERCLOCKWISE: 'rotate_counterclockwise'>,
       ]),
     }),
     'config_entry_id': <ANY>,
@@ -2452,6 +2466,8 @@
       <EventEntityCapabilityAttribute.EVENT_TYPES: 'event_types'>: list([
         <TapoKasaTriggerEventType.SINGLE_PRESS: 'single_press'>,
         <TapoKasaTriggerEventType.DOUBLE_PRESS: 'double_press'>,
+        <TapoKasaTriggerEventType.ROTATE_CLOCKWISE: 'rotate_clockwise'>,
+        <TapoKasaTriggerEventType.ROTATE_COUNTERCLOCKWISE: 'rotate_counterclockwise'>,
       ]),
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Hall button',
     }),
@@ -2473,6 +2489,8 @@
       <EventEntityCapabilityAttribute.EVENT_TYPES: 'event_types'>: list([
         <TapoKasaTriggerEventType.SINGLE_PRESS: 'single_press'>,
         <TapoKasaTriggerEventType.DOUBLE_PRESS: 'double_press'>,
+        <TapoKasaTriggerEventType.ROTATE_CLOCKWISE: 'rotate_clockwise'>,
+        <TapoKasaTriggerEventType.ROTATE_COUNTERCLOCKWISE: 'rotate_counterclockwise'>,
       ]),
     }),
     'config_entry_id': <ANY>,
@@ -2513,6 +2531,8 @@
       <EventEntityCapabilityAttribute.EVENT_TYPES: 'event_types'>: list([
         <TapoKasaTriggerEventType.SINGLE_PRESS: 'single_press'>,
         <TapoKasaTriggerEventType.DOUBLE_PRESS: 'double_press'>,
+        <TapoKasaTriggerEventType.ROTATE_CLOCKWISE: 'rotate_clockwise'>,
+        <TapoKasaTriggerEventType.ROTATE_COUNTERCLOCKWISE: 'rotate_counterclockwise'>,
       ]),
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Office button',
     }),

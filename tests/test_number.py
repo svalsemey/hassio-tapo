@@ -418,10 +418,10 @@ async def test_no_entities(
             HUB_FIXTURE,
             HUB_CAMERA_ID,
             CHILD_SIREN_VOLUME,
-            7,
-            FakeCall("setAlarmConfig", {"msg_alarm": {"siren_volume": "7"}}),
-            FakeCall("getAlarmConfig", {"siren_volume": "7", "siren_duration": 30}),
-            "7",
+            9,
+            FakeCall("setAlarmConfig", {"msg_alarm": {"siren_volume": "high"}}),
+            FakeCall("getAlarmConfig", {"siren_volume": "high", "siren_duration": 5}),
+            "10",
             id="hub_camera_siren_volume",
         ),
         pytest.param(
@@ -430,7 +430,9 @@ async def test_no_entities(
             CHILD_SIREN_DURATION,
             60,
             FakeCall("setAlarmConfig", {"msg_alarm": {"siren_duration": 60}}),
-            FakeCall("getAlarmConfig", {"siren_volume": "5", "siren_duration": 60}),
+            FakeCall(
+                "getAlarmConfig", {"siren_volume": "normal", "siren_duration": 60}
+            ),
             "60",
             id="hub_camera_siren_duration",
         ),
@@ -490,6 +492,17 @@ async def test_set_value(
 
     assert _wire(device.requests(write.method)) == _wire([write])
     assert hass.states.get(entity_id).state == state
+
+
+@pytest.mark.parametrize("fixture_name", [HUB_FIXTURE])
+async def test_flat_alarm_forms_of_the_fixture(
+    hass: HomeAssistant, mock_config_entry: MockConfigEntry
+) -> None:
+    """Test the flat alarm settings of a paired camera, its volume told as a word."""
+    await setup_integration(hass, mock_config_entry)
+
+    assert hass.states.get(CHILD_SIREN_VOLUME).state == "5"
+    assert hass.states.get(CHILD_SIREN_DURATION).state == "5"
 
 
 @pytest.mark.parametrize("fixture_name", [HUB_FIXTURE])

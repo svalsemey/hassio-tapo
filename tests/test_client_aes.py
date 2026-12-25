@@ -37,6 +37,7 @@ from custom_components.tapo_kasa.client.errors import (
     TapoKasaLockoutError,
     TapoKasaResponseError,
     TapoKasaRetryableError,
+    TapoKasaSessionLostError,
     TapoKasaTimeoutError,
     TapoKasaUnsupportedError,
 )
@@ -45,6 +46,7 @@ from custom_components.tapo_kasa.client.models import (
     TapoKasaCredentials,
     TapoKasaDialect,
     TapoKasaEncryption,
+    TapoKasaPriority,
     TapoKasaRequest,
 )
 from custom_components.tapo_kasa.client.protocol import TapoKasaProtocol
@@ -570,18 +572,55 @@ async def test_envelope_without_answer_is_returned(
 async def test_lost_session_is_forgotten(
     transport: TapoKasaAesTransport, wire: AesWire, code: int
 ) -> None:
-    """Test that a lost session, or credentials it lost, open a new one next time."""
+    """Test that a lost session, or credentials it lost, open a new one next time.
+
+    The envelope refused the request before the device ran it, which the
+    error tells.
+    """
     await transport.async_send(INFO)
     wire.fail(REQUEST, {"error_code": code})
 
-    with pytest.raises(TapoKasaRetryableError) as raised:
+    with pytest.raises(TapoKasaSessionLostError) as raised:
         await transport.async_send(INFO)
 
-    assert type(raised.value) is TapoKasaRetryableError
     assert (raised.value.code, raised.value.method) == (code, "get_device_info")
     assert transport._aes is None
     assert await transport.async_send(INFO) == INFO_ANSWER
     assert wire.kinds() == [*OPENING, REQUEST, *OPENING]
+
+
+async def test_write_refused_by_its_envelope_sent_again_once(
+    transport: TapoKasaAesTransport, wire: AesWire, device: FakeDevice
+) -> None:
+    """Test that a write whose envelope the device refused goes again on a new session.
+
+    The device ran nothing: the write is sent once more after a new login,
+    and runs once. A second refusal ends the write.
+    """
+    protocol = TapoKasaProtocol(
+        transport, TapoKasaDialect.SMART, pause=(pause := AsyncMock())
+    )
+    await protocol.async_call("get_device_info")
+    wire.fail(REQUEST, {"error_code": 9999})
+
+    assert (
+        await protocol.async_call(
+            "set_device_info", {"device_on": True}, priority=TapoKasaPriority.WRITE
+        )
+        == {}
+    )
+    assert wire.kinds() == [*OPENING, REQUEST, *OPENING]
+    pause.assert_awaited_once_with(RETRY_PAUSE)
+
+    wire.fail(REQUEST, {"error_code": -40401}, {"error_code": -40401})
+
+    with pytest.raises(TapoKasaSessionLostError):
+        await protocol.async_call(
+            "set_device_info", {"device_on": True}, priority=TapoKasaPriority.WRITE
+        )
+
+    assert wire.kinds() == [*OPENING, REQUEST, *OPENING, REQUEST, *OPENING]
+    assert len(device.requests("set_device_info")) == 1
 
 
 async def test_session_forgotten_by_the_device(

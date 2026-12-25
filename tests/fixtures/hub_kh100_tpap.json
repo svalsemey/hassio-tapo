@@ -20,8 +20,8 @@
       },
       "protocol_version": 1,
       "tpap": {
-        "dac": 0,
-        "noc": 0,
+        "dac": 1,
+        "noc": 1,
         "pake": [
           2
         ],

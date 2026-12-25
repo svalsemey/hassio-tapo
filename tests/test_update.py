@@ -30,6 +30,7 @@ from custom_components.tapo_kasa.const import (
     HUB_UPDATE_INTERVAL,
     UPDATE_INTERVAL,
 )
+from custom_components.tapo_kasa.entity import integer
 from freezegun.api import FrozenDateTimeFactory
 from hypothesis import given, strategies as st
 import pytest
@@ -160,6 +161,21 @@ FW_DOWNLOAD: Final = FakeCall("fw_download", None)
 
 # Error code of a SMART device that failed a request for a reason it keeps.
 SMART_FAILED: Final = -1
+
+# State of the firmware download of a SMART device that holds a firmware it
+# downloaded for its automatic update, with the seconds it reports for its
+# installation and for the restart that follows, and the time the device
+# counts as installing it from when it is first seen holding it.
+HELD: Final = smart_download(3, 100) | {
+    "auto_upgrade": True,
+    "upgrade_time": 20,
+    "reboot_time": 40,
+}
+HELD_TIME: Final = timedelta(seconds=60) + update._HELD_MARGIN
+
+# Firmware the chime runs, and a newer one offered to it.
+CHIME_INSTALLED: Final = "1.1.3 Build 240520 Rel.123456"
+CHIME_OFFERED: Final = "1.1.4 Build 241001 Rel.100000"
 
 # Identity of a SMART hub for the properties of the state of its downloads.
 SMART_INFO: Final = TapoKasaDeviceInfo(
@@ -1576,7 +1592,7 @@ async def test_smart_check_not_planned(
         pytest.param(
             smart_download(2) | {"download_progress": "40"}, None, True, 40, id="text"
         ),
-        pytest.param(smart_download(3), SMART_OFFERED, True, None, id="installing"),
+        pytest.param(smart_download(3), SMART_OFFERED, True, None, id="held"),
         pytest.param(smart_download(3), SMART_INSTALLED, False, None, id="installed"),
         pytest.param(smart_download(4, 100), None, False, None, id="awaiting_transfer"),
         pytest.param(smart_download(-1001), None, False, None, id="failed"),
@@ -1597,9 +1613,10 @@ async def test_smart_download_state(
     """Test what the state of a firmware download of a SMART hub shows.
 
     A download shows its percentage while it runs, never 0 % before it
-    starts; an installation runs until the hub runs the version offered,
-    whatever state it still reports. A hub that waits to transfer the
-    firmware, failed or reports a state none knows shows no update running.
+    starts; a firmware the hub holds downloaded counts as being installed
+    when it is first seen, until the hub runs the version offered, whatever
+    state it still reports. A hub that waits to transfer the firmware,
+    failed or reports a state none knows shows no update running.
     """
     fake_device.set("get_fw_download_state", download)
     if latest is not None:
@@ -1609,6 +1626,184 @@ async def test_smart_download_state(
     state = hass.states.get(SMART_HUB_ENTITY)
     assert state.attributes[ATTR_IN_PROGRESS] is in_progress
     assert state.attributes[ATTR_UPDATE_PERCENTAGE] == percentage
+
+
+@pytest.mark.usefixtures("clock")
+@pytest.mark.parametrize("fixture_name", [SMART_HUB])
+async def test_smart_firmware_held(
+    freezer: FrozenDateTimeFactory,
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    fake_device: FakeDevice,
+) -> None:
+    """Test a SMART hub that holds a firmware it downloaded for its automatic update.
+
+    From when the hub is first seen holding it, the firmware counts as being
+    installed for the installation and restart times the hub reports plus
+    the margin, during which Home Assistant refuses to install it. The hub
+    then waits until its update window, as it may for days: the update
+    shows available and its installation is sent, which the hub makes at
+    once.
+    """
+    fake_device.set("get_fw_download_state", HELD)
+    await _smart_setup(hass, mock_config_entry, fake_device, smart_offer(SMART_OFFERED))
+    assert hass.states.get(SMART_HUB_ENTITY).attributes[ATTR_IN_PROGRESS] is True
+
+    await advance(hass, freezer, HELD_TIME - timedelta(seconds=1))
+    assert hass.states.get(SMART_HUB_ENTITY).attributes[ATTR_IN_PROGRESS] is True
+    with pytest.raises(HomeAssistantError) as raised:
+        await _install(hass, SMART_HUB_ENTITY)
+    assert raised.value.translation_key == "update_in_progress"
+    assert FW_DOWNLOAD not in fake_device.writes()
+
+    await advance(hass, freezer, timedelta(seconds=1))
+    state = hass.states.get(SMART_HUB_ENTITY)
+    assert state.state == STATE_ON
+    assert state.attributes[ATTR_LATEST_VERSION] == SMART_OFFERED
+    assert state.attributes[ATTR_IN_PROGRESS] is False
+    assert state.attributes[ATTR_SUPPORTED_FEATURES] & UpdateEntityFeature.INSTALL
+
+    def install(_params: Any) -> int:
+        """Install the firmware held: the hub runs it from its next read."""
+        fake_device.set("get_device_info", _smart_identity(fake_device, SMART_OFFERED))
+        fake_device.set("get_fw_download_state", smart_download(0))
+        return 0
+
+    fake_device.set("fw_download", install)
+    with patch.object(hass.config_entries, "async_schedule_reload") as reload:
+        await _install(hass, SMART_HUB_ENTITY)
+
+    reload.assert_called_once_with(ENTRY_ID)
+    assert [call for call in fake_device.writes() if call.method == "fw_download"] == [
+        FW_DOWNLOAD
+    ]
+    state = hass.states.get(SMART_HUB_ENTITY)
+    assert state.state == STATE_OFF
+    assert state.attributes[ATTR_INSTALLED_VERSION] == SMART_OFFERED
+    assert state.attributes[ATTR_IN_PROGRESS] is False
+
+
+@pytest.mark.usefixtures("clock")
+@pytest.mark.parametrize("fixture_name", [SMART_HUB])
+async def test_smart_install_through_held_firmware(
+    freezer: FrozenDateTimeFactory,
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    fake_device: FakeDevice,
+) -> None:
+    """Test an installation during which a SMART hub holds the firmware downloaded.
+
+    The time the firmware held counts as being installed on its own is over
+    when the installation starts. The hub then reports the firmware held at
+    every read, past the grace period and through a restart, during which
+    it refuses to tell its identity once, after which it runs the same
+    firmware for two more reads: the installation it was told to make is
+    shown in progress all along, without a failure, until the hub runs the
+    new firmware.
+    """
+    fake_device.set("get_fw_download_state", HELD)
+    await _smart_setup(hass, mock_config_entry, fake_device, smart_offer(SMART_OFFERED))
+    await advance(hass, freezer, HELD_TIME)
+    assert hass.states.get(SMART_HUB_ENTITY).attributes[ATTR_IN_PROGRESS] is False
+    before = fake_device.identity
+    seen: list[bool] = []
+
+    def download_state(_params: Any) -> JsonObject:
+        """Note the progress shown, and hold the firmware downloaded."""
+        seen.append(hass.states.get(SMART_HUB_ENTITY).attributes[ATTR_IN_PROGRESS])
+        return HELD
+
+    fake_device.set("get_fw_download_state", download_state)
+    fake_device.set(
+        "get_device_info",
+        [
+            before,
+            BAD_REQUEST[TapoKasaDialect.SMART],
+            before,
+            before,
+            _smart_identity(fake_device, SMART_OFFERED),
+        ],
+    )
+
+    with patch.object(hass.config_entries, "async_schedule_reload") as reload:
+        await _install(hass, SMART_HUB_ENTITY)
+
+    reload.assert_called_once_with(ENTRY_ID)
+    assert len(seen) >= 3
+    assert all(seen)
+    assert [call for call in fake_device.writes() if call.method == "fw_download"] == [
+        FW_DOWNLOAD
+    ]
+    assert hass.states.get(SMART_HUB_ENTITY).attributes[ATTR_INSTALLED_VERSION] == (
+        SMART_OFFERED
+    )
+
+
+@pytest.mark.parametrize("fixture_name", ["chime_d100c"])
+async def test_chime_firmware_held(
+    freezer: FrozenDateTimeFactory,
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    fake_device: FakeDevice,
+) -> None:
+    """Test a chime that holds a firmware it downloaded, read at every refresh.
+
+    The time the firmware counts as being installed starts when the chime is
+    first seen holding it, and a later read during that time does not move
+    it. A chime that no longer holds the firmware, for having discarded it
+    or failed to install it, shows no installation at once, and a firmware
+    it holds again later counts anew from then, whatever the end planned
+    for the one before.
+    """
+    fake_device.set("get_latest_fw", smart_offer(CHIME_OFFERED))
+    fake_device.set("get_fw_download_state", HELD)
+    await setup_integration(hass, mock_config_entry)
+    shown: list[bool] = []
+
+    async def step(interval: timedelta, download: JsonObject) -> None:
+        """Answer a state of the download from the next refresh, then note the progress."""
+        fake_device.set("get_fw_download_state", download)
+        await advance(hass, freezer, interval)
+        shown.append(hass.states.get(CHIME_ENTITY).attributes[ATTR_IN_PROGRESS])
+
+    assert hass.states.get(CHIME_ENTITY).attributes[ATTR_IN_PROGRESS] is True
+    await step(UPDATE_INTERVAL, HELD | {"upgrade_time": 25})
+    await step(HELD_TIME - UPDATE_INTERVAL - timedelta(seconds=1), HELD)
+    await step(timedelta(seconds=1), HELD)
+    await step(UPDATE_INTERVAL, smart_download(0))
+    await step(UPDATE_INTERVAL, HELD)
+    await step(UPDATE_INTERVAL, smart_download(-1002))
+    await step(UPDATE_INTERVAL, HELD)
+    await step(HELD_TIME - timedelta(seconds=1), HELD)
+    await step(timedelta(seconds=1), HELD)
+
+    assert shown == [True, True, False, False, True, False, True, True, False]
+    state = hass.states.get(CHIME_ENTITY)
+    assert state.state == STATE_ON
+    assert state.attributes[ATTR_INSTALLED_VERSION] == CHIME_INSTALLED
+    assert state.attributes[ATTR_LATEST_VERSION] == CHIME_OFFERED
+
+
+@pytest.mark.parametrize("fixture_name", [SMART_HUB])
+async def test_child_runs_firmware_held(
+    hass: HomeAssistant, mock_config_entry: MockConfigEntry, fake_device: FakeDevice
+) -> None:
+    """Test a valve its hub reports holding the firmware the valve already runs.
+
+    The valve is done with the firmware: it shows no installation, not even
+    when first seen, and no update.
+    """
+    valve = fake_device.children[VALVE_ID]
+    valve.set("get_latest_fw", smart_offer(VALVE_OFFERED) | {"need_to_upgrade": False})
+    valve.set("get_fw_download_state", HELD)
+    _child_version(fake_device, VALVE_ID, VALVE_OFFERED)
+
+    await _smart_setup(hass, mock_config_entry, fake_device)
+
+    state = hass.states.get(VALVE_ENTITY)
+    assert state.state == STATE_OFF
+    assert state.attributes[ATTR_INSTALLED_VERSION] == VALVE_OFFERED
+    assert state.attributes[ATTR_IN_PROGRESS] is False
 
 
 @pytest.mark.parametrize("fixture_name", [SMART_HUB])
@@ -2083,7 +2278,9 @@ async def test_child_offer_without_install_read(
     assert hass.states.get(VALVE_ENTITY) is not None
 
 
-def _download_snapshot(status: Any, progress: Any, latest: Any) -> TapoKasaSnapshot:
+def _download_snapshot(
+    status: Any, progress: Any, latest: Any, *, upgrade: Any = 5, reboot: Any = 5
+) -> TapoKasaSnapshot:
     """Return the snapshot of a SMART hub reporting a download and an offer."""
     return TapoKasaSnapshot(
         info=SMART_INFO,
@@ -2091,6 +2288,8 @@ def _download_snapshot(status: Any, progress: Any, latest: Any) -> TapoKasaSnaps
             catalog.SMART_FW_DOWNLOAD.key: {
                 "status": status,
                 "download_progress": progress,
+                "upgrade_time": upgrade,
+                "reboot_time": reboot,
             },
             catalog.SMART_LATEST_FW.key: {"fw_ver": latest},
         },
@@ -2105,13 +2304,14 @@ def _download_snapshot(status: Any, progress: Any, latest: Any) -> TapoKasaSnaps
 def test_smart_state_classes(status: Any, progress: Any, latest: Any) -> None:
     """Test that a state of a download falls in one class at most.
 
-    A download in progress, a failure, a wait for the hub and an unknown
-    state exclude each other; a percentage only goes with a download, and
-    lies between 1 and 100.
+    A download in progress, a firmware held downloaded, a failure, a wait
+    for the hub and an unknown state exclude each other; a percentage only
+    goes with a download, and lies between 1 and 100.
     """
     snapshot = _download_snapshot(status, progress, latest)
     classes = [
         update._smart_progress(snapshot),
+        update._smart_downloaded(snapshot) is not None,
         update._smart_failure(snapshot) is not None,
         update._smart_awaiting(snapshot),
         update._smart_unknown(snapshot) is not None,
@@ -2144,3 +2344,78 @@ def test_smart_known_states(status: int) -> None:
     unknown = update._smart_unknown(_download_snapshot(status, 0, None))
 
     assert (unknown is None) is (status <= 4)
+
+
+@given(
+    status=ANY_VALUE,
+    latest=st.sampled_from([SMART_INSTALLED, SMART_OFFERED, None]),
+    upgrade=st.one_of(ANY_VALUE, st.integers(min_value=0, max_value=10**30)),
+    reboot=st.one_of(ANY_VALUE, st.integers(min_value=0, max_value=3600)),
+)
+def test_smart_downloaded_of_any_answer(
+    status: Any, latest: Any, upgrade: Any, reboot: Any
+) -> None:
+    """Test the time a SMART hub takes to install a firmware it holds, for any answer.
+
+    The hub holds one only in the downloaded state, while it does not run
+    the newest version it names. The time then lies within the longest wait
+    of an installation, and is the sum of both times when the hub reports
+    them as numbers of seconds that fit in it.
+    """
+    held = update._smart_downloaded(
+        _download_snapshot(status, 0, latest, upgrade=upgrade, reboot=reboot)
+    )
+
+    assert (held is None) is (integer(status) != 3 or latest == SMART_INSTALLED)
+    if held is not None:
+        assert timedelta() <= held <= update._INSTALL_TIMEOUT
+        if (
+            type(upgrade) is int
+            and type(reboot) is int
+            and min(upgrade, reboot) >= 0
+            and upgrade + reboot <= update._INSTALL_TIMEOUT.total_seconds()
+        ):
+            assert held == timedelta(seconds=upgrade + reboot)
+
+
+@pytest.mark.parametrize(
+    ("upgrade", "reboot", "seconds", "logged"),
+    [
+        pytest.param(20, 40, 60, False, id="numbers"),
+        pytest.param("20", 40, 60, False, id="text"),
+        pytest.param(0, 10, 10, False, id="no_installation_time"),
+        pytest.param(None, 40, 40, True, id="missing"),
+        pytest.param(-5, 40, 40, True, id="negative"),
+        pytest.param(True, 40, 40, True, id="boolean"),
+        pytest.param(10**30, 0, 1800, False, id="beyond_the_longest_wait"),
+    ],
+)
+def test_smart_downloaded_times(
+    caplog: pytest.LogCaptureFixture,
+    upgrade: Any,
+    reboot: Any,
+    seconds: int,
+    logged: bool,
+) -> None:
+    """Test the time a SMART hub takes to install a firmware it holds.
+
+    A time the hub does not report as a whole number of seconds counts as
+    none, which is logged once.
+    """
+    caplog.set_level(logging.DEBUG, logger=update.__name__)
+    snapshot = _download_snapshot(3, 100, SMART_OFFERED, upgrade=upgrade, reboot=reboot)
+
+    assert update._smart_downloaded(snapshot) == timedelta(seconds=seconds)
+    assert update._smart_downloaded(snapshot) == timedelta(seconds=seconds)
+    assert [
+        record.getMessage()
+        for record in caplog.records
+        if record.name == update.__name__
+    ] == (
+        [
+            "Test hub holds a downloaded firmware without both of its installation"
+            " and restart times, a time missing counts as none"
+        ]
+        if logged
+        else []
+    )

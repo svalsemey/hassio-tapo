@@ -20,6 +20,10 @@ streams until the client leaves, and the speaker accepts and listens.
 
 Everything the device received is kept per connection: the heads of the
 login, the request line, every part with its arrival time.
+
+device_clock answers the read of the device clock on the control channel,
+by which recordings that may still be written are told apart: it follows
+the time of the test, frozen or not, ahead of it or behind by a shift.
 """
 
 import asyncio
@@ -29,6 +33,7 @@ from dataclasses import dataclass, field
 import hashlib
 from json import dumps, loads
 import re
+import time
 from typing import Any, Final, Protocol, Self, override
 from unittest.mock import patch
 
@@ -61,6 +66,11 @@ _CHALLENGE_HEAD: Final = "HTTP/1.1 401 Unauthorized\r\nWWW-Authenticate: {}\r\n\
 
 # Body some firmware appends to its challenge without announcing it.
 GLUED_BODY: Final = b"HTTP ERROR 401"
+
+# Account a key exchange names for media keyed with the secret the firmware
+# shares, and that secret, which stands for the hashed password in the key.
+NO_ACCOUNT: Final = "none"
+SHARED_SECRET: Final = "TPL075526460603"
 
 # Pairs of an Authorization header.
 _PAIR: Final = re.compile(r'([\w-]+)=(?:"([^"]*)"|([^\s,"]*))')
@@ -118,6 +128,17 @@ def _md5(text: str) -> str:
     return hashlib.md5(text.encode()).hexdigest()
 
 
+def device_clock(shift: float = 0.0) -> Callable[[object], JsonObject]:
+    """Return the answer of a device clock that runs ahead of the test by a shift.
+
+    A negative shift puts the device clock behind. The answer is computed
+    at each read, so that the offset of the device clock is the shift alone.
+    """
+    return lambda _params: {
+        "system": {"clock_status": {"seconds_from_1970": int(time.time() + shift)}}
+    }
+
+
 def hashed(password: str, form: str) -> str:
     """Return the upper-case hexadecimal hash of a password in a form."""
     return hashlib.new(form, password.encode()).hexdigest().upper()
@@ -154,12 +175,19 @@ class MediaConnection:
         return [part for part in self.parts if "x-data-received" in part.headers]
 
     def key(self) -> tuple[bytes, bytes]:
-        """Return the key and the vector of the payloads of the connection."""
+        """Return the key and the vector of the payloads of the connection.
+
+        The key of media announced without an account comes from the secret
+        the firmware shares instead of the password.
+        """
         assert self.form is not None
+        secret = (
+            SHARED_SECRET
+            if self.wire.key_user == NO_ACCOUNT
+            else hashed(self.wire.password, self.form)
+        )
         return (
-            hashlib.md5(
-                f"{self.wire.key_nonce}:{hashed(self.wire.password, self.form)}".encode()
-            ).digest(),
+            hashlib.md5(f"{self.wire.key_nonce}:{secret}".encode()).digest(),
             hashlib.md5(
                 f"{self.wire.key_user}:{self.wire.key_nonce}".encode()
             ).digest(),

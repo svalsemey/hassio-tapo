@@ -749,17 +749,10 @@ IGNORED_MEMBERS: Final = {
         "Whether updates install on their own is read from the automatic update "
         "settings",
     ),
-    **dict.fromkeys(
-        (
-            "get_fw_download_state/cloud_cache_seconds",
-            "get_fw_download_state/reboot_time",
-            "get_fw_download_state/upgrade_time",
-        ),
-        Ignored(
-            IgnoreKind.MEANINGLESS,
-            "Durations the device announces for an installation, whose progress "
-            "the update entity shows",
-        ),
+    "get_fw_download_state/cloud_cache_seconds": Ignored(
+        IgnoreKind.MEANINGLESS,
+        "Caching time the device announces for the state of its download, which "
+        "changes nothing the update entity shows",
     ),
     **dict.fromkeys(
         (

@@ -7,6 +7,7 @@ helpers of the event manager tests.
 """
 
 from collections.abc import Callable
+from datetime import timedelta
 from functools import partial
 import logging
 from typing import Any, Final
@@ -50,6 +51,7 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.event import async_call_later
 
 from .conftest import (
+    DEFAULT_FIXTURE,
     ENTRY_ID,
     GENERAL_HUB,
     GIVE_UP_REFUSALS,
@@ -102,6 +104,26 @@ WITHOUT_ENTITIES: Final = frozenset(fixtures_to_set_up()).difference(
 
 # Line crossing sensor of the simulated camera, whose end is never reported.
 LINE_CROSSING: Final = "binary_sensor.living_room_camera_line_crossing"
+
+# Person, vehicle and pet sensors of the simulated camera.
+PERSON: Final = "binary_sensor.living_room_camera_person"
+VEHICLE: Final = "binary_sensor.living_room_camera_vehicle"
+PET: Final = "binary_sensor.living_room_camera_pet"
+
+# Doorbell that detects packages, and its sensor of a package delivered.
+DOORBELL: Final = "doorbell_d225"
+PACKAGE_DELIVERY: Final = "binary_sensor.front_door_package_delivery"
+
+# Instants of the camera clock: the synchronization of the subscription, the
+# last instant a message marked Initialized only repeats a state at, and the
+# instant of a later detection.
+SYNCHRONIZED: Final = "2026-12-20T12:34:56Z"
+RESENT_UNTIL: Final = "2026-12-20T12:35:01Z"
+DETECTED_LATER: Final = "2026-12-20T12:35:02Z"
+
+# Longest time the camera holds a pull before answering it empty, the time
+# limit each pull asks for.
+HELD: Final = 20
 
 # Logger of the binary sensor platform.
 BINARY_SENSOR_LOGGER: Final = "custom_components.tapo_kasa.binary_sensor"
@@ -173,11 +195,21 @@ SMART_TOPIC: Final = "tns1:RuleEngine/TPSmartEventDetector/TPSmartEvent"
 SECOND_LENS: Final = {"VideoSourceConfigurationToken": "vsconf_2"}
 
 
-def line_crossing(value: str, *, operation: str = "Changed") -> str:
-    """Return a line crossing message of the main lens."""
+def smart_detection(
+    item: str,
+    value: str,
+    *,
+    operation: str = "Changed",
+    time: str | None = "2026-12-20T12:35:00Z",
+) -> str:
+    """Return a smart detection message of the main lens, dated by the camera clock."""
     return notification(
-        SMART_TOPIC, {"IsLineCross": value}, operation=operation, source=MAIN_LENS
+        SMART_TOPIC, {item: value}, operation=operation, time=time, source=MAIN_LENS
     )
+
+
+# Line crossing message of the main lens.
+line_crossing: Final = partial(smart_detection, "IsLineCross")
 
 
 def ruled(topic: str, item: str, value: str, rule: int) -> str:
@@ -252,6 +284,37 @@ async def _advance(
     await hass.async_block_till_done()
 
 
+async def _idle(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    onvif: OnvifWire,
+    pulls: Pulls,
+    seconds: int,
+) -> None:
+    """Let time pass while the camera has nothing to tell.
+
+    The camera answers the pull it holds empty at the end of each step, a
+    step lasting at most the time limit of the pull. Its clock then moves
+    on by the step, so that the token of the next pull, dated when the pull
+    is sent, is checked against the time it was sent at.
+    """
+    while seconds > 0:
+        step = min(seconds, HELD)
+        await _advance(hass, freezer, step)
+        await pulls.release()
+        onvif.now += timedelta(seconds=step)
+        seconds -= step
+
+
+def _platform_logs(caplog: pytest.LogCaptureFixture) -> list[tuple[int, str]]:
+    """Return the level and the message of each record the platform logged."""
+    return [
+        (record.levelno, record.getMessage())
+        for record in caplog.records
+        if record.name == BINARY_SENSOR_LOGGER
+    ]
+
+
 @pytest.mark.parametrize(
     "fixture_name", sorted(set(fixtures_to_set_up()) - WITHOUT_ENTITIES)
 )
@@ -292,13 +355,23 @@ async def test_detection_and_end(hass: HomeAssistant, pulls: Pulls) -> None:
 
 
 @pytest.mark.parametrize(
-    ("operation", "state"), [("Initialized", STATE_ON), ("Deleted", STATE_OFF)]
+    ("operation", "time", "state"),
+    [
+        ("Initialized", None, STATE_ON),
+        ("Initialized", SYNCHRONIZED, STATE_ON),
+        ("Initialized", DETECTED_LATER, STATE_ON),
+        ("Deleted", SYNCHRONIZED, STATE_OFF),
+    ],
 )
 async def test_property_operations(
-    hass: HomeAssistant, pulls: Pulls, operation: str, state: str
+    hass: HomeAssistant, pulls: Pulls, operation: str, time: str | None, state: str
 ) -> None:
-    """Test that the state resent by the camera is applied and a deleted one is off."""
-    await pulls.release(motion("true", operation=operation))
+    """Test that the state resent by the camera is applied and a deleted one is off.
+
+    A detection reported with its end shows the state the camera resends,
+    however it is dated.
+    """
+    await pulls.release(motion("true", operation=operation, time=time))
 
     assert hass.states.get(MOTION).state == state
 
@@ -326,6 +399,44 @@ async def test_instantaneous_detection(
     assert hass.states.get(LINE_CROSSING).state == STATE_OFF
 
 
+@pytest.mark.parametrize(
+    ("time", "state"),
+    [
+        (None, STATE_OFF),
+        (SYNCHRONIZED, STATE_OFF),
+        (RESENT_UNTIL, STATE_OFF),
+        (DETECTED_LATER, STATE_ON),
+    ],
+)
+@pytest.mark.parametrize(
+    ("fixture_name", "entity_id", "item"),
+    [
+        (DEFAULT_FIXTURE, LINE_CROSSING, "IsLineCross"),
+        (DOORBELL, PACKAGE_DELIVERY, "IsPackageDeliver"),
+    ],
+)
+async def test_instantaneous_detection_marked_initialized(
+    hass: HomeAssistant,
+    pulls: Pulls,
+    entity_id: str,
+    item: str,
+    time: str | None,
+    state: str,
+) -> None:
+    """Test which detections marked Initialized turn an instantaneous sensor on.
+
+    The camera synchronized the subscription at 12:34:56 by its clock. A
+    message marked Initialized that is not dated, or dated within five
+    seconds of that, only repeats a state, while a later one is a new
+    detection, which some firmware marks that way.
+    """
+    await pulls.release(
+        smart_detection(item, "true", operation="Initialized", time=time)
+    )
+
+    assert hass.states.get(entity_id).state == state
+
+
 async def test_reported_end_of_instantaneous_detection(
     hass: HomeAssistant, freezer: FrozenDateTimeFactory, pulls: Pulls
 ) -> None:
@@ -339,6 +450,86 @@ async def test_reported_end_of_instantaneous_detection(
     await pulls.release(line_crossing("true"))
     await _advance(hass, freezer, 30)
     assert hass.states.get(LINE_CROSSING).state == STATE_OFF
+
+
+@pytest.mark.parametrize(
+    ("entity_id", "item", "key"),
+    [(VEHICLE, "IsVehicle", "vehicle"), (PET, "IsPet", "pet")],
+)
+async def test_detection_end_never_reported(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    caplog: pytest.LogCaptureFixture,
+    onvif: OnvifWire,
+    pulls: Pulls,
+    entity_id: str,
+    item: str,
+    key: str,
+) -> None:
+    """Test that a vehicle or a pet whose end never comes turns off after a minute.
+
+    Each detection restarts the minute, the state resent at a subscription
+    included, and turning the detection off without its end is logged.
+    """
+    caplog.set_level(logging.DEBUG, logger=BINARY_SENSOR_LOGGER)
+    await pulls.release(smart_detection(item, "true", operation="Initialized"))
+    assert hass.states.get(entity_id).state == STATE_ON
+
+    await _idle(hass, freezer, onvif, pulls, 40)
+    await pulls.release(smart_detection(item, "true"))
+    await _idle(hass, freezer, onvif, pulls, 59)
+    assert hass.states.get(entity_id).state == STATE_ON
+    assert not _platform_logs(caplog)
+
+    await _idle(hass, freezer, onvif, pulls, 1)
+    assert hass.states.get(entity_id).state == STATE_OFF
+    assert _platform_logs(caplog) == [
+        (
+            logging.DEBUG,
+            f"Living room camera reported no end of detection {key}, turning it off",
+        )
+    ]
+
+
+@pytest.mark.parametrize(
+    ("entity_id", "item"), [(VEHICLE, "IsVehicle"), (PET, "IsPet")]
+)
+async def test_reported_end_of_vehicle_or_pet(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    caplog: pytest.LogCaptureFixture,
+    onvif: OnvifWire,
+    pulls: Pulls,
+    entity_id: str,
+    item: str,
+) -> None:
+    """Test that the end the camera reports turns a vehicle or a pet off at once.
+
+    The minute after which the sensor turns off without an end is cancelled.
+    """
+    caplog.set_level(logging.DEBUG, logger=BINARY_SENSOR_LOGGER)
+    await pulls.release(smart_detection(item, "true"))
+    await pulls.release(smart_detection(item, "false"))
+    assert hass.states.get(entity_id).state == STATE_OFF
+
+    await _idle(hass, freezer, onvif, pulls, 60)
+    assert hass.states.get(entity_id).state == STATE_OFF
+    assert not _platform_logs(caplog)
+
+
+async def test_person_until_reported_end(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    onvif: OnvifWire,
+    pulls: Pulls,
+) -> None:
+    """Test that a person stays detected until the camera reports the end."""
+    await pulls.release(smart_detection("IsPeople", "true"))
+    await _idle(hass, freezer, onvif, pulls, 120)
+    assert hass.states.get(PERSON).state == STATE_ON
+
+    await pulls.release(smart_detection("IsPeople", "false"))
+    assert hass.states.get(PERSON).state == STATE_OFF
 
 
 async def test_detections_forgotten_without_subscription(
@@ -424,18 +615,12 @@ async def test_detecting_properties_bounded(
     await pulls.release(
         message("false", 1), message("true", 0), message("true", PROPERTY_LIMIT)
     )
-    assert not [
-        record for record in caplog.records if record.name == BINARY_SENSOR_LOGGER
-    ]
+    assert not _platform_logs(caplog)
 
     await pulls.release(
         message("true", PROPERTY_LIMIT + 1), message("true", PROPERTY_LIMIT + 2)
     )
-    assert [
-        (record.levelno, record.getMessage())
-        for record in caplog.records
-        if record.name == BINARY_SENSOR_LOGGER
-    ] == [
+    assert _platform_logs(caplog) == [
         (
             logging.WARNING,
             f"Living room camera reports detection {key} by more than "

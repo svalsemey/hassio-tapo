@@ -35,27 +35,50 @@ lets no other one out until the credentials change. A lockout, announced at
 the login or in the refusal of a frame, is remembered for the time the
 device tells, during which nothing is sent to it.
 
+A camera whose third-party compatibility setting is off takes the register,
+then refuses the proof of every passcode form as it refuses a wrong
+password. Nothing in its answers tells the two apart, so the login reports
+refused credentials, which the integration tells along with that setting.
+Only a camera that refuses the register itself, with the code of missing
+parameters by which cameras turn the older login down while that setting
+is not applied to them or with the one of invalid arguments, is reported as
+that setting: such a refusal comes before any proof and says nothing about
+the password.
+
 The answer of a SMART device to the discover request is checked before any
 login: it has to offer the login with the account password, with the
-transport security of the connection, without a certificate check or a
-device certificate the client cannot satisfy. Its port has to be the one of
-the connection as well, unless the connection goes through a port the user
-chose, such as a forwarded one, of which the device knows nothing. A device
-that offers nothing in particular, as it does while its third-party
-compatibility is on, takes the usual settings. The cipher suite, the channel
-cipher and the form of the password a device asks for are checked as well
-before the client proves anything, so that a login the client cannot finish
-never counts towards a lockout.
+transport security of the connection and without a certificate check the
+client cannot make. Its port has to be the one of the connection as well,
+unless the connection goes through a port the user chose, such as a
+forwarded one, of which the device knows nothing. A device that offers
+nothing in particular, as it does while its third-party compatibility is
+on, takes the usual settings. A device may also announce that it holds an
+attestation certificate, which it presents only to a client that asks for
+it with a nonce of its own: the client never asks, since the confirmation
+of the exchange already proves that the device holds the password, and
+such a device takes the login like any other. The cipher suite, the
+channel cipher and the form of the password a device asks for are checked
+as well before the client proves anything, so that a login the client
+cannot finish never counts towards a lockout.
 
 The transport logs in on the first request and again once the lifetime is
 over. It never repeats a request: a session the device no longer accepts is
 forgotten and reported as lost, which leaves the decision to the caller. A
-frame whose exchange fails or is cancelled on its way, or that a device too
-busy to serve it turns down with a server error, leaves the session in
-place: the device binds a session to its token, not to the connection, and
-a hub that answers late was waiting for a paired device. The next frame
-takes the next number, and a device that refuses it reports the session
-lost, like any other refusal.
+device turns a frame down in clear text before it opens it, so a frame
+refused for its session ran nothing, which the error raised tells. The code
+of too many attempts is one of those refusals: the vendor applications log
+in again on it, and it only tells that the device suspended its logins when
+it comes with minutes left or no attempt left, the device then refusing the
+next login all the same. A frame whose exchange fails or is cancelled on
+its way, or that a device too busy to serve it turns down with a server
+error, leaves the session in place: the device binds a session to its
+token, not to the connection, and a hub that answers late was waiting for a
+paired device. The next frame takes the next number, and a device that
+refuses it reports the session lost, like any other refusal.
+
+The camera dialect sends every request on a connection of its own, closed
+once its answer is read, as camera hubs close theirs after each answer even
+when they announce otherwise. The SMART dialect keeps its connections.
 """
 
 import asyncio
@@ -80,12 +103,15 @@ from .const import (
     APP_HEADERS,
     AUTH_CODES,
     AUTOMATIC_PORTS,
+    CODE_ATTEMPTS_EXCEEDED,
+    CODE_DEVICE_BLOCKED,
+    CODE_INVALID_ARGUMENTS,
+    CODE_MISSING_PARAMS,
     CODE_NOT_QUERIED,
     CODE_SESSION_EXPIRED,
     DEFAULT_TIMEOUT,
     HIGHEST_PORT,
     KEY_ERROR_CODE,
-    LOCKOUT_CODES,
     METHOD_BATCH,
     METHOD_LOGIN,
     RETRYABLE_CODES,
@@ -95,11 +121,12 @@ from .const import (
 from .crypto import md5_hex, sha256_hex
 from .errors import (
     TapoKasaAuthError,
+    TapoKasaCompatibilityError,
     TapoKasaConnectionError,
     TapoKasaDeviceError,
     TapoKasaError,
     TapoKasaResponseError,
-    TapoKasaRetryableError,
+    TapoKasaSessionLostError,
     TapoKasaUnsupportedError,
 )
 from .http import TapoKasaHttpResponse, async_post, decode_json, encode_json
@@ -174,10 +201,6 @@ _PAKE_PASSWORD: Final = 2
 # signed by the vendor, which the client does not check.
 _TLS_MODES: Final = {0: False, 1: True}
 
-# Value of the dac member of a device that asks for a device attestation
-# certificate, which the client cannot present.
-_DAC_REQUIRED: Final = 1
-
 # Number of the shadow form of the password of a SMART device that keeps the
 # password unchanged.
 _PLAIN_SHADOW: Final = 4
@@ -185,6 +208,12 @@ _PLAIN_SHADOW: Final = 4
 # Codes of a register the device turns down because it takes none of the
 # cipher suites, or not the passcode type, the client offers.
 _UNSUPPORTED_CODES: Final = frozenset({-2201, -2202})
+
+# Codes of a register a camera refuses before any proof, reported as its
+# third-party compatibility setting: missing parameters, by which cameras
+# turn the older login down while that setting is not applied to them, and
+# invalid arguments. A camera whose setting is off takes the register.
+_TURNED_AWAY_CODES: Final = frozenset({CODE_MISSING_PARAMS, CODE_INVALID_ARGUMENTS})
 
 # Bytes of the sequence number that starts a frame and ends its nonce, and
 # of the authentication tag that ends a frame.
@@ -214,9 +243,11 @@ _PROOF_CODES: Final = frozenset({CODE_SESSION_EXPIRED, -40418})
 # Codes of a login answer that put the credentials in question.
 _CREDENTIAL_CODES: Final = _PROOF_CODES | AUTH_CODES | USERNAME_CODES
 
-# Codes of a refused frame that a new session can clear: the general ones and
-# the authentication tag the device could not verify.
-_SESSION_CODES: Final = RETRYABLE_CODES | {-40420}
+# Codes of a frame the device refused for its session, which a new session
+# clears: the general ones, the authentication tag the device could not
+# verify, the expired token and the code of too many attempts, which only
+# tells a suspension of the logins with the details that _suspends reads.
+_SESSION_CODES: Final = RETRYABLE_CODES | {-40420, -40418, CODE_ATTEMPTS_EXCEEDED}
 
 # Content types of the login requests and of the frames.
 _JSON_TYPE: Final = "application/json"
@@ -344,8 +375,13 @@ def offered_channel(offer: object) -> tuple[bool, int] | None:
     out are the usual ones, which a device that offers nothing in particular
     takes. None is returned for an offer the client cannot take: a device in
     setup mode, one without the account password among its passcode kinds,
-    one that asks for checks the client cannot make and one without a usable
-    port, which is a TCP port number from 1 to 65535.
+    one whose transport security asks for a certificate check the client
+    cannot make and one without a usable port, which is a TCP port number
+    from 1 to 65535.
+
+    The dac and noc members only tell which certificates the device holds,
+    which it presents to a client that asks for them: the client asks for
+    none, so they take no part in the choice.
     """
     settings = _SMART_OFFER | as_object(offer)
     if (
@@ -354,7 +390,6 @@ def offered_channel(offer: object) -> tuple[bool, int] | None:
         or _PAKE_DEFAULT in pake
         or type(tls := settings.get("tls")) is not int
         or tls not in _TLS_MODES
-        or settings.get("dac") == _DAC_REQUIRED
         or (port := as_integer(settings.get("port"), 1, HIGHEST_PORT)) is None
     ):
         return None
@@ -382,6 +417,23 @@ def _check_offer(reply: JsonObject, connection: TapoKasaConnection) -> None:
         or (connection.port in AUTOMATIC_PORTS and channel[1] != connection.port)
     ):
         raise TapoKasaUnsupportedError(scheme=TapoKasaEncryption.TPAP)
+
+
+def _suspends(reply: JsonObject, code: int) -> bool:
+    """Tell whether the refusal of a frame tells that the device suspended its logins.
+
+    The code of a blocked device always tells it. The code of too many
+    attempts only tells it when its details tell minutes left or no attempt
+    left: without them it reports a session the device dropped.
+    """
+    info = as_object(reply.get("error_info"))
+    return code == CODE_DEVICE_BLOCKED or (
+        code == CODE_ATTEMPTS_EXCEEDED
+        and (
+            as_integer(info.get("lockedMinute"), 1) is not None
+            or as_integer(info.get("remainAttempts"), 0, 0) is not None
+        )
+    )
 
 
 def _refusal_code(response: TapoKasaHttpResponse) -> int | None:
@@ -427,22 +479,24 @@ class _Channel:
     def open(self, response: TapoKasaHttpResponse, frame: bytes) -> JsonObject:
         """Return the answer a device sent to the frame of a request.
 
-        A refusal in clear text raises TapoKasaLockoutError when its code
-        tells that the device suspended its logins, TapoKasaRetryableError
-        when its code, or the HTTP status, tells that a new session can clear
-        it, and TapoKasaDeviceError otherwise. A server error without any code comes
-        from a device too busy to serve the frame, which raises
-        TapoKasaConnectionError. A frame that does not carry the
-        sequence number of the request, that is the request itself, that
-        fails its authentication or that does not hold a JSON object raises
-        TapoKasaResponseError. An answer sealed under the key and the nonce of
-        the request repeats its frame only when it repeats its plain text.
+        A refusal in clear text raises TapoKasaLockoutError when it tells
+        that the device suspended its logins, TapoKasaSessionLostError when
+        its code, or the HTTP status, tells that the device no longer knows
+        the session, and TapoKasaDeviceError otherwise: the device opened
+        nothing of the frame in any case. A server error without any code
+        comes from a device too busy to serve the frame, which raises
+        TapoKasaConnectionError. A frame that does not carry the sequence
+        number of the request, that is the request itself, that fails its
+        authentication or that does not hold a JSON object raises
+        TapoKasaResponseError. An answer sealed under the key and the nonce
+        of the request repeats its frame only when it repeats its plain text.
         """
-        code = _refusal_code(response)
-        if code in LOCKOUT_CODES:
-            raise lockout_error(response.json(), code)
+        if (code := _refusal_code(response)) is not None and _suspends(
+            reply := response.json(), code
+        ):
+            raise lockout_error(reply, code)
         if response.status == HTTPStatus.UNAUTHORIZED or code in _SESSION_CODES:
-            raise TapoKasaRetryableError(code=code or 0)
+            raise TapoKasaSessionLostError(code=code or 0)
         if code is not None:
             raise TapoKasaDeviceError(code=code)
         if response.status >= HTTPStatus.INTERNAL_SERVER_ERROR:
@@ -532,6 +586,7 @@ class TapoKasaTpapTransport(TapoKasaTransport):
                 headers=self._headers
                 | {hdrs.CONTENT_TYPE: _FRAME_TYPE, hdrs.ACCEPT: _FRAME_TYPE},
                 timeout=self._timeout,
+                pooled=self._pooled,
             )
             try:
                 answer = channel.open(reply, frame)
@@ -639,17 +694,31 @@ class TapoKasaTpapTransport(TapoKasaTransport):
         passcode. A device that accepts the proof but fails its own
         confirmation does not hold the password either, which is reported as
         refused credentials. A register answer that names settings the
-        client does not know ends the login before any proof. The exchange
-        is computed in a worker thread.
+        client does not know ends the login before any proof. A camera that
+        refuses the register itself as missing parameters, the code by which
+        cameras turn the older login down while their third-party
+        compatibility setting is not applied to them, or as invalid
+        arguments, raises TapoKasaCompatibilityError, which points to that
+        setting. A camera whose setting is off takes the register and
+        refuses the proof, as it refuses a wrong password, so that refusal
+        is returned like any other. The exchange is computed in a worker
+        thread.
         """
-        register = await self._async_step(
-            "pake_register",
-            username=self._username,
-            user_random=b64encode(user_random := token_bytes(_RANDOM_BYTES)).decode(),
-            cipher_suites=list(_CIPHER_SUITES),
-            encryption=list(_CHANNEL_CIPHERS),
-            passcode_type=_PASSCODE_TYPE,
-        )
+        try:
+            register = await self._async_step(
+                "pake_register",
+                username=self._username,
+                user_random=b64encode(
+                    user_random := token_bytes(_RANDOM_BYTES)
+                ).decode(),
+                cipher_suites=list(_CIPHER_SUITES),
+                encryption=list(_CHANNEL_CIPHERS),
+                passcode_type=_PASSCODE_TYPE,
+            )
+        except TapoKasaDeviceError as err:
+            if self._smart or err.code not in _TURNED_AWAY_CODES:
+                raise
+            raise TapoKasaCompatibilityError from err
         if (
             keys := await asyncio.to_thread(
                 _prove, credential, user_random, token_bytes(_SEED_BYTES), register

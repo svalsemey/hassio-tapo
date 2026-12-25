@@ -520,6 +520,39 @@ def credentials_of(
     )
 
 
+def list_bare_addresses(chime: FakeDevice) -> None:
+    """Make a chime list its doorbells in upper case without separators.
+
+    Chimes of recent firmware list the doorbells paired with them so, and
+    answer the ringtone settings of a doorbell asked by its address as they
+    list it.
+    """
+    pairs, alarms = (
+        chime.responses["get_pair_list"],
+        chime.responses["get_chime_alarm_configure"],
+    )
+    assert isinstance(pairs, dict)
+    assert isinstance(alarms, FakeSelection)
+    chime.set(
+        "get_pair_list",
+        {"mac_list": [bare_address(mac) for mac in pairs["mac_list"]]},
+    )
+    chime.set(
+        "get_chime_alarm_configure",
+        FakeSelection(
+            *(
+                ({"mac": bare_address(pattern["mac"])}, response)
+                for pattern, response in alarms.cases
+            )
+        ),
+    )
+
+
+def bare_address(mac: str) -> str:
+    """Return a MAC address in upper case without separators."""
+    return mac.replace("-", "").replace(":", "").upper()
+
+
 def stored_identity(device: FakeDevice) -> dict[str, str]:
     """Return what the config flow stores of a simulated device: its kind and identifier.
 

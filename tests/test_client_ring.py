@@ -4,6 +4,7 @@ import asyncio
 from collections.abc import Callable, Generator
 import logging
 import socket
+import sys
 from typing import Any, Final
 from unittest.mock import MagicMock, patch
 
@@ -23,6 +24,15 @@ STRANGER: Final = "192.0.2.99"
 # Payload of a ring datagram, made up: the listener never reads it.
 PAYLOAD: Final = b"synthetic-ring-payload"
 
+# Options the listener opens its socket with on a system that offers
+# SO_REUSEPORT, which every system the tests run on does.
+SHARED_PORT: Final = {"local_addr": ("0.0.0.0", RING_PORT), "reuse_port": True}
+
+# Limited broadcast of the loopback interface, which a datagram reaches every
+# socket of the port through, as the ring announcements of a real network do
+# through 255.255.255.255.
+LOOPBACK_BROADCAST: Final = "127.255.255.255"
+
 
 class FakeEndpoint:
     """Datagram endpoints of the event loop, without any socket.
@@ -38,7 +48,7 @@ class FakeEndpoint:
         self.opened: list[dict[str, Any]] = []
         self.transports: list[MagicMock] = []
         self.protocols: list[asyncio.DatagramProtocol] = []
-        self.error: OSError | None = None
+        self.error: Exception | None = None
 
     async def create(
         self, factory: Callable[[], asyncio.DatagramProtocol], **options: Any
@@ -104,7 +114,7 @@ async def test_ring_dispatched_by_source(
     await listener.async_register(OTHER_DOORBELL, other)
 
     assert listener.listening
-    assert endpoint.opened == [{"local_addr": ("0.0.0.0", RING_PORT)}]
+    assert endpoint.opened == [SHARED_PORT]
     endpoint.send(STRANGER)
     endpoint.send(DOORBELL)
     first.assert_not_called()
@@ -248,6 +258,42 @@ async def test_bind_failure(
     await _turn()
 
     rings.assert_called_once_with()
+
+
+async def test_port_bound_alone_without_reuse(
+    endpoint: FakeEndpoint,
+    listener: TapoKasaRingListener,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Test that a system without SO_REUSEPORT has the port bound alone."""
+    monkeypatch.delattr(socket, "SO_REUSEPORT", raising=False)
+    rings = MagicMock()
+
+    await listener.async_register(DOORBELL, rings)
+    endpoint.send(DOORBELL)
+    await _turn()
+
+    assert endpoint.opened == [SHARED_PORT | {"reuse_port": False}]
+    rings.assert_called_once_with()
+
+
+async def test_reuse_refused_by_the_system(
+    endpoint: FakeEndpoint, listener: TapoKasaRingListener
+) -> None:
+    """Test that a system refusing SO_REUSEPORT on the socket fails the registration.
+
+    The event loop reports that refusal as a ValueError, which fails like a
+    port that cannot be bound, and the next registration tries again.
+    """
+    endpoint.error = ValueError("reuse_port not supported by socket module")
+
+    with pytest.raises(TapoKasaConnectionError) as err:
+        await listener.async_register(DOORBELL, MagicMock())
+
+    assert isinstance(err.value.__cause__, ValueError)
+    assert not listener.listening
+    await listener.async_register(DOORBELL, MagicMock())
+    assert listener.listening
 
 
 async def test_socket_lost_to_an_error(
@@ -426,7 +472,7 @@ async def test_loopback_ring(unused_udp_port: int) -> None:
 
 @pytest.mark.usefixtures("socket_enabled")
 async def test_loopback_port_taken(unused_udp_port: int) -> None:
-    """Test that a port already bound by another socket fails the registration."""
+    """Test that a port another socket holds alone fails the registration."""
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as taken:
         taken.bind(("0.0.0.0", unused_udp_port))
         listener = TapoKasaRingListener(port=unused_udp_port)
@@ -434,6 +480,43 @@ async def test_loopback_port_taken(unused_udp_port: int) -> None:
         with pytest.raises(TapoKasaConnectionError):
             await listener.async_register("127.0.0.1", MagicMock())
 
+    assert not listener.listening
+
+
+@pytest.mark.skipif(
+    sys.platform != "linux", reason="loopback broadcast as Linux routes it"
+)
+@pytest.mark.usefixtures("socket_enabled")
+async def test_loopback_port_shared(unused_udp_port: int) -> None:
+    """Test that the ring port is shared with another listener of the host.
+
+    The other socket is bound first, sharing the port as other programs
+    waiting for the rings do, and a broadcast from the address of the
+    doorbell reaches both sockets.
+    """
+    rang = asyncio.Event()
+    loop = asyncio.get_running_loop()
+    with (
+        socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as other,
+        socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sender,
+    ):
+        other.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEPORT, 1)
+        other.bind(("0.0.0.0", unused_udp_port))
+        other.setblocking(False)
+        listener = TapoKasaRingListener(port=unused_udp_port)
+        unregister = await listener.async_register("127.0.0.1", rang.set)
+        sender.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
+        sender.bind(("127.0.0.1", 0))
+        try:
+            sender.sendto(PAYLOAD, (LOOPBACK_BROADCAST, unused_udp_port))
+            async with asyncio.timeout(5):
+                await rang.wait()
+                received, _ = await loop.sock_recvfrom(other, len(PAYLOAD))
+        finally:
+            unregister()
+            await asyncio.sleep(0)
+
+    assert received == PAYLOAD
     assert not listener.listening
 
 

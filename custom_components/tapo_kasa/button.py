@@ -17,8 +17,8 @@ thumbnails Home Assistant cached for the entry, so that nothing erased is
 served any more.
 
 A restart takes the device down as it handles the request, so the request is
-sent once and never again: a device that stops answering is taken as
-restarting, and the next refresh logs in afresh.
+never sent again once the device may have run it: a device that stops
+answering is taken as restarting, and the next refresh logs in afresh.
 
 Some presses take parameters the user sets on entities of other platforms of
 the same device, which keep them without sending anything: the step of a
@@ -81,7 +81,6 @@ from .client import (
     TapoKasaPriority,
     TapoKasaProtocol,
     TapoKasaRequest,
-    TapoKasaRetryableError,
     TapoKasaSnapshot,
     TapoKasaTimeoutError,
     catalog,
@@ -401,24 +400,19 @@ async def _async_restart(protocol: TapoKasaProtocol, request: TapoKasaRequest) -
     connection, within the time limit of writes. The device may go down
     before it answers, and a request sent again would restart it twice or
     fail against a device that is starting: a device that stops answering
-    is taken as restarting. A session the device refused is the only
-    failure sent again, once, since the device then did nothing. The
-    session is forgotten in the end, as the device forgets it when it
-    restarts.
+    is taken as restarting. The protocol alone sends it again, once, when
+    the device refused it for a session it no longer knows, since the device
+    then did nothing. The session is forgotten in the end, as the device
+    forgets it when it restarts.
     """
-    send = partial(
-        protocol.async_call,
-        request.method,
-        request.params,
-        retries=0,
-        priority=TapoKasaPriority.WRITE,
-        timeout=DEFAULT_TIMEOUT,
-    )
     try:
-        try:
-            await send()
-        except TapoKasaRetryableError:
-            await send()
+        await protocol.async_call(
+            request.method,
+            request.params,
+            retries=0,
+            priority=TapoKasaPriority.WRITE,
+            timeout=DEFAULT_TIMEOUT,
+        )
     except TapoKasaTimeoutError:
         _LOGGER.debug("Restart requested, the device stopped answering")
     protocol.reset()

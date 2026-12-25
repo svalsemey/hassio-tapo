@@ -231,13 +231,19 @@ async def _async_connect(
     of local applications away, is asked for that login alone first, since
     its UDP announcement may still name the refused scheme; the full
     identification follows only when the device offers nothing or refuses
-    that login as well. A device that still refuses the login raises the
-    repair issue of its cause: the setting of the Tapo app at once when it
-    refuses the logins of local applications, and otherwise its login
-    scheme, which covers parameters refused as weaker, once the
-    identification failed so at an earlier setup attempt too, since the last
-    successful login. A device of a family the client does not drive is not
-    identified again.
+    that login as well, unless that login reports the setting, which
+    settles the cause. A camera refuses its older login alike while the
+    setting is not applied to it and once it only speaks the SPAKE2+ login,
+    so the SPAKE2+ login is taken either way. While the setting is off, the
+    camera takes the SPAKE2+ registration and refuses every proof as it
+    refuses a wrong password, which starts the reauthentication, whose form
+    names the setting: only a camera that refuses the registration itself
+    reports the setting. A device that still refuses the login raises the
+    repair issue of its cause: the setting of the Tapo app at once when the
+    login reports it, and otherwise its login scheme, which covers
+    parameters refused as weaker, once the identification failed so at an
+    earlier setup attempt too, since the last successful login. A device of
+    a family the client does not drive is not identified again.
     """
     session = async_get_clientsession(hass, verify_ssl=False)
     connect = partial(
@@ -290,7 +296,7 @@ async def _async_connect(
         ):
             try:
                 return await async_renew(found)
-            except TapoKasaUnsupportedError, TapoKasaCompatibilityError:
+            except TapoKasaUnsupportedError:
                 _LOGGER.info(
                     "%s refuses the SPAKE2+ login it offers, identifying it in full",
                     entry.title,

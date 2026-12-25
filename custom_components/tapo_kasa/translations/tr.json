@@ -528,6 +528,9 @@
             "state": {
               "ring": "Zil çaldı"
             }
+          },
+          "alarm_time": {
+            "name": "Zil çalma zamanı"
           }
         }
       },
@@ -848,6 +851,9 @@
     "media_player_removed": {
       "message": "Hoparlör, medya çalmaya başlamadan önce kaldırıldı"
     },
+    "media_player_busy": {
+      "message": "Cihaz başka akışlarla meşgul ve hoparlöründen çalamıyor, daha sonra tekrar deneyin"
+    },
     "camera_account_refused": {
       "message": "Cihaz kamera hesabını reddetti, hesabı Tapo uygulamasında kontrol edin ve girişi yeniden yapılandırın"
     },
@@ -901,6 +907,9 @@
     },
     "remove_listed_camera": {
       "message": "{hub} hub'ı hâlâ {device} cihazını listeliyor: Tapo uygulamasında cihazı hub'dan kaldırın, ardından cihaz Home Assistant'tan kendiliğinden ayrılır veya silinebilir"
+    },
+    "quick_response_unknown": {
+      "message": "Hızlı yanıt artık kapı zilinde mevcut değil"
     }
   },
   "config": {

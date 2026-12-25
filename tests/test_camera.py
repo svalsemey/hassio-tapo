@@ -68,6 +68,16 @@ CHILD_CAMERA: Final = "camera.garden_camera"
 # Shortest time before a device that failed to take a still is asked again.
 STILL_RETRY: Final = timedelta(minutes=1)
 
+# Time during which a streaming camera takes its stills from its stream once
+# its device failed to deliver three in a row.
+STREAM_STILLS: Final = timedelta(hours=1)
+
+# Start of the debug message of a camera that turns to its stream for stills.
+STREAM_TURN: Final = "did not deliver"
+
+# Error code of a still the media service refuses to take.
+NO_IMAGE: Final = -71108
+
 # Camera whose entry is set up without the camera account, so that its
 # snapshot holds a camera that serves stills only.
 WITHOUT_ACCOUNT: Final = "camera_c100"
@@ -323,6 +333,94 @@ async def test_still_of_busy_device(
             assert (await async_get_image(hass, CAMERA)).content == shown
 
     assert _still_requests(media_wire) == (2 if cached else 1)
+
+
+async def _assert_still(
+    hass: HomeAssistant, media_wire: MediaWire, shown: bytes, dials: int
+) -> None:
+    """Assert the still the camera shows and the dials of its device so far."""
+    assert (await async_get_image(hass, CAMERA)).content == shown
+    assert len(media_wire.dials) == dials
+
+
+@pytest.mark.usefixtures("entity_registry_enabled_by_default", "init_integration")
+async def test_stills_from_stream_after_failures(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    media_wire: MediaWire,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Test a streaming camera whose device fails three stills in a row.
+
+    A request made before the device is due again does not count. After the
+    third failure the stills come from the stream for an hour, without the
+    device being asked; then the device is asked again, a single failure
+    more starting the hour again, and a still delivered clearing the count.
+    """
+    media_wire.refuse = OSError("Connection refused")
+    with caplog.at_level(logging.DEBUG, logger="custom_components.tapo_kasa.camera"):
+        await _assert_still(hass, media_wire, STREAM_JPEG, 1)
+        await _assert_still(hass, media_wire, STREAM_JPEG, 1)
+        for dials in (2, 3):
+            freezer.tick(STILL_RETRY)
+            assert STREAM_TURN not in caplog.text
+            await _assert_still(hass, media_wire, STREAM_JPEG, dials)
+        assert caplog.text.count(STREAM_TURN) == 1
+
+        media_wire.refuse = None
+        freezer.tick(STREAM_STILLS - timedelta(seconds=1))
+        await _assert_still(hass, media_wire, STREAM_JPEG, 3)
+
+        media_wire.refuse = OSError("Connection refused")
+        freezer.tick(timedelta(seconds=1))
+        await _assert_still(hass, media_wire, STREAM_JPEG, 4)
+        assert caplog.text.count(STREAM_TURN) == 2
+
+    media_wire.refuse = None
+    freezer.tick(STREAM_STILLS - timedelta(seconds=1))
+    await _assert_still(hass, media_wire, STREAM_JPEG, 4)
+    freezer.tick(timedelta(seconds=1))
+    await _assert_still(hass, media_wire, JPEG, 5)
+
+    script = media_wire.scripts["download"]
+    media_wire.scripts["download"] = lambda connection, request: [
+        connection.response(request, code=NO_IMAGE)
+    ]
+    await _assert_still(hass, media_wire, STREAM_JPEG, 5)
+    media_wire.scripts["download"] = script
+    freezer.tick(STILL_RETRY)
+    await _assert_still(hass, media_wire, JPEG, 6)
+    assert _still_requests(media_wire) == 3
+
+
+@pytest.mark.usefixtures("entity_registry_enabled_by_default", "init_integration")
+async def test_stills_from_stream_after_late_stills(
+    hass: HomeAssistant, media_wire: MediaWire
+) -> None:
+    """Test a streaming camera whose device delivers its stills too late.
+
+    A still delivered after the wait counts as a failure of the request
+    that asked for it, and a request that joins a still already being taken
+    does not count: the stills come from the stream after three stills
+    asked in a row.
+    """
+
+    def late(connection: MediaConnection, request: JsonObject) -> Iterator[MediaAction]:
+        """Send a still after the time a camera waits for it."""
+        yield connection.response(request)
+        yield 0.2
+        yield connection.part(JPEG, kind="image/jpeg", sequence=1)
+        yield connection.finished()
+
+    media_wire.scripts["download"] = late
+    with patch("custom_components.tapo_kasa.camera._STILL_WAIT", 0.01):
+        for joined in (True, False, False, False):
+            assert (await async_get_image(hass, CAMERA)).content == STREAM_JPEG
+            if joined:
+                assert (await async_get_image(hass, CAMERA)).content == STREAM_JPEG
+            await hass.async_block_till_done(wait_background_tasks=True)
+
+    assert _still_requests(media_wire) == 3
 
 
 @pytest.mark.parametrize("fixture_name", ["camera_c246d"])

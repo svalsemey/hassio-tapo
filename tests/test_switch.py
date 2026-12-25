@@ -4,6 +4,7 @@ from contextlib import AbstractContextManager, nullcontext
 from dataclasses import replace
 import logging
 from typing import Any, Final
+from unittest.mock import patch
 
 from aiohttp import ClientConnectionError
 from custom_components.tapo_kasa.client import (
@@ -35,6 +36,7 @@ from homeassistant.core import HomeAssistant, State
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.device_registry import format_mac
+from homeassistant.helpers.entity import Entity
 from homeassistant.helpers.entity_component import DATA_INSTANCES
 
 from .conftest import (
@@ -79,13 +81,19 @@ THIRD_DOORBELL: Final = "02-00-00-00-D2-35"
 RING_SETTINGS: Final = {"type": "Doorbell Ring 2", "volume": "8", "duration": 15}
 
 # Light switches paired with the SMART hub, with the switch of each and of
-# its LED: the first one on with its LED off, the second off with its LED on.
+# its LED: the one-gang switch on with its LED off, the first gang of the
+# two-gang switch off with its LED on, and the LED of its second gang.
 PORCH_ID: Final = "4D7A0CD210C36156AFC8A69287AEEC8EA76F1AE4"
 PORCH: Final = "switch.porch_light"
 PORCH_LED: Final = "switch.porch_light_led"
 STAIRS_ID: Final = "F7CDC472E9E85D1F608098618EE9772EBF7FD6B2"
 STAIRS: Final = "switch.stairs_light"
 STAIRS_LED: Final = "switch.stairs_light_led"
+LANDING_LED: Final = "switch.landing_light_led"
+
+# Property of every entity that tells whether its registry entry starts
+# enabled, kept before the fixture that enables every entity replaces it.
+REGISTRY_DEFAULT: Final = Entity.__dict__["entity_registry_enabled_default"]
 
 # Radiator valve paired with the SMART hub, unlocked, and its child lock.
 VALVE_ID: Final = "CA3A378B34133FB9F54AEAA4179F955841EA9E57"
@@ -152,12 +160,50 @@ async def test_entities(
 
 
 def test_disabled_by_default() -> None:
-    """Test which switches wait for the user to enable them."""
+    """Test which switches wait for the user to enable them, by key and read.
+
+    The LED of a light switch paired with a hub does, unlike the LED of a
+    chime or of a camera.
+    """
     assert {
-        description.key
+        (description.key, description.query)
         for description in SWITCHES
         if not description.entity_registry_enabled_default
-    } == {"diagnose_mode", "rich_notifications", "alarm_trigger"}
+    } == {
+        ("diagnose_mode", catalog.DIAGNOSE_MODE),
+        ("rich_notifications", catalog.NOTIFICATIONS),
+        ("alarm_trigger", catalog.ALERT_EVENT_TYPES),
+        ("led", catalog.CHILD_ENTRY),
+    }
+
+
+@pytest.mark.parametrize("fixture_name", ["hub_h100"])
+async def test_hub_child_led_disabled_in_registry(
+    hass: HomeAssistant,
+    entity_registry: er.EntityRegistry,
+    mock_config_entry: MockConfigEntry,
+) -> None:
+    """Test that the LED switches of the light switches a hub pairs start disabled.
+
+    The entities are registered with the default of their description, not
+    with the one the module enables every entity with: the LED of the
+    one-gang and of both two-gang switches is disabled, every other switch
+    of the hub and of the devices it pairs enabled.
+    """
+    with patch.object(Entity, "entity_registry_enabled_default", REGISTRY_DEFAULT):
+        await setup_integration(hass, mock_config_entry)
+
+    entries = er.async_entries_for_config_entry(entity_registry, ENTRY_ID)
+    assert {
+        entry.entity_id: entry.disabled_by
+        for entry in entries
+        if entry.disabled_by is not None
+    } == dict.fromkeys(
+        (PORCH_LED, STAIRS_LED, LANDING_LED), er.RegistryEntryDisabler.INTEGRATION
+    )
+    assert {PORCH, STAIRS, CHILD_LOCK, HUB_AUTO_UPDATE} <= {
+        entry.entity_id for entry in entries
+    }
 
 
 @pytest.mark.parametrize("fixture_name", ["chime_d100c"])
@@ -1453,7 +1499,10 @@ def test_hub_child_led_as_chime() -> None:
     """Test that a light switch paired with a hub has the LED switch of a chime.
 
     Both store whether their LED is off as a number, written through the
-    same method: only the read and the kinds of device tell them apart.
+    same method first: besides the read and the kinds of device, only the
+    request of every other setting of a light switch, sent once the switch
+    refused the first, and the default of its registry entry tell them
+    apart.
     """
     chime, child = (
         next(
@@ -1464,7 +1513,26 @@ def test_hub_child_led_as_chime() -> None:
         for query in (catalog.SMART_INFO, catalog.CHILD_ENTRY)
     )
     assert child.kinds == SWITCH_KINDS
-    assert replace(child, query=chime.query, kinds=chime.kinds) == chime
+    assert not child.entity_registry_enabled_default
+    assert child.fallback_fn is not None
+    assert [
+        (request.method, request.params)
+        for request in map(child.fallback_fn, (True, False))
+    ] == [
+        (catalog.SET_DEVICE_INFO, {"led_off": 0}),
+        (catalog.SET_DEVICE_INFO, {"led_off": 1}),
+    ]
+    assert chime.fallback_fn is None
+    assert (
+        replace(
+            child,
+            query=chime.query,
+            kinds=chime.kinds,
+            entity_registry_enabled_default=True,
+            fallback_fn=None,
+        )
+        == chime
+    )
 
 
 @pytest.mark.parametrize("fixture_name", ["hub_h100"])
@@ -1787,6 +1855,120 @@ async def test_child_lock_failure_is_no_refusal(
         "set_device_info", {"child_protection": True}
     )
     assert hass.states.get(CHILD_LOCK).state == STATE_ON
+
+
+@pytest.mark.parametrize("fixture_name", ["hub_h100"])
+@pytest.mark.parametrize("code", [SMART_NO_SUCH_METHOD, -1001, -1008])
+@pytest.mark.parametrize(
+    ("child_id", "entity_id", "first", "second"),
+    [
+        pytest.param(PORCH_ID, PORCH_LED, 0, 1, id="one_gang"),
+        pytest.param(STAIRS_ID, STAIRS_LED, 1, 0, id="two_gang"),
+    ],
+)
+async def test_hub_child_led_fallback(
+    hass: HomeAssistant,
+    init_integration: MockConfigEntry,
+    fake_device: FakeDevice,
+    code: int,
+    child_id: str,
+    entity_id: str,
+    first: int,
+    second: int,
+) -> None:
+    """Test a light switch that refuses its LED through the request of a chime.
+
+    The request of every other setting of the switch is sent at once
+    instead, and from then on, and the LED switch shows the entry the hub
+    lists the switch with afterwards.
+    """
+    light = fake_device.children[child_id]
+    light.set("set_led_off", code)
+    # Flag of a LED switched off -> the state shown and the action setting it.
+    shown = {0: STATE_ON, 1: STATE_OFF}
+    actions = {0: SERVICE_TURN_ON, 1: SERVICE_TURN_OFF}
+    assert hass.states.get(entity_id).state == shown[second]
+
+    await _switch(hass, actions[first], entity_id)
+    assert hass.states.get(entity_id).state == shown[first]
+    await _switch(hass, actions[second], entity_id)
+
+    assert light.writes() == [
+        FakeCall("set_led_off", {"led_off": first}),
+        FakeCall("set_device_info", {"led_off": first}),
+        FakeCall("set_device_info", {"led_off": second}),
+    ]
+    assert hass.states.get(entity_id).state == shown[second]
+
+
+@pytest.mark.parametrize("fixture_name", ["hub_h100"])
+async def test_hub_child_led_kept_request(
+    hass: HomeAssistant, init_integration: MockConfigEntry, fake_device: FakeDevice
+) -> None:
+    """Test that a light switch taking the request of a chime keeps being sent it."""
+    light = fake_device.children[STAIRS_ID]
+
+    await _switch(hass, SERVICE_TURN_OFF, STAIRS_LED)
+    await _switch(hass, SERVICE_TURN_ON, STAIRS_LED)
+
+    assert light.writes() == [
+        FakeCall("set_led_off", {"led_off": 1}),
+        FakeCall("set_led_off", {"led_off": 0}),
+    ]
+    assert hass.states.get(STAIRS_LED).state == STATE_ON
+
+
+@pytest.mark.parametrize("fixture_name", ["hub_h100"])
+@pytest.mark.parametrize(
+    ("code", "key", "placeholders"),
+    [
+        pytest.param(SMART_NO_SUCH_METHOD, "unsupported_setting", {}, id="unknown"),
+        pytest.param(
+            -1008, "invalid_params", {"method": "set_device_info"}, id="invalid"
+        ),
+    ],
+)
+async def test_hub_child_led_refused(
+    hass: HomeAssistant,
+    init_integration: MockConfigEntry,
+    fake_device: FakeDevice,
+    code: int,
+    key: str,
+    placeholders: dict[str, str],
+) -> None:
+    """Test a light switch that refuses both requests of its LED: the refusal is reported."""
+    light = fake_device.children[STAIRS_ID]
+    light.set("set_led_off", code)
+    light.set("set_device_info", code)
+
+    with pytest.raises(HomeAssistantError) as raised:
+        await _switch(hass, SERVICE_TURN_OFF, STAIRS_LED)
+
+    assert raised.value.translation_domain == DOMAIN
+    assert raised.value.translation_key == key
+    assert raised.value.translation_placeholders == placeholders
+    assert light.writes() == [
+        FakeCall("set_led_off", {"led_off": 1}),
+        FakeCall("set_device_info", {"led_off": 1}),
+    ]
+    assert hass.states.get(STAIRS_LED).state == STATE_ON
+
+
+@pytest.mark.parametrize("fixture_name", ["hub_h100"])
+async def test_hub_child_led_failure_is_no_refusal(
+    hass: HomeAssistant, init_integration: MockConfigEntry, fake_device: FakeDevice
+) -> None:
+    """Test that a failure of the LED other than a refusal is reported, the fallback unsent."""
+    light = fake_device.children[STAIRS_ID]
+    light.set("set_led_off", -1301)
+
+    with pytest.raises(HomeAssistantError) as raised:
+        await _switch(hass, SERVICE_TURN_OFF, STAIRS_LED)
+
+    assert raised.value.translation_key == "child_failure"
+    assert raised.value.translation_placeholders == {"method": "set_led_off"}
+    assert light.writes() == [FakeCall("set_led_off", {"led_off": 1})]
+    assert hass.states.get(STAIRS_LED).state == STATE_ON
 
 
 @pytest.mark.parametrize("fixture_name", ["hub_h100"])

@@ -4,8 +4,9 @@ This document describes the Tapo and Kasa lights that stand on their own on
 the network: white bulbs (Tapo L510, L520, L610; Kasa KL50, KL60, KL110,
 KL110B, LB100, LB110, LB120), tunable white bulbs (Kasa KL120), colour bulbs
 and spots (Tapo L430C, L430P, L530, L530EA, L531, L535, L630; Kasa KL125,
-KL130, KL135, LB130, LB230), and light strips (Tapo L900, L920, L930; Kasa
-KL400L5, KL400L10, KL420L5, KL430) with their segments and lighting effects.
+KL130, KL135, LB130, LB230), a ceiling fixture with two lights (Tapo L730),
+and light strips (Tapo L900, L920, L930; Kasa KL400L5, KL400L10, KL420L5,
+KL430) with their segments and lighting effects.
 
 For each type it gives the models, how they are reached, the requests of the
 smart dialect (Tapo and recent Kasa lights) and of the legacy IOT dialect
@@ -78,12 +79,38 @@ Every model below has the family `SMART.TAPOBULB`.
 | L510 (L510B, L510E) | dimmable white bulb | 2700 fixed | no | no | no | hw 3.0: AES (1.0.5); KLAP (1.1.2) | Not supported |
 | L520 | dimmable white bulb | Unconfirmed | no | no | no | KLAP expected; no answer observed | Not supported |
 | L610 | dimmable white spot (GU10) | Unconfirmed | no | no | no | KLAP expected; no answer observed | Not supported |
-| L530 (L530B, L530E) | colour bulb | 2500 to 6500 | yes | dynamic effects | no | hw 2.0 and 3.0: AES (1.0.6); KLAP (1.1.0, 1.1.1, 1.1.6, 1.1.9) | Not supported |
+| L530 (L530B, L530E) | colour bulb | 2500 to 6500 | yes | dynamic effects | no | hw 2.0 and 3.0: AES (1.0.6); KLAP (1.1.0, 1.1.1, 1.1.6, 1.1.9); L530E hw 3.0: TPAP (1.4.4) | Not supported |
+| L530 Series | colour bulb, first hardware (`L530 Series` is the model in discovery and in `get_device_info`) | none reported (`color_temp` 2700 seen) | yes (`color` component; no `hue` or `saturation` in its state) | dynamic effects | no | hw 1.0: KLAP without `lv` (1.3.1) | Not supported |
 | L530EA | colour bulb, newer generation | 2500 to 6500 | yes | dynamic effects | no | hw 1.0: KLAP with `tpap_preferred: false` (1.4.2) | Not supported |
-| L531 | colour bulb | Unconfirmed | Unconfirmed | Unconfirmed | Unconfirmed | no answer observed | Not supported |
-| L535 (L535B, L535E) | colour bulb | 2500 to 6500 | yes | dynamic effects | yes | hw 3.0: KLAP (1.1.8) | Not supported |
+| L531 | colour bulb; Unconfirmed: served by the same requests as the L530 | Unconfirmed | Unconfirmed | Unconfirmed | Unconfirmed | no answer observed | Not supported |
+| L535 (L535B, L535E) | colour bulb | 2500 to 6500 | yes | dynamic effects (1.1.8); segment effects (L535B 1.4.x) | yes | hw 3.0: KLAP (1.1.8); L535B: TPAP with `dac` 1 (1.4.3, 1.4.5) | Not supported |
 | L630 | colour spot (GU10) | 2200 to 6500 | yes | dynamic effects | no | hw 1.0: KLAP (1.1.2) | Not supported |
 | L430C, L430P | colour bulbs with segment effects and music sync | 2500 to 6500 | yes | segment effects | no | hw 1.0: KLAP (L430C 1.0.4, L430P 1.0.9) | Not supported |
+| L730 (L730-6) | ceiling fixture with two lights: a down light (child `light.sub-bulb_cct`) and a ring light (child `light.sub-bulb_color`) | 2700 to 6500 on each light | ring light | segment effects (ring light) | yes | US hw 1.6: KLAP (1.0.16) | Not supported |
+
+Firmware 1.4.x changes the components of several lights. The L535B on
+1.4.3 and 1.4.5 negotiates `on_off_gradually` 4, `preset` 3, `auto_light` 3,
+`matter` 3, `noc` 1 and `segment_effect` 2 in place of `light_effect`, and
+1.4.5 adds `dual_auto_light` 1 with `auto_mode` in `get_device_info`
+(Unconfirmed meaning). The L930-5 on 1.4.3 and the L530E on 1.4.4 negotiate
+`on_off_gradually` 4. The L530 Series on 1.3.1 negotiates `firmware` 1,
+`on_off_gradually` 1 and `preset` 1, without `device_local_time`,
+`iot_cloud` or `localSmart`.
+
+The L730 is one device of family `SMART.TAPOBULB` (model `L730`) with
+`child_device` 2 and `control_child` 2. Its two lights are children at
+positions 1 and 2 (`slot_number` 2), each with its own `device_on`,
+`brightness`, `color_temp`, `color_temp_range` (`[2700, 6500]`), `on_time`,
+`default_states`, presets and schedules; the ring light adds `hue`,
+`saturation`, `segment_effect` 2 and `music_rhythm_bulb` 4. The parent
+negotiates `energy_monitoring` 1 (it answers `get_energy_usage` with the
+history arrays of version 1, `get_emeter_data` and `get_emeter_vgain_igain`
+with one slot per light), `charging_protection` 2, `ble_mesh` 2, `matter` 3
+and `on_off_gradually` 4, and answers `get_on_off_gradually_info`; the
+children list `on_off_gradually` 4 but a `get_on_off_gradually_info` relayed
+to them with `control_child` gets HTTP 403. Unconfirmed: how each light is
+written (expected: `set_device_info` relayed with `control_child`, as for the
+sockets of a strip).
 
 ### Smart dialect: light strips
 
@@ -94,13 +121,13 @@ component.
 |---|---|---|---|---|---|---|
 | L900 (L900-5, L900-10: 5 m and 10 m) | no: one colour for the whole strip | 9000 fixed (Unconfirmed meaning; see [Colour temperature](#colour-temperature)) | strip lighting effects | no | EU: AES (1.0.17), KLAP (1.1.0); US: AES without `lv` (1.0.11) | Not supported |
 | L920 (L920-5) | yes, 50 segments | 9000 fixed | strip effects, segment effects | no | EU: AES without `lv` (1.0.7), KLAP (1.1.3); US: KLAP (1.1.0, 1.1.3) | Not supported |
-| L930 (L930-5) | yes, 50 segments, with tunable white | 2500 to 6500 | strip effects, segment effects | yes | EU: KLAP (1.2.5); US: KLAP (1.1.2) | Not supported |
+| L930 (L930-5) | yes, 50 segments, with tunable white | 2500 to 6500 | strip effects, segment effects | yes | EU: KLAP (1.2.5), TPAP (1.4.3); US: KLAP (1.1.2) | Not supported |
 
 ### Legacy IOT dialect: bulbs
 
-Every model below has the family `IOT.SMARTBULB`. Its answers carry no TDP
-description, so it is taken to speak the XOR channel on TCP port 9999
-(Unconfirmed: the channel of each observed answer is not recorded).
+Every model below has the family `IOT.SMARTBULB`. It answered the legacy
+probe without a TDP description and was read over the XOR channel on TCP
+port 9999.
 
 | Model | Kind | Hardware (firmware) | Notes | Status |
 |---|---|---|---|---|
@@ -144,17 +171,26 @@ Discovery, accounts and transports are the same as for plugs: see
 [../protocols/transports.md](../protocols/transports.md).
 
 - Tapo lights answer the TDP probe on UDP 20002 with `device_type`
-  `SMART.TAPOBULB`, `mgt_encrypt_schm.encrypt_type` `AES` or `KLAP`,
+  `SMART.TAPOBULB`, `mgt_encrypt_schm.encrypt_type` `AES`, `KLAP` or `TPAP`,
   `http_port` 80, `is_support_https` false and `lv` 2 (absent on the old AES
-  firmware of L900-10 US 1.0.11 and L920-5 EU 1.0.7).
+  firmware of L900-10 US 1.0.11 and L920-5 EU 1.0.7, and on the KLAP
+  firmware 1.3.1 of the L530 Series).
 - The L530EA on 1.4.2 negotiates the `tpap` component and announces
-  `tpap_preferred: false`: it still logs in with KLAP. Unconfirmed: lights
-  moving to TPAP on firmware 1.4.x (L510 hardware 3, L610 and L630
-  refusing their previous login after such an update); a discovery answer
-  on those firmware would confirm it.
-- Unconfirmed: Kasa IOT lights answer the legacy probe on UDP 9999 with
-  their whole `get_sysinfo`, and are reached on TCP 9999 without an
-  account.
+  `tpap_preferred: false`: it still logs in with KLAP. The L535B on 1.4.3 and
+  1.4.5 and the L930-5 on 1.4.3 announce `TPAP` with `tpap_preferred` true
+  and the offer `{"port": 80, "tls": 0, "pake": [2]}` (`dac` and `noc` 1 on
+  the L535B, 0 on the L930-5), and the L530E hardware 3.0 logs in with TPAP
+  on 1.4.4. Their login is the one of plugs: `pake_register` answers
+  `extra_crypt` `password_shadow` with `passwd_id` 2, `aes_128_ccm`, cipher
+  suite 1 and 3000 iterations, and a wrong password is refused at
+  `pake_share` with −2203 (see
+  [plugs-and-switches.md](plugs-and-switches.md#transports-and-accounts)).
+  The L530 Series on 1.3.1 answers the discover request of the TPAP login
+  with `{"error_code":1003}`. Unconfirmed: L510 hardware 3, L610 and L630
+  moving to TPAP on firmware 1.4.x and refusing their previous login after
+  such an update; a discovery answer on those firmware would confirm it.
+- Kasa IOT lights answer the legacy probe on UDP 9999 with their whole
+  `get_sysinfo`, and are reached on TCP 9999 without an account.
 - A smart light is a bulb when it has the `brightness` component and is not
   a light strip; it is a light strip when it has the `light_strip` component.
   An IOT light is a light strip when `get_sysinfo` holds `length`, a bulb
@@ -200,15 +236,15 @@ Component to request:
 | Component | Read | Write |
 |---|---|---|
 | `device`, `brightness`, `color`, `color_temperature`, `default_states`, `bulb_quick_control`, `light_strip` | `get_device_info` (state), `get_device_usage` | `set_device_info` |
-| `on_off_gradually` | `get_on_off_gradually_info` | Unconfirmed: `set_on_off_gradually_info` |
-| `preset` | `get_preset_rules` | Unconfirmed: `edit_preset_rules` or `set_preset_rules` |
-| `light_effect` | `get_dynamic_light_effect_rules`; state in `get_device_info` | Unconfirmed: `set_dynamic_light_effect_rule_enable` |
-| `light_strip_lighting_effect` | `get_lighting_effect`; state in `get_device_info.lighting_effect` | Unconfirmed: `set_lighting_effect` |
+| `on_off_gradually` | `get_on_off_gradually_info` | `set_on_off_gradually_info` |
+| `preset` | `get_preset_rules` | `edit_preset_rules` with `index` and `state` (colour presets), `set_preset_rules` with the whole `brightness` list (brightness-only presets) |
+| `light_effect` | `get_dynamic_light_effect_rules`; state in `get_device_info` | `set_dynamic_light_effect_rule_enable`; `edit_dynamic_light_effect_rule` for the brightness of a scene |
+| `light_strip_lighting_effect` | `get_lighting_effect`; state in `get_device_info.lighting_effect` | `set_lighting_effect` |
 | `segment` | `get_device_segment` | none known |
-| `segment_effect` | `get_segment_effect_rule`; state in `get_device_info.segment_effect` | Unconfirmed: `set_segment_effect_rule` |
+| `segment_effect` | `get_segment_effect_rule`; state in `get_device_info.segment_effect` | `apply_segment_effect_rule` |
 | `auto_light` | `get_auto_light_info` (version 1); state in `get_device_info` (version 3) | Unconfirmed: `set_auto_light_info` |
 | `music_rhythm`, `music_rhythm_v2`, `music_rhythm_bulb` | state in `get_device_info` | Unconfirmed |
-| `countdown`, `schedule`, `antitheft` | `get_countdown_rules`, `get_schedule_rules`, `get_next_event`, `get_antitheft_rules` | as for plugs, Unconfirmed |
+| `countdown`, `schedule`, `antitheft` | `get_countdown_rules`, `get_schedule_rules`, `get_next_event`, `get_antitheft_rules` | as for plugs (Unconfirmed on lights) |
 | `firmware`, `wireless`, `cloud_connect`, `time`, `matter`, `homekit`, `inherit` | as for plugs | as for plugs |
 
 ## Light state: get_device_info
@@ -221,7 +257,7 @@ the light members are:
 | Member | JSON type | Unit, range, enumeration | Meaning | Models |
 |---|---|---|---|---|
 | `device_on` | boolean | | light on | all |
-| `brightness` | integer | %, 10 to 100 seen in state, 1 to 100 in presets (Unconfirmed: 1 is the lowest level accepted in a write) | level | all |
+| `brightness` | integer | %, 1 to 100 (1 seen in state on an L530 on 1.3.1) | level | all |
 | `color_temp` | integer | K; 0, or inside `color_temp_range` | white colour temperature; **0 means the light shows a hue and saturation colour** | colour and tunable models |
 | `color_temp_range` | array of 2 integers | K, `[min, max]` | accepted colour temperatures | all (L510 `[2700, 2700]`, L900 and L920 `[9000, 9000]`) |
 | `hue` | integer | degrees, 0 to 354 seen (Unconfirmed: up to 360) | colour hue | colour models |
@@ -238,7 +274,8 @@ the light members are:
 | `auto_biorhythm_light_id` | string | `R0` | circadian programme | L530EA |
 | `avatar` | string | `""`, `bulb`, `floor_lamp_3`, `hang_lamp_1`, `light_strip` | icon chosen in the app | all |
 
-Lights have no `on_time` member: Unconfirmed whether some firmware report it.
+Most lights report no `on_time`; the L530 Series on 1.3.1 and the lights of
+the L730 report it (0 while off).
 
 ## On, off and brightness
 
@@ -260,11 +297,13 @@ Status in the integration: Not implemented.
 | L530, L530EA, L535, L430C, L430P | 2500, 6500 | yes |
 | L630 | 2200, 6500 | yes |
 | L930 | 2500, 6500 | yes (Unconfirmed: a dedicated white channel) |
+| L730 lights | 2700, 6500 | yes |
+| L530 Series | none reported | Unconfirmed |
 | L900, L920 | 9000, 9000 | no. `color_temp` reads 0 or 9000 on them, and their presets hold 0 and 9000. Unconfirmed: these strips have no white LEDs and 9000 is a fixed placeholder |
 
-- `color_temp` above 0 means the light shows white at that temperature.
-  Unconfirmed: `hue` and `saturation` then keep their last values and are
-  ignored.
+- `color_temp` above 0 means the light shows white at that temperature: it
+  takes precedence over `hue` and `saturation`, which keep values that are
+  not shown (hue 9 and saturation 67 seen with `color_temp` 6500).
 - A Home Assistant light exposes the colour temperature mode only when the
   range is wider than one value; its bounds come from `color_temp_range`,
   and a requested value outside it is clamped by the client before writing.
@@ -280,7 +319,7 @@ Status in the integration: Not implemented.
 |---|---|
 | Members | `hue` (degrees, 0 to 354 seen), `saturation` (%, 0 to 100) |
 | Colour mode | `color_temp` = 0 → hue and saturation; `color_temp` > 0 → white; `dynamic_light_effect_enable`, `lighting_effect.enable` = 1 or `segment_effect.enable` = 1 → an effect drives the colour |
-| Write | `set_device_info` with `{"hue": <0..360>, "saturation": <0..100>, "color_temp": 0}`; Unconfirmed: whether `color_temp: 0` is needed to leave white mode or whether hue and saturation alone switch the mode |
+| Write | `set_device_info` with `{"hue": <0..360>, "saturation": <0..100>, "color_temp": 0}`: a `color_temp` above 0 takes precedence over hue and saturation, so a colour write sends `color_temp` 0 |
 | Brightness | independent of hue and saturation: a colour is hue, saturation and `brightness` |
 
 Home Assistant colour modes per model:
@@ -288,7 +327,8 @@ Home Assistant colour modes per model:
 | Models | Supported colour modes |
 |---|---|
 | L510, L520, L610, P306 lamp output, dimmers | `brightness` |
-| L530, L530EA, L535, L630, L430C, L430P, L930 | `color_temp` and `hs` |
+| L530, L530EA, L535, L630, L430C, L430P, L930, L730 ring light | `color_temp` and `hs` |
+| L730 down light | `color_temp` |
 | L900, L920 | `hs` |
 | IOT bulbs | from the flags: `brightness` (`is_dimmable`), `color_temp` (`is_variable_color_temp`), `hs` (`is_color`) |
 
@@ -327,13 +367,16 @@ The `on_off_gradually` component fades the light when it is switched.
 
 | Version | Models | `get_on_off_gradually_info` answer |
 |---|---|---|
-| 1 | L530 on early firmware (EU 1.0.6 and 1.1.0, US 1.1.0), L900, L920, L930 | `enable` (boolean): one switch for both directions, fixed duration |
+| 1 | L530 on early firmware (EU 1.0.6 and 1.1.0, US 1.1.0), L530 Series 1.3.1, L900, L920, L930 before 1.4.x | `enable` (boolean): one switch for both directions, fixed duration |
 | 3 | L430C, L430P, L510, L530 on later firmware, L535, L630 | `on_state` and `off_state`, each `{enable (boolean), duration (integer, seconds: 1 to 8 seen on, 1 to 10 seen off), max_duration (integer, 60)}` |
-| 4 | L530EA | as version 3, plus `change_state.enable` (boolean): fade also when the colour or level changes |
+| 4 | L530EA, L530E 1.4.4, L535B 1.4.x, L930-5 1.4.3, L730 | as version 3, plus `change_state.enable` (boolean): fade also when the colour or level changes |
 
-Write: Unconfirmed: `set_on_off_gradually_info` with the same members
-(`{"enable": true}` for version 1, `{"on_state": {"enable": true, "duration": 2}}`
-for versions 3 and 4).
+Write: `set_on_off_gradually_info` with `{"enable": <bool>}` for version 1;
+from version 2, `{"on_state": {"enable": <bool>, "duration": <s>}}` and, in
+a separate request, `{"off_state": {...}}`; from version 4,
+`{"change_state": {"enable": <bool>}}` for the fade between two states while
+on. Unconfirmed: a partial object keeps the members it leaves out, and a
+duration of 0 or above `max_duration` is refused with −1008.
 
 Status in the integration: Not implemented.
 
@@ -366,12 +409,15 @@ Ranges seen in presets: `brightness` 1 to 100, `color_temp` 0 or 2500 to 9000,
 `hue` 0 to 300, `saturation` 30 to 100.
 
 Applying a preset is writing its members with `set_device_info` (or, for a
-scene preset, its effect: see below). Editing presets: Unconfirmed write
-(`edit_preset_rules` or `set_preset_rules`).
+scene preset, its effect: see below). Editing presets: `edit_preset_rules`
+with `{"index": <n>, "state": {...}}` where presets hold a colour, or
+`set_preset_rules` with the whole `brightness` list where they hold a
+brightness only.
 
 Light strips on several firmware answer an incomplete page: 4 states of the
-7 announced by `sum`. Ask the next page with `{"start_index": 4}`; Unconfirmed
-whether the device then answers the remaining three.
+7 announced by `sum`. Ask the next page with `{"start_index": 4}`: the device
+then answers the remaining three (L920-5 EU 1.0.7 and 1.1.3, L930-5 EU
+1.2.5).
 
 Status in the integration: Not implemented.
 
@@ -391,12 +437,15 @@ colour-changing scenes.
 | `rule_list[].scene_name` | string | Base64 of the name given in the app, or empty for a built-in scene | name |
 | `rule_list[].change_mode` | string | `bln`, `direct` (Unconfirmed: a breathing fade and a jump) | how the scene moves from one colour to the next |
 | `rule_list[].change_time` | integer | ms, 1000 to 3000 | time per step |
-| `rule_list[].color_status_list` | array of 4 to 8 arrays of 4 integers | values 0 to 2700 | the colours of the scene. Unconfirmed: the order of the four integers (expected hue, saturation, colour temperature and brightness, given a maximum of 2700) |
+| `rule_list[].color_status_list` | array of 4 to 8 arrays of 4 integers | values 0 to 2700 | the colours of the scene: the first integer is the brightness of the step (`[100, 321, 99, 0]`, `[100, 0, 0, 2700]`; `[10, 321, 99, 0]` on an L630). Unconfirmed: the other three are hue, saturation and colour temperature |
 
 State: `get_device_info.dynamic_light_effect_enable` (boolean) and, on
-L530EA, `dynamic_light_effect_id` (`L1`). Start and stop: Unconfirmed:
+L530EA, `dynamic_light_effect_id` (`L1`). Start and stop:
 `set_dynamic_light_effect_rule_enable` with `{"enable": true, "id": "L1"}`
-or `{"enable": false}`. The L430C and L430P report
+or `{"enable": false}`. The brightness of a scene is changed with
+`edit_dynamic_light_effect_rule` and the whole rule read, the first integer
+of each `color_status_list` entry replaced by the new level. The L430C and
+L430P report
 `dynamic_light_effect_enable` without the component (their effects are
 segment effects).
 
@@ -415,11 +464,11 @@ mirrored in `get_device_info.lighting_effect`.
 | Member | JSON type | Unit, range, enumeration | Meaning |
 |---|---|---|---|
 | `id` | string | `TapoStrip_` followed by 22 letters and digits; empty when no effect was chosen | effect identifier |
-| `name` | string | effect name: `Aurora`, `Rainbow`, `Sunrise`, `Sunset`, `Warm Aurora` seen; `softAP` or `station` (with an empty `id`) while no effect has been chosen since setup | display name |
+| `name` | string | effect name (see the catalogue below); `station` (with an empty `id`) while no effect has been chosen since setup, and `softAP` with `enable` 1 and `brightness` 0 on a strip that is not set up | display name |
 | `enable` | integer | 0 or 1 | effect running |
 | `custom` | integer | 0 built-in, 1 made in the app | origin |
 | `brightness` | integer | %, 0 to 100 | brightness of the effect |
-| `type` | string | `sequence`, `pulse` (Unconfirmed: colours that move along the strip, and a strip that breathes between colours); Unconfirmed: IOT strips also use `random` | animation |
+| `type` | string | `sequence`, `pulse` (Unconfirmed: colours that move along the strip, and a strip that breathes between colours); `random` is also used by built-in effects of the smart strips (Bubbling Cauldron, Christmas, Flicker, Lightning and others) and by IOT strips | animation |
 | `sequence` | array of 4 to 16 `[hue, saturation, value]` | hue 0 to 300 seen, saturation and value 0 to 100 | colours of the animation |
 | `display_colors` | array of 0 to 4 `[hue, saturation, value]` | same | colours shown for the effect in the app |
 | `duration` | integer | 0 to 600; Unconfirmed unit (seconds or milliseconds) | duration of one pass |
@@ -433,26 +482,49 @@ mirrored in `get_device_info.lighting_effect`.
 | `run_time` | integer | 0 | Unconfirmed |
 | `trans_sequence` | array | empty | Unconfirmed |
 
-Built-in effects observed, with their identifiers:
+The built-in effects of the smart strips are Aurora, Bubbling Cauldron,
+Candy Cane, Christmas, Flicker, Grandma's Christmas Lights, Hanukkah, Haunted
+Mansion, Icicle, Lightning, Ocean, Rainbow, Raindrop, Spring, Sunrise, Sunset
+and Valentines, each with an `id` of the form `TapoStrip_<22 characters>` and
+a whole effect object:
 
 | `id` | `name` | `type` |
 |---|---|---|
+| `TapoStrip_1MClvV18i15Jq3bvJVf0eP` | `Aurora` | `sequence` |
+| `TapoStrip_6DlumDwO2NdfHppy50vJtu` | `Bubbling Cauldron` | `random` |
+| `TapoStrip_6Dy0Nc45vlhFPEzG021Pe9` | `Candy Cane` | `sequence` |
+| `TapoStrip_5zkiG6avJ1IbhjiZbRlWvh` | `Christmas` | `random` |
+| `TapoStrip_4HVKmMc6vEzjm36jXaGwMs` | `Flicker` | `random` |
+| `TapoStrip_3Gk6CmXOXbjCiwz9iD543C` | `Grandma's Christmas Lights` | `sequence` |
+| `TapoStrip_2YTk4wramLKv5XZ9KFDVYm` | `Hanukkah` | `random` |
+| `TapoStrip_4rJ6JwC7I9st3tQ8j4lwlI` | `Haunted Mansion` | `random` |
+| `TapoStrip_7UcYLeJbiaxVIXCxr21tpx` | `Icicle` | `sequence` |
+| `TapoStrip_7OGzfSfnOdhoO2ri4gOHWn` | `Lightning` | `random` |
+| `TapoStrip_0fOleCdwSgR0nfjkReeYfw` | `Ocean` | `sequence` |
+| `TapoStrip_7CC5y4lsL8pETYvmz7UOpQ` | `Rainbow` | `sequence` |
+| `TapoStrip_1t2nWlTBkV8KXBZ0TWvBjs` | `Raindrop` | `random` |
+| `TapoStrip_1nL6GqZ5soOxj71YDJOlZL` | `Spring` | `random` |
 | `TapoStrip_1OVSyXIsDxrt4j7OxyRvqi` | `Sunrise` | `pulse` |
 | `TapoStrip_5NiN0Y8GAUD78p4neKk9EL` | `Sunset` | `pulse` |
-| `TapoStrip_1MClvV18i15Jq3bvJVf0eP` | one of `Aurora`, `Rainbow`, `Warm Aurora` (Unconfirmed mapping) | `sequence` or `pulse` |
-| `TapoStrip_639hjRuGECd1gsSbFAINNn` | same | same |
-| `TapoStrip_7CC5y4lsL8pETYvmz7UOpQ` | same | same |
-| `""` (empty) | `station` or `softAP` | `sequence`: the object a strip holds when no effect was chosen since its setup; `enable` 0 |
+| `TapoStrip_2q1Vio9sSjHmaC7JS9d30l` | `Valentines` | `random` |
 
-The vendor app offers more built-in effects; the full catalogue and each
-effect's object are Unconfirmed: one read of `get_lighting_effect` after
-choosing each effect in the app would give them. Since a built-in effect is
-defined by its whole object, a client that wants to start one must hold that
-object (captured from the device or the app) and send it.
+Other objects seen in `lighting_effect` or in presets:
 
-Start, change and stop: Unconfirmed: `set_lighting_effect` with the whole
-effect object and `enable` 1, or `{"enable": 0}` to stop (`id` kept).
-Choosing a preset that embeds a `lighting_effect` (L920) starts that effect.
+| `id` | `name` | Meaning |
+|---|---|---|
+| `TapoStrip_639hjRuGECd1gsSbFAINNn` | `Warm Aurora` | an effect made in the app (`custom` 1, `type` `sequence`), held in a preset of an L920-5 EU on 1.1.3 |
+| `""` (empty) | `station` | `type` `sequence`, `enable` 0: the object a strip holds when no effect was chosen since its setup |
+| `""` (empty) | `softAP` | `enable` 1 and `brightness` 0 on a strip that is not set up (L920-5 EU 1.0.7); not an effect to show |
+
+Since a built-in effect is defined by its whole object, a client that wants
+to start one must hold that object and send it.
+
+Start and change: `set_lighting_effect` with the whole effect object and
+`enable` 1. Stop: `set_lighting_effect` with the whole object of the running
+effect and `enable` 0. Brightness of the running effect:
+`set_lighting_effect` with `{"brightness": <1..100>, "bAdjusted": true}`,
+which keeps the effect running. Choosing a preset that embeds a
+`lighting_effect` (L920) starts that effect.
 
 Status in the integration: Not implemented.
 
@@ -463,7 +535,7 @@ Status in the integration: Not implemented.
 | Segment count | `get_device_segment` (no params) answers `segment` (integer, 50 seen on 5 m strips) | L920, L930 |
 | Segment effect | `get_segment_effect_rule` (no params) and `get_device_info.segment_effect`: `id` (string, empty when none), `name` (`Warm Aurora`, `station` seen), `enable` (0 or 1), `custom` (0 or 1), `brightness` (0 to 100), `display_colors` (array of `[hue, saturation, value]`) | L920, L930, L430C, L430P |
 | Per-segment colour | Unconfirmed: a request that sets one colour per segment; no read shows per-segment state | |
-| Write | Unconfirmed: `set_segment_effect_rule` with the effect object | |
+| Write | `apply_segment_effect_rule` with the effect object: `id`, `name`, `brightness` (0 to 100), `enable` and `custom` (1 or 0), `display_colors` (arrays of 4 integers), and for a custom effect `type` (`circulating`, `breathe`, `chasing`, `flicker`, `bloom`, `stacking`, `none`), `segments` and `states` | |
 
 Version 2 of `segment_effect` (L430C, L430P) shows that these bulbs have more
 than one addressable zone; Unconfirmed: the number of zones and the physical
@@ -574,19 +646,21 @@ modules, `err_code`, limits) is described in
 [../protocols/requests.md](../protocols/requests.md). Two limits matter more
 for lights:
 
-- Unconfirmed: bulbs and light strips build only small answers; keeping a
-  merged query under an estimated 4096 bytes (1024 for `get_sysinfo`, 256
-  per additional module) is advised.
-- Unconfirmed: sending `{"system":{"get_sysinfo":{}}}` alone first and
-  probing optional modules once without retry avoids failures.
+- Bulbs and light strips build only small answers: keep a merged query
+  under an estimated 4096 bytes (1024 for `get_sysinfo`, 256 per additional
+  module), and under 2048 bytes over KLAP.
+- Send `{"system":{"get_sysinfo":{}}}` alone first: some devices crash when
+  asked for a module they do not have. Unconfirmed: probing optional modules
+  once without retry avoids failures.
+- A module the light does not have answers `err_code` −1 with
+  `module not support` (KL430) or −2001 with `Module not support` (KL120,
+  KL60).
 
 ### get_sysinfo of a light
 
 Besides the identity members of plugs (`model`, `deviceId`, `hwId`,
 `oemId`, `sw_ver`, `hw_ver`, `alias`, `rssi`, `status`, `obd_src`), a light
-reports the members below. Seen in a device answer: `is_dimmable`,
-`is_variable_color_temp`, `is_color` and, on strips, `length`. Unconfirmed:
-the other members, which are the names commonly used for these lights.
+reports the members below (30 answers of 18 models).
 
 | Member | JSON type | Meaning |
 |---|---|---|
@@ -596,29 +670,39 @@ the other members, which are the names commonly used for these lights.
 | `is_dimmable` | integer | 1 when the level can change |
 | `is_variable_color_temp` | integer | 1 when the white temperature can change |
 | `is_color` | integer | 1 when the light has colour |
-| `light_state` | object | current state. Unconfirmed members: `on_off` (0 or 1), `mode` (`normal` or `circadian`), `hue`, `saturation`, `color_temp`, `brightness`, and `dft_on_state` (the state restored at the next switch-on) while off |
-| `preferred_state` | array | presets of the app. Unconfirmed members: `index`, `hue`, `saturation`, `color_temp`, `brightness` |
-| `lighting_effect_state` | object | current effect of a light strip (same members as an effect object, Unconfirmed) |
+| `light_state` | object | current state: `on_off` (0 or 1); while on, `mode` (`normal` seen; Unconfirmed: `circadian`), `hue`, `saturation`, `color_temp` and `brightness`; while off, `dft_on_state` with the same members except `on_off` (the state restored at the next switch-on) |
+| `preferred_state` | array | presets of the app: `index`, `hue`, `saturation`, `color_temp`, `brightness` (with `mode`, and `custom` and `id` for effect presets, on some strips) |
+| `lighting_effect_state` | object | light strips only: the current effect, `brightness`, `custom`, `enable`, `id` (32 letters; empty with the name `station` when no effect was chosen) and `name`; its presence marks effect support |
 | `length` | integer | light strips only: number of segments (16 on KL430 and early KL400L5 firmware, 50 on KL420L5, 1 on later KL400 firmware) |
-| `ctrl_protocols`, `dev_state`, `disco_ver`, `heapsize`, `is_factory`, `LEF` | various | Unconfirmed meaning; `LEF` is expected to flag light effect support |
+| `ctrl_protocols`, `dev_state`, `disco_ver`, `heapsize`, `is_factory`, `LEF` | various | `ctrl_protocols` `{"name":"Linkie","version":"1.0"}`, `dev_state` `normal`, `disco_ver` `1.0`, `is_factory` false. `LEF` is 0 on KL400L5 and KL400L10 and 1 on KL420L5 and KL430, which all play effects, so it does not flag effect support; Unconfirmed meaning |
 
 ### Modules
 
 | Module | Commands | Devices |
 |---|---|---|
-| `smartlife.iot.smartbulb.lightingservice` | Unconfirmed: `get_light_state`, `transition_light_state` (members `on_off`, `brightness`, `hue`, `saturation`, `color_temp`, `transition_period` in ms, `ignore_default`), `get_light_details`, `get_default_behavior` | bulbs |
-| `smartlife.iot.lightStrip` | Unconfirmed: `get_light_state`, `set_light_state`, `set_lighting_effect`, `get_light_details` | light strips (instead of the module above) |
+| `smartlife.iot.smartbulb.lightingservice` | `get_light_state`, `get_light_details` (`color_rendering_index`, `incandescent_equivalent`, `lamp_beam_angle`, `max_lumens`, `max_voltage`, `min_voltage`, `wattage`), `get_default_behavior`, and the write `transition_light_state` (members `on_off`, `brightness`, `hue`, `saturation`, `color_temp`, `transition_period` in ms, and `ignore_default`: 0 to restore the previous state when only switching on, 1 to switch on into the state sent) | bulbs |
+| `smartlife.iot.lightStrip` | `get_light_state` (`on_off`, `mode`, `length`, `transition`, `groups` of `[start, end, hue, saturation, brightness, color_temp]`), `set_light_state`, `get_light_details`, `get_default_behavior` | light strips (instead of the module above) |
+| `smartlife.iot.lighting_effect` | `set_lighting_effect` with the whole effect object (`enable` 0 to stop) | light strips |
 | `smartlife.iot.common.emeter` | `get_realtime` (Unconfirmed members, power in mW expected) | bulbs that report their power (KL130 and others) |
-| `smartlife.iot.common.schedule`, `smartlife.iot.common.cloud` | Unconfirmed: `get_rules`, `get_info` | all |
+| `smartlife.iot.common.schedule`, `smartlife.iot.common.cloud` | `get_rules` and `get_next_action`, `get_info` | all |
 
 Unlike the smart dialect, the IOT lightingservice takes a transition per
 request (`transition_period`, milliseconds; Unconfirmed bounds).
 
 ### Effects of IOT light strips
 
-IOT light strips (KL400L5, KL400L10, KL420L5, KL430) play built-in effects
-and accept custom effects sent as a whole object. Unconfirmed: custom
-effect objects carry `custom: 1`, an `id` chosen by the client,
+IOT light strips (KL400L5, KL400L10, KL420L5, KL430) play 14 built-in
+effects: Aurora, Bubbling Cauldron, Candy Cane, Christmas, Flicker, Hanukkah,
+Haunted Mansion, Icicle, Lightning, Ocean, Rainbow, Raindrop, Spring and
+Valentines, each a whole effect object with an `id` of 32 letters (Aurora
+`xqUxDhbAhNLqulcuRMyPBmVGyTOyEMEu`, Flicker
+`bCTItKETDFfrKANolgldxfgOakaarARs`, Lightning
+`ojqpUUxdGHoIugGPknrUcRoyJiItsjuE`, Rainbow
+`izRhLCQNcDzIKdpMPqSTtBMuAIoreAuT`). An effect is started with
+`smartlife.iot.lighting_effect` `set_lighting_effect` and its whole object,
+and stopped with the same object and `enable` 0. The strips also accept
+custom effects sent as a whole object. Unconfirmed: custom effect objects
+carry `custom: 1`, an `id` chosen by the client,
 `name: "Custom"`, `enable: 1`, `expansion_strategy: 1`, `brightness`,
 `segments` and one of two types:
 
@@ -627,7 +711,9 @@ effect objects carry `custom: 1`, an `id` chosen by the client,
 | `sequence` | `sequence` (array of `[hue, saturation, value]`), `duration`, `transition`, `repeat_times`, `spread`, `direction` | 1 to 16 colours; hue 0 to 360, saturation and value 0 to 100; `segments` 0 to 80 each, 1 to 80 items; `brightness` 0 to 100; `duration` 0 to 5000 ms; `transition` 0 to 6000 ms; `repeat_times` 0 to 10 (0 forever); `spread` 1 to 16; `direction` 1 to 4 |
 | `random` | `init_states` (array holding one `[hue, saturation, value]`), `backgrounds` (1 to 16 colours), `fadeoff`, `hue_range`, `saturation_range`, `brightness_range`, `transition_range` (pairs `[min, max]`), `random_seed` | `fadeoff` 0 to 3000 ms; `transition_range` within 0 to 6000 ms; `random_seed` 1 to 600; `transition` 0 when `transition_range` is given; `brightness` within `brightness_range` |
 
-IOT bulbs offer no effects (Unconfirmed for every model; `LEF` would tell).
+IOT bulbs offer no effects: no captured bulb (KL110, KL120, KL125, KL130,
+KL135, KL50, KL60, LB100, LB110, LB130) reports `lighting_effect_state`,
+which marks effect support and only the strips carry.
 
 ### IOT capabilities to Home Assistant
 
@@ -635,7 +721,7 @@ IOT bulbs offer no effects (Unconfirmed for every model; `LEF` would tell).
 |---|---|
 | none of the three | `onoff` |
 | `is_dimmable` | `brightness` |
-| `is_variable_color_temp` | `color_temp` (range per model, Unconfirmed; it is expected in `get_light_details`) |
+| `is_variable_color_temp` | `color_temp`; no answer reports the range (`get_light_details` holds `color_rendering_index`, `incandescent_equivalent`, `lamp_beam_angle`, `max_lumens`, `max_voltage`, `min_voltage`, `wattage`), so it is known per model: 2500 to 9000 K on LB130, LB230, KB130, KL130, KL135, KL400, KL420 and KL430, 2500 to 6500 K on KL125, 2700 to 6500 K on LB120 and KL120 EU, 2700 to 5000 K on KL120 US |
 | `is_color` | `hs` |
 
 Status in the integration: Not implemented (no IOT dialect in the client).
@@ -669,25 +755,47 @@ rather than an error to report loudly.
   neither offers a colour temperature setting.
 - **Base model.** `get_device_info.model` is `L530` for L530B and L530E,
   `L900` for L900-5 and L900-10; the variant is only in the discovery answer.
+  Exceptions: the L535B on 1.4.x reports `L535B`, and the first L530
+  hardware reports `L530 Series` in both answers.
 - **Incomplete preset pages.** L900 (every firmware seen), L920-5 US and
-  L930-5 US answer 4 of the 7 preset states in the first page.
+  L930-5 US answer 4 of the 7 preset states in the first page; the next page
+  (`start_index` 4) holds the remaining three.
 - **Methods that succeed without result.** Most bulbs and strips answer
   `get_inherit_info` with `error_code` 0 and no `result` (L430C, L430P and
   L530EA answer `inherit_status`), and `get_next_event` with an empty object
   `{}` when nothing is planned.
-- **`on_off_gradually` versions** change the shape of the answer: a single
-  `enable` (version 1) or `on_state` and `off_state` (versions 3 and 4).
+- **`on_off_gradually` versions** change the shape of the answer and of the
+  write: a single `enable` (version 1), or `on_state` and `off_state`
+  (versions 3 and 4) written one per request, plus `change_state` (version
+  4).
 - **`preset` versions**: a brightness array (L510), seven states without
   paging (version 1), seven states with paging (version 3).
 - **Absurd statistics.** Some firmware report impossible `time_usage` and
   `saved_power` values.
-- **Effects stored as objects.** A strip effect is only startable from its
-  whole object; the identifier alone is not enough (Unconfirmed: whether
-  `set_lighting_effect` with an `id` of a built-in effect is accepted).
+- **Effects stored as objects.** A strip effect is started from its whole
+  object (Unconfirmed: whether `set_lighting_effect` with the `id` of a
+  built-in effect alone is accepted).
 - **Light switched off at the wall** cannot answer; Unconfirmed: at power
   return it applies `default_states`.
-- **IOT answer size.** Unconfirmed: IOT lights cut or drop answers above
-  about 4 KiB.
+- **IOT answer size.** IOT lights cannot build answers above about 4 KiB
+  (2 KiB over KLAP). Unconfirmed: whether they cut or drop them.
+- **One short session at a time on L530 1.4.x.** Unconfirmed: L530
+  hardware 2.0 on 1.4.1 and 1.4.2 and hardware 3.0 on 1.4.4 (KLAP, with the
+  compatibility mode on) keep one KLAP session at a time, a new login ending
+  the previous one, and end every session on a fixed clock of about 22.5
+  seconds of the device, whatever the time of the login: a request 15
+  seconds after a login is answered, one 25 seconds after gets HTTP 403. An
+  L530 hardware 2.0 on 1.1.2 keeps several sessions open. A client treats
+  that 403
+  as an expired session (new handshake, then repeat the request), keeps a
+  single client per bulb and does not log it as a failure.
+- **Clock errors without internet.** Unconfirmed: an L530 hardware 3.0 on
+  1.4.2 (KLAP) that cannot reach the internet answers `get_device_time` with
+  −100001 about every 10 minutes, and sometimes every read of the batch
+  (`get_device_info` included) with the same code, which makes it look
+  offline; allowing it outbound HTTPS stops the errors. A client keeps the
+  last state when a cycle fails this way, rather than marking the light
+  unavailable at once.
 
 ## What the integration does today
 
@@ -696,15 +804,16 @@ Every light of this document is refused, as described for plugs in
 
 | Light | Where it is refused | Error |
 |---|---|---|
-| Tapo light announcing `AES`, `KLAP` or `TPAP` | `config_flow.py`, `_async_identify`, calling `device_kind` of `client/device.py`, which accepts only a family ending in `HUB` or containing `CHIME` in `TapoKasaDialect.SMART`; `client/probe.py` accepts the three schemes outside the camera families, and refuses there a TPAP offer it cannot take (`dac` 1, for instance) | `unsupported_device` before any account is asked |
+| Tapo light announcing `AES`, `KLAP` or `TPAP` | `config_flow.py`, `_async_identify`, calling `device_kind` of `client/device.py`, which accepts only a family ending in `HUB` or containing `CHIME` in `TapoKasaDialect.SMART`; `client/probe.py` accepts the three schemes outside the camera families, and refuses there a TPAP offer it cannot take (a `tls` other than 0 and 1, for instance; `dac` and `noc` take no part in the choice) | `unsupported_device` before any account is asked |
 | Tapo light that does not answer discovery | `client/probe.py`, `_async_probe_http` accepts it as a device of the smart dialect from the first of its TPAP, KLAP or AES requests it answers; `async_connect` then reads `get_device_info` and `device_kind` refuses `SMART.TAPOBULB` | `unsupported_device` after one login |
-| Kasa IOT light | `client/probe.py`, `_async_discover`: it never answers the TDP probe; its answer to the legacy datagram on UDP 9999 (Unconfirmed) raises `TapoKasaUnsupportedError(scheme="xor")` at discovery. Only when that answer does not reach Home Assistant (a routed network) are the HTTP requests tried; nothing reachable then gives `cannot_connect`, an answer that is not recognised `unsupported_device` (Unconfirmed: whether it listens on HTTP 80 or 443) | `unsupported_device` before any account is asked |
+| Kasa IOT light | `client/probe.py`, `_async_discover`: it never answers the TDP probe; its answer to the legacy datagram on UDP 9999 raises `TapoKasaUnsupportedError(scheme="xor")` at discovery. Only when that answer does not reach Home Assistant (a routed network) are the HTTP requests tried; nothing reachable then gives `cannot_connect`, an answer that is not recognised `unsupported_device` (Unconfirmed: whether it listens on HTTP 80 or 443) | `unsupported_device` before any account is asked |
 
 The `light` platform of the integration (`light.py`) drives the lamps of
 cameras and doorbells only; `TapoKasaDeviceKind` in `client/models.py` has no
 light kind (a sub-GHz child of an unknown category becomes an accessory, never
 a light), and the DHCP matchers of `manifest.json` do not target the host
-names of lights (Unconfirmed: the host names they announce).
+names of lights, which start with their model in lower case (`kl`, `lb`,
+`l5`, `l9`; Unconfirmed: what follows the model).
 
 ## Home Assistant entities an implementation would expose
 
@@ -716,13 +825,13 @@ Device registry: one device per light, identified by its MAC address and
 | Item | Smart dialect | IOT dialect |
 |---|---|---|
 | Name | main entity (`_attr_name = None`) | same |
-| On/off | `device_on`; write `set_device_info {device_on}` | `light_state.on_off`; Unconfirmed `transition_light_state` |
+| On/off | `device_on`; write `set_device_info {device_on}` | `light_state.on_off`; write `transition_light_state` (`set_light_state` on strips) |
 | Brightness | `brightness` 1 to 100 ↔ 1 to 255 | same |
 | Colour modes | from the components and `color_temp_range` (see [Hue, saturation and colour modes](#hue-saturation-and-colour-modes)) | from the flags |
-| Colour temperature | kelvin, bounds from `color_temp_range`; requested values clamped | Unconfirmed range |
+| Colour temperature | kelvin, bounds from `color_temp_range`; requested values clamped | kelvin, bounds from the model table of [IOT capabilities to Home Assistant](#iot-capabilities-to-home-assistant) |
 | Current colour mode | `color_temp` > 0 → `color_temp`, else `hs`; `brightness` while an effect runs | `light_state.color_temp` |
 | Transition | not per request; the gentle on/off duration applies (feature flag left out) | `transition_period` per request (feature `TRANSITION`) |
-| Effects | bulbs with `light_effect`: scene names of `L1` and `L2`; strips: the effect in `lighting_effect` and those embedded in presets; feature `EFFECT` | IOT strips: built-in effects of the device (Unconfirmed list) |
+| Effects | bulbs with `light_effect`: scene names of `L1` and `L2`; strips: the 17 built-in effects, the effect in `lighting_effect` and those embedded in presets; feature `EFFECT` | IOT strips: the 14 built-in effects of [Effects of IOT light strips](#effects-of-iot-light-strips) |
 | Effect off | stop the running effect | same |
 
 ### Other entities
@@ -731,9 +840,9 @@ Device registry: one device per light, identified by its MAC address and
 |---|---|---|---|---|
 | select | `light_preset` | `get_preset_rules` | `set_device_info` with the preset's members (a scene preset starts its effect) | options `preset_1` to `preset_7` (translated), plus `none` when the light matches no preset |
 | select | `power_on_behavior` | `default_states` | `set_device_info` | `last_states`, `always_on`; `custom` when a custom state is stored |
-| switch | `gentle_on_off` | `on_off_gradually` version 1 `enable` | Unconfirmed | config |
-| number | `gentle_on_duration`, `gentle_off_duration` | versions 3 and 4 | Unconfirmed | seconds, 1 to `max_duration`; config |
-| switch | `smooth_changes` | version 4 `change_state.enable` | Unconfirmed | config |
+| switch | `gentle_on_off` | `on_off_gradually` version 1 `enable` | `set_on_off_gradually_info {enable}` | config |
+| number | `gentle_on_duration`, `gentle_off_duration` | versions 3 and 4 | `set_on_off_gradually_info` with `on_state` or `off_state` | seconds, 1 to `max_duration`; config |
+| switch | `smooth_changes` | version 4 `change_state.enable` | `set_on_off_gradually_info {change_state}` | config |
 | switch | `auto_white` | `get_auto_light_info.enable` or `auto_biorhythm_light_enable` | Unconfirmed | config |
 | binary_sensor | `music_sync` | `music_rhythm_enable` | none | diagnostic |
 | binary_sensor | `overheated` | `overheated` | none | problem, diagnostic |
@@ -765,8 +874,9 @@ writing platforms.
    colour modes from components, kelvin bounds from `color_temp_range`,
    effects from the effect reads.
 4. Settings entities above, with translations and icons.
-5. Captures to settle the Unconfirmed writes before exposing a setting as
-   writable: until then it can be exposed read-only.
+5. Captures to settle the writes still marked Unconfirmed (automatic white,
+   music sync, partial `default_states`) before exposing those settings as
+   writable: until then they can be exposed read-only.
 6. The IOT dialect with the 4096-byte budget and the per-request transition,
    in a later phase.
 
@@ -779,34 +889,32 @@ Each point says what would confirm it.
 - Lights moving to TPAP on firmware 1.4.x (L510 hardware 3, L610, L630):
   discovery answers on those firmware.
 - Whether `brightness` alone turns a light on; the answer to `brightness` 0.
-- Whether `color_temp: 0` is needed to switch to colour, whether values
-  outside `color_temp_range` are clamped or refused.
+- Whether values outside `color_temp_range` are clamped or refused.
 - Meaning of the `[9000, 9000]` range of L900 and L920 and of their
   `color_temp` values 0 and 9000; whether the L930 has a dedicated white
   channel.
-- The lowest `brightness` a write accepts; `hue` values above 354; whether
-  `hue` and `saturation` are kept while white is shown; whether a light
-  switched on restores its last colour and level; whether a light applies
-  `default_states` at power return: reads and writes in those states.
+- `hue` values above 354; whether a light switched on restores its last
+  colour and level; whether a light applies `default_states` at power
+  return: reads and writes in those states.
 - A per-request `transition` member in the smart dialect.
 - Whether writing a white or colour state stops a running effect.
-- Write methods: `set_on_off_gradually_info`, preset editing,
-  `set_dynamic_light_effect_rule_enable`, `set_lighting_effect`,
-  `set_segment_effect_rule`, `set_auto_light_info`, music sync,
-  `default_states` partial writes, `device_reboot` and `fw_download` on lights:
-  one captured exchange of the vendor app for each.
-- Order of the four integers of `color_status_list`.
-- Pairing of `TapoStrip_1MClvV18i15Jq3bvJVf0eP`,
-  `TapoStrip_639hjRuGECd1gsSbFAINNn` and `TapoStrip_7CC5y4lsL8pETYvmz7UOpQ`
-  with `Aurora`, `Rainbow` and `Warm Aurora`; the full effect catalogue of the
-  strips: one `get_lighting_effect` read after choosing each effect.
+- Write methods: `set_auto_light_info`, music sync, `default_states`
+  partial writes, `device_reboot` and `fw_download` on lights, whether
+  `set_on_off_gradually_info` keeps the members a partial object leaves out
+  and the durations it refuses: one captured exchange of the vendor app for
+  each.
+- The meaning of the last three integers of `color_status_list`.
+- How each light of the L730 is written, and the meaning of `auto_mode` and
+  `dual_auto_light` on the L535B 1.4.5.
+- The session and clock quirks of the L530 on 1.4.x (see
+  [Quirks and firmware differences](#quirks-and-firmware-differences)): a
+  capture of the exchange on each.
 - Unit of `duration` in strip effects, mapping of `direction` and
   `expansion_strategy`, meaning of `segment_length`, `run_time` and
   `trans_sequence`, of the effect types `sequence` and `pulse`, of the scene
   modes `bln` and `direct`, and of `transition_period` 1800000 in schedule
   states.
 - Whether a built-in effect can be started by `id` alone.
-- Whether the device answers the remaining presets after an incomplete page.
 - Per-segment colour control on L920 and L930; the number of zones and the
   physical form of the L430C and L430P.
 - What `light_track` follows and the other automatic white modes; the effect of
@@ -817,19 +925,14 @@ Each point says what would confirm it.
 - Whether lights push any change to the client.
 - Whether L530 EU 1.0.6, L630 1.1.2, L900-5 EU 1.0.17 and L920-5 EU 1.0.7
   refuse `get_latest_fw`: one request to each.
-- Meaning of `bulb_quick_control`; `on_time` on some light firmware.
-- IOT lights: the members of `light_state`, `preferred_state` and
-  `lighting_effect_state`, the commands of the lightingservice and
-  lightStrip modules, the emeter members, the colour temperature range of
-  each model, the bounds of custom effects, effect support on bulbs
-  (`LEF`), the meaning of `ctrl_protocols`, `dev_state`, `disco_ver`,
-  `heapsize` and `is_factory`, the members of `get_sysinfo` other than the
-  three capability flags and `length`, the members of a custom effect object
-  and the `random` effect type, the answer-size limit: one capture of each
-  answer on a real device.
+- Meaning of `bulb_quick_control`.
+- IOT lights: the emeter members, the bounds of custom effects, the
+  meaning of `LEF`, `heapsize` and the `circadian` mode, the members of a
+  custom effect object, whether an answer above the size limit is cut or
+  dropped: one capture of each answer on a real device.
 - Whether IOT lights answer on HTTP 80 or HTTPS 443 (matters only when the
-  legacy datagram does not reach Home Assistant), and the DHCP host names of
-  all lights.
+  legacy datagram does not reach Home Assistant), and what follows the model
+  in the DHCP host names of lights.
 
 ## Related documents
 

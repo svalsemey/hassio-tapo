@@ -228,11 +228,16 @@ _LOGGER = logging.getLogger(__name__)
 # firmware versions.
 _REGISTERED_IDENTITY: Final = attrgetter("name", "model", "hw_version", "sw_version")
 
+# Translation key of the failure of a doorbell asked to play a quick response
+# it no longer has, which the select of the quick responses follows.
+QUICK_RESPONSE_UNKNOWN: Final = "quick_response_unknown"
+
 # Error code of a refused request -> translation key of the reason the code
 # gives, whatever the method: the pan and tilt motor still busy, at its end
 # stop or facing a masked area, a preset that no longer exists, no room for
-# another preset, a request that privacy mode forbids, and a memory card that
-# is missing or still loading.
+# another preset, a request that privacy mode forbids, a memory card that is
+# missing or still loading, and a quick response a doorbell no longer has,
+# whose code is positive unlike the others.
 _REFUSAL_KEYS: Final = {
     -64303: "motor_busy",
     -64304: "motor_end_stop",
@@ -244,6 +249,7 @@ _REFUSAL_KEYS: Final = {
     -52409: "sd_card_missing",
     -71114: "sd_card_missing",
     -71115: "sd_card_loading",
+    72102: QUICK_RESPONSE_UNKNOWN,
 }
 
 # Refresh intervals the last successful refresh may date back, when a
@@ -435,11 +441,13 @@ class TapoKasaMedia:
         """Return the media service of the device of a coordinator.
 
         A camera paired with a hub is reached through the hub, at the host
-        of the entry, by its device identifier. The time zone of the
-        recordings follows the latest snapshot of the device. A call once
-        the entry unloaded raises a translated HomeAssistantError instead of
-        creating a session that nobody would leave: the entry setup registers
-        the closing of the media service with the unload of the entry.
+        of the entry, by its device identifier. The day searches of the
+        recordings carry the identity of the client the media session holds,
+        and their time zone follows the latest snapshot of the device. A call
+        once the entry unloaded raises a translated HomeAssistantError instead
+        of creating a session that nobody would leave: the entry setup
+        registers the closing of the media service with the unload of the
+        entry.
         """
         time_zone = await _async_time_zone(coordinator.data)
         info = coordinator.device.info
@@ -450,15 +458,18 @@ class TapoKasaMedia:
                 )
             if (media := self._devices.get(info.device_id)) is None:
                 exits = self._exits[info.device_id] = AsyncExitStack()
+                session = await exits.enter_async_context(
+                    TapoKasaMediaSession(
+                        entry.data[CONF_HOST],
+                        entry.data[CONF_PASSWORD],
+                        child_id=info.device_id if info.parent_id else None,
+                    )
+                )
                 media = self._devices[info.device_id] = TapoKasaDeviceMedia(
-                    session=await exits.enter_async_context(
-                        TapoKasaMediaSession(
-                            entry.data[CONF_HOST],
-                            entry.data[CONF_PASSWORD],
-                            child_id=info.device_id if info.parent_id else None,
-                        )
+                    session=session,
+                    recordings=TapoKasaRecordings(
+                        coordinator.device, time_zone, player=session.player
                     ),
-                    recordings=TapoKasaRecordings(coordinator.device, time_zone),
                 )
         media.recordings.time_zone = time_zone
         return media
@@ -1065,8 +1076,9 @@ class TapoKasaCoordinator(DataUpdateCoordinator[TapoKasaSnapshot]):
         self._holders = TapoKasaHeldProducts()
         # Root only: the firmware version the running setup read last, at
         # the connection, which read the components, or at a refresh of the
-        # setup.
+        # setup, and whether the device then ran on its battery.
         self._firmware = device.info.sw_version
+        self._battery_powered = device.info.battery_powered
 
     @property
     def online(self) -> bool:
@@ -1268,9 +1280,11 @@ class TapoKasaCoordinator(DataUpdateCoordinator[TapoKasaSnapshot]):
         directly answered its identity read, which every one of its
         refreshes sends, so the repair issues of suspended logins and of an
         unreachable device are deleted, its coordinator follows the children
-        the client keeps for it, then the firmware the device runs. The
-        refresh of a child proves nothing of the logins of its hub: a
-        sub-GHz device sends nothing at all while none of its reads is due.
+        the client keeps for it, then the firmware the device runs and its
+        power source. The refresh of a child proves nothing of the logins of
+        its hub: a sub-GHz device sends nothing at all while none of its
+        reads is due. A child is read at the interval its power source calls
+        for, which a hybrid doorbell can change.
 
         A coordinator the entry no longer holds, as that of a child the hub
         let go while the refresh waited for its answer, takes nothing from
@@ -1290,6 +1304,9 @@ class TapoKasaCoordinator(DataUpdateCoordinator[TapoKasaSnapshot]):
             async_follow_reachability(self.hass, self.config_entry, None)
             await self._async_follow_children()
             self._async_follow_firmware(snapshot.info.sw_version)
+            self._async_follow_power(snapshot.info.battery_powered)
+        else:
+            self.update_interval = _interval(self.device)
 
     @callback
     def _async_follow_firmware(self, version: str | None) -> None:
@@ -1304,25 +1321,48 @@ class TapoKasaCoordinator(DataUpdateCoordinator[TapoKasaSnapshot]):
         reload, since the hub reads the components of each one again once
         it lists it with a new firmware.
 
-        The version compared is the one the running setup read last, at the
-        connection or at its first refresh, so that the reloaded entry starts
-        equal and a change leads to a single reload: a version read while the
-        entry is set up is taken as the one of the setup, as is the first
-        version of a device that reported none, and a change met while the
-        entry is unloaded is left to the next setup. A read without a version
+        The version compared is the one the running setup read last, as
+        _async_taken_by_setup tells; the first version of a device that
+        reported none is taken without a reload, and a read without a version
         changes nothing.
         """
         if version is None or version == self._firmware:
             return
-        if (
-            self._firmware is None
-            or self.config_entry.state is ConfigEntryState.SETUP_IN_PROGRESS
+        if self._firmware is None or self._async_taken_by_setup(
+            f"its firmware changed from {self._firmware} to {version}"
         ):
             self._firmware = version
-        elif self.config_entry.state is ConfigEntryState.LOADED:
-            self.async_schedule_reload(
-                f"its firmware changed from {self._firmware} to {version}"
-            )
+
+    @callback
+    def _async_follow_power(self, battery_powered: bool) -> None:
+        """Reload the entry once the device reached directly changes its power source.
+
+        A hybrid doorbell runs on its battery or is kept awake on its wiring,
+        which can change while it runs, and the entry sets up the stream, the
+        events and the interval of the device by that source: the reload sets
+        them up again. The source compared is the one the running setup read
+        last, as _async_taken_by_setup tells.
+        """
+        if battery_powered is not self._battery_powered and self._async_taken_by_setup(
+            "it runs on its battery" if battery_powered else "it runs on its wiring"
+        ):
+            self._battery_powered = battery_powered
+
+    @callback
+    def _async_taken_by_setup(self, reason: str) -> bool:
+        """Tell whether the setup under way takes a change, else reload for it.
+
+        A change read while the entry is set up, at the connection or at the
+        first refresh, is the setup's own, so that the reloaded entry starts
+        equal and a change leads to a single reload. A change read once the
+        entry is loaded schedules its reload, for the reason given, and one
+        met while the entry is unloaded is left to the next setup.
+        """
+        if self.config_entry.state is ConfigEntryState.SETUP_IN_PROGRESS:
+            return True
+        if self.config_entry.state is ConfigEntryState.LOADED:
+            self.async_schedule_reload(reason)
+        return False
 
     @callback
     def _async_failed(self, err: TapoKasaError, started: datetime) -> TapoKasaSnapshot:

@@ -2,11 +2,14 @@
 
 from datetime import date, datetime, timedelta, timezone
 import logging
+import re
 from typing import Any, Final
+from uuid import UUID
 from zoneinfo import ZoneInfo
 
 from custom_components.tapo_kasa.client import (
     JsonObject,
+    TapoKasaAuthError,
     TapoKasaConnection,
     TapoKasaDevice,
     TapoKasaDeviceError,
@@ -16,8 +19,10 @@ from custom_components.tapo_kasa.client import (
     TapoKasaEncryption,
     TapoKasaProtocol,
     TapoKasaResponseError,
+    TapoKasaRetryableError,
     TapoKasaUnsupportedError,
 )
+from custom_components.tapo_kasa.client.models import as_object
 from custom_components.tapo_kasa.client.recordings import (
     TapoKasaRecording,
     TapoKasaRecordings,
@@ -49,11 +54,28 @@ EIGHT: Final = 1773126000
 EIGHT_ONE: Final = 1773126060
 EIGHT_FIVE: Final = 1773126300
 
+# Day that the end of daylight saving time makes 25 hours long in Paris, its
+# first and last second as Unix times, and a recording at 23:01 that falls in
+# its twenty-fifth hour.
+LONG_DAY: Final = date(2026, 10, 25)
+LONG_DAY_START: Final = 1792879200
+LONG_DAY_END: Final = 1792969199
+LATE_RECORDING: Final = LONG_DAY_START + 24 * 3600 + 60
+
+# Identity of the client its media session carries, synthetic.
+PLAYER: Final = UUID("00000000-0000-4000-8000-0000000000c1")
+
 # Error codes of the playback service.
 USER_ID_FULL: Final = -71101
 USER_ID_INVALID: Final = -71103
 SEARCH_FAILED: Final = -71105
 NO_CARD: Final = -71114
+
+# Key of the selection of a day search by Unix times.
+SPAN: Final = "search_video_with_utc"
+
+# Start of the debug message of a search by Unix times the device refused.
+SPAN_REFUSED: Final = "Search of a day by Unix times refused"
 
 # Indexes of one page of a day search, as the client asks for them.
 PAGE: Final = 1000
@@ -75,11 +97,18 @@ def _info(device_id: str, parent_id: str | None = None) -> TapoKasaDeviceInfo:
     )
 
 
-def _device(fake: FakeDevice, info: TapoKasaDeviceInfo) -> TapoKasaDevice:
-    """Return the device layer in front of a fake device, without a login."""
-    transport = FakeTransport(fake)
+def _device(
+    fake: FakeDevice,
+    info: TapoKasaDeviceInfo,
+    transport: FakeTransport | None = None,
+) -> TapoKasaDevice:
+    """Return the device layer in front of a fake device, without a login.
+
+    The transport defaults to a new one, for the tests that need none of
+    their own to fail requests with.
+    """
     return TapoKasaDevice(
-        TapoKasaProtocol(transport, TapoKasaDialect.CAMERA),
+        TapoKasaProtocol(transport or FakeTransport(fake), TapoKasaDialect.CAMERA),
         TapoKasaConnection(
             host="192.0.2.50",
             port=443,
@@ -116,7 +145,21 @@ def fake() -> FakeDevice:
 @pytest.fixture
 def recordings(fake: FakeDevice) -> TapoKasaRecordings:
     """Return the listing of the recordings of the camera reached directly."""
-    return TapoKasaRecordings(_device(fake, _info(CAMERA_ID)), PARIS)
+    return TapoKasaRecordings(_device(fake, _info(CAMERA_ID)), PARIS, player=PLAYER)
+
+
+def _identities(fake: FakeDevice, method: str = "searchVideoOfDay") -> list[object]:
+    """Return how each day search of a method named the client, in order.
+
+    A search names the client by the identifier of the device or by the
+    identity of the client, never by both.
+    """
+    windows = [
+        next(iter(as_object(call.params["playback"]).values()))
+        for call in fake.requests(method)
+    ]
+    assert not any({"id", "player_id"} <= window.keys() for window in windows)
+    return [window.get("id", window.get("player_id")) for window in windows]
 
 
 async def test_days_of_a_range(
@@ -403,33 +446,221 @@ async def test_identifier_renewed(
     fake.set("searchVideoOfDay", [code, _videos(_video(EIGHT, EIGHT_ONE))])
 
     assert len(await recordings.async_recordings(DAY)) == 1
-    assert [
-        _window(call.params)["id"] for call in fake.requests("searchVideoOfDay")
-    ] == [USER_ID, USER_ID + 1]
+    assert len(await recordings.async_recordings(DAY)) == 1
+    assert _identities(fake) == [USER_ID, USER_ID + 1, USER_ID + 1]
 
 
 async def test_identifier_refused_twice(
     fake: FakeDevice, recordings: TapoKasaRecordings
 ) -> None:
-    """Test that a new identifier refused again raises the error of the device."""
+    """Test that the identity of the client refused after a new identifier raises."""
     fake.set("searchVideoOfDay", USER_ID_INVALID)
 
     with pytest.raises(TapoKasaDeviceError) as err:
         await recordings.async_recordings(DAY)
 
     assert err.value.code == USER_ID_INVALID
-    assert len(fake.requests("searchVideoOfDay")) == 2
+    assert _identities(fake) == [USER_ID, USER_ID, PLAYER.hex]
     assert len(fake.requests("getUserID")) == 2
 
 
-async def test_search_without_result(
+async def test_identity_of_the_client(
     fake: FakeDevice, recordings: TapoKasaRecordings
 ) -> None:
-    """Test that a search without result, even with a new identifier, is an empty day."""
-    fake.set("searchVideoOfDay", SEARCH_FAILED)
+    """Test a device that refuses every identifier and takes the client identity.
 
-    assert await recordings.async_recordings(DAY) == ()
-    assert len(fake.requests("searchVideoOfDay")) == 2
+    The identity is tried first from then on, and the identifier again when
+    the device refuses it in turn.
+    """
+    found = _videos(_video(EIGHT, EIGHT_ONE))
+    fake.set(
+        "searchVideoOfDay",
+        [USER_ID_INVALID, USER_ID_INVALID, found, found, USER_ID_INVALID, found, found],
+    )
+
+    for _ in range(4):
+        assert len(await recordings.async_recordings(DAY)) == 1
+
+    assert _identities(fake) == [
+        USER_ID,
+        USER_ID,
+        PLAYER.hex,
+        PLAYER.hex,
+        PLAYER.hex,
+        USER_ID,
+        USER_ID,
+    ]
+    assert len(fake.requests("getUserID")) == 2
+
+
+async def test_identity_of_the_client_drawn() -> None:
+    """Test that a listing given no client identity draws one of 32 hex digits."""
+    fake = FakeDevice(
+        responses={
+            "getUserID": {"user_id": USER_ID},
+            "searchVideoOfDay": [USER_ID_INVALID, USER_ID_INVALID, _videos()],
+        }
+    )
+    listing = TapoKasaRecordings(_device(fake, _info(CAMERA_ID)), PARIS)
+
+    assert await listing.async_recordings(DAY) == ()
+    assert re.fullmatch("[0-9a-f]{32}", str(_identities(fake)[-1]))
+
+
+async def test_search_without_result(
+    fake: FakeDevice,
+    recordings: TapoKasaRecordings,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Test that a day without result by its date and by Unix times is empty."""
+    fake.set("searchVideoOfDay", SEARCH_FAILED)
+    fake.set("searchVideoWithUTC", SEARCH_FAILED)
+
+    with caplog.at_level(logging.DEBUG):
+        assert await recordings.async_recordings(DAY) == ()
+
+    assert _identities(fake) == [USER_ID, USER_ID]
+    assert [
+        _window(call.params, SPAN) for call in fake.requests("searchVideoWithUTC")
+    ] == [
+        {
+            "channel": 0,
+            "start_time": MIDNIGHT,
+            "end_time": MIDNIGHT + 24 * 3600 - 1,
+            "id": USER_ID,
+            "start_index": 0,
+            "end_index": PAGE - 1,
+        }
+    ]
+    assert SPAN_REFUSED not in caplog.text
+
+
+async def test_longer_day_searched_by_unix_times(
+    fake: FakeDevice, recordings: TapoKasaRecordings
+) -> None:
+    """Test a day the date finds nothing for, listed by its 25 hours of Unix times."""
+    fake.set("searchVideoOfDay", SEARCH_FAILED)
+    fake.set(
+        "searchVideoWithUTC",
+        _videos(
+            _video(LONG_DAY_START + 60, LONG_DAY_START + 90),
+            _video(LATE_RECORDING, LATE_RECORDING + 30),
+        ),
+    )
+
+    listed = await recordings.async_recordings(LONG_DAY)
+
+    assert [recording.span for recording in listed] == [
+        (LONG_DAY_START + 60, LONG_DAY_START + 90),
+        (LATE_RECORDING, LATE_RECORDING + 30),
+    ]
+    assert listed[-1].start.isoformat() == "2026-10-25T23:01:00+01:00"
+    assert [call.method for call in fake.requests()] == [
+        "getUserID",
+        "searchVideoOfDay",
+        "getUserID",
+        "searchVideoOfDay",
+        "searchVideoWithUTC",
+    ]
+    window = _window(fake.requests("searchVideoWithUTC")[0].params, SPAN)
+    assert (window["start_time"], window["end_time"]) == (LONG_DAY_START, LONG_DAY_END)
+    assert window["end_time"] + 1 - window["start_time"] == 25 * 3600
+    assert window["id"] == USER_ID
+
+
+async def test_longer_day_read_by_pages(
+    fake: FakeDevice, recordings: TapoKasaRecordings
+) -> None:
+    """Test that the search of a day by Unix times again is read to its end."""
+    every = [
+        _video(LONG_DAY_START + 60 * index, LONG_DAY_START + 60 * index + 30)
+        for index in range(PAGE + 500)
+    ]
+    fake.set("searchVideoOfDay", SEARCH_FAILED)
+    fake.set(
+        "searchVideoWithUTC",
+        lambda params: _videos(
+            *every[
+                _window(params, SPAN)["start_index"] : _window(params, SPAN)[
+                    "end_index"
+                ]
+                + 1
+            ]
+        ),
+    )
+
+    assert len(await recordings.async_recordings(LONG_DAY)) == PAGE + 500
+    assert [
+        _window(call.params, SPAN)["start_index"]
+        for call in fake.requests("searchVideoWithUTC")
+    ] == [0, PAGE]
+
+
+async def test_longer_day_by_the_identity_of_the_client(
+    fake: FakeDevice, recordings: TapoKasaRecordings
+) -> None:
+    """Test that the day searched again names the client as the device took it."""
+    fake.set("searchVideoOfDay", [USER_ID_INVALID, USER_ID_INVALID, SEARCH_FAILED])
+    fake.set("searchVideoWithUTC", _videos(_video(LATE_RECORDING, LATE_RECORDING + 30)))
+
+    assert len(await recordings.async_recordings(LONG_DAY)) == 1
+    assert len(await recordings.async_recordings(LONG_DAY)) == 1
+
+    assert _identities(fake) == [USER_ID, USER_ID, PLAYER.hex, PLAYER.hex]
+    assert _identities(fake, "searchVideoWithUTC") == [PLAYER.hex, PLAYER.hex]
+
+
+@pytest.mark.parametrize("code", [None, NO_CARD], ids=["unknown_method", "no_card"])
+async def test_longer_day_search_refused(
+    fake: FakeDevice,
+    recordings: TapoKasaRecordings,
+    caplog: pytest.LogCaptureFixture,
+    code: int | None,
+) -> None:
+    """Test that a search by Unix times the device refuses gives an empty day."""
+    fake.set("searchVideoOfDay", SEARCH_FAILED)
+    if code is not None:
+        fake.set("searchVideoWithUTC", code)
+
+    with caplog.at_level(logging.DEBUG):
+        assert await recordings.async_recordings(LONG_DAY) == ()
+
+    assert len(fake.requests("searchVideoWithUTC")) == 1
+    assert caplog.text.count(SPAN_REFUSED) == 1
+    assert str(USER_ID) not in caplog.text
+
+
+@pytest.mark.parametrize(
+    "error",
+    [TapoKasaAuthError(code=-1501), TapoKasaRetryableError(code=-40401)],
+    ids=["credentials", "session"],
+)
+async def test_longer_day_search_failed(
+    fake: FakeDevice, error: TapoKasaDeviceError
+) -> None:
+    """Test that refused credentials or a lost session on the search again are raised.
+
+    The four requests before it read the identifier and search the day by
+    its date twice; the search by Unix times then fails on every attempt,
+    and the device never runs it.
+    """
+    fake.set("searchVideoOfDay", SEARCH_FAILED)
+    fake.set("searchVideoWithUTC", _videos(_video(LATE_RECORDING, LATE_RECORDING + 30)))
+    transport = FakeTransport(fake)
+    transport.fail(None, None, None, None, error, error)
+    listing = TapoKasaRecordings(
+        _device(fake, _info(CAMERA_ID), transport), PARIS, player=PLAYER
+    )
+
+    with pytest.raises(type(error)):
+        await listing.async_recordings(LONG_DAY)
+
+    assert {
+        request["method"]
+        for sent in transport.sent[4:]
+        for request in sent["params"]["requests"]
+    } == {"searchVideoWithUTC"}
+    assert not fake.requests("searchVideoWithUTC")
 
 
 async def test_search_refused(fake: FakeDevice, recordings: TapoKasaRecordings) -> None:
@@ -567,6 +798,32 @@ async def test_recordings_of_a_paired_camera(day: date, start: int, end: int) ->
         ),
     ]
     assert not hub.requests("searchVideoWithUTC")
+
+
+async def test_paired_camera_without_result() -> None:
+    """Test that a camera paired with a hub is not searched once more for nothing."""
+    child = FakeDevice(
+        responses={
+            "getUserID": {"user_id": USER_ID},
+            "searchVideoWithUTC": SEARCH_FAILED,
+        }
+    )
+    hub = FakeDevice(children={CHILD_ID: child})
+    listing = TapoKasaRecordings(_device(hub, _info(CHILD_ID, HUB_ID)), PARIS)
+
+    assert await listing.async_recordings(LONG_DAY) == ()
+    assert [call.method for call in child.requests()] == [
+        "getUserID",
+        "searchVideoWithUTC",
+        "getUserID",
+        "searchVideoWithUTC",
+    ]
+    assert {
+        (window["start_time"], window["end_time"])
+        for window in (
+            _window(call.params, SPAN) for call in child.requests("searchVideoWithUTC")
+        )
+    } == {(LONG_DAY_START, LONG_DAY_END)}
 
 
 async def test_identifier_never_logged(

@@ -69,14 +69,25 @@ Thank you for your interest in improving Tapo / Kasa for Home Assistant.
   validation workflow fails as soon as one module has a line or a branch that
   no test runs.
 
-## Technical documentation
+## Documentation
 
-The [`docs`](docs/README.md) folder describes what each Tapo and Kasa device
-type exposes and how it works: discovery, transports, logins, requests with
-their members and values, events, media, device behaviours and limits, and how
-the integration maps each feature to an entity. Read the documents of a device
-type before working on it, and keep them in step with the code: a change of
-behaviour updates the matching document in the same pull request.
+The [`docs`](docs/README.md) folder has two parts:
+
+- The user guide, in [`docs/guide`](docs/README.md#user-guide), explains in
+  detail how to set up and use the integration: supported devices,
+  configuration, entities, examples, data updates, known limitations,
+  troubleshooting, test status, security and privacy. The README at the root
+  sums it up.
+- The technical reference, in the rest of [`docs`](docs/README.md#technical-reference),
+  describes what each Tapo and Kasa device type exposes and how it works:
+  discovery, transports, logins, requests with their members and values,
+  events, media, device behaviours and limits, and how the integration maps
+  each feature to an entity.
+
+Read the documents of a device type before working on it, and keep both
+parts in step with the code: a change of behaviour updates the matching
+documents of the user guide and of the technical reference, and the README
+when it sums up what changed, in the same pull request.
 
 ## Supporting a new device
 
@@ -85,7 +96,9 @@ shows, or the debug logs of the setup when it cannot be added yet. Describe
 the new entities in the platform they belong to, add their names to
 `strings.json` and the translations and their icons to `icons.json`, add or
 extend an anonymized fixture in `tests/fixtures`, update the entity tables
-of the README and record what the device exposes in the document of its
+of `docs/guide/entities.md`, the support tables of `docs/guide/devices.md`
+and of the README, and the summary of the README when a device type gains a
+kind of entity, and record what the device exposes in the document of its
 device type in `docs`.
 
 ## Translations
@@ -97,8 +110,8 @@ translation of each language.
 
 ## Commit and pull request guidelines
 
-- One feature or fix per pull request, with its tests and documentation (README,
-  translations).
+- One feature or fix per pull request, with its tests and documentation
+  (README, docs/guide, docs, translations).
 - Commit subject in the imperative mood, capitalized, without prefix nor final
   period; the body explains what changed and why.
 - The `version` of `manifest.json` is raised in the commit changing the

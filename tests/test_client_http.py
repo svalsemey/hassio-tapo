@@ -10,18 +10,23 @@ import asyncio
 from collections.abc import AsyncGenerator, Awaitable, Callable, Generator
 from contextlib import asynccontextmanager, suppress
 from datetime import UTC, datetime, timedelta
+from itertools import count
 from json import dumps, loads
 import logging
 from pathlib import Path
 import ssl
 from traceback import format_exception
 from typing import Any, Final
-from unittest.mock import patch
+from unittest.mock import AsyncMock, Mock, patch
 
 from aiohttp import (
     ClientConnectionError,
+    ClientConnectorDNSError,
+    ClientConnectorError,
+    ClientConnectorSSLError,
     ClientError,
     ClientPayloadError,
+    ClientResponse,
     ClientSession,
     ClientTimeout,
     CookieJar,
@@ -29,6 +34,7 @@ from aiohttp import (
     ServerTimeoutError,
     web,
 )
+from aiohttp.client_reqrep import ConnectionKey
 from aiohttp.test_utils import TestServer
 from cryptography import x509
 from cryptography.hazmat.primitives import hashes, serialization
@@ -38,6 +44,7 @@ from custom_components.tapo_kasa.client import http
 from custom_components.tapo_kasa.client.errors import (
     TapoKasaConnectionError,
     TapoKasaError,
+    TapoKasaRefusedError,
     TapoKasaResponseError,
     TapoKasaTimeoutError,
 )
@@ -80,6 +87,18 @@ LEGACY_CIPHERS: Final = [
     "ECDHE-RSA-AES128-SHA",
     "ECDHE-RSA-AES256-SHA",
 ]
+
+# Connection of the HTTP library to the simulated camera.
+CONNECTION_KEY: Final = ConnectionKey(
+    host="192.0.2.10",
+    port=443,
+    is_ssl=True,
+    ssl=True,
+    proxy=None,
+    proxy_auth=None,
+    proxy_headers_hash=None,
+    server_hostname=None,
+)
 
 type Handler = Callable[[web.Request], Awaitable[web.StreamResponse]]
 
@@ -305,6 +324,25 @@ async def test_time_limit(
         (ValueError("header"), TapoKasaConnectionError),
         (ClientPayloadError("truncated"), TapoKasaResponseError),
         (ClientError("other"), TapoKasaResponseError),
+        (ConnectionRefusedError(111, "Connect call failed"), TapoKasaRefusedError),
+        (
+            ClientConnectorError(
+                CONNECTION_KEY, ConnectionRefusedError(111, "Connect call failed")
+            ),
+            TapoKasaRefusedError,
+        ),
+        (
+            ClientConnectorError(CONNECTION_KEY, OSError(113, "No route to host")),
+            TapoKasaConnectionError,
+        ),
+        (
+            ClientConnectorDNSError(CONNECTION_KEY, OSError(-2, "Name unknown")),
+            TapoKasaConnectionError,
+        ),
+        (
+            ClientConnectorSSLError(CONNECTION_KEY, ssl.SSLError(1, "handshake")),
+            TapoKasaConnectionError,
+        ),
     ],
     ids=[
         "timeout",
@@ -317,6 +355,11 @@ async def test_time_limit(
         "unwritable",
         "payload",
         "other",
+        "refused",
+        "connect_refused",
+        "connect_unreachable",
+        "connect_name_unknown",
+        "connect_tls",
     ],
 )
 async def test_failures_of_the_exchange(
@@ -833,9 +876,178 @@ async def test_wire_time_limits_of_the_session_are_not_applied(
 async def test_wire_connection_refused(
     real_session: ClientSession, unused_tcp_port: int
 ) -> None:
-    """Test a port on which nothing listens."""
-    with pytest.raises(TapoKasaConnectionError):
+    """Test a port on which nothing listens, which refuses the connection.
+
+    The error of the HTTP library stays the cause, so that a caller can tell
+    what happened to the connection.
+    """
+    with pytest.raises(TapoKasaRefusedError) as raised:
         await async_post(real_session, f"http://127.0.0.1:{unused_tcp_port}/app")
+
+    assert isinstance(cause := raised.value.__cause__, ClientConnectorError)
+    assert isinstance(cause.os_error, ConnectionRefusedError)
+
+
+@asynccontextmanager
+async def serve_once_per_connection(
+    replies: list[bytes],
+) -> AsyncGenerator[tuple[str, list[tuple[int, bytes]]]]:
+    """Serve one request per connection, as a camera hub does, and yield its URL.
+
+    The server announces that it keeps the connection, then never answers
+    another request on it: it closes the connection once the next request
+    arrives, as a hub that closed it after its answer leaves it to the
+    client. Each request is recorded with the number of the connection it
+    came on and its head, and answered with the next of the replies.
+    """
+    received: list[tuple[int, bytes]] = []
+    numbers = count()
+
+    async def handle(
+        reader: asyncio.StreamReader, writer: asyncio.StreamWriter
+    ) -> None:
+        """Answer the first request of a connection, then hang up on the next."""
+        number = next(numbers)
+        with suppress(asyncio.IncompleteReadError, ConnectionError):
+            head = await reader.readuntil(b"\r\n\r\n")
+            length = next(
+                (
+                    int(line.partition(b":")[2])
+                    for line in head.split(b"\r\n")
+                    if line.lower().startswith(b"content-length:")
+                ),
+                0,
+            )
+            await reader.readexactly(length)
+            received.append((number, head))
+            body = replies[len(received) - 1]
+            writer.write(
+                b"HTTP/1.1 200 OK\r\nConnection: keep-alive\r\n"
+                b"Content-Type: application/json\r\n"
+                + f"Content-Length: {len(body)}\r\n\r\n".encode()
+                + body
+            )
+            await writer.drain()
+            await reader.readuntil(b"\r\n\r\n")
+        writer.close()
+        with suppress(ConnectionError):
+            await writer.wait_closed()
+
+    server = await asyncio.start_server(handle, "127.0.0.1", 0)
+    try:
+        yield f"http://127.0.0.1:{server.sockets[0].getsockname()[1]}", received
+    finally:
+        server.close()
+        await server.wait_closed()
+
+
+# Replies of a camera hub to a login in two steps and to a write.
+HUB_REPLIES: Final = [
+    b'{"error_code":-40413,"result":{"data":{"nonce":"N"}}}',
+    b'{"error_code":0,"result":{"stok":"T"}}',
+    b'{"error_code":0,"result":{}}',
+]
+
+
+async def test_wire_request_on_a_connection_of_its_own(
+    real_session: ClientSession,
+) -> None:
+    """Test requests that never take a connection back from the session.
+
+    Each one opens a connection, asks the device to close it and leaves
+    nothing behind, even though the device announces that it keeps it: the
+    write that follows the login reaches a hub that answers once per
+    connection.
+    """
+    async with serve_once_per_connection(HUB_REPLIES) as (url, received):
+        answers = [
+            await async_post(real_session, f"{url}/{path}", json={}, pooled=False)
+            for path in ("", "", "stok=T/ds")
+        ]
+        connector = real_session.connector
+        assert connector is not None
+        idle = sum(len(kept) for kept in connector._conns.values())
+
+    assert [answer.body for answer in answers] == HUB_REPLIES
+    assert [number for number, _ in received] == [0, 1, 2]
+    assert all(b"\r\nConnection: close\r\n" in head for _, head in received)
+    assert idle == 0
+
+
+async def test_wire_pooled_requests_share_a_connection(
+    real_session: ClientSession,
+) -> None:
+    """Test that requests reuse the connection a device keeps, by default.
+
+    A device that serves several requests on a connection gets them all on
+    the first one. The same hub that answers once per connection then turns
+    the second request away, which shows what a request of its own avoids.
+    """
+    peers: list[int] = []
+
+    async def handler(request: web.Request) -> web.Response:
+        """Record the port of the client and answer a success."""
+        assert request.transport is not None
+        peers.append(request.transport.get_extra_info("peername")[1])
+        assert "Connection" not in request.headers
+        return web.json_response({"error_code": 0})
+
+    async with serve(handler) as url:
+        for _ in range(3):
+            await async_post(real_session, str(url / "app/request"), data=b"\x00")
+
+    assert len(peers) == 3
+    assert len(set(peers)) == 1
+
+    async with serve_once_per_connection(HUB_REPLIES) as (url, received):
+        await async_post(real_session, url, json={})
+        with pytest.raises(TapoKasaConnectionError) as raised:
+            await async_post(real_session, url, json={})
+
+    assert type(raised.value) is TapoKasaConnectionError
+    assert [number for number, _ in received] == [0]
+
+
+@pytest.mark.parametrize("held", [True, False], ids=["open", "handed_back"])
+async def test_answer_of_its_own_marks_its_connection(held: bool) -> None:
+    """Test that an answer of its own marks its connection to close before it reads.
+
+    A connection already handed back holds no protocol: nothing is marked,
+    and the answer is read the way the session reads any other.
+    """
+    protocol = Mock()
+    connection = Mock(protocol=protocol if held else None)
+    response = http._ClosingResponse.__new__(http._ClosingResponse)
+
+    with patch.object(
+        ClientResponse, "start", AsyncMock(return_value=response)
+    ) as start:
+        assert await response.start(connection) is response
+
+    start.assert_awaited_once_with(connection)
+    assert protocol.force_close.call_count == held
+
+
+async def test_session_mock_ignores_the_middleware(
+    session: ClientSession, aioclient_mock: AiohttpClientMocker
+) -> None:
+    """Test that a request of its own reaches a session double with its header.
+
+    The header that asks the device to close the connection replaces any
+    the caller gave, and the request is otherwise sent as a pooled one.
+    """
+    aioclient_mock.post(LOGIN_URL, json={"error_code": 0})
+
+    answer = await async_post(
+        session,
+        LOGIN_URL,
+        json={},
+        headers={"Connection": "keep-alive"},
+        pooled=False,
+    )
+
+    assert answer.json() == {"error_code": 0}
+    assert aioclient_mock.mock_calls[-1][3].getall("Connection") == ["close"]
 
 
 @pytest.mark.parametrize(

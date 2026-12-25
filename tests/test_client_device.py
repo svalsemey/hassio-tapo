@@ -63,6 +63,8 @@ from custom_components.tapo_kasa.client.catalog import (
     QUICK_RESPONSES,
     ROTATION,
     SCAN_CATEGORIES,
+    SIREN_STATUS,
+    SIREN_TYPES,
     SMART_ALARM_CONFIG,
     SMART_ALARM_TYPES,
     SMART_CHILD_COMPONENTS,
@@ -110,6 +112,7 @@ from custom_components.tapo_kasa.client.errors import (
     TapoKasaMethodError,
     TapoKasaResponseError,
     TapoKasaRetryableError,
+    TapoKasaSessionLostError,
     TapoKasaTimeoutError,
     TapoKasaUnsupportedError,
 )
@@ -162,6 +165,7 @@ from .conftest import (
     UNKNOWN_CODE,
     apart_refusals,
     connection_of,
+    list_bare_addresses,
     unlocked,
 )
 from .fake_device import (
@@ -174,6 +178,7 @@ from .fake_device import (
     FakeDevice,
     FakeFailure,
     FakeResult,
+    FakeSelection,
     FakeTransport,
     fixture_content,
     general_entries,
@@ -1049,6 +1054,14 @@ async def test_kind_follows_the_family(
         ({"battery_percent": 80}, "ptz", True),
         ({"battery_percentage": 80}, "ptz", True),
         ({"at_low_battery": False}, "ptz", True),
+        ({"battery_percent": 90, "power_mode": "W-ALWAYS-ON"}, "battery", False),
+        ({"battery_percent": 90, "power_mode": "WIRED_ALWAYS_ON"}, "battery", False),
+        ({"battery_percent": 90, "power_mode": "wired_always_on"}, "battery", False),
+        ({"power": "ALWAYS_ON", "battery_percent": 90}, "battery", False),
+        ({"power": "BATTERY", "power_mode": "W-ALWAYS-ON"}, "ptz", False),
+        ({"power": "BATTERY", "power_mode": "BATTERY"}, "battery", True),
+        ({"battery_percent": 90, "power_mode": 7}, "ptz", True),
+        ({"battery_percent": 90, "power_mode": "SOLAR"}, "battery", True),
     ],
 )
 async def test_battery_detection(
@@ -1057,7 +1070,12 @@ async def test_battery_detection(
     components: str,
     battery_powered: bool,
 ) -> None:
-    """Test the signs by which a battery powered device is recognised."""
+    """Test the signs by which a battery powered device is recognised.
+
+    A device kept awake on its wiring, as a power member tells in either of
+    the forms hybrid doorbells write, is not battery powered, whatever
+    battery it reports.
+    """
     fake = FakeDevice.load("camera_c225")
     _basic_info(fake).update(changes)
     fake.set(
@@ -1420,8 +1438,11 @@ async def test_refresh_drops_meta_members(connect: Callable[..., Any]) -> None:
 
 
 async def test_refresh_doorbell(connect: Callable[..., Any]) -> None:
-    """Test the snapshot of a doorbell, with the reads only a doorbell answers."""
-    _, device = await connect("doorbell_d225")
+    """Test the snapshot of a doorbell, with the reads only a doorbell answers.
+
+    The messages it can play are asked for by the table that lists them.
+    """
+    wire, device = await connect("doorbell_d225")
 
     snapshot = await device.async_refresh()
 
@@ -1436,6 +1457,114 @@ async def test_refresh_doorbell(connect: Callable[..., Any]) -> None:
         "dbl_night_vision"
     )
     assert snapshot.get(PRESETS) is None
+    assert [call.params for call in wire.device.requests("getQuickRespList")] == [
+        {"quick_response": {"table": ["quick_resp_audio"]}}
+    ]
+
+
+@pytest.mark.parametrize("power_mode", ["W-ALWAYS-ON", "WIRED_ALWAYS_ON"])
+async def test_hybrid_doorbell_on_its_wiring(
+    connect: Callable[..., Any], power_mode: str
+) -> None:
+    """Test a hybrid doorbell kept awake on its wiring, with its battery.
+
+    It streams like a mains powered doorbell and still reports the level of
+    its battery. Its power source follows each read of its identity.
+    """
+    fake = FakeDevice.load("doorbell_d225")
+    components = fake.responses["getAppComponentList"]
+    assert isinstance(components, dict)
+    components["app_component"]["app_component_list"].append(
+        {"name": "battery", "version": 3}
+    )
+    _basic_info(fake).update({"battery_percent": 90, "power_mode": power_mode})
+    _, device = await connect(fake)
+
+    snapshot = await device.async_refresh()
+
+    assert device.info.battery_powered is False
+    assert device.info.streams is True
+    assert snapshot.get(
+        DEVICE_INFO, "device_info", "basic_info", "battery_percent"
+    ) == (90)
+
+    _basic_info(fake).pop("power_mode")
+    await device.async_refresh()
+
+    assert device.info.battery_powered is True
+    assert device.info.streams is False
+
+
+@pytest.mark.parametrize(
+    "first",
+    [{"quick_response": {}}, {}, UNSUPPORTED],
+    ids=["empty_section", "empty", "refused"],
+)
+async def test_quick_responses_in_their_other_form(
+    clock: list[float], first: FakeResult
+) -> None:
+    """Test a doorbell that refuses the table of its messages or answers it with nothing.
+
+    An answer with nothing counts as a refusal: the read goes in its bare
+    form once its hold has passed and keeps it once answered, even when
+    asked at once. A new firmware starts the read over from the table.
+    """
+    fake = FakeDevice.load("doorbell_d225")
+    messages = fake.responses["getQuickRespList"]
+    assert isinstance(messages, dict)
+    table, bare = QUICK_RESPONSES.params, QUICK_RESPONSES.fallback_params
+    fake.set("getQuickRespList", FakeSelection((table, first), (bare, messages)))
+    _, device = await attach(fake)
+
+    assert (await device.async_refresh()).get(QUICK_RESPONSES) is None
+    assert "quick_responses" in device.backoff
+    clock[0] += 30
+    snapshot = await device.async_refresh()
+
+    assert [
+        next(iter(item.values()))["name"]
+        for item in snapshot.get(QUICK_RESPONSES, "quick_response", "quick_resp_audio")
+    ] == ["Please wait", "Leave it at the door", "No thanks"]
+    assert "quick_responses" not in device.backoff
+    await device.async_refresh()
+    await device.async_read_now(QUICK_RESPONSES)
+    assert [call.params for call in fake.requests("getQuickRespList")] == [
+        table,
+        bare,
+        bare,
+        bare,
+    ]
+
+    _basic_info(fake)["sw_version"] = "1.2.0 Build 250101 Rel.10101n"
+    await device.async_refresh()
+    await device.async_refresh()
+
+    assert [call.params for call in fake.requests("getQuickRespList")][-2:] == [
+        bare,
+        table,
+    ]
+    assert device.snapshot.get(QUICK_RESPONSES) == snapshot.get(QUICK_RESPONSES)
+
+
+async def test_quick_responses_refused_in_both_forms(clock: list[float]) -> None:
+    """Test that a read refused in both forms goes in each in turn, keeping its result."""
+    fake = FakeDevice.load("doorbell_d225")
+    messages = fake.responses["getQuickRespList"]
+    fake.set("getQuickRespList", [messages, UNSUPPORTED])
+    _, device = await attach(fake)
+    await device.async_refresh()
+
+    for _ in range(3):
+        clock[0] += 3600
+        assert device.snapshot.get(QUICK_RESPONSES) == messages
+        await device.async_refresh()
+
+    assert [call.params for call in fake.requests("getQuickRespList")] == [
+        QUICK_RESPONSES.params,
+        QUICK_RESPONSES.params,
+        QUICK_RESPONSES.fallback_params,
+        QUICK_RESPONSES.params,
+    ]
 
 
 async def test_refresh_updates_the_identity(connect: Callable[..., Any]) -> None:
@@ -2138,18 +2267,8 @@ async def test_refresh_chime(connect_chime: Callable[..., Any]) -> None:
     assert snapshot.get(CHIME_FW_DOWNLOAD, "status") == 0
     assert SMART_FW_DOWNLOAD.key not in snapshot.values
     assert snapshot.get(CHIME_ALARMS) == {
-        FIRST_DOORBELL: {
-            "type": "Doorbell Ring 1",
-            "volume": "5",
-            "duration": 10,
-            "on_off": 1,
-        },
-        SECOND_DOORBELL: {
-            "type": "Doorbell Ring 2",
-            "volume": "8",
-            "duration": 15,
-            "on_off": 1,
-        },
+        FIRST_DOORBELL: {"type": "1", "volume": "5", "duration": 10, "on_off": 1},
+        SECOND_DOORBELL: {"type": "2", "volume": "8", "duration": 15, "on_off": 1},
     }
     assert [call.params for call in fake.requests("get_chime_alarm_configure")] == [
         {"mac": FIRST_DOORBELL},
@@ -2851,7 +2970,11 @@ async def test_device_left_to_the_hub_is_logged_once(
 ) -> None:
     """Test that a category of listed devices the client does not drive is logged once.
 
-    The two remotes the hub lists share their category, and so one line.
+    The remotes the hub lists share their category, and so one line. They
+    include the internal remote of the hub under both forms of identifier
+    hubs list it with, derived from the identifier of the hub: the same
+    length with other last digits, and longer, followed by more digits.
+    Neither is malformed.
     """
     caplog.set_level(logging.DEBUG, logger=device_module.__name__)
 
@@ -2861,8 +2984,17 @@ async def test_device_left_to_the_hub_is_logged_once(
 
     assert [child.info.model for child in hub.children] == ["T310", "T110"]
     assert caplog.text.count("Paired device of category ir.remote left to the hub") == 1
+    assert "malformed" not in caplog.text
+    assert all(child.malformed == 0 for child in hub.children)
     # The snapshot holds the list as the hub sent it, remotes included.
-    assert len(hub.snapshot.get(SMART_CHILD_DEVICES, CHILD_LIST_KEY)) == 4
+    internal = [
+        entry["device_id"]
+        for entry in hub.snapshot.get(SMART_CHILD_DEVICES, CHILD_LIST_KEY)
+        if entry["device_id"].startswith(hub.info.device_id[:-2])
+    ]
+    assert [len(device_id) for device_id in internal] == [40, 48]
+    assert internal[1].startswith(hub.info.device_id)
+    assert len(hub.snapshot.get(SMART_CHILD_DEVICES, CHILD_LIST_KEY)) == 5
     assert len(transport.device.requests("get_child_device_component_list")) == 1
 
     # A device no longer listed and listed again keeps no state of its own:
@@ -2951,8 +3083,32 @@ async def test_device_left_to_the_hub_logged_cut(
         message for message in caplog.messages if message.startswith("Paired device")
     ] == [
         f"Paired device of category {index}{'x' * 39} left to the hub"
-        for index in range(2)
+        for index in range(3)
     ]
+
+
+async def test_chime_listing_addresses_without_separators(
+    connect_chime: Callable[..., Any],
+) -> None:
+    """Test a chime that lists its doorbell in upper case without separators.
+
+    The address is sent back as the chime lists it, and the settings read
+    with it, numbered tone included, are filed under it.
+    """
+    chime = FakeDevice.load("chime_d100c_shared")
+    list_bare_addresses(chime)
+    wire, device = await connect_chime(chime)
+
+    snapshot = await device.async_refresh()
+
+    assert snapshot.get(CHIME_PAIRS, "mac_list") == ["02000000D225"]
+    assert snapshot.get(CHIME_ALARMS, "02000000D225", "type") == "3"
+    assert snapshot.get(SMART_ALARM_TYPES, "alarm_type_list") == [
+        str(number) for number in range(1, 7)
+    ]
+    assert {
+        call.params["mac"] for call in wire.device.requests("get_chime_alarm_configure")
+    } == {"02000000D225"}
 
 
 async def test_refresh_hub(connect: Callable[..., Any]) -> None:
@@ -6172,7 +6328,22 @@ async def test_refresh_child(connect: Callable[..., Any]) -> None:
     assert snapshot.get(LIGHT_FREQUENCY, "image") == {
         "common": {"light_freq_mode": "50"}
     }
-    assert snapshot.get(ALARM_CONFIG, "siren_type") == "Alarm 1"
+    # The alarm of a paired camera tells its volume as a word, lists its
+    # sirens by name and reports its status without the time left.
+    assert snapshot.get(ALARM_CONFIG) == {
+        "enabled": "off",
+        "alarm_mode": ["siren"],
+        "siren_type": "Siren",
+        "light_type": "flicker",
+        "siren_volume": "normal",
+        "siren_duration": 5,
+    }
+    assert snapshot.get(SIREN_TYPES, "siren_type_list") == [
+        "Siren",
+        "Tone",
+        "Red Alert",
+    ]
+    assert snapshot.get(SIREN_STATUS) == {"status": "off"}
     # Everything travelled inside the relay request of the hub.
     assert wire.device.wire
     assert all(
@@ -6190,6 +6361,7 @@ async def test_refresh_child(connect: Callable[..., Any]) -> None:
             "getChildDeviceList",
             "getPresetConfig",
             "getAppComponentList",
+            "getAlertConfig",
         }
     )
     # The last detection is read, the older reader of the alarm settings not.
@@ -7363,7 +7535,8 @@ async def test_scan_and_pair_with_a_smart_hub(scan_pause: list[float]) -> None:
     """Test a search for devices in pairing mode, then their pairing.
 
     Each device found is returned once, as the hub listed it, and becomes a
-    child once the hub lists it.
+    child once the hub lists it. The devices go back in the latest answer of
+    the search, its list holding them alone.
     """
     transport, hub = await attach("hub_h100")
     fake = transport.device
@@ -7427,7 +7600,7 @@ async def test_scan_and_pair_with_a_smart_hub(scan_pause: list[float]) -> None:
     await hub.async_add_children(result)
     assert fake.writes()[-1] == (
         "add_child_device_list",
-        {CHILD_LIST_KEY: found},
+        {"scan_status": "idle", CHILD_LIST_KEY: found},
     )
     children = hub.children
     await hub.async_refresh()
@@ -7476,7 +7649,7 @@ async def test_scan_keeps_no_more_devices_than_a_hub_pairs(
 
     assert fake.writes()[-1] == (
         "add_child_device_list",
-        {CHILD_LIST_KEY: [renamed, *flood[1:256]]},
+        {"scan_status": "idle", CHILD_LIST_KEY: [renamed, *flood[1:256]]},
     )
 
 
@@ -7505,12 +7678,90 @@ async def test_scan_and_pair_with_a_camera_hub(scan_pause: list[float]) -> None:
         "startScanChildDevice",
         "addScanChildDeviceList",
     ]
+    # A camera hub takes the list alone, whatever the answers of the search.
+    assert fake.writes()[-1].params == {"childControl": {CHILD_LIST_KEY: list(found)}}
     await hub.async_refresh()
 
     (shed_door,) = hub.changes.added
     assert shed_door.info.kind is TapoKasaDeviceKind.CONTACT_SENSOR
     assert shed_door.info.dialect is TapoKasaDialect.SMART
     assert shed_door.info.name == "Shed door"
+
+
+@pytest.mark.parametrize("status", ["scanning", "idle"])
+async def test_pairing_sends_back_the_latest_answer(
+    scan_pause: list[float], status: str
+) -> None:
+    """Test that a SMART hub gets the devices to pair in the latest answer of its search.
+
+    The answer goes back with every member the hub answered, whatever the
+    state of the search, and with the devices found alone in its list; an
+    answer without the list leaves the one before it. A pairing that follows
+    no search sends the list alone, and a new search forgets the answers of
+    the previous one.
+    """
+    transport, hub = await attach("hub_h100")
+    fake = transport.device
+    found = {"device_id": OFFERED[0]["device_id"], "category": OFFERED[0]["category"]}
+    await hub.async_add_children([found])
+    assert fake.writes()[-1].params == {CHILD_LIST_KEY: [found]}
+    fake.set(
+        "get_scan_child_device_list",
+        [
+            {CHILD_LIST_KEY: [found], "scan_status": "scanning", "scan_wait_time": 28},
+            {
+                CHILD_LIST_KEY: [found, {"device_id": 7}],
+                "scan_status": status,
+                "scan_wait_time": 0,
+                "scan_token": "0A1B",
+            },
+            {"scan_status": "idle"},
+        ],
+    )
+
+    await hub.async_add_children(await _async_scan(hub))
+
+    assert fake.writes()[-1].params == {
+        "scan_status": status,
+        "scan_wait_time": 0,
+        "scan_token": "0A1B",
+        CHILD_LIST_KEY: [found],
+    }
+
+    await hub.async_start_scan()
+    await hub.async_add_children([found])
+    assert fake.writes()[-1].params == {CHILD_LIST_KEY: [found]}
+
+
+async def test_scan_of_a_camera_hub_takes_its_camera_name(
+    scan_pause: list[float],
+) -> None:
+    """Test that a camera hub searches cameras under the name its search takes.
+
+    The hub answers ipcamera among the categories it pairs and is asked to
+    search camera, once even when it answers both names.
+    """
+    fake = FakeDevice.load("hub_h200_sensors")
+    fake.set(
+        "getSupportChildDeviceCategory",
+        {
+            "device_category_list": [
+                {"category": "ipcamera"},
+                {"category": "subg.trigger"},
+                {"category": "camera"},
+                {"category": "subg.plugswitch"},
+            ]
+        },
+    )
+    _, hub = await attach(fake)
+
+    categories = await hub.async_start_scan()
+    await hub.async_scan_children(categories)
+
+    assert categories == ("camera", "subg.trigger", "subg.plugswitch")
+    expected = {"childControl": {"category": list(categories)}}
+    assert fake.requests("startScanChildDevice")[-1].params == expected
+    assert fake.requests("getScanChildDeviceList")[0].params == expected
 
 
 @pytest.mark.parametrize(
@@ -7622,8 +7873,7 @@ async def test_scan_reads_sent_again(
     """Test that the reads of a search are sent again after a lost exchange.
 
     The categories and the findings are reads, which a lost connection or a
-    lost session repeats, so that the devices found so far are kept. The
-    start of the search is an action, never sent twice.
+    lost session repeats, so that the devices found so far are kept.
     """
     transport, hub = await attach("hub_h100")
     fake = transport.device
@@ -7647,14 +7897,52 @@ async def test_scan_reads_sent_again(
     assert await hub.async_scan_children(categories) == (found,)
     assert len(fake.requests("get_scan_child_device_list")) == 2
 
-    transport.fail(None, failure)
-    with pytest.raises(TapoKasaError):
+
+def _scan_starts(transport: FakeTransport) -> int:
+    """Return how many times a hub was asked to start a search."""
+    return sum(
+        request["method"] == "begin_scanning_child_device" for request in transport.sent
+    )
+
+
+async def test_scan_start_not_sent_again_after_lost_connection(
+    scan_pause: list[float],
+) -> None:
+    """Test that the start of a search is never sent twice after a lost connection.
+
+    The start is an action the hub may have run before the connection broke.
+    """
+    transport, hub = await attach("hub_h100")
+    transport.fail(None, TapoKasaConnectionError())
+
+    with pytest.raises(TapoKasaConnectionError):
         await hub.async_start_scan()
-    assert [
-        request["method"]
-        for request in transport.sent
-        if request["method"] == "begin_scanning_child_device"
-    ] == ["begin_scanning_child_device"] * 2
+    assert _scan_starts(transport) == 1
+
+
+async def test_scan_start_sent_again_once_on_a_new_session(
+    scan_pause: list[float],
+) -> None:
+    """Test that the start of a search refused for a lost session is sent again once.
+
+    The hub ran nothing for a session it no longer knows, so the start gets
+    one attempt of its own on a new session; a refusal of that one as well
+    is raised, and the start is never sent a third time.
+    """
+    transport, hub = await attach("hub_h100")
+    transport.fail(None, CODE_SESSION_EXPIRED)
+
+    assert await hub.async_start_scan() == (
+        "subg.trv",
+        "subg.trigger",
+        "subg.plugswitch",
+    )
+    assert _scan_starts(transport) == 2
+
+    transport.fail(None, CODE_SESSION_EXPIRED, CODE_SESSION_EXPIRED)
+    with pytest.raises(TapoKasaSessionLostError):
+        await hub.async_start_scan()
+    assert _scan_starts(transport) == 4
 
 
 async def test_scan_with_refused_credentials(scan_pause: list[float]) -> None:

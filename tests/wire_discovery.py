@@ -173,6 +173,14 @@ KASA_HUB: Final = HUB_KLAP | {
     "tpap_preferred": False,
 }
 
+# Sensor hub of the Kasa line whose firmware expects the SPAKE2+ login over
+# plain HTTP, and holds attestation and network certificates.
+KASA_HUB_SPAKE: Final = HUB_SPAKE | {
+    "device_type": "SMART.KASAHUB",
+    "device_model": "KH100(UK)",
+    "tpap": HUB_SPAKE["tpap"] | {"dac": 1, "noc": 1},
+}
+
 # Sensor hub with an infrared transmitter, on KLAP.
 IR_HUB: Final = HUB_KLAP | {"device_model": "H110(EU)"}
 

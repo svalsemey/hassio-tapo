@@ -2580,13 +2580,13 @@
             '**REDACTED**_1': dict({
               'duration': 10,
               'on_off': 1,
-              'type': 'Doorbell Ring 1',
+              'type': '1',
               'volume': '5',
             }),
             '**REDACTED**_2': dict({
               'duration': 15,
               'on_off': 1,
-              'type': 'Doorbell Ring 2',
+              'type': '2',
               'volume': '8',
             }),
           }),
@@ -2606,12 +2606,12 @@
           }),
           'smart_alarm_types': dict({
             'alarm_type_list': list([
-              'Doorbell Ring 1',
-              'Doorbell Ring 2',
-              'Doorbell Ring 3',
-              'Phone Ring',
-              'Alarm 1',
-              'Dripping Tap',
+              '1',
+              '2',
+              '3',
+              '4',
+              '5',
+              '6',
             ]),
           }),
           'smart_auto_update': dict({
@@ -2721,7 +2721,7 @@
             '**REDACTED**_1': dict({
               'duration': 10,
               'on_off': 1,
-              'type': 'Doorbell Ring 1',
+              'type': '3',
               'volume': '5',
             }),
           }),
@@ -2741,12 +2741,12 @@
           }),
           'smart_alarm_types': dict({
             'alarm_type_list': list([
-              'Doorbell Ring 1',
-              'Doorbell Ring 2',
-              'Doorbell Ring 3',
-              'Phone Ring',
-              'Alarm 1',
-              'Dripping Tap',
+              '1',
+              '2',
+              '3',
+              '4',
+              '5',
+              '6',
             ]),
           }),
           'smart_info': dict({
@@ -10728,6 +10728,10 @@
               'category': 'ir.remote',
               'model': 'AV',
             }),
+            dict({
+              'category': 'ir.remote',
+              'model': 'AV',
+            }),
           ]),
           'trigger_poller': dict({
             'batching': None,
@@ -10896,6 +10900,26 @@
                 'parent_device_id': '**REDACTED**',
                 'remote_id': 0,
                 'remote_type': 1,
+                'status': 'online',
+                'type': 'SMART.TAPOREMOTE',
+              }),
+              dict({
+                'avatar': 'remote_av',
+                'category': 'ir.remote',
+                'customize_key_sum': 0,
+                'device_id': '**REDACTED**',
+                'downloaded_key_sum': 0,
+                'fw_ver': '',
+                'hw_id': '',
+                'hw_ver': '',
+                'key_list': list([
+                ]),
+                'key_sum': 0,
+                'model': 'AV',
+                'nickname': '**REDACTED**',
+                'parent_device_id': '**REDACTED**',
+                'remote_id': 0,
+                'remote_type': 0,
                 'status': 'online',
                 'type': 'SMART.TAPOREMOTE',
               }),
@@ -11601,14 +11625,6 @@
       }),
       dict({
         'backoff': dict({
-          'alert_config': dict({
-            'failures': 1,
-            'retry_in': 30,
-          }),
-          'alert_config_basic': dict({
-            'failures': 1,
-            'retry_in': 30,
-          }),
           'alert_event_types': dict({
             'failures': 1,
             'retry_in': 30,
@@ -11791,13 +11807,12 @@
           'alarm_config': dict({
             'alarm_mode': list([
               'siren',
-              'light',
             ]),
             'enabled': 'off',
-            'light_type': '0',
-            'siren_duration': 30,
-            'siren_type': 'Alarm 1',
-            'siren_volume': '5',
+            'light_type': 'flicker',
+            'siren_duration': 5,
+            'siren_type': 'Siren',
+            'siren_volume': 'normal',
           }),
           'audio': dict({
             'audio_config': dict({
@@ -12001,13 +12016,12 @@
           }),
           'siren_status': dict({
             'status': 'off',
-            'time_left': 0,
           }),
           'siren_types': dict({
             'siren_type_list': list([
-              'Alarm 1',
-              'Alarm 2',
-              'Alarm 3',
+              'Siren',
+              'Tone',
+              'Red Alert',
             ]),
           }),
           'storage': dict({
@@ -12572,14 +12586,6 @@
       }),
       dict({
         'backoff': dict({
-          'alert_config': dict({
-            'failures': 1,
-            'retry_in': 30,
-          }),
-          'alert_config_basic': dict({
-            'failures': 1,
-            'retry_in': 30,
-          }),
           'alert_event_types': dict({
             'failures': 1,
             'retry_in': 30,
@@ -12758,13 +12764,12 @@
           'alarm_config': dict({
             'alarm_mode': list([
               'siren',
-              'light',
             ]),
             'enabled': 'off',
-            'light_type': '0',
-            'siren_duration': 30,
-            'siren_type': 'Alarm 1',
-            'siren_volume': '5',
+            'light_type': 'flicker',
+            'siren_duration': 5,
+            'siren_type': 'Siren',
+            'siren_volume': 'normal',
           }),
           'audio': dict({
             'audio_config': dict({
@@ -12992,13 +12997,12 @@
           }),
           'siren_status': dict({
             'status': 'off',
-            'time_left': 0,
           }),
           'siren_types': dict({
             'siren_type_list': list([
-              'Alarm 1',
-              'Alarm 2',
-              'Alarm 3',
+              'Siren',
+              'Tone',
+              'Red Alert',
             ]),
           }),
           'storage': dict({
@@ -14094,14 +14098,6 @@
       }),
       dict({
         'backoff': dict({
-          'alert_config': dict({
-            'failures': 1,
-            'retry_in': 30,
-          }),
-          'alert_config_basic': dict({
-            'failures': 1,
-            'retry_in': 30,
-          }),
           'alert_event_types': dict({
             'failures': 1,
             'retry_in': 30,
@@ -14280,13 +14276,12 @@
           'alarm_config': dict({
             'alarm_mode': list([
               'siren',
-              'light',
             ]),
             'enabled': 'off',
-            'light_type': '0',
-            'siren_duration': 30,
-            'siren_type': 'Alarm 1',
-            'siren_volume': '5',
+            'light_type': 'flicker',
+            'siren_duration': 5,
+            'siren_type': 'Siren',
+            'siren_volume': 'normal',
           }),
           'audio': dict({
             'audio_config': dict({
@@ -14514,13 +14509,12 @@
           }),
           'siren_status': dict({
             'status': 'off',
-            'time_left': 0,
           }),
           'siren_types': dict({
             'siren_type_list': list([
-              'Alarm 1',
-              'Alarm 2',
-              'Alarm 3',
+              'Siren',
+              'Tone',
+              'Red Alert',
             ]),
           }),
           'storage': dict({
@@ -16463,14 +16457,6 @@
       }),
       dict({
         'backoff': dict({
-          'alert_config': dict({
-            'failures': 1,
-            'retry_in': 30,
-          }),
-          'alert_config_basic': dict({
-            'failures': 1,
-            'retry_in': 30,
-          }),
           'alert_event_types': dict({
             'failures': 1,
             'retry_in': 30,
@@ -16644,13 +16630,12 @@
           'alarm_config': dict({
             'alarm_mode': list([
               'siren',
-              'light',
             ]),
             'enabled': 'off',
-            'light_type': '0',
-            'siren_duration': 30,
-            'siren_type': 'Alarm 1',
-            'siren_volume': '5',
+            'light_type': 'flicker',
+            'siren_duration': 5,
+            'siren_type': 'Siren',
+            'siren_volume': 'normal',
           }),
           'audio': dict({
             'audio_config': dict({
@@ -16848,13 +16833,12 @@
           }),
           'siren_status': dict({
             'status': 'off',
-            'time_left': 0,
           }),
           'siren_types': dict({
             'siren_type_list': list([
-              'Alarm 1',
-              'Alarm 2',
-              'Alarm 3',
+              'Siren',
+              'Tone',
+              'Red Alert',
             ]),
           }),
           'storage': dict({

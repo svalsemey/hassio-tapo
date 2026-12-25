@@ -46,10 +46,16 @@ the device was too busy to answer, on a new session where the session is in
 doubt. A session opened that way is not opened again before a query
 succeeds, so that a device whose sessions keep being lost costs one new
 session per query at most. A write is only sent again after the device
-refused it for coming too soon, which it ran nothing for: any other failure
-may come after the device ran it. A query of the priority of writes is a
-write unless its caller tells it reads, as a read a user asked for does: it
-goes first and is attempted again like any read.
+turned it down in a way that shows it ran nothing: for coming too soon, on
+the same session, or for a session it no longer knows, once, on a new
+session. Any other failure may come after the device ran it. A connection
+the device refuses to open carries nothing either: once a query of the
+connection succeeded, the request is sent again after growing pauses, read
+or write, as long as the query has time left, since some cameras refuse
+connections for several seconds after they reset one; a device that never
+answered is not waited for. A query of the priority of writes is a write
+unless its caller tells it reads, as a read a user asked for does: it goes
+first and is attempted again like any read.
 
 A request for a child travels inside a request to its parent: the envelope
 is the one of the parent, the methods are those of the child. A child of the
@@ -143,8 +149,10 @@ from .errors import (
     TapoKasaDroppedError,
     TapoKasaError,
     TapoKasaRateError,
+    TapoKasaRefusedError,
     TapoKasaResponseError,
     TapoKasaRetryableError,
+    TapoKasaSessionLostError,
     TapoKasaTimeoutError,
     refusal,
 )
@@ -214,6 +222,11 @@ _REARM_DELAY: Final = 3600.0
 # Largest factor by which refusals in a row stretch both of the above: it
 # keeps the wait within a day.
 _MAX_REARM_FACTOR: Final = 24
+
+# Pauses in seconds before a query whose connection the device refused is
+# sent again, one after the other. Cameras that reset a connection refuse
+# new ones for up to ten seconds, and nothing was sent in the meantime.
+_REFUSED_PAUSES: Final = (1.0, 2.0, 4.0)
 
 # Outcome of one method: its result, or the error the device answered.
 type _Outcome = JsonObject | TapoKasaDeviceError
@@ -304,8 +317,10 @@ def _guard(
     A code telling that the session is lost, that the credentials are
     refused, that the device suspended its logins or that the same request
     came less than a second before concerns the query as a whole and is
-    raised instead, a suspension with the seconds left the answer tells.
-    Some retryable codes are also what a device answers for a method it
+    raised instead, a suspension with the seconds left the answer tells. A
+    code that can only tell a lost session raises TapoKasaSessionLostError,
+    since the device answers it in place of the request, which it did not
+    run. Some retryable codes are also what a device answers for a method it
     does not have: they only count at the top of a batch of its own
     methods, which batch tells, as no device lacks the batch method, so
     that a method a device refuses never costs new sessions and further
@@ -317,7 +332,9 @@ def _guard(
     """
     if code in RATE_CODES:
         raise TapoKasaRateError(code=code, method=method)
-    if code in (RETRYABLE_CODES if batch else SESSION_CODES):
+    if code in SESSION_CODES:
+        raise TapoKasaSessionLostError(code=code, method=method)
+    if batch and code in RETRYABLE_CODES:
         raise TapoKasaRetryableError(code=code, method=method)
     if code in AUTH_CODES:
         raise TapoKasaAuthError(code=code, method=method)
@@ -741,6 +758,9 @@ class TapoKasaProtocol:
         # Whether a lost session may be replaced to repeat a query: not while
         # a session opened that way has not served a query yet.
         self._renewable = True
+        # Whether a query of the connection succeeded: a device that never
+        # answered is not waited for once it refuses the connection.
+        self._answered = False
         # Devices only expect 24 characters of Base64 that stay the same for
         # the life of a client.
         self._terminal = b64encode(token_bytes(16)).decode()
@@ -800,13 +820,14 @@ class TapoKasaProtocol:
         attempt can help. With a child identifier the methods are relayed to
         that child of the device, whose dialect is the one of the device
         unless given. The priority orders the query at the gate, and a write
-        is only sent again after the device refused it for coming too soon.
-        A query is a write when write says so, or by default when it has the
-        priority of writes. The time limit, in seconds, runs once the query
-        holds the gate. With an owner, the query is a slow read of that
-        device, which takes turns with the slow reads of the other devices
-        of the connection and raises TapoKasaDroppedError, without any
-        traffic, when its turn does not come in time.
+        is only sent again after the device refused it in a way that shows
+        it ran nothing: for coming too soon, or for a session it no longer
+        knows. A query is a write when write says so, or by default when it
+        has the priority of writes. The time limit, in seconds, runs once
+        the query holds the gate. With an owner, the query is a slow read of
+        that device, which takes turns with the slow reads of the other
+        devices of the connection and raises TapoKasaDroppedError, without
+        any traffic, when its turn does not come in time.
         """
         if write is None:
             write = priority is TapoKasaPriority.WRITE
@@ -964,9 +985,13 @@ class TapoKasaProtocol:
         """
         async with self._async_hold(priority, owner):
             try:
-                async with asyncio.timeout(timeout):
+                async with asyncio.timeout(timeout) as limit:
                     return await self._async_attempts(
-                        attempt, retries=retries, write=write, relayed=relayed
+                        attempt,
+                        retries=retries,
+                        write=write,
+                        relayed=relayed,
+                        deadline=limit.when(),
                     )
             # A request that runs out of time raises an error of the client,
             # which is also a TimeoutError: it goes through as it is.
@@ -1012,29 +1037,41 @@ class TapoKasaProtocol:
         retries: int,
         write: bool,
         relayed: bool,
+        deadline: float | None = None,
     ) -> T:
         """Run the attempts of one query until one succeeds or none can help.
 
-        A request refused for coming less than a second after the same one
-        is sent again once, after a pause, on the same session: the device
-        ran nothing. Any other failure ends a write at once, as the device
-        may have run it. A read whose connection broke, or that a device too
-        busy to answer turned down, is tried again on the same session after
-        a short pause that gives the device a moment. A read whose session
-        is lost, or that ran out of time, is tried again on a new session
-        after a longer pause, which lets the device drop the old one, except
-        for a relayed read that ran out of time, whose parent was waiting
-        for its child and keeps its session. The retries bound the attempts
-        after the first one, the repeat of a request sent too soon apart.
-        Any other failure ends the query at once, on a forgotten session
-        since its state is unknown. A refusal of the credentials and a
-        suspension of the logins are handed over to the transport first, so
-        that no login follows them on the connection, and raised as the
-        transport returns them: a suspension whose answer tells no duration
-        with the seconds left and the code of the one the transport
-        remembers.
+        A request refused for coming less than a second after the same one is
+        sent again once, after a pause, on the same session: the device ran
+        nothing. A write the device turned down for a session it no longer
+        knows, which it ran nothing for either, is sent again once on a new
+        session after the pause that lets the device drop the old one. Any other
+        failure but a refused connection ends a write at once, as the device may
+        have run it. A read whose connection broke, or that a device too busy to
+        answer turned down, is tried again on the same session after a short
+        pause that gives the device a moment. A read whose session is lost, or
+        that ran out of time, is tried again on a new session after a longer
+        pause, which lets the device drop the old one, except for a relayed read
+        that ran out of time, whose parent was waiting for its child and keeps
+        its session. The retries bound the attempts after the first one, the
+        repeat of a request sent too soon apart.
+
+        A connection the device refused to open is opened again after each of
+        the growing pauses in turn, for a read and a write alike, once a query
+        of the connection succeeded and as long as the pause ends before the
+        deadline of the query: the time of the event loop its time limit runs
+        out at, None without one. These attempts count apart from the retries,
+        and once they are used up the refusal is raised.
+
+        Any other failure ends the query at once, on a forgotten session since
+        its state is unknown. A refusal of the credentials and a suspension of
+        the logins are handed over to the transport first, so that no login
+        follows them on the connection, and raised as the transport returns
+        them: a suspension whose answer tells no duration with the seconds left
+        and the code of the one the transport remembers.
         """
-        left, early = 0 if write else retries, True
+        left, early, resend = 0 if write else retries, True, write
+        refused = iter(_REFUSED_PAUSES)
         while True:
             try:
                 result = await attempt()
@@ -1047,9 +1084,27 @@ class TapoKasaProtocol:
             except TapoKasaTimeoutError:
                 if relayed or not await self._async_renewed(left):
                     raise
-            except TapoKasaRetryableError:
+            except TapoKasaRetryableError as err:
+                # A write the device did not run gets one attempt of its own.
+                if resend and isinstance(err, TapoKasaSessionLostError):
+                    left, resend = 1, False
                 if not await self._async_renewed(left):
                     raise
+            except TapoKasaRefusedError:
+                if not (
+                    self._answered
+                    and (pause := next(refused, None)) is not None
+                    and (
+                        deadline is None
+                        or asyncio.get_running_loop().time() + pause < deadline
+                    )
+                ):
+                    raise
+                _LOGGER.debug(
+                    "Connection refused by the device, opened again in %s s", pause
+                )
+                await self._pause(pause)
+                continue
             except TapoKasaConnectionError:
                 if left <= 0:
                     raise
@@ -1063,7 +1118,7 @@ class TapoKasaProtocol:
                 self._transport.reset()
                 raise
             else:
-                self._renewable = True
+                self._renewable = self._answered = True
                 return result
             left -= 1
             _LOGGER.debug(
@@ -1129,8 +1184,10 @@ class TapoKasaProtocol:
 
         A code of the parent that can only tell a lost session, refused
         credentials or a request sent too soon is raised, except a request
-        sent too soon in a write, which is returned: no write is sent twice.
-        Any other code at the top of the batch is returned, with no element.
+        sent too soon in a write, which is returned: such a write is not sent
+        again, since the parent may have run any of its relays, whereas a
+        lost session tells that it ran none of them. Any other code at the
+        top of the batch is returned, with no element.
         Among them are the codes that count as a lost session at the top of
         a batch of the parent's own methods but also tell a method it does
         not have, since a parent that does not take relays in a batch
@@ -1241,15 +1298,18 @@ class TapoKasaProtocol:
     async def _async_spread_write(
         self, pairs: Sequence[tuple[str, TapoKasaRequest]]
     ) -> list[_Outcome]:
-        """Send the relays of a write in one batch, once, and return their outcomes.
+        """Send the relays of a write in one batch and return their outcomes.
 
-        The children are of the SMART dialect. Nothing of the batch is ever
-        sent again, whatever comes back, since the parent may have run any
-        relay it holds: a batch refused as a whole, for coming too soon
-        included, gives its refusal to every method, a relay the parent
-        refused, for coming too soon as well, gives its refusal to its
-        method, and a batch whose elements cannot be paired with the relays
-        gives each method CODE_NOT_QUERIED.
+        The children are of the SMART dialect. A batch the parent refuses at
+        its top with a code that can only tell a lost session ran none of
+        its relays: that refusal is raised, and the query sends the batch
+        once more on a new session. Nothing of the batch is sent again on
+        any other answer, since the parent may have run any relay it holds:
+        a batch refused as a whole otherwise, for coming too soon included,
+        gives its refusal to every method, a relay the parent refused, for
+        coming too soon as well, gives its refusal to its method, and a batch
+        whose elements cannot be paired with the relays gives each method
+        CODE_NOT_QUERIED.
         """
         code, elements = await self._async_spread(
             [(child_id, _relayed_request(request)) for child_id, request in pairs],
@@ -1422,7 +1482,7 @@ class TapoKasaProtocol:
         as camera hubs do for a child they relay single requests to, gives
         batches to that child up for a while as well: the methods of a read
         are left to be sent alone, while those of a write get the refusal,
-        since a write is never sent again after its batch. The methods a
+        since nothing of a write is sent alone after its batch. The methods a
         batch taken without any refusal leaves unanswered are left to be
         sent alone as well, except in a write: the device may have run
         them, so each gets CODE_NOT_QUERIED as its outcome instead. Batches
@@ -1533,13 +1593,15 @@ class TapoKasaProtocol:
         of a device reached directly, as nothing else would renew the session
         of a device that takes its methods one by one. The methods of a child
         that gets one relay per method go in one batch of its parent, whose
-        unanswered relays a write never sends again either: a write of
-        several methods goes in that batch once, whatever answers it. A
-        batch that gives batches up leaves the methods of the next ones to be
-        sent alone as well, so that one query counts one refusal. A query
-        with a batch taken and none that gave batches up clears the refusals
-        counted before; one whose batches all failed as a whole without
-        giving batches up leaves them as they were.
+        unanswered relays a write never sends again either: the query sends
+        the batch of a write of several methods again only when the parent
+        refuses it at its top with a code that can only tell a lost session,
+        which tells that it ran none of it, and never after any other
+        answer. A batch that gives batches up leaves the methods of the next
+        ones to be sent alone as well, so that one query counts one refusal.
+        A query with a batch taken and none that gave batches up clears the
+        refusals counted before; one whose batches all failed as a whole
+        without giving batches up leaves them as they were.
         """
         if target is not None and target.dialect in self._rules.relay_spread:
             pairs = [(target.child_id, request) for request in requests]

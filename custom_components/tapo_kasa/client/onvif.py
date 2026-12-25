@@ -23,21 +23,33 @@ Events follow the pull-point pattern: the address of the event service is
 read from the capabilities of the device, or from its service list when the
 capabilities do not name it, a subscription is created there, then messages
 are pulled from the address it returns until the subscription expires or is
-renewed. Addresses announced by the device keep only their path and query:
-requests always go to the host and port the client was given, so that an
-answer cannot send the credentials elsewhere.
+renewed. Right after its creation, the subscription is given a
+synchronization point, which asks the device to send the current state of
+every property again. Requests always go to the host the client was given,
+so that an answer cannot send the credentials elsewhere. The event service
+is reached on the port the client was given as well, while a pull point is
+reached on the port the device announces for it: cameras open a port of
+their own for each pull point. A pull point whose port refuses the
+connection is reached on the port of the client instead, which the client
+keeps for every pull point once the device answered there.
 
 Each data item of a notification becomes one event. Topics are normalised
 and looked up, with the name of the data item, in a static table that gives
-each detection a Tapo camera announces a stable key. An event of a topic or
-an item the table does not know is still returned, without a key, so that
-the caller decides what to do with it.
+each detection a Tapo camera announces a stable key; the vendor items of the
+smart detections are also read under any detector topic of the rule engine
+the table does not list. An event of a topic or an item the table does not
+know is still returned, without a key, so that the caller decides what to do
+with it. A value is a boolean when it is true or false, and for the items of
+a detection, named Is followed by a capital letter, when it is 1 or 0 as
+well, as xs:boolean allows.
 
 Failures are reported with the exceptions of the client. Refused credentials
 raise TapoKasaAuthError. A subscription the device no longer serves raises
 TapoKasaOnvifSubscriptionError and is forgotten, so that a new one can be
 created. Any other SOAP fault, and any answer that cannot be parsed or misses
-a required element, raises TapoKasaResponseError.
+a required element, raises TapoKasaResponseError. A pull the device closes
+without answering, which some firmware does to a pull held for long, is
+told apart from the other failures of the connection.
 
 Envelope building and answer parsing are module-level pure functions; the
 client adds the state, the time and the randomness, both of which can be
@@ -46,7 +58,7 @@ injected.
 
 from base64 import b64encode
 from collections.abc import Callable, Iterable, Iterator, Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime, timedelta
 from enum import StrEnum
 from functools import partial
@@ -59,13 +71,14 @@ from uuid import uuid4
 from xml.etree.ElementTree import Element, ParseError, tostring
 from xml.sax.saxutils import escape
 
-from aiohttp import ClientSession, hdrs
+from aiohttp import ClientConnectorError, ClientSession, ServerDisconnectedError, hdrs
 from defusedxml.ElementTree import fromstring
 
-from .const import DEFAULT_TIMEOUT, ONVIF_PORT
+from .const import DEFAULT_TIMEOUT, HIGHEST_PORT, ONVIF_PORT
 from .crypto import digest
 from .errors import (
     TapoKasaAuthError,
+    TapoKasaConnectionError,
     TapoKasaError,
     TapoKasaResponseError,
     TapoKasaUnsupportedError,
@@ -82,8 +95,10 @@ _LOGGER = logging.getLogger(__name__)
 SUBSCRIPTION_LIFETIME: Final = 600.0
 
 # Longest wait in seconds of one pull for messages to arrive, and largest
-# number of messages one pull may return.
-PULL_TIMEOUT: Final = 60.0
+# number of messages one pull may return. Some firmware closes a connection
+# that carries nothing for about 25 seconds, so that a pull held longer ends
+# without an answer.
+PULL_TIMEOUT: Final = 20.0
 PULL_LIMIT: Final = 100
 
 # Name that stands for any data item in the topic table, for topics whose
@@ -155,14 +170,33 @@ _MAX_PARAMETER_TEXT: Final = 4096
 # twice, does not hide the path and the query that follow.
 _SCHEME_AUTHORITY: Final = re.compile(r"^(?:[A-Za-z][A-Za-z0-9+.-]*:)?(?://[^/?#]*)?")
 
+# Authority of an address that has one, captured without its slashes.
+_AUTHORITY: Final = re.compile(r"(?:[A-Za-z][A-Za-z0-9+.-]*:)?//([^/?#]*)")
+
+# Authority that ends with a port: optional user information, then a host
+# name or address, an IPv6 one between brackets, then the port. An authority
+# written any other way, such as with its port repeated, tells no port.
+_HOST_PORT: Final = re.compile(r"(?:[^@]*@)?(?:\[[^\]]*\]|[^:\[\]]*):(\d{1,5})")
+
+# Detector topics of the rule engine. Cameras announce detectors beyond the
+# ones of the topic table, such as an intrusion detector, which carry the
+# vendor items of the smart detections the same way.
+_DETECTOR_TOPIC: Final = re.compile(r"tns1:RuleEngine/[^/]+Detector/[^/]+")
+
+# Name of the data item of a detection: Is followed by a capital letter.
+_DETECTION_ITEM: Final = re.compile(r"Is[A-Z]")
+
 # Fragments of the codes and texts of a SOAP fault, in lower case, that tell
 # refused credentials: ter:NotAuthorized, wsse:FailedAuthentication,
 # wsse:InvalidSecurity, wsse:InvalidSecurityToken and wsse:FailedCheck, and
 # reasons such as "Sender not authorized".
 _AUTH_MARKERS: Final = ("auth", "invalidsecurity", "failedcheck")
 
-# Values of a boolean data item.
+# Values of a boolean data item, in lower case, and the digits xs:boolean
+# also accepts, which are only read so for the data item of a detection: the
+# 1 or the 0 of another item may be a count.
 _BOOLEANS: Final = {"true": True, "false": False}
+_DIGITS: Final = {"1": True, "0": False}
 
 # Parts of tt:DateTime, as paths below it, in the order a datetime takes them.
 _DATE_PARTS: Final = (
@@ -278,10 +312,12 @@ class TapoKasaOnvifEvent:
     # any data item.
     name: str
     value: str
-    # Value as a boolean when it is "true" or "false", None otherwise.
+    # Value as a boolean when it is "true" or "false", or "1" or "0" for the
+    # data item of a detection, None otherwise.
     state: bool | None
-    # PropertyOperation of the message: Initialized for the state the device
-    # sends at each subscription and renewal, Changed, Deleted, or None.
+    # PropertyOperation of the message: Initialized for a state the device
+    # sends again, which some firmware also writes for a new state, Changed,
+    # Deleted, or None.
     operation: str | None
     # UtcTime of the message, timezone aware, None when absent or invalid.
     time: datetime | None
@@ -298,7 +334,8 @@ class _Operation(NamedTuple):
 
 
 # Operations the client sends: clock reading and setting, event service
-# lookup, then creation, pull, renewal and cancellation of a subscription.
+# lookup, then creation, synchronization point, pull, renewal and
+# cancellation of a subscription.
 _GET_TIME: Final = _Operation("GetSystemDateAndTime", f"{_TDS}/GetSystemDateAndTime")
 _SET_TIME: Final = _Operation("SetSystemDateAndTime", f"{_TDS}/SetSystemDateAndTime")
 _GET_CAPABILITIES: Final = _Operation("GetCapabilities", f"{_TDS}/GetCapabilities")
@@ -306,6 +343,10 @@ _GET_SERVICES: Final = _Operation("GetServices", f"{_TDS}/GetServices")
 _CREATE: Final = _Operation(
     "CreatePullPointSubscription",
     f"{_TEV}/EventPortType/CreatePullPointSubscriptionRequest",
+)
+_SYNCHRONIZE: Final = _Operation(
+    "SetSynchronizationPoint",
+    f"{_TEV}/PullPointSubscription/SetSynchronizationPointRequest",
 )
 _PULL: Final = _Operation(
     "PullMessages", f"{_TEV}/PullPointSubscription/PullMessagesRequest"
@@ -325,10 +366,13 @@ class _Endpoint:
 
     # Address as the device announced it, which goes into the To header.
     address: str
-    # Same address moved onto the origin of the client, where requests go.
+    # Same address moved onto the host of the client, where requests go.
     url: str
     # Reference parameters to echo as headers, serialised.
     parameters: tuple[str, ...] = ()
+    # Same address on the port of the client, where requests go when the
+    # port of the url refuses the connection; None when both are the same.
+    fallback: str | None = None
 
 
 class _DeviceClock(NamedTuple):
@@ -415,9 +459,27 @@ def normalize_topic(topic: str) -> str:
 
 
 def detection(topic: str, item: str) -> TapoKasaOnvifDetection | None:
-    """Return the detection of a normalised topic and a data item name, or None."""
-    items = ONVIF_TOPICS.get(topic, {})
+    """Return the detection of a normalised topic and a data item name, or None.
+
+    A detector topic of the rule engine that the table does not list takes
+    the vendor items of the smart detections, and no other item.
+    """
+    items = ONVIF_TOPICS.get(
+        topic, _TAPO_ITEMS if _DETECTOR_TOPIC.fullmatch(topic) else {}
+    )
     return items.get(item, items.get(ANY_ITEM))
+
+
+def item_state(name: str, value: str) -> bool | None:
+    """Return the value of a data item as a boolean, None when it is none.
+
+    True and false are read whatever their case and surrounding blanks; 1
+    and 0 only for the data item of a detection.
+    """
+    text = value.strip().lower()
+    return _BOOLEANS.get(
+        text, _DIGITS.get(text) if _DETECTION_ITEM.match(name) else None
+    )
 
 
 def password_digest(password: str, nonce: bytes, created: str) -> str:
@@ -618,15 +680,34 @@ def parse_events_address(element: Element) -> str | None:
     return address or None
 
 
+def origin(host: str, port: int) -> str:
+    """Return the origin of a host and a port, an IPv6 address between brackets."""
+    return f"http://{f'[{host}]' if ':' in host else host}:{port}"
+
+
 def rebase_address(origin: str, address: str) -> str:
     """Return an address announced by the device, moved onto an origin.
 
     Only the path and the query of the address are kept; its scheme and its
-    authority are dropped without being read, so that one the device writes
-    wrongly cannot make the address unusable nor point elsewhere.
+    authority are dropped, so that one the device writes wrongly cannot make
+    the address unusable nor point elsewhere.
     """
     path_query = _SCHEME_AUTHORITY.sub("", address.strip(), count=1).partition("#")[0]
     return f"{origin}/{path_query.lstrip('/')}"
+
+
+def announced_port(address: str) -> int | None:
+    """Return the port an address announced by the device names, or None.
+
+    The port is the one that ends the authority of the address. An address
+    without an authority, an authority without a port or written wrongly,
+    and a port outside the range of TCP name none.
+    """
+    if (authority := _AUTHORITY.match(address.strip())) is None or (
+        found := _HOST_PORT.fullmatch(authority[1])
+    ) is None:
+        return None
+    return port if 0 < (port := int(found[1])) <= HIGHEST_PORT else None
 
 
 def _shallow(element: Element) -> bool:
@@ -710,7 +791,7 @@ def _message_events(notification: Element) -> Iterator[TapoKasaOnvifEvent]:
             key=detection(topic, name),
             name=name,
             value=value,
-            state=_BOOLEANS.get(value.strip().lower()),
+            state=item_state(name, value),
         )
 
 
@@ -726,6 +807,16 @@ def parse_events(element: Element) -> list[TapoKasaOnvifEvent]:
 def _now() -> datetime:
     """Return the current time in UTC."""
     return datetime.now(UTC)
+
+
+def _refused(err: TapoKasaConnectionError) -> bool:
+    """Tell whether a failure is a connection the device refused to open."""
+    return isinstance(err.__cause__, ClientConnectorError)
+
+
+def _cut(err: TapoKasaConnectionError) -> bool:
+    """Tell whether a failure is a request the device closed without answering."""
+    return isinstance(err.__cause__, ServerDisconnectedError)
 
 
 class TapoKasaOnvifClient:
@@ -746,19 +837,24 @@ class TapoKasaOnvifClient:
         timeout: float = DEFAULT_TIMEOUT,
         clock: Callable[[], datetime] = _now,
         nonce: Callable[[], bytes] = partial(token_bytes, _NONCE_BYTES),
+        announced_ports: bool = True,
     ) -> None:
         """Prepare the client of a camera; nothing is sent before the first call.
 
         The clock returns the current local time, timezone aware, and the
-        nonce source returns fresh random bytes for each token.
+        nonce source returns fresh random bytes for each token. Without
+        announced ports, pull points are reached on the port given, as when
+        the device was seen to refuse the ports it announces.
         """
         self._session = session
         self._credentials = credentials
         self._timeout = timeout
         self._clock = clock
         self._nonce = nonce
-        # An IPv6 address only makes a URL between brackets.
-        self._origin = f"http://{f'[{host}]' if ':' in host else host}:{port}"
+        self._host = host
+        self._port = port
+        self._origin = origin(host, port)
+        self._announced_ports = announced_ports
         # Device clock minus local clock, None until the device clock is read,
         # zero when the device does not tell it.
         self._offset: timedelta | None = None
@@ -767,6 +863,9 @@ class TapoKasaOnvifClient:
         self._subscription: _Endpoint | None = None
         # Local time at which the device drops the subscription.
         self._expires: datetime | None = None
+        # Device time of the last creation, renewal or synchronization point
+        # of the subscription.
+        self._synchronized: datetime | None = None
         # Set once the device is seen to shorten relative termination times:
         # termination times are then sent as absolute times of its clock.
         self._absolute = False
@@ -775,6 +874,24 @@ class TapoKasaOnvifClient:
     def subscribed(self) -> bool:
         """Tell whether the client holds a subscription."""
         return self._subscription is not None
+
+    @property
+    def announced_ports(self) -> bool:
+        """Tell whether pull points are reached on the ports the device announces.
+
+        It stops being so once a pull point refused the connection on its
+        port and the device answered on the port of the client.
+        """
+        return self._announced_ports
+
+    @property
+    def synchronized(self) -> datetime | None:
+        """Return the device time of the last creation, renewal or synchronization.
+
+        A state the device sends again is dated no later than that, to within
+        the second it is written to. None before the first subscription.
+        """
+        return self._synchronized
 
     @property
     def offset(self) -> timedelta | None:
@@ -823,7 +940,8 @@ class TapoKasaOnvifClient:
         does not keep it until it expires. The event service is located once.
         A device that grants less than half the lifetime asked in relative
         form is renewed at once with an absolute termination time, which it
-        then gets for every renewal.
+        then gets for every renewal. The new subscription then gets its
+        synchronization point.
         """
         await self.async_unsubscribe()
         element = await self._async_call(
@@ -833,36 +951,38 @@ class TapoKasaOnvifClient:
             f"{self._termination(lifetime)}"
             "</tev:InitialTerminationTime></tev:CreatePullPointSubscription>",
         )
-        address, parameters = parse_subscription(element)
-        self._subscription = _Endpoint(
-            address=address,
-            url=rebase_address(self._origin, address),
-            parameters=parameters,
-        )
+        self._subscription = self._pull_point(*parse_subscription(element))
         granted = self._expire(element, lifetime)
         _LOGGER.debug("ONVIF subscription created for %s s", granted.total_seconds())
         if not self._absolute and granted < timedelta(seconds=lifetime / 2):
             _LOGGER.debug("ONVIF device shortens relative times, using absolute ones")
             self._absolute = True
             await self.async_renew(lifetime=lifetime)
+        await self._async_synchronize()
 
     async def async_pull(
         self, *, timeout: float = PULL_TIMEOUT, limit: int = PULL_LIMIT
-    ) -> list[TapoKasaOnvifEvent]:
+    ) -> list[TapoKasaOnvifEvent] | None:
         """Pull the pending messages, waiting up to a timeout in seconds for one.
 
         The HTTP exchange is given the pull timeout on top of the time limit
         of the client, since the device holds the answer until a message
-        arrives or the timeout ends.
+        arrives or the timeout ends. None tells a pull the device closed
+        without answering, which leaves the subscription as it was.
         """
-        events = parse_events(
-            await self._async_call_subscription(
+        try:
+            element = await self._async_call_subscription(
                 _PULL,
                 f"<tev:PullMessages><tev:Timeout>{duration(timeout)}</tev:Timeout>"
                 f"<tev:MessageLimit>{limit}</tev:MessageLimit></tev:PullMessages>",
                 timeout=self._timeout + timeout,
             )
-        )
+        except TapoKasaConnectionError as err:
+            if not _cut(err):
+                raise
+            _LOGGER.debug("ONVIF pull closed by the device without an answer")
+            return None
+        events = parse_events(element)
         _LOGGER.debug("ONVIF pull returned %s events", len(events))
         return events
 
@@ -895,19 +1015,61 @@ class TapoKasaOnvifClient:
         except TapoKasaError as err:
             _LOGGER.debug("ONVIF unsubscription failed: %s", err)
 
+    async def _async_synchronize(self) -> None:
+        """Ask the device to send the current state of every property again.
+
+        The request is optional: a device that refuses it, or whose answer
+        does not arrive, as when the connection fails or times out, keeps
+        the subscription just created, whose states then only arrive as they
+        change. The failure is logged, and the pulls that follow find out
+        whether the subscription still works. A refusal of the credentials
+        is raised, as for any other request of the subscription.
+        """
+        try:
+            await self._async_call_subscription(
+                _SYNCHRONIZE, "<tev:SetSynchronizationPoint/>", kept=True
+            )
+        except (TapoKasaResponseError, TapoKasaConnectionError) as err:
+            _LOGGER.debug("ONVIF synchronization point not set: %s", err)
+            return
+        now = self._device_now()
+        self._synchronized = max(self._synchronized or now, now)
+
+    def _pull_point(self, address: str, parameters: tuple[str, ...]) -> _Endpoint:
+        """Return the pull point of a subscription, on the host of the client.
+
+        The pull point keeps the port its address names, with the port of
+        the client as a fallback, unless announced ports are not used or the
+        address names no valid port.
+        """
+        url = rebase_address(self._origin, address)
+        if not self._announced_ports or (port := announced_port(address)) in (
+            None,
+            self._port,
+        ):
+            return _Endpoint(address=address, url=url, parameters=parameters)
+        return _Endpoint(
+            address=address,
+            url=rebase_address(origin(self._host, port), address),
+            parameters=parameters,
+            fallback=url,
+        )
+
+    def _device_now(self) -> datetime:
+        """Return the current time by the device clock, as far as it is known.
+
+        The offset is always known once an authenticated request preceded;
+        an unknown one counts as none.
+        """
+        return self._clock() + (self._offset or timedelta())
+
     def _termination(self, lifetime: float) -> str:
         """Return the termination time of a lifetime, relative or absolute.
 
-        An absolute time is written by the device clock. The offset is always
-        known by then, since an authenticated request preceded; an unknown
-        one counts as none.
+        An absolute time is written by the device clock.
         """
         return (
-            zulu(
-                self._clock()
-                + (self._offset or timedelta())
-                + timedelta(seconds=lifetime)
-            )
+            zulu(self._device_now() + timedelta(seconds=lifetime))
             if self._absolute
             else duration(lifetime)
         )
@@ -917,11 +1079,16 @@ class TapoKasaOnvifClient:
 
         Without both times in the answer, or with a grant that is not
         believed, the lifetime asked is assumed. A grant of nothing is kept as
-        it is: it tells a device that mishandles relative times.
+        it is: it tells a device that mishandles relative times. The device
+        time of the answer is recorded as well, estimated by the clock offset
+        when the answer does not tell it.
         """
         if (granted := parse_lifetime(element)) is None:
             granted = timedelta(seconds=lifetime)
         self._expires = self._clock() + granted
+        self._synchronized = (
+            parse_time(_text(element, "CurrentTime")) or self._device_now()
+        )
         return granted
 
     async def _async_read_clock(self) -> _DeviceClock:
@@ -1000,19 +1167,26 @@ class TapoKasaOnvifClient:
         raise TapoKasaUnsupportedError
 
     async def _async_call_subscription(
-        self, operation: _Operation, body: str, *, timeout: float | None = None
+        self,
+        operation: _Operation,
+        body: str,
+        *,
+        timeout: float | None = None,
+        kept: bool = False,
     ) -> Element:
         """Send an operation to the subscription and return its answer element.
 
         Without a subscription, TapoKasaOnvifSubscriptionError is raised
         without any traffic; when the device no longer serves it, the
         subscription is forgotten unless another one replaced it meanwhile.
+        A fault or an error status of an operation the subscription is kept
+        through raises TapoKasaResponseError instead.
         """
         if (subscription := self._subscription) is None:
             raise TapoKasaOnvifSubscriptionError
         try:
             return await self._async_call(
-                subscription, operation, body, subscription=True, timeout=timeout
+                subscription, operation, body, subscription=not kept, timeout=timeout
             )
         except TapoKasaOnvifSubscriptionError:
             if self._subscription is subscription:
@@ -1037,7 +1211,8 @@ class TapoKasaOnvifClient:
         credentials raise TapoKasaAuthError without any traffic. A request
         to an announced service carries the WS-Addressing headers the device
         routes it by. Failures of a request to a subscription are reported
-        as such.
+        as such. A request to a pull point whose port refuses the connection
+        is sent once more, with a new token, on the port of the client.
         """
         headers: list[str] = []
         if secure:
@@ -1061,18 +1236,55 @@ class TapoKasaOnvifClient:
                     parameters=target.parameters,
                 )
             )
-        response = await async_post(
-            self._session,
-            target.url if isinstance(target, _Endpoint) else target,
-            data=build_envelope(body, *headers),
-            headers={
-                hdrs.CONTENT_TYPE: f'{_CONTENT_TYPE}; action="{operation.action}"'
-            },
-            timeout=self._timeout if timeout is None else timeout,
-        )
+        try:
+            response = await async_post(
+                self._session,
+                target.url if isinstance(target, _Endpoint) else target,
+                data=build_envelope(body, *headers),
+                headers={
+                    hdrs.CONTENT_TYPE: f'{_CONTENT_TYPE}; action="{operation.action}"'
+                },
+                timeout=self._timeout if timeout is None else timeout,
+            )
+        except TapoKasaConnectionError as err:
+            if not (
+                isinstance(target, _Endpoint)
+                and target.fallback is not None
+                and _refused(err)
+            ):
+                raise
+            fallback = replace(target, url=target.fallback, fallback=None)
+            element = await self._async_call(
+                fallback,
+                operation,
+                body,
+                secure=secure,
+                offset=offset,
+                subscription=subscription,
+                timeout=timeout,
+            )
+            self._settle(target, fallback)
+            return element
         return parse_answer(
             response.status,
             response.body,
             operation=operation.name,
             subscription=subscription,
         )
+
+    def _settle(self, target: _Endpoint, fallback: _Endpoint) -> None:
+        """Keep the port of the client for the pull points, which answered there.
+
+        The subscription the pull point belongs to moves onto that port, and
+        so does every pull point created afterwards. The change is logged
+        once.
+        """
+        if self._announced_ports:
+            _LOGGER.debug(
+                "ONVIF pull points refused on the ports the device announces, "
+                "using port %s",
+                self._port,
+            )
+            self._announced_ports = False
+        if self._subscription is target:
+            self._subscription = fallback

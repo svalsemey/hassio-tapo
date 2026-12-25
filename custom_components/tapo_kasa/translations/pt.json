@@ -528,6 +528,9 @@
             "state": {
               "ring": "Toque"
             }
+          },
+          "alarm_time": {
+            "name": "Hora do toque"
           }
         }
       },
@@ -848,6 +851,9 @@
     "media_player_removed": {
       "message": "A coluna foi removida antes de o conteúdo começar a ser reproduzido"
     },
+    "media_player_busy": {
+      "message": "O dispositivo está ocupado com outras transmissões e não pode reproduzir na sua coluna, tente novamente mais tarde"
+    },
     "camera_account_refused": {
       "message": "O dispositivo recusou a conta da câmara, verifique-a na aplicação Tapo e reconfigure a entrada"
     },
@@ -901,6 +907,9 @@
     },
     "remove_listed_camera": {
       "message": "O hub {hub} continua a listar o dispositivo {device}: remova-o do hub na aplicação Tapo, e depois sairá do Home Assistant por si só ou poderá ser eliminado"
+    },
+    "quick_response_unknown": {
+      "message": "A resposta rápida já não existe na campainha"
     }
   },
   "config": {

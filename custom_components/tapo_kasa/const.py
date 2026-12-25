@@ -149,6 +149,10 @@ EVENT_STALE_SECONDS: Final = 120
 # the angle of the turn, in whole degrees, for automations to scale with.
 ATTR_DEGREES: Final = "degrees"
 
+# Attribute of a ring that holds the time of the press, in ISO 8601, for
+# automations to tell a ring read late from one that is happening.
+ATTR_ALARM_TIME: Final = "alarm_time"
+
 # Dispatcher signal sent once devices paired with a hub at run time have
 # their coordinators, formatted with the entry identifier: the platforms then
 # add the entities of these devices.

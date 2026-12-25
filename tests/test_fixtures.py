@@ -675,12 +675,21 @@ def test_synthetic_identifiers(fixture_name: str) -> None:
     """Test that the identifiers of a fixture are synthetic and its own."""
     content = fixture_content(fixture_name)
     announced = as_object(as_object(content.get("discovery")).get("result"))
+    device_ids = {
+        value
+        for member, value, _ in identifiers(content)
+        if member in DEVICE_ID_MEMBERS
+    }
 
     for member, value, _ in identifiers(content):
         if member == "mac":
             assert re.fullmatch(f"{MAC_BLOCK}[0-9A-F]{{4}}", value)
         elif member in DEVICE_ID_MEMBERS and value != announced.get(member):
-            assert re.fullmatch("[0-9A-Fa-f]{40}", value)
+            # A hub derives the identifier of a child built into it from its
+            # own, which the child identifier extends.
+            assert re.fullmatch("[0-9A-Fa-f]{40}", value) or (
+                re.fullmatch("[0-9A-Fa-f]{48}", value) and value[:40] in device_ids
+            )
         else:
             assert re.fullmatch("[0-9a-fA-F]{32}", value)
     assert not device_identifiers(fixture_name) & frozenset().union(

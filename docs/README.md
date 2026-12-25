@@ -1,17 +1,38 @@
-# Tapo / Kasa technical documentation
+# Tapo / Kasa documentation
 
-This folder describes the Tapo and Kasa products as the integration talks to
-them, and the integration itself. For each device type it explains what the
-device is, what it exposes, how it works (discovery, transport, login, request
-dialect, refresh, events, parent and child devices), the exact requests,
-members and values involved, the behaviours and limits of the devices, and how
-the integration turns all of this into Home Assistant entities and actions. It
-is written so that the integration can be fixed or rebuilt from it alone.
+The [README](../README.md) at the root of the repository is the starting
+point: it tells what the integration offers, which devices it supports and
+how to install and set it up. This folder holds the rest of the
+documentation in two parts: a user guide, which explains in detail how to
+set up and use the integration, and a technical reference, which describes
+how each device type works, request by request, and is written so that the
+integration can be fixed or rebuilt from it alone.
 
-The user documentation is the [README](../README.md) at the root of the
-repository.
+## User guide
 
-## How to read it
+| Document | Content |
+|---|---|
+| [guide/devices.md](guide/devices.md) | Supported devices by type, with their status (Supported, Untested, Not yet supported) and what each type gets, and the device types not supported yet |
+| [guide/configuration.md](guide/configuration.md) | Requirements in detail, network ports, adding a device, moving a device from another integration, discovery, options, reauthentication and reconfiguration, hubs and their devices, pairing, deleting a device, removing an entry |
+| [guide/entities.md](guide/entities.md) | Every entity per platform, the devices that get it and whether it is enabled by default, the recordings, and the actions |
+| [guide/examples.md](guide/examples.md) | The entity IDs the examples use, and automations with their YAML: a light controlled by a remote dimmer, heating on working days, recordings on a detection or while the house is empty, a look at the gate when it opens, a greeting through the camera speaker |
+| [guide/data-updates.md](guide/data-updates.md) | How often devices are read, devices paired with a hub, events, detections and rings, failures and retries, what a change or a new firmware brings, refreshing on your own schedule |
+| [guide/limitations.md](guide/limitations.md) | Known limitations of cameras, doorbells, hubs and their devices, and the features the integration does not offer |
+| [guide/troubleshooting.md](guide/troubleshooting.md) | Messages, repair issues and symptoms, what they mean and what to do, debug logs and reporting a problem |
+| [guide/test-status.md](guide/test-status.md) | How the integration is tested, the device behaviours not confirmed on real devices yet, and how to help confirm them |
+| [guide/security-and-privacy.md](guide/security-and-privacy.md) | What stays on the local network, the credentials stored, encryption, logs, the doorbell ring listener, recordings and diagnostics |
+
+## Technical reference
+
+The technical reference describes the Tapo and Kasa products as the
+integration talks to them, and the integration itself. For each device type
+it explains what the device is, what it exposes, how it works (discovery,
+transport, login, request dialect, refresh, events, parent and child
+devices), the exact requests, members and values involved, the behaviours
+and limits of the devices, and how the integration turns all of this into
+Home Assistant entities and actions.
+
+### How to read it
 
 - Start from the [device catalogue](devices/README.md): it lists every known
   model with its family, dialect and transport, and links to the document of
@@ -27,6 +48,12 @@ repository.
 - **Status.** A device type is *Supported* or *Not supported*; a feature is
   *Implemented*, *Partially implemented* (with what is missing) or *Not
   implemented*. Statuses describe version 0.0.1 of the integration.
+- **Untested.** The user guide and the README show a model as *Supported*,
+  *Untested* or *Not yet supported*. An *Untested* model is a *Supported*
+  model whose dialogue with the integration no capture of a real device and
+  no released implementation in use for that model proves, and that was not
+  tried on a real device; the catalogue counts it among the *Supported*
+  models.
 - **Unconfirmed.** A statement starting with "Unconfirmed:" still needs a
   device to be confirmed; it says what would confirm it.
 - **Placeholders.** Identifiers in examples are never real: IPv4 addresses come
@@ -39,8 +66,6 @@ repository.
 - **Integration references.** Code is cited by repository-relative path and
   symbol name (for example `custom_components/tapo_kasa/client/catalog.py`,
   `TapoKasaQuery`), never by line number.
-
-## Contents
 
 ### Devices
 
@@ -96,6 +121,8 @@ repository.
 
 - The code is the truth for what the integration does. A change of behaviour
   updates the matching document in the same commit.
+- A change of what users see updates the summary of the README and the
+  matching document of the user guide in the same commit.
 - A fact learned from a device (diagnostics file, debug log) goes into the
   document of its device type, with the models and firmware versions it was
   seen on.

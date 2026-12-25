@@ -28,7 +28,11 @@ status; the others report nothing while it sounds, so their siren shows an
 unknown, assumed state, and take one of several orders depending on their
 firmware: a manual alarm order in one of two forms, then the status, then
 the preview of the alarm sound. An order the camera refuses as unsupported
-is not sent again until its firmware changes or the entry is reloaded.
+is not sent again until its firmware changes or the entry is reloaded. Some
+firmware answers the order that starts the alarm with the seconds it sounds:
+the siren then shows on, as an assumed state still, until they have passed
+with a margin, then off, and an order that stops the alarm after such a
+start shows it off at once.
 
 A sounding siren stops by itself once its duration has passed: the device is
 read again at that moment, so the siren does not show an alarm that has
@@ -37,6 +41,7 @@ already ended until the next refresh.
 
 from collections.abc import Callable, Collection, Mapping
 from dataclasses import dataclass
+from datetime import datetime
 import logging
 from math import ceil
 from typing import Any, Final, override
@@ -47,12 +52,14 @@ from homeassistant.components.siren import (
     SirenEntityFeature,
     SirenServiceArgument,
 )
-from homeassistant.core import HomeAssistant, callback
+from homeassistant.core import CALLBACK_TYPE, HassJob, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+from homeassistant.helpers.event import async_call_later
 
 from .client import (
     HUB_KINDS,
+    JsonObject,
     TapoKasaAlarmVolume,
     TapoKasaDevice,
     TapoKasaDeviceError,
@@ -133,6 +140,13 @@ _UNSUPPORTED: Final = (TapoKasaMethodError, TapoKasaInvalidParamsError)
 # Seconds added to the time a siren still sounds before the device is read
 # again, so that the read comes after the device stopped the siren.
 _END_MARGIN: Final = 1
+
+# Member of the answer to an order that starts the alarm of a camera that
+# holds the seconds the alarm sounds, on the firmware that tells them. A
+# longer time than any siren sounds is not believed, so that a wrong answer
+# cannot show the siren sounding for hours.
+_TIMER: Final = "timer"
+_LONGEST_TIMER: Final = _HUB_LONGEST
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -488,11 +502,33 @@ class TapoKasaCameraSiren(TapoKasaWriteEntity, TapoKasaSiren):
     _refused: frozenset[str] = frozenset()
     _firmware: str | None = None
 
+    # Whether the alarm of a camera that does not report it sounds, as the
+    # latest order that told its duration left it, None while no order told,
+    # and the removal of the callback that ends the duration told.
+    _assumed: bool | None = None
+    _assumed_end: CALLBACK_TYPE | None = None
+
     @override
     async def async_added_to_hass(self) -> None:
         """Plan a read of the device for the end of an alarm already sounding."""
         await super().async_added_to_hass()
         self._async_plan_end()
+
+    @override
+    async def async_will_remove_from_hass(self) -> None:
+        """Cancel the end of the duration an order told, if it is still due."""
+        self._async_cancel_assumed_end()
+        await super().async_will_remove_from_hass()
+
+    @override
+    def _apply(self, snapshot: TapoKasaSnapshot) -> None:
+        """Read whether the siren sounds, from the latest timed order if unreported.
+
+        The state stays assumed while the device does not report it.
+        """
+        super()._apply(snapshot)
+        if self._attr_is_on is None:
+            self._attr_is_on = self._assumed
 
     @callback
     @override
@@ -586,17 +622,58 @@ class TapoKasaCameraSiren(TapoKasaWriteEntity, TapoKasaSiren):
         ):
             await self._async_set(sound)
             return
-        await async_execute(self.coordinator, self._async_order(sound))
+        self._async_follow_order(
+            sound, await async_execute(self.coordinator, self._async_order(sound))
+        )
         await self.coordinator.async_refresh()
 
-    async def _async_order(self, sound: bool) -> None:
+    @callback
+    def _async_follow_order(self, sound: bool, answer: JsonObject) -> None:
+        """Show what an order accepted tells of an alarm the camera does not report.
+
+        A start answered with the seconds the alarm sounds shows the siren on
+        until they have passed with a margin, then off; a start answered
+        without them shows an unknown state again. A stop shows the siren
+        off, unless no start ever told its duration, which leaves the state
+        unknown.
+        """
+        self._async_cancel_assumed_end()
+        if not sound:
+            self._assumed = None if self._assumed is None else False
+        elif (seconds := as_integer(answer.get(_TIMER), 1, _LONGEST_TIMER)) is None:
+            self._assumed = None
+        else:
+            self._assumed = True
+            self._assumed_end = async_call_later(
+                self.hass,
+                seconds + _END_MARGIN,
+                HassJob(self._async_assumed_over, cancel_on_shutdown=True),
+            )
+        self._apply(self.coordinator.data)
+        self.async_write_ha_state()
+
+    @callback
+    def _async_assumed_over(self, _now: datetime) -> None:
+        """Show the siren off once the duration an order told has passed."""
+        self._assumed_end = None
+        self._async_follow_order(False, {})
+
+    @callback
+    def _async_cancel_assumed_end(self) -> None:
+        """Cancel the end of the duration an order told, if it is still due."""
+        if self._assumed_end is not None:
+            self._assumed_end()
+            self._assumed_end = None
+
+    async def _async_order(self, sound: bool) -> JsonObject:
         """Start or stop the alarm of a camera by the first order it takes.
 
-        A plain refusal of an order leads to the next one: a failure of the
-        connection, of the credentials or of a hub that relays the order
-        would fail the next one just as well, and is raised at once. When
-        every order is refused, the first refusal is raised; when the camera
-        refused every order as unsupported before, none is sent.
+        The answer of the order taken is returned. A plain refusal of an
+        order leads to the next one: a failure of the connection, of the
+        credentials or of a hub that relays the order would fail the next
+        one just as well, and is raised at once. When every order is
+        refused, the first refusal is raised; when the camera refused every
+        order as unsupported before, none is sent.
         """
         device = self.coordinator.device
         if (firmware := device.info.sw_version) != self._firmware:
@@ -608,7 +685,7 @@ class TapoKasaCameraSiren(TapoKasaWriteEntity, TapoKasaSiren):
                 continue
             request = _order(name, description, snapshot, sound)
             try:
-                await (
+                return await (
                     device.async_native(request.method, request.params or {})
                     if name in _MANUAL_FORMS
                     else device.async_call(request.method, request.params)
@@ -619,8 +696,6 @@ class TapoKasaCameraSiren(TapoKasaWriteEntity, TapoKasaSiren):
                 if isinstance(err, _UNSUPPORTED):
                     self._refused |= {name}
                 first = first or err
-                continue
-            return
         if first is not None:
             raise first
         raise HomeAssistantError(

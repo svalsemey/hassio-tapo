@@ -18,6 +18,7 @@ from custom_components.tapo_kasa.client import (
     TapoKasaTemperatureUnit,
     catalog,
 )
+from custom_components.tapo_kasa.const import DOMAIN
 from freezegun.api import FrozenDateTimeFactory
 from hypothesis import given, strategies as st
 import pytest
@@ -54,9 +55,10 @@ from .conftest import (
     REFUSED,
     advance,
     fixtures_to_set_up,
+    list_bare_addresses,
     setup_integration,
 )
-from .fake_device import FakeCall, FakeDevice
+from .fake_device import UNKNOWN_METHOD, FakeCall, FakeDevice, FakeSelection
 from .platform_layers import assert_state_follows_device, assert_writes
 from .wire_passthrough import PassthroughWire
 
@@ -147,8 +149,20 @@ TIME_ZONE: Final = "select.living_room_camera_time_zone"
 # Selects of the dual-lens camera.
 LENS_LINKAGE: Final = "select.driveway_camera_lens_linkage"
 
-# Selects of the doorbell.
+# Selects of the doorbell, of the doorbell paired with a camera hub and of
+# the camera, and the identifier of the paired doorbell.
 QUICK_RESPONSE: Final = "select.front_door_quick_response"
+PAIRED_QUICK_RESPONSE: Final = "select.main_doorbell_quick_response"
+PAIRED_DOORBELL_ID: Final = "0DE9DAC255BD0E7D85BA4B2A927A9BF44EA71843"
+MOTION: Final = "select.living_room_camera_motion_detection_sensitivity"
+
+# Code by which a doorbell refuses to play a quick response it no longer has.
+UNKNOWN_QUICK_RESPONSE: Final = 72102
+
+# Ringtone of the doorbell paired with the chime that lists it without
+# separators, and that address.
+KITCHEN_RINGTONE: Final = "select.kitchen_chime_doorbell_1_ringtone"
+KITCHEN_DOORBELL: Final = "02000000D225"
 
 # Selects of the chime: the ringtone of each paired doorbell, in pairing
 # order, and the tone of the ring it plays on demand.
@@ -158,6 +172,7 @@ THIRD_RINGTONE: Final = "select.hallway_chime_doorbell_3_ringtone"
 RING_TONE: Final = "select.hallway_chime_ring_tone"
 
 # Doorbells paired with the chime, and one paired later.
+FIRST_DOORBELL: Final = "02-00-00-00-D2-25"
 SECOND_DOORBELL: Final = "02-00-00-00-D2-30"
 THIRD_DOORBELL: Final = "02-00-00-00-D2-40"
 
@@ -580,13 +595,13 @@ async def test_no_entities(
             HUB_FIXTURE,
             HUB_CAMERA_ID,
             "select.garden_camera_alarm_sound",
-            "Alarm 2",
-            FakeCall("setAlarmConfig", {"msg_alarm": {"siren_type": "Alarm 2"}}),
+            "Red Alert",
+            FakeCall("setAlarmConfig", {"msg_alarm": {"siren_type": "Red Alert"}}),
             FakeCall(
                 "getAlarmConfig",
-                {"enabled": "off", "alarm_mode": ["siren"], "siren_type": "Alarm 2"},
+                {"enabled": "off", "alarm_mode": ["siren"], "siren_type": "Red Alert"},
             ),
-            "Alarm 2",
+            "Red Alert",
             id="flat_alarm_sound",
         ),
         pytest.param(
@@ -828,7 +843,7 @@ async def test_select_option(
                 "playQuickResp",
                 {
                     "quick_response": {
-                        "play_quick_resp_audio": {"id": 3, "force": "force"}
+                        "play_quick_resp_audio": {"id": "3", "force": "force"}
                     }
                 },
             ),
@@ -1329,6 +1344,208 @@ async def test_lens_linkage_unknown(
 
 
 @pytest.mark.parametrize("fixture_name", ["doorbell_d225"])
+@pytest.mark.parametrize(
+    "table",
+    [{"quick_response": {}}, UNKNOWN_METHOD[TapoKasaDialect.CAMERA]],
+    ids=["empty", "refused"],
+)
+async def test_quick_responses_of_the_bare_read(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    mock_config_entry: MockConfigEntry,
+    fake_device: FakeDevice,
+    table: JsonObject | int,
+) -> None:
+    """Test a doorbell that lists its messages only when asked for the bare section.
+
+    It answers the table of its messages with nothing, or refuses it: the
+    select comes with the next read, which asks for the bare section.
+    """
+    messages = fake_device.responses["getQuickRespList"]
+    fake_device.set(
+        "getQuickRespList",
+        FakeSelection(
+            (catalog.QUICK_RESPONSES.params, table),
+            (catalog.QUICK_RESPONSES.fallback_params, messages),
+        ),
+    )
+    await setup_integration(hass, mock_config_entry)
+    assert hass.states.get(QUICK_RESPONSE) is None
+
+    await advance(hass, freezer)
+
+    assert _options(hass, QUICK_RESPONSE) == [
+        "Please wait",
+        "Leave it at the door",
+        "No thanks",
+    ]
+    assert [call.params for call in fake_device.requests("getQuickRespList")][:2] == [
+        catalog.QUICK_RESPONSES.params,
+        catalog.QUICK_RESPONSES.fallback_params,
+    ]
+
+
+@pytest.mark.parametrize("fixture_name", ["doorbell_d225"])
+async def test_quick_response_no_longer_on_the_doorbell(
+    hass: HomeAssistant, init_integration: MockConfigEntry, fake_device: FakeDevice
+) -> None:
+    """Test a message the doorbell no longer has, as after its removal in the Tapo app.
+
+    The failure says so, and the doorbell is read again at once, which
+    brings the messages it has.
+    """
+    fake_device.set("playQuickResp", UNKNOWN_QUICK_RESPONSE)
+    reads = len(fake_device.requests("getQuickRespList"))
+    fake_device.set(
+        "getQuickRespList",
+        {"quick_response": {"quick_resp_audio": [{"id": "13056", "name": "Hello"}]}},
+    )
+
+    with pytest.raises(HomeAssistantError) as error:
+        await _select(hass, QUICK_RESPONSE, "No thanks")
+
+    assert error.value.translation_key == "quick_response_unknown"
+    assert fake_device.writes() == [
+        FakeCall(
+            "playQuickResp",
+            {
+                "quick_response": {
+                    "play_quick_resp_audio": {"id": "3", "force": "force"}
+                }
+            },
+        )
+    ]
+    assert len(fake_device.requests("getQuickRespList")) == reads + 1
+    assert _options(hass, QUICK_RESPONSE) == ["Hello"]
+
+
+@pytest.mark.parametrize("fixture_name", ["hub_h200_doorbell"])
+async def test_quick_response_no_longer_on_a_paired_doorbell(
+    hass: HomeAssistant, init_integration: MockConfigEntry, fake_device: FakeDevice
+) -> None:
+    """Test a message a doorbell paired with a hub no longer has.
+
+    The failed write itself reads the doorbell again, once.
+    """
+    doorbell = fake_device.children[PAIRED_DOORBELL_ID]
+    doorbell.set("playQuickResp", UNKNOWN_QUICK_RESPONSE)
+    reads = len(doorbell.requests("getQuickRespList"))
+    option = _options(hass, PAIRED_QUICK_RESPONSE)[0]
+
+    with pytest.raises(HomeAssistantError) as error:
+        await _select(hass, PAIRED_QUICK_RESPONSE, option)
+
+    assert error.value.translation_key == "quick_response_unknown"
+    assert len(doorbell.requests("getQuickRespList")) == reads + 1
+
+
+@pytest.mark.parametrize(
+    ("entity_id", "shown", "other", "write"),
+    [
+        pytest.param(
+            PERSON,
+            "medium",
+            "high",
+            FakeCall(
+                "setPersonDetectionConfig",
+                {"people_detection": {"detection": {"sensitivity": "80"}}},
+            ),
+            id="person",
+        ),
+        pytest.param(
+            MOTION,
+            "medium",
+            "low",
+            FakeCall(
+                "setDetectionConfig",
+                {
+                    "motion_detection": {
+                        "motion_det": {
+                            "sensitivity": "low",
+                            "digital_sensitivity": "20",
+                        }
+                    }
+                },
+            ),
+            id="motion",
+        ),
+    ],
+)
+@pytest.mark.usefixtures("init_integration")
+async def test_sensitivity_shown_not_written(
+    hass: HomeAssistant,
+    fake_device: FakeDevice,
+    entity_id: str,
+    shown: str,
+    other: str,
+    write: FakeCall,
+) -> None:
+    """Test that picking the sensitivity level shown writes nothing.
+
+    The camera keeps the number 60 the Tapo app set, which the level shown
+    stands for; another level writes the number it stands for.
+    """
+    assert hass.states.get(entity_id).state == shown
+
+    await _select(hass, entity_id, shown)
+    assert fake_device.writes() == []
+
+    await _select(hass, entity_id, other)
+    assert fake_device.writes() == [write]
+
+
+@pytest.mark.parametrize(
+    "detection",
+    [
+        "motion",
+        "person",
+        "vehicle",
+        "pet",
+        "baby_cry",
+        "bark",
+        "meow",
+        "glass_break",
+        "tamper",
+    ],
+)
+async def test_every_sensitivity_shown_not_written(
+    hass: HomeAssistant,
+    entity_registry: er.EntityRegistry,
+    fake_device: FakeDevice,
+    init_integration: MockConfigEntry,
+    detection: str,
+) -> None:
+    """Test that picking the level shown of any detection writes nothing.
+
+    Whatever the detection, the camera keeps the value the Tapo app set,
+    which the level shown may only stand for. Another level writes the
+    settings of that detection, once.
+    """
+    key = f"{detection}_detection_sensitivity"
+    entity_id = entity_registry.async_get_entity_id(
+        SELECT_DOMAIN, DOMAIN, f"{init_integration.entry_id}_{key}"
+    )
+    assert entity_id is not None
+    shown = hass.states.get(entity_id).state
+
+    await _select(hass, entity_id, shown)
+    assert fake_device.writes() == []
+
+    await _select(
+        hass,
+        entity_id,
+        next(option for option in _options(hass, entity_id) if option != shown),
+    )
+    assert [call.method for call in fake_device.writes()] == [
+        next(
+            description.method
+            for description in select.SELECTS
+            if description.key == key
+        )
+    ]
+
+
+@pytest.mark.parametrize("fixture_name", ["doorbell_d225"])
 async def test_quick_responses_flat(
     hass: HomeAssistant, mock_config_entry: MockConfigEntry, fake_device: FakeDevice
 ) -> None:
@@ -1417,7 +1634,7 @@ async def test_doorbell_ringtone(
 
     def answer(params: JsonObject) -> JsonObject:
         """Answer the settings of a doorbell, with the ringtone written last."""
-        return settings | {"type": written.get(params["mac"], "Doorbell Ring 1")}
+        return settings | {"type": written.get(params["mac"], "1")}
 
     def store(params: JsonObject) -> int:
         """Accept the ringtone of a doorbell."""
@@ -1427,15 +1644,13 @@ async def test_doorbell_ringtone(
     fake_device.set("get_chime_alarm_configure", answer)
     fake_device.set("set_chime_alarm_configure", store)
 
-    await _select(hass, SECOND_RINGTONE, "Phone Ring")
+    await _select(hass, SECOND_RINGTONE, "4")
 
     assert fake_device.requests("set_chime_alarm_configure") == [
-        FakeCall(
-            "set_chime_alarm_configure", {"mac": SECOND_DOORBELL, "type": "Phone Ring"}
-        )
+        FakeCall("set_chime_alarm_configure", {"mac": SECOND_DOORBELL, "type": "4"})
     ]
-    assert hass.states.get(SECOND_RINGTONE).state == "Phone Ring"
-    assert hass.states.get(FIRST_RINGTONE).state == "Doorbell Ring 1"
+    assert hass.states.get(SECOND_RINGTONE).state == "4"
+    assert hass.states.get(FIRST_RINGTONE).state == "1"
 
     # The settings of a doorbell are read once the chime lists it, so a
     # change of the pairs shows after two reads.
@@ -1443,19 +1658,70 @@ async def test_doorbell_ringtone(
     fake_device.set("get_pair_list", {"mac_list": [*pairs, THIRD_DOORBELL]})
     await advance(hass, freezer)
     await advance(hass, freezer)
-    assert hass.states.get(THIRD_RINGTONE).state == "Doorbell Ring 1"
+    assert hass.states.get(THIRD_RINGTONE).state == "1"
 
     fake_device.set("get_pair_list", {"mac_list": [*pairs[:1], THIRD_DOORBELL]})
     await advance(hass, freezer)
     await advance(hass, freezer)
     assert hass.states.get(SECOND_RINGTONE).state == STATE_UNAVAILABLE
-    assert hass.states.get(THIRD_RINGTONE).state == "Doorbell Ring 1"
+    assert hass.states.get(THIRD_RINGTONE).state == "1"
+
+
+@pytest.mark.parametrize("fixture_name", ["chime_d100c_shared"])
+async def test_doorbell_ringtone_of_an_address_without_separators(
+    hass: HomeAssistant, mock_config_entry: MockConfigEntry, fake_device: FakeDevice
+) -> None:
+    """Test the ringtone of a doorbell a chime lists in upper case without separators.
+
+    The chime numbers its tones, which are offered and written as it names
+    them, with the address as it lists it.
+    """
+    list_bare_addresses(fake_device)
+    await setup_integration(hass, mock_config_entry)
+
+    assert hass.states.get(KITCHEN_RINGTONE).state == "3"
+    assert _options(hass, KITCHEN_RINGTONE) == [str(tone) for tone in range(1, 7)]
+
+    await _select(hass, KITCHEN_RINGTONE, "5")
+
+    assert fake_device.writes() == [
+        FakeCall("set_chime_alarm_configure", {"mac": KITCHEN_DOORBELL, "type": "5"})
+    ]
+
+
+@pytest.mark.parametrize("fixture_name", ["chime_d100c"])
+async def test_chime_tones_as_whole_numbers(
+    hass: HomeAssistant, mock_config_entry: MockConfigEntry, fake_device: FakeDevice
+) -> None:
+    """Test a chime that lists and reports its tones as whole numbers.
+
+    Each tone is offered and written as its text, and a truth value is no
+    tone.
+    """
+    fake_device.set(
+        "get_support_alarm_type_list", {"alarm_type_list": [1, 2, 3, True, 4.0]}
+    )
+    fake_device.set(
+        "get_chime_alarm_configure",
+        {"type": 2, "volume": "5", "duration": 10, "on_off": 1},
+    )
+    await setup_integration(hass, mock_config_entry)
+
+    assert _options(hass, FIRST_RINGTONE) == ["1", "2", "3"]
+    assert _options(hass, RING_TONE) == ["1", "2", "3"]
+    assert hass.states.get(FIRST_RINGTONE).state == "2"
+
+    await _select(hass, FIRST_RINGTONE, "3")
+
+    assert fake_device.writes() == [
+        FakeCall("set_chime_alarm_configure", {"mac": FIRST_DOORBELL, "type": "3"})
+    ]
 
 
 @pytest.mark.parametrize(
     ("fixture_name", "stored", "state"),
     [
-        ("chime_d100c", "Phone Ring", "Phone Ring"),
+        ("chime_d100c", "4", "4"),
         ("chime_d100c", "Lost tone", STATE_UNKNOWN),
     ],
 )
@@ -1471,9 +1737,9 @@ async def test_ring_tone(
     await setup_integration(hass, mock_config_entry)
     assert hass.states.get(RING_TONE).state == state
 
-    await _select(hass, RING_TONE, "Alarm 1")
+    await _select(hass, RING_TONE, "5")
 
-    assert hass.states.get(RING_TONE).state == "Alarm 1"
+    assert hass.states.get(RING_TONE).state == "5"
     assert fake_device.writes() == []
 
 

@@ -26,9 +26,10 @@ config entry shares, which keeps the playback client identifier of the
 device. Playing a recording resolves to the relative URL of the view of the
 recordings, which Home Assistant signs for the player; the view downloads,
 converts and caches the recording on demand. A recording that may still be
-written is not resolved, and a device without memory card, without playback
-service or without any recording gives a translated error instead of an
-empty listing.
+written, judged as the view judges it with the offset of the device clock,
+is not resolved, and a device without memory card, without playback service
+or without any recording gives a translated error instead of an empty
+listing.
 """
 
 from collections.abc import Iterable, Iterator
@@ -70,7 +71,6 @@ from .media_view import (
     loaded_entry,
     locate_device,
     parse_day,
-    recording_in_progress,
     recording_key,
 )
 
@@ -191,9 +191,9 @@ class TapoKasaMediaSource(MediaSource):
             or (key := recording_key(*match.groups())) is None
         ):
             raise _failure(Unresolvable, "recordings_invalid_identifier")
-        if locate_device(self.hass, key.entry_id, key.device_id) is None:
+        if (located := locate_device(self.hass, key.entry_id, key.device_id)) is None:
             raise _failure(Unresolvable, "recordings_unavailable")
-        if recording_in_progress(key.end):
+        if await self._view.async_in_progress(*located, key.end):
             raise _failure(Unresolvable, "recordings_in_progress")
         return PlayMedia(
             key.url(TapoKasaRecordingFormat.VIDEO),

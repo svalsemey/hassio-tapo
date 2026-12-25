@@ -79,16 +79,18 @@ media service, and their events only from the control channel.
 | Mains | No `battery` component, no `battery_percent` member | Always awake: answers the control channel, RTSP and ONVIF at any time. |
 | Battery | `battery` component; `power` is `BATTERY`; `battery_percent`, `low_battery`, `battery_charging`, `power_save_mode` members in `getDeviceInfo` | Sleeps between events. A sleeping camera does not answer on TCP 443 until it wakes (see [refresh cycle](#refresh-cycle)). No RTSP, no ONVIF. |
 | Solar | Battery camera with a solar panel (C460, TC90, and the solar bundles such as C420S2 and the C411 kit); the same members as a battery camera, and `getPowerMode` answers `power_mode` `SOLAR` on a C460 | Same protocol behaviour as a battery camera. Unconfirmed: whether a solar camera reports its panel input (the Tapo app shows a daily solar charge of a TC90); a `getBatteryStatistic` answer would confirm it. See [power.md](power.md). |
-| Hybrid doorbell | Doorbells that run on battery or on the doorbell wiring (D235, D260) | Reports `power` or `power_mode` `wired_always_on` when wired and kept awake, and sleeps like a battery doorbell otherwise. Unconfirmed: whether it still reports the battery members, and serves RTSP and ONVIF, while wired and always on; a `getDeviceInfo` answer and a port check in that mode would confirm it. See [power.md](power.md#hybrid-devices). |
+| Hybrid doorbell | Doorbells that run on battery or on the doorbell wiring (D235, D260) | Reports `power` or `power_mode` `wired_always_on` (`W-ALWAYS-ON` on a D235 on firmware 1.2.2) when wired and kept awake, and sleeps like a battery doorbell otherwise. Wired and kept awake, a D235 still reports its battery members (`battery_percent`, `battery_charging`, `low_battery`, the `battery` component) and serves RTSP from firmware 1.1.14 on. Unconfirmed: whether it serves ONVIF in that mode (a D235 on firmware 1.2.3 was found without any ONVIF service), and the members of a D260 in that mode. See [power.md](power.md#hybrid-devices). |
 
 A battery camera exists in two attachments:
 
 - **Standalone (Wi-Fi):** it joins the Wi-Fi network and is reached
-  directly on TCP 443 when awake. The C460 and the TD21 list the
-  `noHubBatteryCam` component besides `battery`. Unconfirmed: that this
+  directly on TCP 443 when awake. The C460 and the TD21, reached directly,
+  list `noHubBatteryCam` (version 1) besides `battery`; the D230, a battery
+  doorbell paired with an H200, lists `battery` without it, in its own
+  component list and in the one the hub gives for it. Unconfirmed: that this
   component marks a battery device that runs without a hub, as its name
-  suggests; the component list of a battery camera paired with a hub would
-  confirm it.
+  suggests, and whether a camera that exists in both attachments, such as
+  the C420, drops the component once paired with a hub.
 - **Paired with a camera hub:** it talks to an H200 or H500 over a sub-GHz
   radio link and a private Wi-Fi link of the hub, and is reached only
   through the hub (child relay). See [camera-hubs.md](../camera-hubs.md).
@@ -210,12 +212,12 @@ their own documents.
 | D210 | `SMART.TAPODOORBELL` | Battery | Unconfirmed: never updates its last alarm, neither in `getLastAlarmInfo` nor in its discovery answer (see [detection.md](detection.md#last-alert)); not tested with the integration | [doorbells.md](../doorbells.md), [power.md](power.md) | Supported |
 | D225 | `SMART.TAPODOORBELL` | not recorded | | [doorbells.md](../doorbells.md) | Supported |
 | D230 | `SMART.TAPODOORBELL` | Battery, paired with an H200 | hw 1.20, firmware 1.1.19 | [doorbells.md](../doorbells.md), [camera-hubs.md](../camera-hubs.md) | Supported |
-| D235 | `SMART.TAPODOORBELL` | Hybrid: battery or doorbell wiring | `power` or `power_mode` `wired_always_on` when wired and kept awake; taken as a battery device by the integration while it reports its battery (see [power.md](power.md#hybrid-devices)) | [doorbells.md](../doorbells.md), [power.md](power.md) | Supported |
+| D235 | `SMART.TAPODOORBELL` | Hybrid: battery or doorbell wiring | `power` or `power_mode` `wired_always_on` when wired and kept awake, and then taken as a mains powered device by the integration, whatever battery it reports; taken as a battery device otherwise (see [power.md](power.md#hybrid-devices)) | [doorbells.md](../doorbells.md), [power.md](power.md) | Supported |
 | D260 | `SMART.TAPODOORBELL` | Hybrid: battery or doorbell wiring | same as D235; not tested with the integration | [doorbells.md](../doorbells.md), [power.md](power.md) | Supported |
 | TD20 | `SMART.TAPODOORBELL` | not recorded | Unconfirmed: its host name starts with `td`; no pattern of `dhcp` in `custom_components/tapo_kasa/manifest.json` matches such a name, so it would not be discovered by DHCP; not tested with the integration | [doorbells.md](../doorbells.md) | Supported |
 | TD21 | `SMART.TAPODOORBELL` | Battery | hw 2.0, firmware 1.1.5; `led` version 2; announces power, battery and sleep state in clear at discovery | [doorbells.md](../doorbells.md) | Supported |
 | H200 | `SMART.TAPOHUB` | Mains, Ethernet or Wi-Fi | hw 1.0, firmware 1.3.2 and 1.3.6; secure password login, TPAP announced on later firmware | [camera-hubs.md](../camera-hubs.md) | Supported |
-| H500 | `SMART.TAPOHUB` | Mains | TPAP announced; Unconfirmed: the port, which a discovery answer would confirm | [camera-hubs.md](../camera-hubs.md) | Supported |
+| H500 | `SMART.TAPOHUB` | Mains | Control channel on HTTPS, TCP 443, with the secure password login (`encrypt_type` `["3"]`) on the firmware seen; TCP 80 is closed; TPAP when announced | [camera-hubs.md](../camera-hubs.md) | Supported |
 | D100C | `SMART.TAPOCHIME` | Mains (plug-in chime) | smart dialect over KLAP, TCP 80, firmware 1.1.3 | [chimes.md](../chimes.md) | Supported |
 
 The full list of every model of every family, with its transport, is the
@@ -311,7 +313,7 @@ Additional members of a battery camera or doorbell:
 | `battery_charging` | string | `NO` | Whether the battery charges (from a USB cable or a solar panel). |
 | `battery_overheated` | boolean | `false` | Battery too hot to charge. |
 | `low_battery` | boolean | `false` | Battery low according to the device. |
-| `power_save_mode` | string | `on`, `off` | Power-saving mode set in the Tapo app. |
+| `power_save_mode` | string | `on`, `off`, `auto` (a C420 on 1.2.17 behind an H200) | Power-saving mode set in the Tapo app; see [power.md](power.md#power-saving). |
 | `power_save_status` | string | | Whether the power-saving mode is in effect. |
 | `channel_plan_code` | | | Radio channel plan. Unconfirmed: meaning of its values. |
 
@@ -436,8 +438,8 @@ component of every dialect is [smart-components.md](../../reference/smart-compon
 | `msgPush` | Notifications to the Tapo app | `getMsgPushConfig`, `setMsgPushConfig` | | [system.md](system.md) |
 | `needSubscriptionServiceList` | Cloud subscription services | none | | |
 | `nightVisionMode` | Night vision modes (infrared, full colour, smart) | `getNightVisionModeConfig`, `getNightVisionCapability` | Read answered without the component on many cameras | [image-and-light.md](image-and-light.md) |
-| `noHubBatteryCam` | Unconfirmed: battery camera usable without a hub, as its name suggests | none | C460, TD21; not used by the integration to class a device as battery powered | [power.md](power.md) |
-| `nvmp` | Unconfirmed: meaning | | | |
+| `noHubBatteryCam` | Unconfirmed: battery camera usable without a hub, as its name suggests | none | Version 1 on the C460 and the TD21 reached directly; not listed by the D230 paired with an H200; not used by the integration to class a device as battery powered | [power.md](power.md) |
+| `nvmp` | Unconfirmed: meaning | none known | Version 1 on the C101 1.4.3, C110, C210 1.4.x, C220, C225, C325WB, C460, C520WS, C720, D130, TC40 and TD21 | |
 | `osd` | On-screen display text | `getOsd`, native `set` with `OSD` | Version 2 on most cameras, 3 on the D130 | [image-and-light.md](image-and-light.md#on-screen-display) |
 | `packageDetection` | Parcel delivered or picked up (doorbells) | | | [detection.md](detection.md) |
 | `panoramicView` | Panoramic picture of a pan and tilt camera | | | [ptz.md](ptz.md) |
@@ -446,13 +448,13 @@ component of every dialect is [smart-components.md](../../reference/smart-compon
 | `petDetection` | Pet detection | `getPetDetectionConfig` | | [detection.md](detection.md) |
 | `pir` | PIR sensor that wakes a battery device | `getPirSensitivity`, `setPirSensitivity` | C460, D230, TD21 | [detection.md](detection.md#pir-sensor-battery-devices) |
 | `pirDetection` | Several PIR sensors, each with its switch and sensitivity | `getPirDetCapability`, `getPirDetConfig`, `setPirDetConfig` | C720 (version 1) | [detection.md](detection.md#pir-sensor-battery-devices) |
-| `playback` | Search and playback of recordings | `searchDateWithVideo`, `searchVideoOfDay` and the media service | Version 6: searches need a `player_id` | [storage-and-recordings.md](storage-and-recordings.md) |
+| `playback` | Search and playback of recordings | `searchDateWithVideo`, `searchVideoOfDay` and the media service | Version 6 on some devices that refuse the `id` form of the day search and take a `player_id` (C510W 1.3.4) | [storage-and-recordings.md](storage-and-recordings.md#playback-client-identifier) |
 | `ptz` | Pan and tilt motor, presets | `getPresetConfig`, `motorMove`, `motorMoveToPreset`, `relativeMove`, `manualCalibrate` | | [ptz.md](ptz.md) |
 | `quickResponse` | Recorded answers of a doorbell | `getQuickRespList` | | [doorbells.md](../doorbells.md) |
 | `quickSetup` | Initial setup | none | | |
 | `record` | Recording to the SD card | `getRecordPlan`, `setRecordPlan` | | [storage-and-recordings.md](storage-and-recordings.md) |
 | `recordDownload` | Download of recordings | media service | | [storage-and-recordings.md](storage-and-recordings.md) |
-| `relayPreConnection` | Unconfirmed: early connection of the cloud relay | none | various | |
+| `relayPreConnection` | Unconfirmed: early connection of the cloud relay | none | Version 1 on the C101 1.4.3, C200 1.3.17, C210 1.4.7, C220 1.2.5 and C325WB 1.4.4 | |
 | `ring` | Doorbell button | | | [doorbells.md](../doorbells.md) |
 | `sdCard` | SD card | `getSdCardStatus`, `formatSdCard` | | [storage-and-recordings.md](storage-and-recordings.md) |
 | `smartAutoExposure` | Unconfirmed: smart automatic exposure | none known | C460 | [image-and-light.md](image-and-light.md) |
@@ -741,7 +743,7 @@ than an error. A hub omits `error_code` in the answers of these verbs.
 | Wi-Fi name | Base64 of the UTF-8 name | `"ssid": "RXhhbXBsZU5ldA=="` ("ExampleNet") |
 | Time zone | `UTC±HH:MM`, standard time (not adjusted for daylight saving); `UTC-00:00` occurs | `"timezone": "UTC+01:00"` |
 | Zone name | IANA time zone name | `"zone_id": "Europe/Paris"` |
-| Daylight saving rule | POSIX TZ rule fields | `"start": "M3.5.0/1"` |
+| Daylight saving rule | One text: the offset in force during DST with its sign reversed, then the start and the end as month, week, weekday and local time; numbered members on older firmware | `"dst_rule": "DST-02:00,M3.5.0/02:00:00,M10.5.0/03:00:00"` |
 | Weekly schedule | JSON-encoded list in a text, `HHMM-HHMM:type` | `"monday": "[\"0000-2400:2\"]"` |
 | Meta keys | Keys that start with a dot, on older firmware and on hub sections | `".name": "config"`, `".type": "led"` |
 
@@ -807,12 +809,16 @@ Request: `{"system": {"name": "dst"}}`. Answer:
 
 ```json
 {"system": {"dst": {"enabled": "1", "synced": "1", "has_rule": "1",
-                    "dst_offset": "60", "start": "M3.5.0/1", "end": "M10.5.0/1"}}}
+                    "dst_rule": "DST-02:00,M3.5.0/02:00:00,M10.5.0/03:00:00"}}}
 ```
 
-`dst_offset` is in minutes; `start` and `end` follow the POSIX TZ rule
-format (month, week, weekday / hour). A camera paired with a hub does not
-answer it.
+`dst_rule` gives the offset from UTC in force during DST with its sign
+reversed (`DST-02:00` is UTC+02:00), then the start and the end of DST as
+month, week of the month, day of the week and local time of the change.
+Older firmware reports numbered members instead (`dst_offset`,
+`dst_local_start`, `dst_start_1` and others); see
+[system.md](system.md#daylight-saving-rule). A camera paired with a hub does
+not answer it.
 
 ### Diagnose mode: `getDiagnoseMode`
 
@@ -961,7 +967,7 @@ with a hub answers it through the relay.
 | `getPatrolSchedule` | `{"patrol": {"get_patrol_schedule": {}}}` | nested | Unconfirmed | [ptz.md](ptz.md#patrol-schedule) |
 | `getDualCamLinkage`, `readLinkageTargetSetting`, `getLinkageTargetCapability` | `{"dual_cam_linkage": …}` | nested | no | [ptz.md](ptz.md) |
 | `getMusicConfig`, `getMusicList` | `{"music": {"get_music_config": 0}}`, `{"music": {"get_music_list": 0}}` | flat | Unconfirmed | [system.md](system.md#music-baby-monitors) |
-| `getQuickRespList` | `{"quick_response": {}}` | nested | Unconfirmed | [doorbells.md](../doorbells.md) |
+| `getQuickRespList` | `{"quick_response": {"table": ["quick_resp_audio"]}}`, then `{"quick_response": {}}` when the table is refused or answered with nothing | nested | Unconfirmed | [doorbells.md](../doorbells.md) |
 | `getChildDeviceList`, `getChildDeviceComponentList` | `{"childControl": {"start_index": 0}}` | flat, paged | hub only | [camera-hubs.md](../camera-hubs.md) |
 | `getSirenStatus`, `getSirenConfig`, `getSirenTypeList` (hub) | `{"siren": {}}` | flat | hub only | [camera-hubs.md](../camera-hubs.md) |
 | `get` | `{"function": {"name": ["module_spec"]}}` and others | nested | yes | this document |
@@ -981,10 +987,10 @@ therefore reads each image setting through the method that owns it.
 | `-40107` | Unconfirmed: the generic native `do` move refused by a C520WS hardware 2.0 with firmware 1.2.6, whose named motor methods work. | `method_refused` |
 | `-40109` | The same request repeated within one second. | `RATE_CODES` (`TapoKasaRateError`): nothing ran, so the request is sent again once after a pause; a second refusal gives `method_refused`. |
 | `-40209` | Invalid arguments. Unconfirmed: a C520WS hardware 2.0 with firmware 1.2.6 answers it to `setLightFrequencyInfo` writing `inf_type`. | `INVALID_PARAMS_CODES` (`TapoKasaInvalidParamsError`): `invalid_params` with the method. |
-| `-40210` | Bad request; also the answer to most methods sent outside a batch. | In `INVALID_PARAMS_CODES`: a refused read is held back, then given up; a write gives `invalid_params`; the siren falls back to the status write. At the top of a batch it means a lost session: a read is attempted once more on a new session (`RETRYABLE_CODES`, `DEFAULT_RETRIES` 1); a write is never sent twice. |
-| `-40211` | First login request refused for missing parameters: firmware that only accepts the TPAP login, or a request without `cnonce`. Unconfirmed: a device that did not get the *Third-Party Compatibility* setting of the Tapo app, typically because it was offline when the setting was turned on, answers it too (two C121 on the same firmware differed this way, and a C51A with firmware 1.3.4 answered it), and turning the setting off and on again while the device is online clears it. | The device is taken as one that only accepts the TPAP login (`CODE_MISSING_PARAMS`, `custom_components/tapo_kasa/client/passthrough.py`), see [tpap.md](../../protocols/tpap.md). |
+| `-40210` | Bad request; also the answer to most methods sent outside a batch. | In `INVALID_PARAMS_CODES`: a refused read is held back, then given up; a write gives `invalid_params`; the siren falls back to the status write. At the top of a batch it means a lost session: a read is attempted once more on a new session (`RETRYABLE_CODES`, `DEFAULT_RETRIES` 1); a write is not sent again, since the device may have run it. |
+| `-40211` | First login request refused for missing parameters: firmware that only accepts the TPAP login, or a request without `cnonce`. Unconfirmed: a device that did not get the *Third-Party Compatibility* setting of the Tapo app, typically because it was offline when the setting was turned on, answers it too (two C121 on the same firmware differed this way, and a C51A with firmware 1.3.4 answered it), and turning the setting off and on again while the device is online clears it. | The device is taken as one that only accepts the TPAP login (`CODE_MISSING_PARAMS`, `custom_components/tapo_kasa/client/passthrough.py`): `TapoKasaUnsupportedError` naming TPAP at once, without any other request. The SPAKE2+ login then tells whether the setting turns the client away, see [tpap.md](../../protocols/tpap.md#third-party-compatibility). |
 | `-40214` | Unconfirmed: a move to a preset that sometimes fails (C210, C246D); meaning unknown. | `method_refused` |
-| `-40401`, `-40421`, `9999` | Session expired, token invalid, session timeout: log in again. | New session; a read is attempted once more (`RETRYABLE_CODES`, `DEFAULT_RETRIES` 1), a write is never sent twice. |
+| `-40401`, `-40421`, `9999` | Session expired, token invalid, session timeout: log in again. | New session; a read is attempted once more (`RETRYABLE_CODES`, `DEFAULT_RETRIES` 1). A write is sent again once on the new session when the device turned the session down before running it (`TapoKasaSessionLostError`): any of these codes at the top of an encrypted envelope, and `-40401` alone in a plain one; otherwise it is not sent again. See [Camera HTTPS control channel](../../protocols/camera-channel.md#reply-decoding). |
 | `-40404` | Device blocked after too many failed logins (lockout). The seconds left come in `sec_left`, which some firmware puts in the `result` object of the answer, next to another code (C121 with firmware 1.9.4 during the TPAP login). | `sec_left` is read wherever it is (`_seconds_left` in `custom_components/tapo_kasa/client/transport.py`); no login is sent before the lockout ends (`TapoKasaLockoutError`). |
 | `-40411`, `-60502` | User name not accepted by the login (plain-hash login, secure login). | Credentials refused (`USERNAME_CODES`). |
 | `-52409`, `-71114` | No SD card. | `sd_card_missing` |
@@ -1529,8 +1535,7 @@ Recordings are offered in the media browser (`media_source.py`); see
 - The meaning of `features`, `ffs`, `is_cal`, `mobile_access`,
   `no_rtsp_constrain`, `tss` and `channel_plan_code`.
 - Whether a solar camera reports its panel input, and whether a hybrid
-  doorbell wired and kept awake (`wired_always_on`) still reports its
-  battery and serves RTSP and ONVIF.
+  doorbell wired and kept awake (`wired_always_on`) serves ONVIF.
 - How long a battery camera stays awake after a request.
 - The component names of the night light and music features (C840 and baby
   cameras).
@@ -1546,8 +1551,8 @@ Recordings are offered in the media browser (`media_source.py`); see
 - Whether `getCoverConfig`, the sound detections, tamper, line crossing,
   floodlight, night light, music, quick responses and the motor reads are
   answered by a camera paired with a hub.
-- The battery models among C401, C402, C403, C410 and C425, the model a C420S2
-  camera reports, and the port of the H500.
+- The battery models among C401, C402, C403, C410 and C425, and the model a
+  C420S2 camera reports.
 - For the Kasa cameras of the first generation: the family of the KC
   models, the EC70 and the EC71; which LINKIE variant (`/data/LINKIE.json`
   with the Kasa account or `/data/LINKIE2.json` with `admin`) each model and

@@ -40,9 +40,12 @@ tells a session to open again, since the handshake of that session went
 through.
 
 A request is never repeated here: a lost session is reported as a failure
-worth another attempt, which opens a new one. A failure of the connection
-leaves the session in place, as the device identifies it by its cookie and
-its token, not by the connection.
+worth another attempt, which opens a new one. The device tells it by a code
+at the top of the envelope, in place of the encrypted answer, which shows
+that it ran nothing of the request: the failure says so, and even a write
+can be sent again on a new session. A failure of the connection leaves the
+session in place, as the device identifies it by its cookie and its token,
+not by the connection.
 """
 
 import asyncio
@@ -75,6 +78,7 @@ from .errors import (
     TapoKasaLockoutError,
     TapoKasaResponseError,
     TapoKasaRetryableError,
+    TapoKasaSessionLostError,
     TapoKasaUnsupportedError,
 )
 from .http import TapoKasaHttpResponse, async_post, encode_json
@@ -226,9 +230,10 @@ class TapoKasaAesTransport(TapoKasaTransport):
 
         A session that is missing or past its lifetime is replaced first.
         One the device no longer knows, told by the code of its envelope,
-        and one whose answer cannot be read, are forgotten before the
-        failure is raised. An envelope that carries no answer is returned
-        as it is, so that the caller reads its code.
+        which raises TapoKasaSessionLostError, and one whose answer cannot
+        be read, are forgotten before the failure is raised. An envelope
+        that carries no answer is returned as it is, so that the caller
+        reads its code.
         """
         async with self._lock:
             if (session := self._aes) is None or monotonic() >= session.expiry:
@@ -240,7 +245,7 @@ class TapoKasaAesTransport(TapoKasaTransport):
             )
             if type(code := reply.get(KEY_ERROR_CODE)) is int and code in _LOST_CODES:
                 self.reset()
-                raise TapoKasaRetryableError(code=code, method=request.get("method"))
+                raise TapoKasaSessionLostError(code=code, method=request.get("method"))
             if not isinstance(
                 text := as_object(reply.get("result")).get("response"), str
             ):

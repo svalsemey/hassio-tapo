@@ -60,11 +60,11 @@ hub, with the entities listed per type; a few settings are Not implemented
 | T300 | Water leak sensor with its own buzzer | `subg.trigger.water-leak-sensor` | `SMART.TAPOSENSOR` | battery | 1.7.0 | Supported |
 | T310 | Temperature and humidity sensor | `subg.trigger.temp-hmdt-sensor` | `SMART.TAPOSENSOR` | battery | 1.5.0 | Supported |
 | T315 | Temperature and humidity sensor with an e-ink display | `subg.trigger.temp-hmdt-sensor` | `SMART.TAPOSENSOR` | battery | 1.7.0, 1.8.0 | Supported |
-| S200B | Button | `subg.trigger.button` | `SMART.TAPOSENSOR` | battery | 1.11.0, 1.12.0, 1.13.0 | Supported |
+| S200B | Button with a rotary dial | `subg.trigger.button` | `SMART.TAPOSENSOR` | battery | 1.11.0, 1.12.0, 1.13.0 | Supported |
 | S200D | Remote dimmer (button and rotary dial) | `subg.trigger.button` | `SMART.TAPOSENSOR` | battery | 1.11.0, 1.12.0 | Supported |
 | S210 | Battery light switch, one gang | `subg.plugswitch.switch` | `SMART.TAPOSWITCH` | battery | 1.9.0 | Supported |
 | S220 | Battery light switch, two gangs | `subg.plugswitch.switch` | `SMART.TAPOSWITCH` | battery | 1.9.0 | Supported |
-| KE100 | Thermostatic radiator valve (Kasa) | `subg.trv` | `SMART.KASAENERGY` | battery | 2.4.0, 2.6.0, 2.8.0, 2.15.0 | Supported |
+| KE100 | Thermostatic radiator valve (Kasa) | `subg.trv` | `SMART.KASAENERGY` | battery | 2.4.0, 2.6.0, 2.8.0, 2.10.0, 2.15.0 | Supported |
 | KE110 | Thermostatic radiator valve with humidity sensor (Kasa) | `subg.trv` | `SMART.KASAENERGY` | battery | 1.4.0 | Supported |
 
 - The `category` tells the type; the `model` tells the variant within it.
@@ -125,7 +125,7 @@ Members common to every child:
 | `jamming_rssi` | integer | dBm | −103 to −123 | Noise floor of the radio channel. |
 | `jamming_signal_level` | integer | bars | 1, 2 | Noise level. |
 | `bind_count` | integer | | 1 to 7 | Number of bindings of the child (pairings and links); meaning beyond that Unconfirmed. |
-| `lastOnboardingTimestamp` | integer | epoch seconds | | Time of pairing. Also spelled `last_onboarding_timestamp` on some firmware. |
+| `lastOnboardingTimestamp` | integer | epoch seconds | | Time of pairing. Unconfirmed: also spelled `last_onboarding_timestamp` on some firmware. |
 | `status_follow_edge` | boolean | | `false` | Meaning Unconfirmed. |
 | `report_interval` | integer | seconds | 8, 16, 60 | Sensors and buttons only: period of the periodic reports to the hub. |
 | `at_low_battery` | boolean | | `false` | Low battery (all but S210 and S220). |
@@ -151,7 +151,7 @@ epoch seconds (UTC).
 | `device_local_time` | 1 | all | No read of its own |
 | `account`, `synchronize`, `iot_cloud` | 1 | all | Cloud binding |
 | `cloud_connect` | 1 | all | `get_connect_cloud_state` |
-| `firmware` | 1 | all | `get_latest_fw`, `get_fw_download_state`, `fw_download`; version 1, so no automatic updates |
+| `firmware` | 1 | all | `get_latest_fw`, `get_fw_download_state`, `fw_download`; version 1, without the automatic update reads (`get_auto_update_info` answers −1001) |
 | `battery_detect` | 1 | all | Battery members of the entry |
 | `trigger_log` | 1 | all but KE100 and KE110 | `get_trigger_logs` |
 | `localSmart` | 1 | all but KE100 and KE110 | The child can trigger or take part in local rules of the hub |
@@ -170,11 +170,11 @@ H500).
 |---|---|---|---|
 | `get_device_info` | none | the entry members | Same object as the hub list entry; polling the list is cheaper. |
 | `component_nego` | none | `component_list` | Same content as the hub's component list for this child. |
-| `get_connect_cloud_state` | none | `status` (integer). Unconfirmed: that 0 means connected and 1 not connected; the integration shows 0 as connected | Cloud reachability of the child. Read hourly at most. |
+| `get_connect_cloud_state` | none | `status` (integer): 0 connected, 1 not connected (Unconfirmed: 2 while connecting and 3 while disconnecting, as other devices of the dialect report). The integration shows 0 as connected | Cloud reachability of the child. Read hourly at most. |
 | `get_latest_fw`, `get_fw_download_state`, `fw_download` | none | see [Firmware](#firmware) | |
 | `get_trigger_logs` | `{"start_id", "page_size"}` | see [hubs.md](hubs.md#trigger-logs-and-event-history) | Children with `trigger_log`. |
 | `get_temp_humidity_records` | none | see [History records](#history-records) | Answered by T310, T315 and KE110 with data; T100, T110, T300 and S200D answer it with only "no reading" values. |
-| `set_device_info` | members to change | `{}` | Every setting stored in the entry (valve set point, switch state...). Renaming a child with `{"nickname": "<Base64 name>"}` is Unconfirmed. |
+| `set_device_info` | members to change | `{}` | Every setting stored in the entry (valve set point, switch state...). `{"nickname": "<Base64 name>"}` renames the child. |
 | `device_reboot` | `{"delay": 1}` | | Unconfirmed on a sleeping child; a restart of a sensor through the hub has not been observed. |
 | `get_device_time`, `get_auto_update_info`, `qs_component_nego` | | −1001 | Never send them to a child. |
 | `get_device_usage` | | −1001, except on S210 and S220 | |
@@ -185,9 +185,11 @@ H500).
   and its `status` is not `offline`. Smart children have no `online` member
   (that member belongs to the cameras of a camera hub).
 - `status` changes slowly. Unconfirmed: a sensor whose battery was removed
-  stays `online` for hours; how soon a hub marks a child `offline` is not
-  measured. A child marked `offline` keeps its last values in the list;
-  they must not be shown as current.
+  stays `online` for hours (an H100 kept a T100 without its battery
+  `online` for at least 13 hours, answering reads from its stored copy);
+  how soon a hub marks a child `offline` is not measured. A child marked
+  `offline` keeps its last values in the list; they must not be shown as
+  current.
 - Unconfirmed: a write to an offline child is answered only after a long
   delay. Refuse it locally, without sending it.
 - Statuses other than `online` and `offline` are not known; treat any other
@@ -259,26 +261,27 @@ value of another type than the table of
 - The hub downloads a child's image first and sends it when the child is
   next reachable: a sleeping child, or one with a flat battery, stays at
   status 4 until then, and −1004 means its battery is too low to update.
-- Unconfirmed: the hub may still report status 3 while the child already
-  runs the new firmware; the update is done when the child's `fw_ver` shows
-  the offered version, which is what the integration checks.
+- The hub may still report status 3 while the child already runs the new
+  firmware; the update is done when the child's `fw_ver` shows the offered
+  version, which is what the integration checks.
 
 - `get_latest_fw` asks the vendor cloud through the hub. Read it every few
   hours, never in the fast refresh, and treat every member as optional.
-  Unconfirmed: that it may take about 10 seconds, and that a T110 1.9.0
-  does not answer it at all.
+  Unconfirmed: that it may take about 10 seconds. A T110 1.9.0 answers
+  it; one whose `get_connect_cloud_state` was 1 (no cloud) gave no answer.
 - −1401 means no update information (cloud unreachable).
-- Unconfirmed: children have no automatic updates (`get_auto_update_info`
-  answers −1001), the hub updates them only when asked, and the Tapo app
-  updates the hub first when both have an update. The integration does not
-  read `get_auto_update_info` from a child.
+- Children answer `get_auto_update_info` with −1001. Unconfirmed: that
+  they have no automatic updates, that the hub updates them only when
+  asked, and that the Tapo app updates the hub first when both have an
+  update. The integration does not read `get_auto_update_info` from a
+  child.
 
 As built, every child that lists `firmware` gets the firmware entity of
 [hubs.md](hubs.md#firmware-of-the-hub-and-of-its-children): offer read daily,
 download state hourly, installation with `fw_download` relayed to the child.
 - Firmware differences that matter are listed in each type's section
-  (T110 `open` versus `is_open`, KE100 0.5 °C steps from 2.15.0, new valve
-  states).
+  (KE100 0.5 °C steps from 2.15.0, new valve states; Unconfirmed: T110
+  `open` versus `is_open`).
 
 ## History records
 
@@ -301,14 +304,14 @@ How to read the log without losing or repeating events is described in
 | T100 | `motion` | none | Motion detected. |
 | T110 | `open` | none | Contact opened. |
 | T110 | `close` | none | Contact closed. |
-| T110 | `keepOpen` | none | Still open a while after opening (Unconfirmed: about one minute). |
+| T110 | `keepOpen` | none | Still open one minute after opening. |
 | T300 | `waterLeak` | none | Water detected. |
 | T300 | `waterDry` | none | The probe dried. |
 | T310, T315 | `tooDry` | none seen | Humidity below the comfort range. |
 | T310, T315 | `tooHumid`, `tooHot`, `tooCold` | Unconfirmed | Likely names for the other comfort alerts. |
 | S200B, S200D | `singleClick` | none | Short press (Unconfirmed: also a long press, on release). |
 | S200B, S200D | `doubleClick` | none | Double press, logged only when the double-click setting is on. |
-| S200D | `rotation` | `rotate_deg` (integer, degrees, positive clockwise, negative anticlockwise; Unconfirmed: multiples of 30) | Dial turned (Unconfirmed: no captured log holds a turn; the name and its parameter come from the local rules of the hub). |
+| S200B, S200D | `rotation` | `rotate_deg` (integer, degrees, a multiple of 30, positive clockwise, negative anticlockwise) | Dial turned; a turn gives one or more entries, several of them within the same second. |
 | S200B, S200D | `lowBattery` | none | Battery low. |
 | S210, S220 | `singleClick` | `on_off` (boolean, the new state) | The switch was pressed by hand. |
 
@@ -325,12 +328,14 @@ fires nothing):
 | `contact_event` | contact sensors | `open` → `opened`, `close` → `closed`, `keepOpen` → `left_open` |
 | `leak` | leak sensors | `waterLeak` → `leak_detected`, `waterDry` → `leak_cleared` |
 | `comfort` | climate sensors | `tooDry` → `too_dry`, `tooWet` or `tooHumid` → `too_humid`, `tooHot` → `too_hot`, `tooCold` → `too_cold` |
-| `button` | buttons | `singleClick` → `single_press`, `doubleClick` → `double_press`, `rotation` with `rotate_deg` above 0 → `rotate_clockwise`, below 0 → `rotate_counterclockwise` (S200D only) |
+| `button` | buttons (S200B, S200D) | `singleClick` → `single_press`, `doubleClick` → `double_press`, `rotation` with `rotate_deg` above 0 → `rotate_clockwise`, below 0 → `rotate_counterclockwise` |
 | `press` | switches | `singleClick` with `on_off` true → `turned_on`, false → `turned_off` |
 
-A rotation event carries the attribute `degrees`, the absolute angle. The
-S200B offers no rotation types. Each entity needs the component
-`trigger_log`; how often and how safely the logs are read is in
+A rotation event carries the attribute `degrees`, the absolute angle; a
+`rotation` entry without an angle, or of no angle, fires nothing. Every
+button (`subg.trigger.button`) offers the four types, whatever its model.
+Each entity needs the component `trigger_log`; how often and how safely the
+logs are read is in
 [hubs.md](hubs.md#reading-the-log-without-losing-or-repeating-events).
 `lowBattery` fires no event: the low battery binary sensor shows it.
 
@@ -415,20 +420,20 @@ Besides the [entities common to every child](#entities-common-to-every-child):
 
 | Member | JSON type | Values | Meaning |
 |---|---|---|---|
-| `open` | boolean | `false`, `true` | Contact open (magnet away). Older firmware named it `is_open`: read `open`, and `is_open` when `open` is absent. |
+| `open` | boolean | `false`, `true` | Contact open (magnet away). Unconfirmed: older firmware named it `is_open`; read `open`, and `is_open` when `open` is absent. |
 | `report_interval` | integer | 16 (seconds) | |
 | `at_low_battery` | boolean | | Low battery. No percentage. |
 
 ### Events
 
-`open`, `close` and `keepOpen` (still open a while after opening;
-Unconfirmed: about one minute) in the trigger log. A door opened and closed between two reads of the list
+`open`, `close` and `keepOpen` (still open one minute after opening) in
+the trigger log. A door opened and closed between two reads of the list
 leaves no trace in `open`: the log is the only way to see it.
 
 ### Quirks
 
-- Older firmware names the member `is_open`: parse each child on its own
-  and accept both names.
+- Unconfirmed: older firmware names the member `is_open`; parse each child
+  on its own and accept both names.
 - A T110 1.8.0 with a pending update reported `get_fw_download_state`
   `status` 4 and `download_progress` 30.
 - `get_temp_humidity_records` is answered with only −1000 values.
@@ -455,7 +460,7 @@ Besides the [entities common to every child](#entities-common-to-every-child):
 | Member | JSON type | Values | Meaning |
 |---|---|---|---|
 | `water_leak_status` | string | `normal`, `water_leak`, `water_dry` | `water_leak` = wet. `normal` = dry. `water_dry` = dry again after a leak. |
-| `in_alarm` | boolean | | The buzzer of the sensor sounds. It stays false during a leak when the alarm of the sensor is muted: it is **not** the leak state. |
+| `in_alarm` | boolean | | The buzzer of the sensor sounds; it is **not** the leak state. Unconfirmed: it stays false during a leak when the alarm of the sensor is muted. |
 | `trigger_timestamp` | integer | epoch seconds | Time of the last change of `water_leak_status`. |
 | `battery_percentage` | integer | percent | |
 | `at_low_battery` | boolean | | |
@@ -473,8 +478,10 @@ keep the sensor wet forever after the first leak.
 
 ### Events
 
-`waterLeak` and `waterDry` in the trigger log (a page of 5 showed `start_id`
-114 with `sum` 14; Unconfirmed: that older entries are pruned).
+`waterLeak` and `waterDry` in the trigger log. A page of 5 showed
+`start_id` 114 with `sum` 14: `sum` counts the entries the hub keeps for
+the sensor, which can be far below its newest `id`, and old entries are
+pruned (see [hubs.md](hubs.md#cost-and-limits)).
 
 ### Entities
 
@@ -507,20 +514,18 @@ Besides the [entities common to every child](#entities-common-to-every-child)
 |---|---|---|---|---|
 | `current_temp` | number | `temp_unit`, one decimal | 19.3 to 21.5 | Temperature. |
 | `temp_unit` | string | | `celsius`, `fahrenheit` | Unit of every temperature of the sensor, display included. A user setting stored on the device: US models also reported `celsius`. |
-| `current_temp_exception` | integer | see below | 0 inside the comfort range | Signed distance outside the comfort temperature range, 0 inside. Unconfirmed: negative below the minimum, positive above the maximum. |
+| `current_temp_exception` | number | `temp_unit`, one decimal | −8.1 to 0.1; 0 inside the comfort range | Signed distance outside the comfort temperature range: negative below the minimum, positive above the maximum, 0 inside. |
 | `current_humidity` | integer | percent | 51 to 61 | Relative humidity. |
 | `current_humidity_exception` | integer | percent | −34 to 3; 1 at 61 % with a maximum of 60 % | Signed distance outside the comfort humidity range (Unconfirmed: negative below the minimum). |
 | `report_interval` | integer | seconds | 8, 16 | |
 | `battery_percentage` | integer | percent | | T315 only. |
 | `at_low_battery` | boolean | | | |
 
-Unit of `current_temp_exception`: tenths of a degree according to readings
-next to a known comfort range (−2 at 15.8 °C with a minimum of 16 °C, +4 at
-25.4 °C with a maximum of 25 °C), but a value of −8.1 has also been seen.
-Unconfirmed: a sensor read at a known temperature next to a known
-comfort range, outside it by more than one degree, would settle whether the
-member is in tenths or in degrees. The history records give the same member
-per slot (`past24h_temp_exception`, 0 to 33 and −4 to 0 seen).
+Unit of `current_temp_exception`: degrees of `temp_unit` with one decimal
+(−8.1 at 11.9 °C, −0.9 at 19.1 °C, 0.1 at 20.1 °C). The history records
+give the same deviation per slot in tenths, with the same sign
+(`past24h_temp_exception`: −2 at 15.8 °C with a minimum of 16 °C, +4 at
+25.4 °C with a maximum of 25 °C; 0 to 33 and −4 to 0 seen).
 
 ### Settings
 
@@ -566,9 +571,9 @@ Besides the [entities common to every child](#entities-common-to-every-child)
 | `temperature_unit` | select `celsius`, `fahrenheit`, config | | yes | `temp_unit`; `set_temperature_unit` `{"temp_unit"}` | Implemented |
 | Comfort ranges, report mode, T315 display | | | | Unconfirmed reads and writes | Not implemented |
 
-The comfort sensors are disabled by default because the sign of the
-deviation is Unconfirmed. A unit change the sensor refuses raises the error
-`unsupported_setting`; the select stays available. Unconfirmed: whether
+The comfort sensors are disabled by default. A unit change the sensor
+refuses raises the error `unsupported_setting`; the select stays
+available. Unconfirmed: whether
 `set_temperature_unit` works through an H200 or H500.
 
 ## S200B button and S200D remote dimmer
@@ -576,7 +581,7 @@ deviation is Unconfirmed. A unit change the sensor refuses raises the error
 **Status: Supported.**
 
 - `category` `subg.trigger.button`, family `SMART.TAPOSENSOR`, `avatar`
-  `button`. The S200B is a button; the S200D adds a rotary dial.
+  `button`. Both have a rotary dial; the S200D is the remote dimmer.
 - Components: the common set plus `double_click` 1. An S200B paired with an
   H200 also listed `child_migrate`.
 
@@ -602,7 +607,7 @@ entries; with it on, as one `doubleClick`. Unconfirmed: a long press is a
 |---|---|---|
 | `singleClick` | none | S200B, S200D |
 | `doubleClick` | none | S200B, S200D, setting on |
-| `rotation` | `rotate_deg`: integer, degrees, positive clockwise, negative anticlockwise (Unconfirmed: multiples of 30) | S200D |
+| `rotation` | `rotate_deg`: integer, degrees, a multiple of 30, positive clockwise, negative anticlockwise | S200B, S200D |
 | `lowBattery` | none | S200B, S200D |
 
 - A turn of the dial gives one or more `rotation` entries; their
@@ -610,9 +615,9 @@ entries; with it on, as one `doubleClick`. Unconfirmed: a long press is a
   turn only become readable when the turn ends, as a burst.
 - Button events are only as fast as the trigger log is read; the
   integration reads it every 1 to 5 seconds.
-- Unconfirmed: on an H200 (firmware 1.6.1) an S200B (1.13.0) logged nothing
-  (`sum` 0) and answered −1001 to `get_double_click_info`, so that on that
-  combination there are no local button events.
+- On an H200 (firmware 1.6.1) an S200B (1.13.0) logged nothing (`sum` 0,
+  whatever the presses) and answered −1001 to `get_double_click_info`, so
+  that on that combination there are no local button events.
 - Timestamps have a one second resolution: never rebuild a double click
   from two single clicks.
 
@@ -622,7 +627,7 @@ Besides the [entities common to every child](#entities-common-to-every-child):
 
 | Key | Platform | Class | Enabled by default | Source | Status |
 |---|---|---|---|---|---|
-| `button` (named after the device) | event, types `single_press`, `double_press`, and on the S200D `rotate_clockwise`, `rotate_counterclockwise` with the attribute `degrees` | button | yes | trigger log | Implemented |
+| `button` (named after the device) | event, types `single_press`, `double_press`, `rotate_clockwise` and `rotate_counterclockwise`, a turn with the attribute `degrees`, on both models | button | yes | trigger log | Implemented |
 | `double_press` | binary sensor, diagnostic | | no | `get_double_click_info.enable`, read hourly [`double_click`] | Implemented |
 | Double click setting | switch | | | setter Unconfirmed | Not implemented |
 
@@ -655,8 +660,9 @@ Besides the [entities common to every child](#entities-common-to-every-child):
 
 The S220 showed `slot_number` 2 with `position` 1 in its single entry.
 Unconfirmed: whether the hub lists one entry per gang (`position` 1 and 2,
-each with its own `device_id`) or one entry for both; a hub list with an
-S220 would settle it. A client must handle both: one switch per entry, keyed
+each with its own `device_id`) or one entry for both; an H100 showed two
+devices for one S220, one per gang, and a hub list with an S220 would
+settle it. A client must handle both: one switch per entry, keyed
 on `device_id` and `position`.
 
 ### Writes and other reads
@@ -665,6 +671,7 @@ on `device_id` and `position`.
 |---|---|---|
 | `set_device_info` | `{"device_on": true}` or `false` | Switches the relay. |
 | `set_led_off` | `{"led_off": 0}` or `1` | LED setting of the switch. Unconfirmed: the method is the one of the smart-dialect chimes and is not known from an S210 or S220; a write followed by a read of `led_off` would confirm it. |
+| `set_device_info` | `{"led_off": 0}` or `1` | The same setting written as the other settings of the switch. Unconfirmed: that the switch takes it. |
 | `get_device_usage` | none | `time_usage` with `today`, `past7`, `past30` (integers, minutes on). |
 | `get_schedule_rules` | none, then `{"start_index": n}` | `enable`, `rule_list`, `schedule_rule_max_count` (32), `start_index`, `sum`. |
 | `get_countdown_rules` | none | `enable`, `rule_list`, `countdown_rule_max_count` (1). |
@@ -688,7 +695,7 @@ Besides the [entities common to every child](#entities-common-to-every-child)
 | Key | Platform | Class, unit | Enabled by default | Source | Status |
 |---|---|---|---|---|---|
 | `switch` (named after the device) | switch | switch | yes | `device_on`; `set_device_info` `{"device_on"}` | Implemented |
-| `led` | switch, config | | yes | `led_off` is 0; `set_led_off` `{"led_off": 0 or 1}` (Unconfirmed method) | Implemented |
+| `led` | switch, config | | no: neither write is known to work | `led_off` is 0; `set_led_off` `{"led_off": 0 or 1}`, and once the switch refused it as unknown or for its values (`TapoKasaMethodError`, `TapoKasaInvalidParamsError`), `set_device_info` `{"led_off": 0 or 1}` at once and for every later write of the running entry, logged at debug level ("%s refused %s, its fallback is sent from now on: %s"); a failure the fallback reports is checked against the `led_off` read back (Unconfirmed methods) | Implemented |
 | `press` | event, types `turned_on`, `turned_off` | | no | trigger log `singleClick` with `on_off` | Implemented |
 | `usage_today` | sensor, total increasing, 0 to 1440 | duration, min | no | `get_device_usage.time_usage.today`, read every 10 minutes | Implemented |
 | `usage_past_7_days`, `usage_past_30_days` | sensor | duration, min | no | `past7`, `past30` | Implemented |
@@ -735,7 +742,7 @@ One switch is created per list entry, keyed on its `device_id`.
 | `target_temp` | number | `temp_unit` | 20.0, 21.0, 23.0 | Set point. Whole degrees before firmware 2.15.0; 0.5 °C steps from 2.15.0. |
 | `min_control_temp` | integer | `temp_unit` | 5 | Lowest set point. |
 | `max_control_temp` | integer | `temp_unit` | 30 | Highest set point. |
-| `temp_offset` | integer | degrees | 0; −10 to 10 accepted | Calibration of the valve's own sensor. It does not change the heat demand. |
+| `temp_offset` | integer | degrees | 0; −10 to 10 accepted | Calibration of the valve's own sensor. Unconfirmed: whether it changes the heat demand. |
 | `temp_unit` | string | | `celsius` | The KE100 only works in Celsius. |
 | `frost_protection_on` | boolean | | | **true = valve off**, keeping only frost protection; false = heating mode. |
 | `child_protection` | boolean | | | Child lock of the valve buttons. |
@@ -755,9 +762,9 @@ Values of `trv_states`:
 | `heating` | The valve is open to heat. |
 | `low_battery` | Battery low (also in `at_low_battery`). |
 | `shutdown` | Summer mode: the valve is parked (see below). |
-| `hold_on` | KE110: holding a manual set point. |
+| `hold_on` | KE110: holding a manual set point. Unconfirmed: that it appears once a set point below the room temperature is written. |
 | `progress_calibration` | Calibration in progress. |
-| `device_error` | Valve in error. Unconfirmed: the valve is not mounted or not calibrated, and the Kasa app does not show it. |
+| `device_error` | Valve in error. Unconfirmed: that it means the valve is not mounted or not calibrated; it was seen on a valve not mounted on a radiator, while the Kasa app showed no error. |
 
 Several values can be present together. New values appear with firmware: a
 client must map the known ones, ignore and log unknown ones, and never make
@@ -776,25 +783,29 @@ to change:
 | Set point | `{"target_temp": 21.5}` | Between `min_control_temp` and `max_control_temp`. Sending `"frost_protection_on": false` in the same request also switches heating on; leave it out to change the set point alone. Unconfirmed: whether firmware 2.15.0 takes the half degree as a number in `target_temp` or needs `target_temp_float` in tenths (the form its schedules use). |
 | Heating on, off | `{"frost_protection_on": false}`, `{"frost_protection_on": true}` | Off keeps frost protection. |
 | Offset | `{"temp_offset": -2}` | Integer, −10 to 10. |
-| Set point range | `{"min_control_temp": 5}`, `{"max_control_temp": 30}` | Unconfirmed (sent with `temp_unit` by some clients). |
-| Child lock | `{"child_protection": true}` | Unconfirmed: the lock may need `set_child_protection` `{"enable": true}` instead; try `set_device_info` first and fall back on a refusal of the method or of its parameters, as the integration does. |
+| Set point range | `{"min_control_temp": 5}`, `{"max_control_temp": 30}` | Whole degrees; `temp_unit` may travel with them and is not needed in Celsius. |
+| Child lock | `{"child_protection": true}` | A valve also takes `set_child_protection` `{"enable": true}`; the integration tries `set_device_info` first and falls back on a refusal of the method or of its parameters. |
 
 - `set_temperature_unit` is refused with −1001 on the KE100.
 - Unconfirmed: writes in quick succession (a slider) may answer −1001 or
-  fail to decrypt and still be applied. Debounce, read back, and report a
-  failure only when the read-back disagrees, as the integration does.
+  fail to decrypt and still be applied; rapid writes to a KE100 2.15.0
+  gave one −1001 and one decryption failure, the latter on a write that
+  was applied. Debounce, read back, and report a failure only when the
+  read-back disagrees, as the integration does.
 
 ### Summer mode
 
 | Method | Params | Answer or effect |
 |---|---|---|
-| `get_shutdown_info` | none | `enable` (boolean), `mode` (string: `full_closed`, `full_open`); version 2 of `shutdown_mode` adds an anti-blocking run (day of week 0 to 6, minute of day 0 to 1439) |
-| write (`set_shutdown_info` expected; name Unconfirmed) | **both** `enable` and `mode` | Unconfirmed: a write with only one of them is refused with −1008. |
+| `get_shutdown_info` | none | `enable` (boolean), `mode` (string: `full_closed`, `full_open`); version 2 of `shutdown_mode` adds an anti-blocking run (day of week 0 to 6, minute of day 0 to 1439; Unconfirmed: as `anti_clogging_enable`, `anti_clogging_day` and `anti_clogging_min`) |
+| `set_shutdown_info` (name Unconfirmed) | **both** `enable` and `mode`, with `anti_clogging_enable`, `anti_clogging_day` (0 to 6) and `anti_clogging_min` (0 to 1439) on version 2 | Unconfirmed: a write with only one of `enable` and `mode` is refused with −1008. |
 
-While summer mode is on, `trv_states` holds `shutdown` instead of `heating`.
-Unconfirmed: the details of summer mode (the members of the anti-blocking
-run, whether `frost_protection_on` changes with it, and how the valve leaves
-it); a valve read before, during and after summer mode would confirm them.
+While summer mode is on, `trv_states` holds `shutdown` instead of
+`heating`. Unconfirmed: the anti-blocking run is read as
+`anti_clogging_enable`, `anti_clogging_day` and `anti_clogging_min`; the
+valve goes back to heating within seconds once summer mode is switched
+off, and a set point write does not end it; whether `frost_protection_on`
+changes with it.
 
 ### Schedules
 
@@ -834,7 +845,7 @@ interval):
 | `thermostat` (named after the device) | climate | | yes | hub list entry; `set_device_info` [`temp_control`] | Implemented |
 | `temperature` (named after its class) | sensor, measurement | temperature, unit from `temp_unit` | yes | `current_temp` [`temperature`] | Implemented |
 | `temperature_offset` | number, box, −10 to 10, step 1, config | temperature delta | yes | `temp_offset`; `set_device_info` `{"temp_offset"}` | Implemented |
-| `minimum_temperature`, `maximum_temperature` | number, box, step 1, config | temperature | no | `min_control_temp`, `max_control_temp`; `set_device_info` (Unconfirmed write) | Implemented |
+| `minimum_temperature`, `maximum_temperature` | number, box, step 1, config | temperature | no | `min_control_temp`, `max_control_temp`; `set_device_info` | Implemented |
 | `child_lock` | switch, config | | yes | `child_protection`; `set_device_info` `{"child_protection"}`, then `set_child_protection` `{"enable"}` [`child_protection`] | Implemented |
 | `valve_state` | sensor, enum `error`, `calibrating`, `summer_mode`, `hold`, `heating`, `idle` | enum | no | `trv_states`, the first of that order present, `idle` otherwise | Implemented |
 | `valve_error` | binary sensor, diagnostic | problem | yes | `device_error` in `trv_states` | Implemented |
@@ -869,10 +880,10 @@ The thermostat, as built:
   only raised when the valve does not show the values written.
 
 The minimum and maximum numbers are bounded by each other, within 5 to 30
-°C or 41 to 86 °F (Unconfirmed: these outer bounds and the write itself).
-The child lock fallback is remembered for as long as the entity lives
-(Unconfirmed: which method a valve takes). The writes are refused locally
-while the valve is out of reach.
+°C or 41 to 86 °F (Unconfirmed: these outer bounds). The child lock
+fallback is remembered for as long as the entity lives (a valve takes both
+methods). The writes are refused locally while the valve is out of
+reach.
 
 ## KE110 thermostatic radiator valve
 
@@ -895,16 +906,16 @@ At the version of the KE100 2.15.0: `temp_control` 2, `window_open_detect`
 |---|---|---|---|---|
 | `current_humidity` | integer | percent | 43 | Relative humidity. |
 | `current_humidity_exception` | integer | percent | 0 | Distance outside the comfort humidity range (as on the T310). |
-| `current_temp_exception` | integer | see the T310 | 0 | Distance outside the comfort temperature range. |
+| `current_temp_exception` | number | see the T310 | 0 | Distance outside the comfort temperature range. |
 | `humidity_offset` | integer | percent | 0 | Calibration of the humidity reading. |
 | `temp_humidity_notification` | boolean | | `false` | Comfort notifications of the app. |
 | `boost` | boolean | | | Boost running (hub list only). |
 | `boost_temp`, `default_boost_temp` | integer | tenths of `temp_unit` | 300 | Boost set point (30.0 °C). Unit Unconfirmed. |
 | `boost_time`, `default_boost_time` | integer | seconds | 1800 | Boost duration. |
-| `boost_remain_time` | integer | | about 1.78 × 10⁹ | Looks like an epoch time (end of the boost); meaning Unconfirmed. |
+| `boost_remain_time` | integer | epoch seconds | about 1.78 × 10⁹ | A time in the past while no boost runs. Unconfirmed: that it is the end of a running boost. |
 | `hold_on` | boolean | | `false` | Manual set point held. |
 | `hold_on_time`, `default_hold_on_time` | integer | | 0 | Hold duration; unit Unconfirmed. |
-| `hold_on_remain_time` | integer | | about 1.78 × 10⁹ | As `boost_remain_time`. |
+| `hold_on_remain_time` | integer | epoch seconds | about 1.78 × 10⁹ | A time in the past while no hold runs. Unconfirmed: that it is the end of a running hold. |
 | `next_schedule_time` | integer | | 0 | |
 
 The boost and hold-on settings and `humidity_offset` come only from the
@@ -934,9 +945,11 @@ Those of the KE100, plus:
 
 The relayed `get_device_info` (`SMART_CHILD_INFO`) is read every 10 minutes
 for a valve that lists `boost_mode`, `holdon_mode` or
-`smart_control_schedule`. Unconfirmed: the meaning of
-`next_schedule_time`, `boost_remain_time` and `hold_on_remain_time` as end
-times; the three sensors are disabled by default for that reason.
+`smart_control_schedule`. `boost_remain_time` and `hold_on_remain_time`
+are epoch times, in the past while no boost or hold runs. Unconfirmed: that
+they are the ends of a running boost or hold, and the meaning of
+`next_schedule_time`; the three sensors are disabled by default for that
+reason.
 
 ## Children of the KH100
 
@@ -953,10 +966,10 @@ listed 10 children. Its firmware 1.7.5 lists the component
 | Category or model | What is known | Status |
 |---|---|---|
 | `camera` or `ipcamera` (cameras and doorbells of an H200 or H500) | Camera dialect, see [camera-hubs.md](camera-hubs.md) | see that document |
-| IR remotes of the H110 (`ir.remote`) | See [ir-hubs.md](ir-hubs.md); left to the hub by the integration and listed under `skipped` in the diagnostics | Not supported |
+| IR remotes of the H110 (`ir.remote`) | Listed in the child list of the H110 next to its sub-GHz children; see [ir-hubs.md](ir-hubs.md); left to the hub by the integration and listed under `skipped` in the diagnostics | Not supported |
 | Presence sensors | KH100 1.7.5 lists `support_presence_sensor` 1; no presence child, category or member is known | Not supported; Unconfirmed |
 | Smoke sensors | No smoke sensor pairing with these hubs has been seen; by the naming pattern a `subg.trigger.` category would be expected | Not supported; Unconfirmed |
-| S110E | Unconfirmed: an S110E pairs with a hub and is listed as one of its children, but no control of it is known, not even an on/off control; its category, family and members are unknown. The hub's child list entry for an S110E would establish them. Until then it falls under the rule of the next row. | Not supported |
+| S110E | Not a child of a hub: a Wi-Fi switch module that joins the Wi-Fi network itself, is set up over Bluetooth and pairs with no hub (see [the wall switches of the catalogue](README.md#wall-switches)) | Not supported |
 | Any other `subg.` category | Must not break the hub. The integration makes it an accessory with the [entities common to every child](#entities-common-to-every-child) (availability, battery, signal, cloud connection, firmware, restart, unpair); its test data uses a `subg.trigger.smoke-sensor` entry of a made-up model T999 for this | Partially implemented |
 
 ## What the integration does today
@@ -1000,40 +1013,39 @@ Every child also has the [entities common to every child](#entities-common-to-ev
 ## Unconfirmed points
 
 - `bind_count` and `status_follow_edge`: meaning.
-- Renaming a child with `set_device_info` `{"nickname"}`, and
-  `device_reboot` on a child.
+- `device_reboot` on a child.
 - T100 sensitivity: read and write.
 - T300 `sensor_alarm`: `play_alarm`, `stop_alarm` and the alert volume.
-- T310 and T315: unit of `current_temp_exception` (tenths or degrees);
-  readers and writers of the comfort ranges; the names `tooHumid`,
-  `tooHot`, `tooCold`; whether the comfort alerts must be switched on in
-  the app for the log to hold them; any T315 display setting beyond the
-  unit.
+- T310 and T315: readers and writers of the comfort ranges; the names
+  `tooHumid`, `tooHot`, `tooCold`; whether the comfort alerts must be
+  switched on in the app for the log to hold them; any T315 display setting
+  beyond the unit.
 - S200B and S200D: the double-click setter (`set_double_click_info`
   expected).
 - S210 and S220: one list entry per gang or one for both; `led_off` values
-  and the `set_led_off` write; meaning of `original_device_id`; whether
+  and which of `set_led_off` and `set_device_info` writes it; meaning of
+  `original_device_id`; whether
   `at_low_battery` also exists on some firmware.
 - KE100: half-degree writes on 2.15.0 (`target_temp` or
-  `target_temp_float`); child lock method; set point range writes; summer
-  mode write method name; `set_temperature_correction` params; reads of
-  `window_open_detect`, `early_start`, `remove_scale`, `screen_setting`,
-  `night_mode` and `trv_multi_mode`; unit of `next_schedule_time`.
-- KE110: unit of `boost_temp`, meaning of `boost_remain_time` and
-  `hold_on_remain_time`, unit of `hold_on_time`, the boost and hold writes.
-- The sign of `current_temp_exception` and `current_humidity_exception`
-  below the comfort range, and the comfort event names other than
-  `tooDry`.
-- How a turn of an S200D dial is logged, and whether `start_id` is
-  inclusive when paging back.
-- The writes: S210 and S220 `set_led_off`; KE100 `min_control_temp` and
-  `max_control_temp` with the 5 to 30 °C and 41 to 86 °F bounds; the child
-  lock method; `set_temperature_unit` through an H200; `device_reboot`
-  relayed to a child.
+  `target_temp_float`); summer mode write method name;
+  `set_temperature_correction` params; reads of `window_open_detect`,
+  `early_start`, `remove_scale`, `screen_setting`, `night_mode` and
+  `trv_multi_mode`; unit of `next_schedule_time`; whether `temp_offset`
+  changes the heat demand; what `device_error` means.
+- KE110: unit of `boost_temp`, whether `boost_remain_time` and
+  `hold_on_remain_time` are the ends of a running boost or hold, unit of
+  `hold_on_time`, the boost and hold writes.
+- The sign of `current_humidity_exception` below the comfort range, and the
+  comfort event names other than `tooDry`.
+- T110 `is_open` on older firmware, and the T300 `in_alarm` during a leak
+  while its alarm is muted.
+- The writes: S210 and S220 `set_led_off` or `set_device_info` for the
+  LED; the 5 to 30 °C and 41 to 86 °F
+  bounds of the set point range; `set_temperature_unit` through an H200;
+  `device_reboot` relayed to a child.
 - KE100 `next_schedule_time` meaning; summer mode details.
-- Whether a child answers `get_auto_update_info`.
 - How soon a hub reports a child `offline`.
-- Presence sensors, smoke sensors and the S110E.
+- Presence sensors and smoke sensors.
 - Whether the H200 answers `get_temp_humidity_records`, `set_device_info`,
   `set_temperature_unit` and `get_trigger_logs` with `page_size` for its
   smart children as an H100 does.

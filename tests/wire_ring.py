@@ -5,12 +5,14 @@ receives the announcements of the doorbells. It takes the place of the
 datagram endpoints of the event loop for the ring port only, and hands any
 other endpoint, such as the ones of the discovery, to the endpoints it
 replaced. A test delivers a ring datagram from an address to the socket the
-listener opened.
+listener opened, which shares the port with the other listeners of the host
+wherever the system can.
 """
 
 import asyncio
 from collections.abc import Awaitable, Callable
 from functools import partial
+import socket
 from typing import Any, Final
 from unittest.mock import MagicMock
 
@@ -53,7 +55,10 @@ class RingWire:
         """Open an endpoint the way the event loop does."""
         if options.get("local_addr") != RING_ADDRESS:
             return await self._fallback(factory, **options)
-        assert options == {"local_addr": RING_ADDRESS}
+        assert options == {
+            "local_addr": RING_ADDRESS,
+            "reuse_port": hasattr(socket, "SO_REUSEPORT"),
+        }
         if self.error is not None:
             raise self.error
         protocol = factory()

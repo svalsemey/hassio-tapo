@@ -63,6 +63,7 @@ from .conftest import (
     REFUSED,
     advance,
     fixtures_to_set_up,
+    list_bare_addresses,
     setup_integration,
 )
 from .fake_device import SCAN_WAIT, UNKNOWN_METHOD, FakeCall, FakeDevice
@@ -144,9 +145,12 @@ FOUND: Final = {
 FIRST_DOORBELL: Final = "02-00-00-00-D2-25"
 SECOND_DOORBELL: Final = "02-00-00-00-D2-30"
 
+# Read of the ringtone settings a chime stores for one of its doorbells.
+RINGTONE_READ: Final = "get_chime_alarm_configure"
+
 # Ringtone settings the chime of the fixture stores for its second doorbell.
 SECOND_RINGTONE: Final = {
-    "type": "Doorbell Ring 2",
+    "type": "2",
     "volume": "8",
     "duration": 15,
     "on_off": 1,
@@ -266,7 +270,7 @@ def _ringtones(device: FakeDevice, settings: dict[str, JsonObject | None]) -> No
         """Answer the settings of the doorbell named in the request."""
         return settings.get(params["mac"])
 
-    device.set("get_chime_alarm_configure", answer)
+    device.set(RINGTONE_READ, answer)
 
 
 @pytest.mark.parametrize("fixture_name", fixtures_to_set_up())
@@ -689,14 +693,43 @@ async def test_restart_on_lost_session(
     fake_device: FakeDevice,
     camera_wire: PassthroughWire,
 ) -> None:
-    """Test a restart sent again, once, after the device forgot the session."""
+    """Test a restart sent again, once, after the device forgot the session.
+
+    The device ran nothing for a session it no longer knows, so the restart
+    gets one attempt of its own on a new session.
+    """
     camera_wire.expire()
+    granted = camera_wire.granted
 
     await _press(hass, RESTART)
 
     assert fake_device.writes() == [
         FakeCall("rebootDevice", {"system": {"reboot": "null"}})
     ]
+    assert camera_wire.granted == granted + 1
+
+
+async def test_restart_on_session_lost_twice(
+    hass: HomeAssistant,
+    init_integration: MockConfigEntry,
+    fake_device: FakeDevice,
+    camera_wire: PassthroughWire,
+) -> None:
+    """Test a restart refused for a lost session on both sessions.
+
+    The restart is sent on the session it was refused for and once more on a
+    new one, never a third time, and the refusal is raised translated.
+    """
+    dropped = (200, {"error_code": -40401})
+    camera_wire.fail(dropped, dropped)
+    sent = len(camera_wire.requests)
+
+    with pytest.raises(HomeAssistantError) as raised:
+        await _press(hass, RESTART)
+
+    assert raised.value.translation_key == "method_refused"
+    assert len(camera_wire.requests) == sent + 2
+    assert not fake_device.writes()
 
 
 async def test_restart_refused(
@@ -790,12 +823,72 @@ async def test_play_chime(
             "play_alarm",
             {
                 "alarm_duration": 10,
-                "alarm_type": "Doorbell Ring 1",
+                "alarm_type": "1",
                 "alarm_volume": "5",
             },
         )
     ]
     assert hass.states.get(PLAY_CHIME).state != STATE_UNKNOWN
+
+
+@pytest.mark.parametrize("fixture_name", ["chime_d100c_shared"])
+async def test_play_chime_of_an_address_without_separators(
+    hass: HomeAssistant, mock_config_entry: MockConfigEntry, fake_device: FakeDevice
+) -> None:
+    """Test a chime that lists its doorbell by an address without separators.
+
+    Its ringtone is read with the address as listed, and played with the
+    numbered tone the chime stores for it.
+    """
+    list_bare_addresses(fake_device)
+    await setup_integration(hass, mock_config_entry)
+
+    await _press(hass, "button.kitchen_chime_play_chime")
+
+    assert {call.params["mac"] for call in fake_device.requests(RINGTONE_READ)} == {
+        "02000000D225"
+    }
+    assert fake_device.writes() == [
+        FakeCall(
+            "play_alarm",
+            {"alarm_duration": 10, "alarm_type": "3", "alarm_volume": "5"},
+        )
+    ]
+
+
+@pytest.mark.parametrize("fixture_name", ["chime_d100c"])
+@pytest.mark.parametrize(
+    ("tone", "played"),
+    [
+        pytest.param(3, "3", id="whole_number"),
+        pytest.param(True, "2", id="boolean"),
+        pytest.param(3.0, "2", id="fraction"),
+    ],
+)
+async def test_play_chime_of_a_tone_as_number(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    fake_device: FakeDevice,
+    tone: object,
+    played: str,
+) -> None:
+    """Test a chime that stores the tone of its first doorbell as a number.
+
+    A whole number is a tone, played as text; a boolean or a number with a
+    fraction is none, which leaves the ringtone of the next doorbell.
+    """
+    _ringtones(
+        fake_device,
+        {
+            FIRST_DOORBELL: {"type": tone, "volume": "5", "duration": 10, "on_off": 1},
+            SECOND_DOORBELL: SECOND_RINGTONE,
+        },
+    )
+    await setup_integration(hass, mock_config_entry)
+
+    await _press(hass, PLAY_CHIME)
+
+    assert [call.params["alarm_type"] for call in fake_device.writes()] == [played]
 
 
 @pytest.mark.parametrize("fixture_name", ["chime_d100c"])
@@ -828,7 +921,7 @@ async def test_play_chime_of_next_doorbell(
             "play_alarm",
             {
                 "alarm_duration": 15,
-                "alarm_type": "Doorbell Ring 2",
+                "alarm_type": "2",
                 "alarm_volume": "8",
             },
         )
@@ -854,7 +947,7 @@ async def test_play_chime_needs_ringtone(
     _ringtones(
         fake_device,
         {
-            FIRST_DOORBELL: {"type": "Doorbell Ring 1", "volume": "5", "on_off": 1},
+            FIRST_DOORBELL: {"type": "1", "volume": "5", "on_off": 1},
             SECOND_DOORBELL: SECOND_RINGTONE | {"duration": "15"},
         },
     )
@@ -886,7 +979,7 @@ async def test_play_chime_parameters(
     await hass.services.async_call(
         SELECT_DOMAIN,
         SERVICE_SELECT_OPTION,
-        {ATTR_ENTITY_ID: RING_TONE, ATTR_OPTION: "Phone Ring"},
+        {ATTR_ENTITY_ID: RING_TONE, ATTR_OPTION: "4"},
         blocking=True,
     )
     await _set_number(hass, "number.hallway_chime_ring_volume", 3)
@@ -898,13 +991,13 @@ async def test_play_chime_parameters(
             "play_alarm",
             {
                 "alarm_duration": 10,
-                "alarm_type": "Doorbell Ring 1",
+                "alarm_type": "1",
                 "alarm_volume": "5",
             },
         ),
         FakeCall(
             "play_alarm",
-            {"alarm_duration": 20, "alarm_type": "Phone Ring", "alarm_volume": "3"},
+            {"alarm_duration": 20, "alarm_type": "4", "alarm_volume": "3"},
         ),
     ]
 
@@ -927,7 +1020,7 @@ async def test_play_chime_parameters_disabled(
     await hass.services.async_call(
         SELECT_DOMAIN,
         SERVICE_SELECT_OPTION,
-        {ATTR_ENTITY_ID: RING_TONE, ATTR_OPTION: "Phone Ring"},
+        {ATTR_ENTITY_ID: RING_TONE, ATTR_OPTION: "4"},
         blocking=True,
     )
     await _set_number(hass, "number.hallway_chime_ring_volume", 3)
@@ -945,7 +1038,7 @@ async def test_play_chime_parameters_disabled(
             "play_alarm",
             {
                 "alarm_duration": 20,
-                "alarm_type": "Doorbell Ring 1",
+                "alarm_type": "1",
                 "alarm_volume": "5",
             },
         )
@@ -1183,9 +1276,9 @@ async def test_pair(
     """Test that a hub pairs the devices it finds, which appear without a reload.
 
     The search runs in the background: the press returns at once. The hub
-    is read every three seconds until it reports the search over, the
-    device found is sent back as the hub listed it, and the number of
-    devices paired is logged, never their identifiers.
+    is read every three seconds until it reports the search over, its last
+    answer is sent back with the device found as the hub listed it, and the
+    number of devices paired is logged, never their identifiers.
     """
     caplog.set_level(logging.INFO, logger=BUTTON_LOGGER)
     fake_device.offer(_offered())
@@ -1197,7 +1290,14 @@ async def test_pair(
 
     assert _written(fake_device, before) == [
         FakeCall("begin_scanning_child_device", None),
-        FakeCall("add_child_device_list", {"child_device_list": [FOUND]}),
+        FakeCall(
+            "add_child_device_list",
+            {
+                "scan_status": "idle",
+                "scan_wait_time": SCAN_WAIT,
+                "child_device_list": [FOUND],
+            },
+        ),
     ]
     assert scan_pause == [3.0] * -(-SCAN_WAIT // 3)
     assert _button_logs(caplog) == [

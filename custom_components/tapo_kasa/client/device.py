@@ -32,10 +32,13 @@ A refused read keeps its previous result in the snapshot and is held back
 for a while that grows with each refusal in a row. After enough of them the
 read is given up: its result leaves the snapshot, and it is only tried again
 after an hour, then after twice as long at each new refusal, up to a day,
-whether or not it is wanted when it never answered. A new firmware version
-or a new list of components starts every read over, since either can bring
-back what the device refused or left out of an answer: each read is sent
-again until it answers once, wanted or not.
+whether or not it is wanted when it never answered. A read with a second
+form of its parameters goes in the other form after each refusal, and an
+answer with nothing in it counts as a refusal of such a read: the read keeps
+the form the device last answered. A new firmware version or a new list of
+components starts every read over, from its first form, since either can
+bring back what the device refused or left out of an answer: each read is
+sent again until it answers once, wanted or not.
 
 Results are tidied before they are stored. Older firmware decorates its
 sections with members whose name starts with a dot, which carry no state, and
@@ -371,9 +374,18 @@ _MAC_TEXT: Final = 17
 _KEY_CHILD_COMPONENTS: Final = "child_component_list"
 _KEY_COMPONENT_LIST: Final = "component_list"
 
-# Components and identity members that only a battery powered device has.
+# Components and identity members that only a device with a battery has.
 _BATTERY_COMPONENTS: Final = frozenset({"battery", "battery_detect"})
 _BATTERY_MEMBERS: Final = frozenset({BATTERY_PERCENT, BATTERY_PERCENTAGE, LOW_BATTERY})
+
+# Identity members that tell how a device is powered, the value of the first
+# for a device that runs on its battery, and the word by which a hybrid
+# doorbell kept awake on its wiring tells so in either of them, as in
+# W-ALWAYS-ON or WIRED_ALWAYS_ON, whatever battery it reports.
+_POWER: Final = "power"
+_POWER_MODE: Final = "power_mode"
+_ON_BATTERY: Final = "BATTERY"
+_ALWAYS_ON: Final = "ALWAYS"
 
 # Methods that move the pan and tilt motor, which the device refuses while a
 # patrol is running.
@@ -712,6 +724,26 @@ def device_kind(device_type: str, dialect: TapoKasaDialect) -> TapoKasaDeviceKin
     )
 
 
+def _battery_powered(data: JsonObject, components: Mapping[str, int]) -> bool:
+    """Tell whether a device runs on its battery, from its identity and components.
+
+    A device with a battery component or a battery reading runs on it, and
+    so does one whose power member says so, unless a power member tells
+    that it is kept awake on its wiring: a hybrid doorbell wired that way
+    streams and is read as often as a mains powered device, while it still
+    reports the level of its battery.
+    """
+    powers = {
+        member: (as_text(data.get(member)) or "").upper()
+        for member in (_POWER, _POWER_MODE)
+    }
+    return not any(_ALWAYS_ON in power for power in powers.values()) and (
+        not _BATTERY_COMPONENTS.isdisjoint(components)
+        or not _BATTERY_MEMBERS.isdisjoint(data)
+        or powers[_POWER] == _ON_BATTERY
+    )
+
+
 def _info(
     data: JsonObject,
     dialect: TapoKasaDialect,
@@ -751,9 +783,7 @@ def _info(
         sw_version=_firmware(data),
         parent_id=parent_id,
         category=category,
-        battery_powered=not _BATTERY_COMPONENTS.isdisjoint(components)
-        or not _BATTERY_MEMBERS.isdisjoint(data)
-        or str(data.get("power")).upper() == "BATTERY",
+        battery_powered=_battery_powered(data, components),
         components=components,
     )
 
@@ -796,6 +826,14 @@ def _normalise(value: Any) -> Any:
         if not key.startswith(".")
         for per_lens in (key.endswith(LENS_SUFFIX) and isinstance(item, dict),)
     }
+
+
+def _hollow(value: object) -> bool:
+    """Tell whether an answer holds nothing: an object of such objects, at any depth.
+
+    A list, even empty, and any other value are something the device said.
+    """
+    return isinstance(value, dict) and all(map(_hollow, value.values()))
 
 
 def _applies(query: TapoKasaQuery, info: TapoKasaDeviceInfo) -> bool:
@@ -896,6 +934,12 @@ class TapoKasaDevice:
         self._answered: set[TapoKasaQuery] = set()
         self._failures: Counter[TapoKasaQuery] = Counter()
         self._due: dict[TapoKasaQuery, float] = {}
+        # Reads with a second form of their parameters sent in that form.
+        self._second_form: set[TapoKasaQuery] = set()
+        # Hub only: the latest answer of a pairing search that held the list
+        # of the devices found, without that list, which a SMART hub takes
+        # back with the devices to pair.
+        self._scan_answer: JsonObject = {}
         self._install_until = 0.0
         self._started = False
         # Hub only: components of each child; children the latest reads of
@@ -931,12 +975,12 @@ class TapoKasaDevice:
 
         New components select the reads again, dropping the results of those
         that no longer apply. A new firmware version or new components clear
-        the refusals counted so far, forget which reads answered and end the
-        installation followed, since either can bring back a read the device
-        refused or a member a read left out: every read is sent again until
-        it answers once, whether or not it is wanted, the list of the cameras
-        a hub lists apart from its child list included, even when the hub
-        refused it for good.
+        the refusals counted so far, forget which reads answered and in which
+        form, and end the installation followed, since either can bring back
+        a read the device refused or a member a read left out: every read is
+        sent again, in its first form, until it answers once, whether or not
+        it is wanted, the list of the cameras a hub lists apart from its
+        child list included, even when the hub refused it for good.
         """
         previous, self._info = self._info, info
         if info.components != previous.components:
@@ -952,6 +996,7 @@ class TapoKasaDevice:
                 self._due.pop(query, None)
             self._failures.clear()
             self._answered.clear()
+            self._second_form.clear()
             self._install_until = 0.0
             self._general_refused = False
 
@@ -1262,7 +1307,7 @@ class TapoKasaDevice:
         """
         if self.general:
             raise TapoKasaMethodError(method=query.method)
-        request = TapoKasaRequest(method=query.method, params=query.params)
+        request = TapoKasaRequest(method=query.method, params=self._params(query))
         result = await self.protocol.async_call(
             request.method,
             request.params,
@@ -1334,6 +1379,7 @@ class TapoKasaDevice:
         async_scan_children to follow the search.
         """
         categories = await self._async_scan_categories()
+        self._scan_answer = {}
         await self._async_action(scan_start(self.info.dialect, categories))
         return categories
 
@@ -1350,7 +1396,9 @@ class TapoKasaDevice:
         once, as the hub listed it last, which is how async_add_children
         sends it back, unless its identifier is malformed. Only the first
         devices found are kept, as many as a hub may pair, so that no answer
-        can make the client keep or send back any number of them.
+        can make the client keep or send back any number of them. The latest
+        answer that holds the list is kept as well, without the list, for
+        async_add_children to send back to a SMART hub.
         """
         dialect = self.info.dialect
         started = monotonic()
@@ -1359,6 +1407,10 @@ class TapoKasaDevice:
         while True:
             await sleep(_SCAN_POLL)
             result = await self._async_action(scan_poll(dialect, categories))
+            if isinstance(result.get(CHILD_LIST_KEY), list):
+                self._scan_answer = {
+                    key: value for key, value in result.items() if key != CHILD_LIST_KEY
+                }
             found = dict(
                 islice(
                     (
@@ -1383,11 +1435,14 @@ class TapoKasaDevice:
     async def async_add_children(self, found: Sequence[JsonObject]) -> None:
         """Make a hub pair devices its search found, sending nothing for none.
 
-        The hub lists them once paired: the next read of the child list adds
-        them.
+        A SMART hub gets them back in the latest answer of the search that
+        listed what it found, empty when no search here got one. The hub
+        lists them once paired: the next read of the child list adds them.
         """
         if found:
-            await self._async_action(scan_add(self.info.dialect, found))
+            await self._async_action(
+                scan_add(self.info.dialect, found, self._scan_answer)
+            )
 
     async def async_remove_child(self, device_id: str) -> None:
         """Make a hub forget a paired device.
@@ -1663,10 +1718,14 @@ class TapoKasaDevice:
         """Store the answers of reads and count each read towards its hold.
 
         A read answered for at least one of its requests counts as answered.
+        A read with a second form of its parameters that is not answered
+        goes in its other form next time.
         """
         answered = self._store(sent, outcomes)
         for query in dict.fromkeys(query for query, _ in sent):
             self._record(query, query in answered, now)
+            if query.fallback_params is not None and query not in answered:
+                self._second_form.symmetric_difference_update({query})
 
     def _store(
         self,
@@ -1676,11 +1735,15 @@ class TapoKasaDevice:
         """Store the answers of reads and return the reads answered at least once.
 
         The ringtone settings of a chime are filed by doorbell, those of a
-        doorbell whose request was refused keeping their previous value.
+        doorbell whose request was refused keeping their previous value. An
+        answer with nothing in it, to a read with a second form of its
+        parameters, is no answer: the read keeps its previous result.
         """
         answered: set[TapoKasaQuery] = set()
         for (query, request), outcome in zip(sent, outcomes, strict=True):
-            if isinstance(outcome, TapoKasaDeviceError):
+            if isinstance(outcome, TapoKasaDeviceError) or (
+                query.fallback_params is not None and _hollow(outcome)
+            ):
                 continue
             answered.add(query)
             self._values[query.key] = (
@@ -1718,19 +1781,24 @@ class TapoKasaDevice:
 
         The ringtone settings of a chime take one request per paired
         doorbell, and none without a doorbell. Any other read takes one
-        request, which names the lenses when the camera has several and
-        answers the read once per lens.
+        request, in the form the device takes, which names the lenses when
+        the camera has several and answers the read once per lens.
         """
         if query is CHIME_ALARMS:
             return [{MAC_ADDRESS: mac} for mac in self._macs]
-        if len(self.lenses) < 2 or query not in LENS_QUERIES or not query.params:
-            return [query.params]
+        params = self._params(query)
+        if len(self.lenses) < 2 or query not in LENS_QUERIES or not params:
+            return [params]
         return [
             {
                 module: as_object(selector) | {LENS_KEY: [*self.lenses]}
-                for module, selector in query.params.items()
+                for module, selector in params.items()
             }
         ]
+
+    def _params(self, query: TapoKasaQuery) -> JsonObject | None:
+        """Return the parameters of a read in the form it is sent in now."""
+        return query.fallback_params if query in self._second_form else query.params
 
     def _alarm_owner(self, request: TapoKasaRequest, result: JsonObject) -> str:
         """Return the listed MAC address the ringtone settings of an answer belong to.
@@ -2140,7 +2208,7 @@ class TapoKasaDevice:
         return child
 
     async def _async_scan_categories(self) -> tuple[str, ...]:
-        """Return the categories a hub can pair.
+        """Return the categories a hub can pair, as its search takes them.
 
         A hub that does not tell them gets the default set of its vocabulary.
         """
@@ -2149,7 +2217,8 @@ class TapoKasaDevice:
                 if categories := scan_categories(
                     await self._async_action(
                         TapoKasaRequest(method=query.method, params=query.params)
-                    )
+                    ),
+                    self.info.dialect,
                 ):
                     return categories
             except TapoKasaAuthError:

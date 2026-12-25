@@ -35,8 +35,11 @@ device reports a detection once per lens and per rule. Most detections are
 reported with their end. The ones that are instantaneous by nature, a line
 crossed or a package, are turned off after a delay unless the device reports
 their end first, and the state the device resends at each subscription or
-renewal never counts as a new one. A detection sensor is unavailable while
-the subscription does not work, and its detections are forgotten meanwhile,
+renewal never counts as a new one. The end of a vehicle or a pet is never
+reported by some firmware: those sensors turn off once a minute has passed
+since the last detection without any end, which is logged, unless the
+device reports the end first. A detection sensor is unavailable while the
+subscription does not work, and its detections are forgotten meanwhile,
 since the device sends them again with the next subscription, before the
 sensor is available again.
 
@@ -101,6 +104,11 @@ PARALLEL_UPDATES = 0
 # Time a detection the device reports without its end stays on, extended by
 # each new detection.
 _PULSE: Final = timedelta(seconds=30)
+
+# Time a detection whose end some firmware never reports stays on after the
+# last detection without any end, longer than a vehicle or a pet usually
+# stays in view.
+_SAFETY_END: Final = timedelta(seconds=60)
 
 # Properties of one detection a sensor keeps while they detect, far more than
 # the lenses and rules of a camera: the source items of a message come from
@@ -206,10 +214,13 @@ class TapoKasaDetectionEntityDescription(TapoKasaBinarySensorEntityDescription):
     The key is the value of the detection in the topic table of the client. The
     read and the component tell whether the device supports the detection.
     With an off delay, the detection is instantaneous: the sensor turns off
-    once the delay has passed since the last detection.
+    once the delay has passed since the last detection. With an end timeout,
+    the end of the detection may never come: the sensor turns off once the
+    timeout has passed since the last detection without any end.
     """
 
     off_delay: timedelta | None = None
+    end_timeout: timedelta | None = None
 
 
 # Binary sensors polled with the device, each created when the device
@@ -407,12 +418,14 @@ DETECTIONS: Final = (
         translation_key="vehicle",
         device_class=BinarySensorDeviceClass.MOTION,
         query=catalog.VEHICLE_DETECTION,
+        end_timeout=_SAFETY_END,
     ),
     TapoKasaDetectionEntityDescription(
         key="pet",
         translation_key="pet",
         device_class=BinarySensorDeviceClass.MOTION,
         query=catalog.PET_DETECTION,
+        end_timeout=_SAFETY_END,
     ),
     TapoKasaDetectionEntityDescription(
         key="line_crossing",
@@ -518,18 +531,18 @@ class TapoKasaDetectionBinarySensor(TapoKasaEntity, BinarySensorEntity):
     def _async_handle_update(self, update: TapoKasaDetectionUpdate) -> None:
         """Apply what one message tells about the detection.
 
-        A detection without a reported end turns on at each new detection,
-        which restarts its delay, and the state resent at a subscription or a
-        renewal does not turn it on.
+        An instantaneous detection turns on at each new detection, which
+        restarts its delay, and the state resent at a subscription or a
+        renewal does not turn it on. A detection whose end may never come
+        restarts its timeout at each detection, the resent state included.
         """
-        if (delay := self.entity_description.off_delay) is None or not (
-            update.detected
-        ):
-            self._async_record(update)
-        elif update.initial:
+        description = self.entity_description
+        if update.detected and update.resent and description.off_delay is not None:
             return
-        else:
-            self._async_record(update)
+        self._async_record(update)
+        if update.detected and (
+            delay := description.off_delay or description.end_timeout
+        ):
             self._async_cancel_clear()
             self._clear_later = async_call_later(
                 self.hass, delay, HassJob(self._async_clear, cancel_on_shutdown=True)
@@ -569,8 +582,18 @@ class TapoKasaDetectionBinarySensor(TapoKasaEntity, BinarySensorEntity):
 
     @callback
     def _async_clear(self, _now: datetime) -> None:
-        """Turn the detection off once its delay has passed."""
+        """Turn the detection off once its delay or its timeout has passed.
+
+        A detection ended by its timeout is logged, since the device did not
+        report the end.
+        """
         self._clear_later = None
+        if self.entity_description.off_delay is None:
+            _LOGGER.debug(
+                "%s reported no end of detection %s, turning it off",
+                self.coordinator.name,
+                self.entity_description.key,
+            )
         self._detecting.clear()
         self._async_publish()
 

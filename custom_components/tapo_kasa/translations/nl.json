@@ -528,6 +528,9 @@
             "state": {
               "ring": "Aanbellen"
             }
+          },
+          "alarm_time": {
+            "name": "Tijdstip van aanbellen"
           }
         }
       },
@@ -848,6 +851,9 @@
     "media_player_removed": {
       "message": "De speaker is verwijderd voordat de media begon te spelen"
     },
+    "media_player_busy": {
+      "message": "Het apparaat is bezig met andere streams en kan niet afspelen via zijn speaker, probeer het later opnieuw"
+    },
     "camera_account_refused": {
       "message": "Het apparaat heeft het camera-account geweigerd, controleer het in de Tapo-app en configureer de vermelding opnieuw"
     },
@@ -901,6 +907,9 @@
     },
     "remove_listed_camera": {
       "message": "De hub {hub} vermeldt het apparaat {device} nog: verwijder het in de Tapo-app van de hub, daarna verdwijnt het vanzelf uit Home Assistant of kan het worden verwijderd"
+    },
+    "quick_response_unknown": {
+      "message": "Het snelle antwoord bestaat niet meer op de deurbel"
     }
   },
   "config": {

@@ -59,10 +59,10 @@ settings in use:
 Hubs answer `getAlertConfig` with an empty object and have no camera alarm.
 Each source is written its own way (see [Writing the settings](#writing-the-settings)).
 
-Example answer of the flat read (C420 through a hub):
+Example answer of the flat read (C420 through a hub, firmware 1.2.17):
 
 ```json
-{"enabled": "off", "alarm_mode": ["siren", "light"], "light_type": "0", "siren_type": "Alarm 1", "siren_duration": 30, "siren_volume": "5"}
+{"enabled": "off", "alarm_mode": ["siren"], "siren_type": "Siren", "light_type": "flicker", "siren_volume": "normal", "siren_duration": 5}
 ```
 
 Example answer of the section read with capabilities (values as read on
@@ -81,8 +81,8 @@ The integration reads all four (`ALARM_CONFIG`, `ALERT_CONFIG`,
 the first that answers, in the order of `ALARM_SOURCES` (`_alarm` in
 `custom_components/tapo_kasa/select.py`). The flat read counts only when it
 lists the functions (`alarm_mode` is a list); a section counts as soon as it
-is answered. The fourth read is not sent to cameras paired with a hub, which
-answer the flat read. A read the firmware refuses is held back and dropped
+is answered. The last three reads are not sent to cameras paired with a
+hub, which answer the flat read. A read the firmware refuses is held back and dropped
 after 10 refusals (`custom_components/tapo_kasa/client/device.py`).
 
 ## Settings
@@ -108,10 +108,10 @@ multi-lens camera has a second section.
 |---|---|---|
 | `enabled` | `on`, `off` | The automatic alarm is on |
 | `alarm_mode` | List of `siren` and `light` | Functions the alarm plays; the sound function is named `siren` |
-| `siren_type` | A name of `siren_type_list` (`"Alarm 1"` seen) | Sound played |
-| `siren_volume` | Number as text (`"5"` seen) | Volume of the siren. Unconfirmed: its range (1 to 10 is the most likely) |
-| `siren_duration` | Integer seconds (`30` seen) | Duration of an alarm. Unconfirmed: its range |
-| `light_type` | `"0"`, `"1"` | Kind of light |
+| `siren_type` | A name of `siren_type_list` (`"Siren"` seen) | Sound played |
+| `siren_volume` | Word (`"normal"` seen) | Volume of the siren: the C420 behind a hub reports a word on firmware 1.2.17 and 1.4.2. Unconfirmed: the other words (the section uses `low`, `normal`, `high`) and whether some firmware sends a number |
+| `siren_duration` | Integer seconds (`5` seen on the C420 behind a hub) | Duration of an alarm. Unconfirmed: its range |
+| `light_type` | A name of `light_type_list` (`"flicker"` seen) | Kind of light, see [Light](#light) |
 
 Some firmware names the volume and the duration `alarm_volume` and
 `alarm_duration` in the flat settings; the integration reads either name
@@ -161,12 +161,13 @@ settings are written member by member (`_alarm_write` in
 resets the members a partial section write leaves out (a write of
 `enabled` alone followed by a read would tell).
 
-A write of the alarm settings of a C420 through its hub was refused with
-error 66507 when it was wrapped in `msg_alarm` and named the sound function
-`sound`; the camera reports its functions flat, with the word `siren`.
-Unconfirmed: which of the two caused the refusal. The integration keeps the
-word of the device (`siren`) and wraps the flat write in `msg_alarm`; a write
-test on a hub child would settle whether the wrapper is accepted.
+A write of the alarm settings of a C420 through its hub (firmware 1.4.2) is
+refused with error 66507 when it is wrapped in `msg_alarm` and names the
+sound function `sound`; the camera reports its functions flat, with the word
+`siren`. The refusal comes from the word: the same write wrapped in
+`msg_alarm` that names the function `siren` is accepted. The integration
+keeps the word of the device (`siren`) and wraps the flat write in
+`msg_alarm`.
 
 With the privacy mode on, the alarm is refused with -64324 (see
 [Manual start and stop](#manual-start-and-stop)).
@@ -231,8 +232,8 @@ The flat settings name the sound instead of coding it:
 
 | Direction | Method | Parameters | Answer |
 |---|---|---|---|
-| Read | `getSirenTypeList` | `{"msg_alarm": {}}` | Flat `siren_type_list`, such as `["Alarm 1", "Alarm 2", "Alarm 3"]` |
-| Write | `setAlarmConfig` | `{"msg_alarm": {"siren_type": "Alarm 2"}}` | |
+| Read | `getSirenTypeList` | `{"msg_alarm": {}}` | Flat `siren_type_list`, such as `["Siren", "Tone", "Red Alert"]` (C420 through a hub, firmware 1.2.17) |
+| Write | `setAlarmConfig` | `{"msg_alarm": {"siren_type": "Tone"}}` | |
 
 ### Sounds recorded by the user
 
@@ -275,22 +276,23 @@ sound and the upload of user sounds are **Not implemented**.
 | Source | Member | Values |
 |---|---|---|
 | Section | `alarm_volume` | `low`, `normal`, `high`, when `alarm_volume_support` is `"1"` |
-| Flat | `siren_volume` (or `alarm_volume`) | Number as text (`"5"` seen) |
+| Flat | `siren_volume` (or `alarm_volume`) | Word (`"normal"` seen on the C420 behind a hub) |
 
 **Integration.** The `siren_volume` number, a slider from 1 to 10
 (`_alarm_numbers` in `custom_components/tapo_kasa/number.py`), reads a word
 as 1 (`low`), 5 (`normal`) or 10 (`high`) (`_ALARM_VOLUME_WORDS`) and writes
 it back as a word: up to 3 `low`, up to 7 `normal`, above `high`
-(`_alarm_volume_wire`). A flat volume is written as a number in the JSON type
-read. The section entity exists only while no flat volume is reported and
-the capability is not `"0"` (`_alert_applies`). Status: **Implemented**.
+(`_alarm_volume_wire`). A volume read as a number is written as a number in
+the JSON type read. The section entity exists only while no flat volume is
+reported and the capability is not `"0"` (`_alert_applies`). Status:
+**Implemented**.
 
 ## Duration
 
 | Source | Member | Values |
 |---|---|---|
 | Section | `alarm_duration` | Seconds as text, `"0"` in every reading, when `alarm_duration_support` is `"1"` |
-| Flat | `siren_duration` (or `alarm_duration`) | Integer seconds (`30` seen) |
+| Flat | `siren_duration` (or `alarm_duration`) | Integer seconds (`5` seen on the C420 behind a hub) |
 
 **Integration.** The `siren_duration` number, a box in seconds: 1 to 300 for
 flat settings, 0 to 300 for the section, where 0 is the value the cameras
@@ -301,15 +303,19 @@ accepts.
 
 ## Light
 
-The kind of light is `light_type`, `"0"` or `"1"`. Some devices list their
+The kind of light is `light_type`: a code in the section, `"0"` or `"1"`,
+and a name of `light_type_list` in the flat settings. Some devices list their
 kinds:
 
 | Direction | Method | Parameters | Answer |
 |---|---|---|---|
-| Read | `getLightTypeList` | `{"msg_alarm": {}}` | Flat `light_type_list`, such as `["flicker"]` (D230 through a hub) |
+| Read | `getLightTypeList` | `{"msg_alarm": {}}` | Flat `light_type_list`, such as `["flicker"]` (D230 and C420 through a hub) |
 
-Unconfirmed: the meaning of the codes (`"0"` for a flickering light is the
-most likely) and whether a code indexes `light_type_list`.
+In the flat settings of the C420 behind a hub, `light_type` is the word
+`"flicker"`, the only item of its `light_type_list`. Unconfirmed: the
+meaning of the codes `"0"` and `"1"` of the section (`"1"` on most models,
+`"0"` on the C101 and the C325WB with 1.4.4) and whether a code indexes
+`light_type_list`.
 
 **Integration.** The kind of light is kept as read when the section is
 written, and is neither shown nor changed: **Not implemented**.
@@ -340,20 +346,23 @@ The automatic alarm sounds only within its schedule.
 | Read | `getAlertPlan` | `{"msg_alarm_plan": {"name": "chn1_msg_alarm_plan"}}` | `msg_alarm_plan.chn1_msg_alarm_plan` |
 | Read | `getAlarmPlan` | `{"msg_alarm_plan": {}}` | Flat form of battery devices and hub children |
 
-The C100, C101, C110, C200, C210, C220, C225, C325WB, C460, C520WS, C720,
-D130, TC40, TC65, TC70 and TD21 answer `getAlertPlan`, the battery devices
-C460 and TD21 included; no answer of the D230 behind its hub is known. The
+The C100, C101, C110, C200, C210, C220, C225, C320WS hardware 2.0, C325WB,
+C460, C520WS, C720, D130, TC40, TC65, TC70 and TD21 answer `getAlertPlan`,
+the battery devices C460 and TD21 included; no answer of the D230 behind its hub is known. The
 read does not depend on the `alert` component: the D130 and the TD21 answer
 it without announcing that component.
 
 The section holds `enabled` (`on`, `off`) and `alarm_plan_1`, a text
 `"HHMM-HHMM,<days>"`: a start and an end time (`"0000-0000"` for the whole
 day, `"1800-0700"` for a night that runs past midnight) and a mask of the
-days (`127` for every day). Unconfirmed: the order of the day bits (bit 0
-for Sunday or for Monday), whether `alarm_plan_2` and more exist for several
-periods, the write method (`setAlertPlan` is the most likely), and the shape
-of the flat `getAlarmPlan` answer; a capture of the Tapo app saving a
-schedule would confirm them.
+days (`127` for every day), such as
+`{"chn1_msg_alarm_plan": {"alarm_plan_1": "0000-0000,127", "enabled": "off"}}`.
+The flat `getAlarmPlan` answer of the C420 behind a hub is
+`{"enabled": "off", "alarm_plan": "0000-0000,127"}`, with the period under
+`alarm_plan` instead of `alarm_plan_1`. Unconfirmed: the order of the day
+bits (bit 0 for Sunday or for Monday), whether `alarm_plan_2` and more exist
+for several periods, and the write method (`setAlertPlan` is the most
+likely); a capture of the Tapo app saving a schedule would confirm them.
 
 **Integration.** The schedule is neither read nor written: **Not
 implemented**.
@@ -376,6 +385,16 @@ C720 announces the component `manualAlarm` (version 1); other cameras accept
 the order without announcing it. Unconfirmed: the list of the models that
 accept it.
 
+Some firmware (TC46 with 1.1.10) takes the order under `manual_alarm`
+instead, `"stop"` stopping it:
+
+```json
+{"method": "do", "msg_alarm": {"manual_alarm": {"action": "start"}}}
+```
+
+The answer of a start is `{"timer": 30}`: the alarm stops by itself after
+about 30 seconds.
+
 The cameras that report the status of their alarm (see
 [Status](#status)), and the cameras paired with a hub, are switched by their
 status instead:
@@ -389,7 +408,7 @@ Known refusals:
 | Device | Firmware | Behaviour |
 |---|---|---|
 | Cameras paired with a hub | All | The hub relays no `do` order: the manual order has no effect; the status write works |
-| TC46 | 1.1.10 | Unconfirmed: refuses `manual_msg_alarm` with -40106 and accepts another form, under `msg_alarm.manual_alarm`, whose exact shape is not known; a capture of the Tapo app starting the alarm would confirm both |
+| TC46 | 1.1.10 | Refuses `manual_msg_alarm` with -40106 and takes `{"method": "do", "msg_alarm": {"manual_alarm": {"action": "start"}}}` (`"stop"` to stop), answered with `{"timer": 30}`: the alarm stops by itself after about 30 seconds. `setSirenStatus`, `getAlarmConfig`, `getSirenStatus` and `getSirenTypeList` are refused with -40210, while `getAlertConfig` without the capabilities answers |
 | C320WS | Some firmware | Unconfirmed: refuses the manual order, the status write and the sound preview (-40106, -40210), and the Tapo app has no manual siren for it; a diagnostics file and a capture of the Tapo app would confirm it |
 | Cameras with a privacy mode | All | With the privacy mode on, the alarm is refused with -64324 |
 
@@ -428,21 +447,34 @@ The siren of a camera or a doorbell takes no tone, volume or duration
 parameter (features `TURN_ON` and `TURN_OFF` only): they are settings of the
 device, which it would store as new values; they are shown by the
 `alarm_sound` select and the `siren_volume` and `siren_duration` numbers.
-Status: **Implemented**. Unconfirmed: the shape of the `manual_alarm` form,
-and whether a camera that does not know it answers with a refusal rather
-than taking it without sounding.
+
+A camera that does not report the status of its alarm, such as the TC46,
+shows an assumed state that follows the orders it took (`_async_follow_order`):
+
+- a start answered with a whole number of seconds from 1 to 6000 in
+  `timer` (`_LONGEST_TIMER`) shows the siren on for that time plus 1 second
+  (`_END_MARGIN`), then off;
+- a start answered without a usable `timer` shows an unknown state;
+- a stop after a start that told its time shows the siren off at once, and
+  a stop after any other start leaves the state unknown;
+- the state stays marked as assumed throughout.
+
+Status: **Implemented**. Unconfirmed: whether
+a camera that does not know the `manual_alarm` form answers with a refusal
+rather than taking it without sounding.
 
 ## Status
 
 | Direction | Method | Parameters | Answer |
 |---|---|---|---|
-| Read | `getSirenStatus` | `{"msg_alarm": {}}` | Flat `{"status": "off", "time_left": 0}` |
+| Read | `getSirenStatus` | `{"msg_alarm": {}}` | Flat `{"status": "off", "time_left": 0}`, or `{"status": "off"}` without `time_left` (C420 through a hub, firmware 1.2.17) |
 
 `status` is `off` while silent and anything else (`on`) while sounding;
 `time_left` is the number of seconds the alarm still sounds, 0 when silent.
 Cameras paired with a hub and some cameras answer it; the others report
 nothing while their alarm sounds. Unconfirmed: which mains powered models
-answer it.
+answer it, and whether a camera that leaves `time_left` out while silent
+reports it while its alarm sounds.
 
 **Integration.** The `siren` entity is on while `status` is not `off`
 (`TapoKasaSirenEntityDescription.sounding`). When the device does not report
@@ -499,8 +531,8 @@ keeps the ones answered.
 | C100 hardware 5.0 | 1.5.7 | Unconfirmed: `getLastAlarmInfo` with `msg_alarm` fails with -40210, while `getAlertConfig` works; a diagnostics file of that firmware would confirm it |
 | Some cameras | Various | `getAlarmConfig` fails with -40210 (the section reads hold the settings) |
 | C320WS | Some firmware | Unconfirmed: no manual alarm, see [Manual start and stop](#manual-start-and-stop) |
-| TC46 | 1.1.10 | Unconfirmed: the manual order is refused with -40106, see [Manual start and stop](#manual-start-and-stop) |
-| C420 through a hub | Various | Flat settings with the word `siren`. Unconfirmed: a write wrapped in `msg_alarm` with the word `sound` is refused with 66507; a write of each form would confirm it |
+| TC46 | 1.1.10 | The manual order `manual_msg_alarm` is refused with -40106 and `manual_alarm` works, see [Manual start and stop](#manual-start-and-stop) |
+| C420 through a hub | 1.2.17, 1.4.2 | Flat settings with the word `siren`, the volume as a word; a write wrapped in `msg_alarm` naming the function `sound` is refused with 66507 (1.4.2), the same write naming `siren` is accepted |
 | Hubs (H200, H500) | All | `getAlertConfig` answers an empty object |
 | Every section | All | `sound_alarm_enabled` and `light_alarm_enabled` read `on` whatever the mode; the order of `alarm_mode` is not stable |
 | Every section | All | `alarm_duration` reads `"0"` unless set |
@@ -514,7 +546,7 @@ entities have the `config` entity category; the platforms set
 
 | Entity | Platform | Translation key (English name) | Symbol | Status |
 |---|---|---|---|---|
-| Alarm on and off, manual start and stop | `siren` | `siren` (Siren) | Camera description of `CAMERA_SIRENS`, `TapoKasaCameraSiren`, `_async_order`, `_ORDERS` in `custom_components/tapo_kasa/siren.py` | Implemented; assumed state on devices that do not report their status; no tone, volume or duration parameter |
+| Alarm on and off, manual start and stop | `siren` | `siren` (Siren) | Camera description of `CAMERA_SIRENS`, `TapoKasaCameraSiren`, `_async_order`, `_ORDERS` in `custom_components/tapo_kasa/siren.py` | Implemented; assumed state on devices that do not report their status, on for the `timer` a start answers; no tone, volume or duration parameter |
 | Mode of the automatic alarm | `select` | `alarm_mode` (Alarm mode: Off, Sound, Light, Sound and light) | `alarm_mode` of `SELECTS`, `_alarm_mode_option`, `_alarm_mode_changes`, `_alarm_mode_choices` in `custom_components/tapo_kasa/select.py` | Implemented |
 | Sound | `select` | `alarm_sound` (Alarm sound; the options are the names the device lists, or Siren and Tone) | `alarm_sound` of `SELECTS`, `_alarm_sounds`, `_alarm_sound_option`, `_alarm_sound_choices` | Implemented |
 | Volume | `number` | `siren_volume` (Siren volume), slider 1 to 10 | Camera descriptions of `siren_volume` built by `_alarm_numbers` in `custom_components/tapo_kasa/number.py` | Implemented |
@@ -537,21 +569,20 @@ when the device reports the value it shows.
 
 - Which lamp flashes for the light function on each model; whether a manual
   start needs the automatic alarm to be on.
-- The meaning of an `alarm_duration` of 0, and the duration and volume
-  ranges each firmware accepts (flat `siren_volume`, `siren_duration`).
+- The meaning of an `alarm_duration` of 0, the duration and volume ranges
+  each firmware accepts, and the words of the flat `siren_volume` besides
+  `normal`.
 - Which models name the flat volume and duration `alarm_volume` and
   `alarm_duration`.
 - Whether a multi-lens camera has a second alarm section.
 - Whether the firmware resets the members a partial section write leaves out.
-- Whether the 66507 refusal of a hub child came from the `msg_alarm` wrapper
-  or from the word `sound`.
 - The codes of the listed sounds beyond the first, and the use of code `"2"`.
 - The shape of the `usr_def_audio` items and the upload of user sounds.
-- The meaning of `usr_def_audio_type`, of the `light_type` codes, and whether
-  a code indexes `light_type_list`.
+- The meaning of `usr_def_audio_type` and of the `light_type` codes of the
+  section, and whether a code indexes `light_type_list`.
 - Whether a camera without a light reports `alarm_func` as `["sound"]`.
 - The order of the day bits of the alarm plan, the existence of more than one
-  period, the write method, and the shape of the flat `getAlarmPlan` answer.
+  period, and the write method.
 - The models that accept the manual `do` order without the `manualAlarm`
-  component, and the shape of the `manual_alarm` form of the TC46.
+  component.
 - Which mains powered models answer `getSirenStatus`.

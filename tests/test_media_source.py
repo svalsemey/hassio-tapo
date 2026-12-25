@@ -32,6 +32,7 @@ from .conftest import (
     fixtures_to_set_up,
 )
 from .fake_device import LENSED_FIXTURES, FakeDevice
+from .wire_media import device_clock
 
 # Instant the tests run at: noon in UTC, 13:00 in Paris, where the simulated
 # devices are set, and 05:00 in the time zone of Home Assistant in tests.
@@ -79,7 +80,8 @@ def video(start: int, end: int, **extra: object) -> JsonObject:
 
 
 def record(device: FakeDevice) -> None:
-    """Give a simulated device two days of recordings."""
+    """Give a simulated device two days of recordings and a clock on time."""
+    device.set("getClockStatus", device_clock())
     device.set(
         "searchDateWithVideo",
         {
@@ -427,6 +429,49 @@ async def test_resolve_refused(
         await async_resolve_media(hass, media_id(hass, *parts), None)
     assert raised.value.translation_domain == DOMAIN
     assert raised.value.translation_key == translation_key
+
+
+@pytest.mark.parametrize("fixture_name", [DEFAULT_FIXTURE, HUB_FIXTURE])
+@pytest.mark.parametrize(
+    ("shift", "ended", "resolved"),
+    [(3600, 120, True), (-3600, 30, False)],
+    ids=["ahead", "behind"],
+)
+@pytest.mark.usefixtures("init_integration")
+async def test_resolve_by_the_device_clock(
+    hass: HomeAssistant,
+    fake_device: FakeDevice,
+    fixture_name: str,
+    shift: int,
+    ended: int,
+    resolved: bool,
+) -> None:
+    """Test that the end of a recording is read on the clock of its device.
+
+    A recording that ended two minutes ago on a clock an hour ahead is
+    resolved, and one still written on a clock an hour behind is refused,
+    whether the camera is reached directly or through its hub.
+    """
+    for device in (fake_device, *fake_device.children.values()):
+        device.set("getClockStatus", device_clock(shift))
+    end = int(NOW.timestamp() + shift) - ended
+    media = media_id(
+        hass,
+        ENTRY_ID,
+        ROOT if fixture_name == DEFAULT_FIXTURE else CHILD,
+        "20260310",
+        end - 60,
+        end,
+    )
+
+    if resolved:
+        assert (await async_resolve_media(hass, media, None)).url.endswith(
+            f"/{end - 60}/{end}.mp4"
+        )
+    else:
+        with pytest.raises(Unresolvable) as raised:
+            await async_resolve_media(hass, media, None)
+        assert raised.value.translation_key == "recordings_in_progress"
 
 
 @pytest.mark.parametrize(

@@ -15,7 +15,11 @@ What the schemes share lives in the base class: the address of the device,
 the lock that keeps the exchanges of a session in order, the login requests
 posted to the root of the device, which cameras take on their HTTPS port and
 SPAKE2+ devices of the SMART dialect on plain HTTP, and the guard every login
-of a scheme goes through.
+of a scheme goes through. So does the choice of the connections: every
+exchange of the camera dialect goes out on a connection of its own, closed
+once its answer is read, since camera hubs close a connection after each
+answer while they announce that they keep it, and the next request would be
+written on a connection already closed. The SMART dialect reuses them.
 
 Every refused login counts towards a lockout of the device, so the guard
 lets no login out once the credentials were refused, whether a login or the
@@ -91,6 +95,7 @@ from .models import (
     JsonObject,
     TapoKasaConnection,
     TapoKasaCredentials,
+    TapoKasaDialect,
     TapoKasaEncryption,
     as_object,
 )
@@ -360,7 +365,8 @@ class TapoKasaTransport(ABC):
     The HTTP session, the connection parameters, the credentials and the time
     limit of one exchange are kept for the subclasses as _session,
     _connection, _credentials and _timeout, next to the address of the device
-    as _authority and _origin and to the lock of its exchanges as _lock.
+    as _authority and _origin, to the lock of its exchanges as _lock and to
+    whether its exchanges may reuse a connection as _pooled.
     """
 
     def __init__(
@@ -383,6 +389,10 @@ class TapoKasaTransport(ABC):
             f":{connection.port}"
         )
         self._origin = f"{'https' if connection.https else 'http'}://{self._authority}"
+        # Camera hubs close the connection after each answer while they
+        # announce that they keep it, so no request of the camera dialect
+        # goes out on a connection that served another one.
+        self._pooled = connection.dialect is not TapoKasaDialect.CAMERA
         # The counters and the keys of a session only make sense in the order
         # the device receives the requests, and two logins at once would
         # cancel each other: a subclass holds the lock around each exchange.
@@ -470,7 +480,12 @@ class TapoKasaTransport(ABC):
     ) -> JsonObject:
         """Send one login request to the root of the device and return its reply."""
         return await async_login_request(
-            self._session, self._origin, params, headers=headers, timeout=self._timeout
+            self._session,
+            self._origin,
+            params,
+            headers=headers,
+            timeout=self._timeout,
+            pooled=self._pooled,
         )
 
 
@@ -481,6 +496,7 @@ async def async_login_request(
     *,
     headers: Mapping[str, str],
     timeout: float,
+    pooled: bool = True,
 ) -> JsonObject:
     """Send one login request to the root of a device and return its reply.
 
@@ -490,7 +506,9 @@ async def async_login_request(
     code or by its duration, which is remembered and raised as
     TapoKasaLockoutError as suspend returns it. Any other reply is returned
     as it is. The identification of a device sends its requests this way,
-    before any transport exists.
+    before any transport exists. Without pooled, the request goes out on a
+    connection of its own, closed once the reply is read, as a request of
+    the camera dialect does.
     """
     if (lockout := suspension(session, origin)) is not None:
         raise lockout
@@ -501,6 +519,7 @@ async def async_login_request(
             json={"method": METHOD_LOGIN, "params": params},
             headers=headers,
             timeout=timeout,
+            pooled=pooled,
         )
     ).json()
     if (lockout := lockout_of(reply)) is not None:

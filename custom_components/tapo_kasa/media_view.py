@@ -22,6 +22,13 @@ it, one of its cameras with a playback service. A file is only produced for
 a recording the device lists for that day, which also selects the day on
 the device, as a camera sends nothing of a day it was not asked about.
 
+A device lists a recording before it closes it, by times of its own clock,
+which may run ahead of or behind the clock of Home Assistant. A recording
+whose end, moved to the clock of Home Assistant by the offset of the device
+clock, is too recent may still be written, and is not converted: the offset
+is measured by a read of the device clock, kept for a few minutes, and taken
+as zero, once logged, from a device whose clock cannot be read.
+
 Converted files and thumbnails are kept in the cache folder of Home
 Assistant, per config entry, so that a recording played again is served at
 once, with support for range requests, without asking the device again.
@@ -87,6 +94,7 @@ from .client import (
 )
 from .const import DOMAIN
 from .coordinator import TapoKasaConfigEntry, TapoKasaCoordinator, TapoKasaDeviceMedia
+from .entity import unix_seconds
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -109,6 +117,11 @@ _CONTINUOUS_RECORDING: Final = 1
 # Seconds after its end during which a recording is taken to be still
 # written, since a device lists a recording before it closes it.
 _RECORDING_MARGIN: Final = 60
+
+# Seconds during which the offset of the clock of a device, once measured,
+# stands for it: a recording resolved for a player and then asked for by it
+# is judged on one read of the clock, which drifts by far less meanwhile.
+_OFFSET_LIFETIME: Final = 300
 
 # First day searched for recordings, earlier than any device.
 _FIRST_DAY: Final = date(2000, 1, 1)
@@ -252,9 +265,13 @@ def has_thumbnail(recording: TapoKasaRecording) -> bool:
     return recording.video_type not in {None, _CONTINUOUS_RECORDING}
 
 
-def recording_in_progress(end: int) -> bool:
-    """Tell whether a recording that ends at a Unix time may still be written."""
-    return end > dt_util.utcnow().timestamp() - _RECORDING_MARGIN
+def recording_in_progress(end: int, offset: float) -> bool:
+    """Tell whether a recording that ends at a Unix time of its device may be written.
+
+    The offset is the clock of the device minus the one of Home Assistant,
+    in seconds, which the end is moved back by.
+    """
+    return end - offset > dt_util.utcnow().timestamp() - _RECORDING_MARGIN
 
 
 @callback
@@ -577,6 +594,10 @@ class _DeviceState:
     day: date | None = None
     listing: dict[tuple[int, int], TapoKasaRecording] = field(default_factory=dict)
     listed_at: float = 0.0
+    # Clock of the device minus the one of Home Assistant, in seconds, None
+    # before it was measured, with the monotonic time of the measure.
+    offset: float | None = None
+    offset_at: float = 0.0
 
 
 class TapoKasaRecordingView(HomeAssistantView):
@@ -602,6 +623,8 @@ class TapoKasaRecordingView(HomeAssistantView):
         self._devices: defaultdict[tuple[str, str], _DeviceState] = defaultdict(
             _DeviceState
         )
+        # Entries whose device clock could not be read, which was logged.
+        self._offsetless: set[str] = set()
 
     async def get(
         self,
@@ -616,23 +639,26 @@ class TapoKasaRecordingView(HomeAssistantView):
         """Serve the MP4 file or the thumbnail of a recording.
 
         Unknown identifiers give 404 Not Found, a recording that may still
-        be written 409 Conflict, a device that fails 502 Bad Gateway, a
-        thumbnail asked while a recording or a listing waits for the device,
-        or a config entry that unloads meanwhile, 503 Service Unavailable,
-        and a failed conversion 500 Internal Server Error.
+        be written and is not cached 409 Conflict, a device that fails 502
+        Bad Gateway, a thumbnail asked while a recording or a listing waits
+        for the device, or a config entry that unloads meanwhile, 503
+        Service Unavailable, and a failed conversion 500 Internal Server
+        Error.
         """
         if (key := recording_key(entry_id, device_id, day, start, end)) is None or (
             located := locate_device(self.hass, entry_id, device_id)
         ) is None:
             raise web.HTTPNotFound
         kind = TapoKasaRecordingFormat(extension)
-        if kind is TapoKasaRecordingFormat.VIDEO and recording_in_progress(key.end):
-            raise web.HTTPConflict
         path = (
             _cache_folder(self.hass, key.entry_id)
             / f"{key.device_id}-{key.start}-{key.end}.{kind}"
         )
         if not await self.hass.async_add_executor_job(_use, path):
+            if kind is TapoKasaRecordingFormat.VIDEO and await self.async_in_progress(
+                *located, key.end
+            ):
+                raise web.HTTPConflict
             await _async_wait(
                 located[0].async_create_background_task(
                     self.hass,
@@ -641,6 +667,57 @@ class TapoKasaRecordingView(HomeAssistantView):
                 )
             )
         return web.FileResponse(path, headers={hdrs.CONTENT_TYPE: kind.content_type})
+
+    async def async_in_progress(
+        self, entry: TapoKasaConfigEntry, coordinator: TapoKasaCoordinator, end: int
+    ) -> bool:
+        """Tell whether a recording of a device that ends at a Unix time may be written.
+
+        The end is read on the clock of the device, moved to the clock of
+        Home Assistant by the offset of the device clock.
+        """
+        return recording_in_progress(end, await self._async_offset(entry, coordinator))
+
+    async def _async_offset(
+        self, entry: TapoKasaConfigEntry, coordinator: TapoKasaCoordinator
+    ) -> float:
+        """Return the clock of a device minus the one of Home Assistant, in seconds.
+
+        The offset measured last stands for a few minutes, after which the
+        device clock is read again, at once. A device whose clock cannot be
+        read is given none, which is logged once for its entry.
+        """
+        state = self._devices[entry.entry_id, coordinator.device.info.device_id]
+        if (
+            state.offset is not None
+            and time.monotonic() - state.offset_at < _OFFSET_LIFETIME
+        ):
+            return state.offset
+        try:
+            await coordinator.device.async_read_now(catalog.CLOCK)
+        except TapoKasaError as err:
+            return self._no_offset(entry, err)
+        if (
+            seconds := unix_seconds(
+                coordinator.device.snapshot.get(catalog.CLOCK, *catalog.CLOCK_SECONDS)
+            )
+        ) is None:
+            return self._no_offset(entry, "no time in its answer")
+        state.offset_at = time.monotonic()
+        state.offset = seconds - dt_util.utcnow().timestamp()
+        return state.offset
+
+    def _no_offset(self, entry: TapoKasaConfigEntry, reason: object) -> float:
+        """Return the offset of a device clock that could not be read, logged once."""
+        if entry.entry_id not in self._offsetless:
+            self._offsetless.add(entry.entry_id)
+            _LOGGER.debug(
+                "Clock of %s not read (%s), its recordings are judged by the clock"
+                " of Home Assistant",
+                entry.title,
+                reason,
+            )
+        return 0.0
 
     async def async_days(
         self, entry: TapoKasaConfigEntry, coordinator: TapoKasaCoordinator

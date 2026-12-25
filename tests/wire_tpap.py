@@ -102,7 +102,8 @@ FRAME: Final = "ds"
 SMART_USERNAME: Final = "user@example.com"
 
 # What a device that offers this login answers to discovery: a camera, and a
-# device of the SMART dialect whose third-party compatibility is off.
+# device of the SMART dialect whose third-party compatibility is off, which
+# holds an attestation certificate the client never asks for.
 DISCOVERY: Final = {
     "error_code": 0,
     "result": {"tpap": {"noc": 1, "pake": [2], "port": 443, "tls": 1}},
@@ -112,7 +113,7 @@ SMART_DISCOVERY: Final = {
     "result": {
         "mac": "02-00-00-00-00-30",
         "sub_method": "discover",
-        "tpap": {"dac": 0, "noc": 0, "pake": [2], "port": 80, "tls": 0},
+        "tpap": {"dac": 1, "noc": 1, "pake": [2], "port": 80, "tls": 0},
     },
 }
 

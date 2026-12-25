@@ -15,19 +15,21 @@ drives the H100 (siren, LED, firmware, pairing, trigger logs and the
 sub-GHz devices paired with it) and leaves its infrared remotes to the hub
 (see [What the integration does today](#what-the-integration-does-today)).
 
-**How much is known.** The knowledge of the H110 is thin: no answer set of
-an H110 or of one of its remotes has been captured, so there is no observed
-`component_nego` or `get_device_info` answer, and no observed value of most
-members. The test data of this repository holds an H110 (EU) on firmware
-1.5.4 that announces KLAP, lists no component for its infrared functions,
-and lists two `ir.remote` entries next to its sensors; it is test data, not
-a capture, and confirms none of the infrared facts below. Unconfirmed: every
-request, parameter and member of the infrared functions described from
+**How much is known.** The H110 answers `get_device_info` on firmware 1.4.4
+and 1.5.4 with the members of an H100 (`subg_phyid` and the siren members
+included); firmware 1.5.4 announces among its components `alarm` (version
+1), `alarm_logs` and `chime`; and the child list of firmware 1.4.4 holds a
+T100 and three remotes with their keys. The siren and the sub-GHz children
+work as on an H100, and a key is sent by its name with `sendIrCmdById`. The
+test data of this repository holds an H110 (EU) on firmware 1.5.4 that
+announces KLAP, lists no component for its infrared functions, and lists
+two `ir.remote` entries next to its sensors; it is test data, not a device
+answer. Unconfirmed: every other request, parameter and member of the
+infrared functions described from
 [How remotes are stored](#how-remotes-are-stored) to
-[Summary of the requests](#summary-of-the-requests); none of them was seen
-on a hub. The value ranges and every point that still needs a hub are also
-marked "Unconfirmed:" one by one and gathered in
-[Unconfirmed points](#unconfirmed-points).
+[Summary of the requests](#summary-of-the-requests). The value ranges and
+every point that still needs a hub are also marked "Unconfirmed:" one by
+one and gathered in [Unconfirmed points](#unconfirmed-points).
 
 ## Contents
 
@@ -57,7 +59,7 @@ marked "Unconfirmed:" one by one and gathered in
 
 | Model | Family (`device_type`) | Dialect | Transport | Firmware known | Children | Status |
 |---|---|---|---|---|---|---|
-| H110 | `SMART.TAPOHUB` | smart, with camel-case IR methods | KLAP version 2 on HTTP port 80. Unconfirmed: TPAP on firmware 1.5.4 | 1.5.4 | IR remotes (`SMART.TAPOREMOTE`), and the sub-GHz children of [hub-children.md](hub-children.md) | Supported as a sensor hub; IR remotes Not implemented |
+| H110 | `SMART.TAPOHUB` | smart, with camel-case IR methods | KLAP version 2 on HTTP port 80. Unconfirmed: TPAP on firmware 1.5.4 | 1.4.4, 1.5.4 | IR remotes (`SMART.TAPOREMOTE`), and the sub-GHz children of [hub-children.md](hub-children.md) | Supported as a sensor hub; IR remotes Not implemented |
 
 - The H110 shares its family `SMART.TAPOHUB` with the H100 sensor hub and
   with the H200 and H500 camera hubs. Only the model (`H110`) tells it
@@ -110,10 +112,10 @@ app shows as the state of an air conditioner is the last state the hub sent.
   the app version used for pairing; the `handshake1` proof of such a hub,
   checked against each candidate pair, would confirm it.
 - **DHCP.** The integration matches host names starting with `h1` from MAC
-  addresses starting with `3C:52:A1` (see
-  [hubs.md](hubs.md#what-the-integration-does-today)). Unconfirmed: the
-  host name and the MAC range of the H110, and therefore whether that
-  matcher finds it.
+  addresses starting with `3C:52:A1`, `9C:A2:F4` or `18:69:45` (see
+  [hubs.md](hubs.md#what-the-integration-does-today)); an H110 (EU,
+  firmware 1.4.4) uses `18:69:45`. Unconfirmed: the host name of the H110,
+  and therefore whether that matcher finds it.
 
 ## How remotes are stored
 
@@ -132,17 +134,17 @@ apart by its type and category, never by its model:
 | `avatar` | string | | icon chosen in the app |
 | `fw_ver`, `hw_id`, `hw_ver` | string | empty | a remote has no firmware |
 | `remote_id` | integer | `0` for a generic remote | identifier of the profile in the vendor's code database (Unconfirmed) |
-| `remote_type` | integer | `1` for a custom remote | kind of profile (Unconfirmed: other values) |
+| `remote_type` | integer | `1` on generic remotes and on remotes of the code database alike | kind of profile (Unconfirmed: other values) |
 | `key_sum` | integer | | number of keys |
 | `customize_key_sum` | integer | | number of learned keys |
 | `downloaded_key_sum` | integer | | number of keys from the code database |
 | `key_list[]` | list of objects | | keys, see [Keys](#keys) |
 | `ac_status` | string | | air conditioners only, see [Air conditioners](#air-conditioners) |
 
-Unconfirmed: a remote has no battery, no signal strength and no `status`,
-so none of the members of the sub-GHz children about radio and battery
-apply (the test data of this repository gives its remotes a `status`
-`online`).
+A remote has no battery, no signal strength and no `status`: its entry in
+the child list holds none of these members, so none of the members of the
+sub-GHz children about radio and battery apply (the test data of this
+repository gives its remotes a `status` `online`).
 
 ## Listing the remotes
 
@@ -157,17 +159,17 @@ hub:
 - stop on a repeated `device_id` or on an empty page, so that a hub that
   answers an inconsistent `sum` cannot keep the client looping.
 
-The paging rules are those of [hubs.md](hubs.md#child-list). Unconfirmed:
-whether `get_child_device_list` already carries `key_list` for each remote,
-or only the identity members; reading each remote gives the keys in any
-case.
+The paging rules are those of [hubs.md](hubs.md#child-list).
+`get_child_device_list` already carries `key_list` for each remote, with
+its key counts.
 
-Unconfirmed: once remotes are programmed, the H110 lists an internal child
-whose `device_id` derives from the hub's own identifier, besides the
-remotes and the sensors; its type, category and members are not known
-either. A
-client must skip children of an unknown type or category instead of
-failing.
+An `ir.remote` entry of the child list, holding the `key_list` of a
+remote, can carry a `device_id` derived from the hub's own identifier: the
+hub's 40 characters followed by `030B0001` (48 characters in all).
+Unconfirmed: whether such an entry is an internal child of the infrared
+side, listed once remotes are programmed, or a stored remote, and the form
+of the identifiers of further remotes. A client must skip children of an
+unknown type or category instead of failing.
 
 ## Reading a remote
 
@@ -201,9 +203,9 @@ Each item of `key_list[]`:
 | `id` | integer | `-1` for a learned key; otherwise the identifier of the key in the code database |
 | `display_name` | string, base64 | label shown on the key: at most 4 bytes once decoded, padded with NUL bytes |
 | `pwm` | integer, kHz | carrier frequency of the code, greater than 0 |
-| `icon` | integer or string | icon of the key in the app (Unconfirmed: type) |
-| `order` | integer | position of the key in the app |
-| `type` | integer | kind of key (Unconfirmed: values) |
+| `icon` | string | icon of a learned key in the app, as a word such as `One` or `Zero`; absent on keys of the code database |
+| `order` | integer | position of a learned key in the app; absent on keys of the code database |
+| `type` | string | kind of key: empty text on learned keys, absent on keys of the code database (Unconfirmed: other values) |
 
 - `display_name` decodes to a short label (`ON`, `VOL+`, `1`...), which may
   contain control bytes besides the padding; a client strips them and falls
@@ -370,10 +372,10 @@ child's answer is `result.responseData.result.responses[0]`, whose
 The H110 also relays for the sub-GHz sensors, buttons and switches of
 [hub-children.md](hub-children.md), with the same child list, relay, trigger
 logs and siren (`play_alarm`, `stop_alarm`, `get_support_alarm_type_list`)
-as the H100; see [hubs.md](hubs.md). Unconfirmed: that every H110 firmware
-takes sub-GHz children; no child list of an H110 holding one is known, and
-a child list read from an H110 with a paired sensor would confirm it. Two
-differences apply:
+as the H100; see [hubs.md](hubs.md). A child list of an H110 on firmware
+1.4.4 holds a T100 next to its remotes, and the T100 answers its reads and
+its trigger log through the hub as on an H100. Unconfirmed: other firmware.
+Two differences apply:
 
 - the child list mixes sub-GHz children and IR remotes, so a client must
   dispatch on `type` and `category` before reading child members;
@@ -381,9 +383,9 @@ differences apply:
   in `get_trigger_logs` only after the turn ends, as a batch of steps (see
   [hub-children.md](hub-children.md)).
 
-Unconfirmed: the components the H110 announces (in particular the component
-that stands for the IR functions); a `component_nego` answer would confirm
-them.
+An H110 on firmware 1.5.4 announces `alarm` (version 1), `alarm_logs` and
+`chime`, as an H100 does. Unconfirmed: the rest of its components, in
+particular the component that stands for the IR functions.
 
 ## Entities a Home Assistant implementation would expose
 
@@ -424,9 +426,10 @@ not implemented.
   exchange and the camera login, in that order, and keeps the first one
   answered by a device of its scheme (see
   [hubs.md](hubs.md#third-party-compatibility)).
-- **DHCP.** The `h1*` matcher of `custom_components/tapo_kasa/manifest.json`
-  is bound to MAC addresses starting with `3C:52:A1`. Unconfirmed: that an
-  H110 announces such a host name from such an address.
+- **DHCP.** The `h1*` matchers of `custom_components/tapo_kasa/manifest.json`
+  are bound to MAC addresses starting with `3C:52:A1`, `9C:A2:F4` and
+  `18:69:45`, the range of an H110 on firmware 1.4.4. Unconfirmed: that an
+  H110 announces such a host name.
 - **Hub side.** The siren, the LED, the firmware, the restart, the clock,
   pairing and unpairing, the trigger logs and the diagnostics are those of
   the H100 (see [hubs.md](hubs.md#what-the-integration-does-today)).
@@ -435,10 +438,11 @@ not implemented.
   any other category, `ir.remote` included, gets no kind: it is left to the
   hub, logged once at debug level ("Paired device of category ir.remote
   left to the hub"), and listed under `skipped` in the diagnostics with its
-  category and model only. Unconfirmed: the internal entry the H110 lists
-  for its infrared side, whose `device_id` is the one of the hub with its
-  last two characters replaced by `FF` in the test data of this repository;
-  it has the `ir.remote` category there and is skipped the same way.
+  category and model only. The `ir.remote` entry whose `device_id` is the
+  hub's followed by `030B0001` is skipped the same way, with no device and
+  no entity; so is an entry whose `device_id` is the hub's with its last two
+  characters replaced by `FF`, a form found only in the test data of this
+  repository.
 - **Relay.** The sub-GHz children are reached through `control_child` with
   `requestData` (`_smart_relay` in `client/protocol.py`); no infrared
   request is sent.
@@ -446,7 +450,7 @@ not implemented.
 | Feature | Status |
 |---|---|
 | Identification over AES, KLAP or TPAP, and the config flow | Implemented (TPAP: Partially implemented, as for the H100) |
-| DHCP discovery | Implemented. Unconfirmed: the host name and MAC range of the H110 |
+| DHCP discovery | Implemented. Unconfirmed: the host name of the H110 |
 | Siren, LED, firmware, restart, clock, pairing, trigger logs | Implemented, as for the H100 |
 | Sub-GHz sensors, buttons, switches and valves | Implemented, see [hub-children.md](hub-children.md) |
 | IR remotes as devices, keys, sending | Not implemented |
@@ -461,24 +465,26 @@ not implemented.
    `client/catalog.py`, with sends and changes never retried.
 2. **Platforms.** Add `remote`, the buttons per key, `climate` for the
    `AC` remotes, and the learning flow behind `learn_command`.
-3. **Captures.** Confirm the requests and members of this document on a
-   hub first: none of them was seen on a device.
+3. **Captures.** Confirm the other requests and members of this document on
+   a hub first: only the remote entries of the child list, with their keys,
+   and `sendIrCmdById` are known from a hub.
 
 ## Unconfirmed points
 
-- Discovery answer, components and `get_device_info` members of the H110,
-  its region suffixes, DHCP host name and MAC range.
+- Discovery answer and full component list of the H110, its region
+  suffixes, DHCP host name, and its MAC ranges other than `18:69:45`.
 - Whether firmware 1.5.4 announces TPAP, KLAP, or either depending on the
   region.
-- Whether a remote reports a `status`, and the internal entry whose
-  `device_id` ends in `FF`.
-- Every request and member of the infrared functions.
+- Whether the `ir.remote` entry whose `device_id` is the hub's followed by
+  `030B0001` is an internal child of the infrared side, listed once remotes
+  are programmed, or a stored remote; its other members, and the
+  identifiers of further remotes.
+- Every request and member of the infrared functions other than the
+  remote entries of the child list and `sendIrCmdById`.
 - What the EU firmware that needs KLAP version 2 forced announces.
 - Whether some H110 units refuse the account credentials, and why.
 - Existence of an H110C.
-- Whether the child list carries `key_list`, and the shape of the internal
-  child an H110 lists once remotes are programmed.
-- Types and values of `icon` and `type` in keys, and the unit of `pulse`.
+- The values of `icon` and `type` in keys, and the unit of `pulse`.
 - Meaning of `remote_id`, `remote_type`, `frequency`, `brand`, `hexData`
   and `copy_device_id`.
 - Why `sendIrCmdByStatus` carries both `power` and `on`; the value of the

@@ -161,21 +161,26 @@ Two encodings of the sensitivity coexist on the same device:
 | Person, vehicle, pet, dog bark, cat meow, glass break, package | `sensitivity` | A number from 0 to 100 as text (package: 1 to 100) |
 
 The Tapo app shows three levels, *Low*, *Normal* and *High*. On the wire the
-middle level is the word `medium`, never `normal`. As numbers, the three
-levels stand for 20, 50 and 80. The firmware does not derive the word from the
-number nor the number from the word: the pairs read on cameras include
-`low`/30, `medium`/50, `medium`/60, `high`/50, `high`/60 and `high`/80, and
-the tamper detection reads `medium`/50 and `low`/20. The number is the one
-the motion detection uses; the word is what the Tapo app shows. Battery
-cameras (C460) and battery doorbells (TD21) also report a third member,
-`det_sensitivity` (`"70"` seen), next to the motion sensitivity.
+middle level is the word `medium`, never `normal`. The firmware does not
+derive the word from the number nor the number from the word, and readings
+of the motion detection show them disagreeing on some firmware:
+`digital_sensitivity` `"60"` with `high` on a C220 with 1.2.2, `"50"` with
+`high` on a C210 hardware 1.0 with 1.4.7, while `"60"` goes with `medium` on
+most current firmware, `"30"` with `low` on a D230 paired with a hub and
+`"80"` with `high` on a C101 and a C325WB with 1.4.4. The tamper detection
+reads `medium`/50 and `low`/20. The person, vehicle and pet detections read
+`"60"` on most current firmware and `"50"` on a C210 hardware 2.0 with 1.4,
+and the person detection of a C101 and of a C325WB with 1.4.4 reads `"80"`.
+The word is what the Tapo app shows. Battery cameras (C460) and battery
+doorbells (TD21) also report a third member, `det_sensitivity` (`"70"`
+seen), next to the motion sensitivity.
 
-Unconfirmed: that the current Tapo app writes exactly 20, 50 and 80 on every
-model (the values 30 and 60 read on some cameras suggest other numbers on
-some firmware); whether a firmware ever uses the word rather than the number
-of a motion detection; the meaning of `det_sensitivity`. A capture of the
-Tapo app changing the level, and a test at a fixed distance with a word and
-a number that disagree, would tell.
+Unconfirmed: which numbers the current Tapo app writes for each level on
+each firmware (20, 50 and 80, or 30, 60 and 80), and the values a device
+holds before any change; which of the word and the number the motion
+detection uses when they disagree; the meaning of `det_sensitivity`. A
+capture of the Tapo app changing the level, and a test at a fixed distance
+with a word and a number that disagree, would tell.
 
 How the integration maps the levels (`custom_components/tapo_kasa/const.py`,
 `custom_components/tapo_kasa/select.py`, `custom_components/tapo_kasa/number.py`):
@@ -183,7 +188,13 @@ How the integration maps the levels (`custom_components/tapo_kasa/const.py`,
 | Reading | Integration level |
 |---|---|
 | Word `low`, `medium`, `high` | The level of the same name (`_level_of_word`) |
-| Number 0 to 33 / 34 to 66 / 67 to 100 | Low / medium / high (`_level_of_number`); a number above 100 or not a number shows no level |
+| Number 0 to 33 / 34 to 66 / 67 to 100 | Low / medium / high (`_level_of_number`); a number above 100 or not a number shows no level. The `"60"` most current firmware reads shows as medium |
+
+Picking the level a sensitivity select already shows writes nothing
+(`keep_shown`, on the motion, person, vehicle, pet, baby cry, dog bark, cat
+meow, glass break and tamper levels): the `"60"` a device holds, shown as
+medium, is not replaced by the `"50"` of the medium level unless another
+level is picked.
 
 | Writing | Wire values |
 |---|---|
@@ -354,9 +365,15 @@ number from 0 to 100 as text (`"60"` seen).
 **Alarm, events.** Alarm trigger: Unconfirmed (only `motion` and `people`
 were seen in the trigger lists; a C220 or C520WS list would tell). ONVIF item
 `IsVehicle`, which the firmware sends under the same topic as the pet
-detection; recording event type 8.
+detection (`TPSmartEventDetector/TPSmartEvent`) or under
+`CellMotionDetector/TpSmartEvent`; a C325WB never sends the end of a
+vehicle detection, which the vehicle sensor ends 60 s after the last
+detection (see
+[events.md](../../protocols/events.md#behaviour-and-quirks)); recording
+event type 8.
 
-**Models.** C220, C225, C325WB, C460, C520WS, C720, D130, D230, TD21.
+**Models.** C220, C225, C320WS hardware 2.0, C325WB, C460, C520WS, C720,
+D130, D230, TD21.
 
 **Integration.**
 
@@ -384,8 +401,11 @@ picture.
 number from 0 to 100 as text (`"60"` seen).
 
 **Alarm, events.** Alarm trigger: Unconfirmed, as for vehicles. ONVIF item
-`IsPet` (dogs and cats); recording event type 9 (pet) and, on recent
-firmware, 33 (animal).
+`IsPet` (dogs and cats), sent under `TPSmartEventDetector/TPSmartEvent` by a
+C720 on firmware 1.3.2 and by none of its earlier firmware; a pet
+detection without its end is ended by the pet sensor 60 s after the last
+detection, as a vehicle detection is; recording event type 9 (pet) and, on
+recent firmware, 33 (animal).
 
 **Models.** C220, C225, C325WB, C460, C520WS, C720, D130, D230, TD21.
 
@@ -486,13 +506,16 @@ word (`low`, `medium`, `high`; `medium` and `low` seen); `digital_sensitivity`,
 a number as text (`"50"` with `medium`, `"20"` with `low`). The write takes
 the word. Unconfirmed: whether `digital_sensitivity` can be written.
 
-**Alarm, events.** ONVIF item `IsTamper` under the vendor topics, and item
-`IsTamper` of `tns1:RuleEngine/TamperDetector/Tamper`; recording event type
-3. Alarm trigger: Unconfirmed.
+**Alarm, events.** ONVIF item `IsTamper` under the vendor topics (seen
+under `CellMotionDetector/Tamper`, rule `MyTamperDetectorRule`), and item
+`IsTamper` of `tns1:RuleEngine/TamperDetector/Tamper`, a topic a C575D
+announces but no message of which has been seen; recording event type 3.
+Alarm trigger: Unconfirmed.
 
-**Models.** Announced by the C101, C110, C210, C220, C225, C325WB, C520WS,
-C720, D130, TC40 and TC65; answered without the component by the C100, the
-C210 hardware 2.0 with firmware 1.3.11 and the TC70.
+**Models.** Announced by the C101, C110, C210, C220, C225, the C320WS
+hardware 2.0, the C325WB, C520WS, C720, D130, TC40 and TC65; answered
+without the component by the C100, the C210 hardware 2.0 with firmware
+1.3.11 and the TC70.
 
 **Integration.**
 
@@ -530,11 +553,12 @@ and the write of the schedule (most likely the same method with an
 confirm them.
 
 **Alarm, events.** ONVIF item `IsLineCross` under the vendor topics,
-including `tns1:RuleEngine/LineCrossDetector/LineCross`; recording event
-type 4. The device reports the crossing as an instant: the end of the event
+including `tns1:RuleEngine/LineCrossDetector/LineCross` (C210) and
+`CellMotionDetector/LineCross` (C310, C520WS); recording event type 4. The device reports the crossing as an instant: the end of the event
 may never come. Alarm trigger: Unconfirmed.
 
-**Models.** C220, C225, C325WB, C520WS, C720, D130, TC65.
+**Models.** C220, C225, C320WS hardware 2.0, C325WB, C520WS, C720, D130,
+TC65.
 
 **Integration.**
 
@@ -556,11 +580,14 @@ line crossing detection, they would be `getIntrusionDetectionConfig` and
 `setIntrusionDetectionConfig` with a module `intrusion_detection`, which a
 capture on a TC65 would confirm.
 
-**Events.** ONVIF item `IsIntrusion` under the vendor topics, and item
-`IsInside` of `tns1:RuleEngine/FieldDetector/ObjectsInside`; recording event
-type 5.
+**Events.** ONVIF item `IsIntrusion` under the vendor topics and under any
+other detector topic of the rule engine, and item `IsInside` of
+`tns1:RuleEngine/FieldDetector/ObjectsInside`; recording event type 5;
+`IsIntrusion` arrives under `CellMotionDetector/Intrusion` on a C310
+hardware 2.0 with 1.3.11. Unconfirmed: the child topic and the item a
+C325WB sends under the `IntrusionDetector` topic it announces.
 
-**Models.** TC65.
+**Models.** TC65 and the C320WS hardware 2.0 list the component.
 
 **Integration.**
 
@@ -611,8 +638,9 @@ detections then run. The sensitivity of the PIR sets how readily it wakes the
 device. See also [power.md](power.md).
 
 **Components.** `pir` (one sensor) on the C460, the TD21 and the D230;
-`pirDetection` on the C720, whose settings hold one entry per sensor.
-Unconfirmed: the full list of models with `pirDetection`.
+`pirDetection` on the C720, whose settings hold one entry per sensor. The
+TC55 floodlight answers the `pir_detection` requests too, with three
+sensors. Unconfirmed: the full list of models with `pirDetection`.
 
 **Requests.**
 
@@ -622,7 +650,7 @@ Unconfirmed: the full list of models with `pirDetection`.
 | Write | `setPirSensitivity` | `{"pir": {"config": {"sensitivity": "50"}}}`, from `"10"` to `"100"` (steps of 10 on the C460) |
 | Read | `getPirDetCapability` | `{"pir_detection": {"name": "pir_capability"}}` |
 | Read | `getPirDetConfig` | `{"pir_detection": {"name": "pir_det"}}` |
-| Write | `setPirDetConfig` | `{"pir_detection": {"pir_det": {"enabled": "on", "channel_enabled": ["on", "off"], "sensitivity": ["50", "50"]}}}`, one entry per sensor in each list |
+| Write | `setPirDetConfig` | `{"pir_detection": {"pir_det": {"enabled": "on", "channel_enabled": ["on", "on", "off"], "sensitivity": ["6", "6", "6"]}}}`, one entry per sensor in each list (Unconfirmed, see below) |
 | Read | `getWakeUpConfig` | `{"wake_up": {"name": "config"}}` |
 | Write | `setWakeUpConfig` | `{"wake_up": {"config": {"wake_up_type": "doorbell"}}}`, `doorbell` or `detection` |
 
@@ -632,11 +660,14 @@ press of its button (`doorbell`) or also on a detection (`detection`).
 The PIR sensitivity, `pir.config.sensitivity` in the answer, is a number
 written as a text, `"10"` to `"100"`, set in steps of 10 on the C460. The
 `pir_detection` module lists one value per sensor in `channel_enabled` and
-in `sensitivity`, in the order of the sensors. Unconfirmed: that
-`pir_capability` gives the number of sensors and the highest sensitivity,
-and that the TC55 floodlight has three sensors; a read of
-`getPirDetCapability` and `getPirDetConfig` on a model with several sensors
-would confirm both.
+in `sensitivity`, in the order of the sensors. On the TC55 floodlight,
+`pir_detection.pir_capability` reads
+`{"sensitivity_level": "10", "channel_count": "3"}`, the highest
+sensitivity and the number of sensors, and `pir_detection.pir_det` reads
+`{"enabled": "on", "channel_enabled": ["on", "on", "on"], "sensitivity": ["6", "6", "6"]}`:
+a sensitivity from 1 to 10 per sensor, not from 10 to 100. Unconfirmed: the
+scale on the C720, and the write on either model; a write of one sensor on
+a TC55 would confirm it.
 
 **Integration.** None of these requests is sent: **Not implemented**.
 
@@ -672,9 +703,12 @@ ends. Battery powered devices, the cameras and doorbells paired with a hub,
 and the D235 have no ONVIF service.
 
 Each message names a topic and carries simple items whose value is `true`
-while the detection lasts and `false` when it ends. The firmware sends one
-message per lens and per rule; at each subscription or renewal it resends the
-current state of every item with the property operation `Initialized`.
+while the detection lasts and `false` when it ends (`1` and `0` are read the
+same way for the items named `Is` followed by a capital letter). The
+firmware sends one message per lens and per rule; at each subscription,
+renewal or synchronization point it resends the current state of every item
+with the property operation `Initialized`, which some firmware (a TC55) also
+gives to live changes.
 
 | Topic | Items | Detection |
 |---|---|---|
@@ -682,13 +716,18 @@ current state of every item with the property operation `Initialized`.
 | `tns1:RuleEngine/CellMotionDetector/People`, `.../CellMotionDetector/TpSmartEvent`, `.../CellMotionDetector/Intrusion`, `.../CellMotionDetector/LineCross`, `.../CellMotionDetector/Tamper`, `tns1:RuleEngine/PeopleDetector/People`, `tns1:RuleEngine/LineCrossDetector/LineCross`, `tns1:RuleEngine/TPSmartEventDetector/TPSmartEvent` | `IsPeople`, `IsVehicle`, `IsPet`, `IsLineCross`, `IsIntrusion`, `IsTamper`, `IsPackageDeliver`, `IsPackagePickup` | Person, vehicle, pet (dogs and cats), line crossing, intrusion, tamper, package delivered, package picked up, by item |
 | `tns1:RuleEngine/FieldDetector/ObjectsInside` | `IsInside` (or any item) | Intrusion |
 | `tns1:RuleEngine/TamperDetector/Tamper` | `IsTamper` (or any item) | Tamper |
-| `tns1:RuleEngine/MyRuleDetector/PeopleDetect`, `.../VehicleDetect`, `.../DogCatDetect`, `tns1:UserAlarm/IVA/HumanShapeDetect` | any item | Person, vehicle, pet, person. Unconfirmed: whether a Tapo firmware sends these topics |
+| `tns1:RuleEngine/MyRuleDetector/PeopleDetect`, `.../VehicleDetect`, `.../DogCatDetect`, `tns1:UserAlarm/IVA/HumanShapeDetect` | any item | Person, vehicle, pet, person. No Tapo firmware is known to send these topics: the event properties a C720 and a C325WB announce list only `CellMotionDetector`, `TamperDetector`, `LineCrossDetector`, `PeopleDetector` and `TPSmartEventDetector` (and `IntrusionDetector` on the C325WB), and no message of these topics has been seen. Unconfirmed: whether another firmware sends them |
 
 The vehicle and the pet detections arrive under the same smart event topic
-and are told apart by their item. The sound detections (baby cry, dog bark,
-cat meow, glass break) are not published over ONVIF. A detection whose end
-message is lost leaves its item `true` until the next message or the next
-subscription.
+and are told apart by their item. Any other detector topic of the rule
+engine (`tns1:RuleEngine/<name>Detector/<name>`), such as one under the
+`IntrusionDetector` topic of the C325WB, takes the same items as the vendor
+topics, the item deciding the detection. The
+sound detections (baby cry, dog bark, cat meow, glass break) are not
+published over ONVIF. A detection whose end message is lost leaves its item
+`true` until the next message or the next subscription. The details of the
+messages, the addresses and the quirks of each firmware are in
+[events.md](../../protocols/events.md#onvif-events).
 
 **Integration.** `TapoKasaEventManager` in
 `custom_components/tapo_kasa/events.py` holds the subscription of an entry
@@ -707,7 +746,16 @@ Each binary sensor of `BINARY_SENSORS` (`custom_components/tapo_kasa/binary_sens
 is on while any of the properties of its detection (topic and source items)
 is on, at most 16 of them kept at once; the line crossing and package sensors, whose detections are instants,
 turn off 30 s after the last detection unless the device reports the end
-first, and the `Initialized` messages never turn them on. A sensor is
+first, and a resent state never turns them on; the vehicle and pet sensors
+turn off 60 s after the last detection when the device sends no end, as a
+C325WB does for vehicles (`_SAFETY_END`). An `Initialized` message is a
+resent state only when it is not dated or dated no later than 5 s after the
+last creation, renewal or synchronization point of the subscription; a
+later one is a live change (see
+[events.md](../../protocols/events.md#behaviour-and-quirks)). A held pull
+the camera closes without answering is pulled again, and a timeout or a
+lost connection is tried again on the same subscription, twice, after 5 s,
+before a new subscription is created. A sensor is
 unavailable while the subscription fails. A sensor exists when the device
 reports the settings read of its detection (motion, person, vehicle, pet,
 tamper, line crossing) or announces its component (intrusion, package).
@@ -886,13 +934,13 @@ for every component):
 |---|---|---|
 | `detection` | Motion | Every camera and doorbell (3; 2 on the C200; 1 on the C210 hardware 2.0 firmware 1.3.11 and the TC70) |
 | `personDetection` | Person | Every camera and doorbell but the C200 (2; 1 on the C210 hardware 2.0 firmware 1.3.11 and the TC70) |
-| `vehicleDetection` | Vehicle | C220, C225, C325WB, C460, C520WS, C720, D130, D230, TD21 |
+| `vehicleDetection` | Vehicle | C220, C225, C320WS hardware 2.0, C325WB, C460, C520WS, C720, D130, D230, TD21 |
 | `petDetection` | Pet | C220, C225, C325WB, C460, C520WS, C720, D130, D230, TD21 (1) |
 | `babyCryDetection` | Baby cry | C100, C101, C110, C200, C210, C220, C225, TC70 |
 | `barkDetection`, `meowDetection`, `glassDetection` | Dog bark, cat meow, glass break | C220, C225 |
-| `tamperDetection` | Tamper | C101, C110, C210, C220, C225, C325WB, C520WS, C720, D130, TC40, TC65 (the read is also answered by the C100, the C210 hardware 2.0 firmware 1.3.11 and the TC70) |
-| `linecrossingDetection` | Line crossing | C220, C225, C325WB, C520WS, C720, D130, TC65 (2) |
-| `intrusionDetection` | Area intrusion | TC65 (2) |
+| `tamperDetection` | Tamper | C101, C110, C210, C220, C225, C320WS hardware 2.0, C325WB, C520WS, C720, D130, TC40, TC65 (the read is also answered by the C100, the C210 hardware 2.0 firmware 1.3.11 and the TC70) |
+| `linecrossingDetection` | Line crossing | C220, C225, C320WS hardware 2.0, C325WB, C520WS, C720, D130, TC65 (2) |
+| `intrusionDetection` | Area intrusion | C320WS hardware 2.0, TC65 (2) |
 | `packageDetection` | Package | D130, D230 (3) |
 | `alarmDetection` | Alarm sound (Unconfirmed) | C225 (1) |
 | `pir` | PIR sensor | C460, D230, TD21 |
@@ -905,10 +953,15 @@ for every component):
 | `manualAlarm` | Manual alarm (see [alarm.md](alarm.md)) | C720 (1) |
 
 The native read `{"method": "get", "function": {"name": ["module_spec"]}}`
-also describes the device: its `events` list (`["motion", "tamper"]` seen)
-and the flag `video_detection_digital_sensitivity` (`1`), which tells that the
-motion detection has a digital sensitivity. Unconfirmed: whether `events`
-lists more detections on the models that have them.
+also describes the device: its `events` list and the flag
+`video_detection_digital_sensitivity` (`1`), which tells that the motion
+detection has a digital sensitivity. The `events` list reads
+`["motion", "tamper"]` on every model read, those with person, vehicle, pet,
+line crossing or package detections included (C220, C320WS hardware 2.0,
+C325WB, C520WS, C720, D130): it does not tell the detections a model has.
+Some models also report `intrusion_detection` `"1"` there (C100 hardware
+4.0, C210 hardware 2.0 with 1.3.11, TC65, TC70), whatever their
+components.
 
 **Firmware quirks.**
 
@@ -949,7 +1002,7 @@ sensors to 0.
 | PIR sensitivity and wake-up | `getPirSensitivity`, `getPirDetConfig`, `getWakeUpConfig` and their writes | none | Not implemented |
 | Regions of the detections | Unknown | none | Not implemented |
 | Second lens of multi-lens cameras | Per-lens form | none | Partially implemented: only the main lens is shown and written |
-| Live detections | ONVIF pull-point | `binary_sensor` `motion`, `person`, `vehicle`, `pet`, `line_crossing`, `intrusion`, `tamper`, `package_delivery`, `package_pickup` | Implemented for mains powered devices with the camera account; Not implemented for battery devices and hub children, which have no ONVIF |
+| Live detections | ONVIF pull-point | `binary_sensor` `motion`, `person`, `vehicle`, `pet`, `line_crossing`, `intrusion`, `tamper`, `package_delivery`, `package_pickup` | Implemented for mains powered devices with the camera account; Not implemented for battery devices, which have no ONVIF, and for hub children, which have no address of their own on the LAN (Unconfirmed: whether their hub serves their detections over ONVIF, see [camera hubs](../camera-hubs.md#events)) |
 | Live sound detections | None exists locally | none | Not implemented |
 | Last detection time | `getLastAlarmInfo` | `sensor` `last_alert` | Implemented |
 | Detection history | `searchDetectionList` | none | Not implemented |
@@ -960,9 +1013,10 @@ sensors to 0.
 ## Unconfirmed points
 
 - Whether a firmware ignores or refuses a member it does not know in a write.
-- That the current Tapo app writes 20, 50 and 80 for the three levels on
-  every model; whether a firmware ever uses the word rather than the number
-  of a motion detection; the meaning of `det_sensitivity`.
+- Which numbers the current Tapo app writes for the three levels on each
+  firmware (20, 50 and 80, or 30, 60 and 80); which of the word and the
+  number a motion detection uses when they disagree; the meaning of
+  `det_sensitivity`.
 - The meaning of `people_enabled`, `vehicle_enabled`, `non_vehicle_enabled`
   and `enhanced` in the motion section.
 - The error a camera paired with a hub returns for a motion write without its
@@ -975,9 +1029,9 @@ sensors to 0.
 - The requests of the area intrusion settings.
 - Whether the package sensitivity is a number or a text on the wire, and its
   exact range.
-- The members of `pir_capability` (the number of sensors and the highest
-  sensitivity are expected), the number of sensors of the TC55 and the full
-  list of models with `pirDetection`.
+- The scale of the PIR sensitivity of the C720, the write of
+  `setPirDetConfig` on any model, and the full list of models with
+  `pirDetection`.
 - How the eleven person sensitivity levels the Tapo app offers a C500 map to
   the number on the wire.
 - Whether a C560WS reports its AI person detection as bit 19 of `events_1`
@@ -988,10 +1042,8 @@ sensors to 0.
 - The names of the alarm triggers other than `motion` and `people`, and
   which detections set off the alarm on firmware without a trigger list.
 - Where the choice of the detections that notify is kept.
-- Whether the `MyRuleDetector` and `UserAlarm/IVA` ONVIF topics are sent by
-  any Tapo firmware.
+- Whether any Tapo firmware sends the `MyRuleDetector` and `UserAlarm/IVA`
+  ONVIF topics, which no Tapo device read announces.
 - Whether `alarmDetection` is the smoke and CO alarm sound detection; whether
   any model offers loitering or sound level detection; the requests of the
   face and baby monitor detections.
-- Whether the `events` list of `module_spec` names more detections on the
-  models that have them.

@@ -1039,23 +1039,21 @@
         "getAlarmConfig": {
           "enabled": "off",
           "alarm_mode": [
-            "siren",
-            "light"
+            "siren"
           ],
-          "light_type": "0",
-          "siren_type": "Alarm 1",
-          "siren_duration": 30,
-          "siren_volume": "5"
+          "siren_type": "Siren",
+          "light_type": "flicker",
+          "siren_volume": "normal",
+          "siren_duration": 5
         },
         "getSirenStatus": {
-          "status": "off",
-          "time_left": 0
+          "status": "off"
         },
         "getSirenTypeList": {
           "siren_type_list": [
-            "Alarm 1",
-            "Alarm 2",
-            "Alarm 3"
+            "Siren",
+            "Tone",
+            "Red Alert"
           ]
         },
         "getLightTypeList": {

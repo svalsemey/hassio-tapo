@@ -828,7 +828,9 @@ FAULTS: Final = (
             CODE_CHILD_FAILED,
         )
     ),
-    # Codes answered once the device ran the request all the same.
+    # Codes answered once the device ran the request all the same. A code of
+    # a lost session is not one of them: the device answers it in place of
+    # the request, which the client sends again on a new session.
     *(
         Fault(
             family=Family.APPLIED,
@@ -837,7 +839,7 @@ FAULTS: Final = (
             code=code,
             delivered=True,
         )
-        for code in (CODE_UNSPECIFIC, CODE_SESSION_TIMEOUT, CODE_JSON_DECODE_FAILED)
+        for code in (CODE_UNSPECIFIC, CODE_JSON_DECODE_FAILED)
     ),
     # Codes of credentials the device refuses, at a request or at a login
     # exchange that carries credentials, and the proof of another account a

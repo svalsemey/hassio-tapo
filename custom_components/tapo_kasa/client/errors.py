@@ -17,6 +17,12 @@ the device does not have, parameters it does not accept, a failure of that
 request only and a request sent again too soon each have their own class,
 so that none of them is taken for a lost session or for a device the client
 cannot handle.
+
+Two failures tell that a request ran nothing on the device, which makes it
+safe to send again, a write included: a connection the device refused to
+open, and a request it turned down for a session it no longer knows, in a
+way that leaves no doubt about it. Each has its own class, beneath the
+failures of the connection and the lost sessions respectively.
 """
 
 from typing import ClassVar, Final, override
@@ -47,6 +53,18 @@ class TapoKasaConnectionError(TapoKasaError):
     """Report a device that is unreachable, refuses or resets the connection."""
 
     _text = "Connection to the device failed"
+
+
+class TapoKasaRefusedError(TapoKasaConnectionError):
+    """Report a device that refused to open a connection.
+
+    Nothing reached the device: it turned the connection down before any
+    byte of the request was written, so sending the request again cannot
+    run it twice. A device that resets its connections refuses new ones for
+    a few seconds afterwards.
+    """
+
+    _text = "Connection refused by the device"
 
 
 class TapoKasaTimeoutError(TapoKasaConnectionError, TimeoutError):
@@ -95,6 +113,17 @@ class TapoKasaRetryableError(TapoKasaDeviceError):
     """Report a failure that a new session and another attempt can clear."""
 
     _text = "Session lost or refused by the device"
+
+
+class TapoKasaSessionLostError(TapoKasaRetryableError):
+    """Report a request the device turned down, before running it, for its session.
+
+    The device no longer knows the session the request came in, and tells
+    it in a way that leaves no doubt that it ran nothing of the request, so
+    that even a write can be sent again on a new session.
+    """
+
+    _text = "Session no longer known by the device"
 
 
 class TapoKasaRateError(TapoKasaRetryableError):
