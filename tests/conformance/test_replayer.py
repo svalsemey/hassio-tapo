@@ -152,10 +152,11 @@ def test_replay_properties() -> None:
     found.fail(Check.SETUP, "SETUP_ERROR", VARIANTS[1])
     found.fail(Check.LOG, "a ERROR")
     assert not found.passed
+    assert all(type(value) is str for _, value in found.properties())
     assert found.properties() == [
-        ("expected", Expected.SUPPORTED),
+        ("expected", "supported"),
         ("family", ""),
-        ("outcome", Outcome.SET_UP),
+        ("outcome", "set up"),
         ("failures", "setup (pages of 1): SETUP_ERROR; error logged: a ERROR"),
         ("unknown_components", "a b"),
         ("unknown_members", ""),

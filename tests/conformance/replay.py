@@ -291,11 +291,16 @@ class Replay:
         )
 
     def properties(self) -> list[tuple[str, str]]:
-        """Return the replay as the properties of a test report."""
+        """Return the replay as the properties of a test report.
+
+        Every value is a built-in str: pytest-xdist sends the report of each
+        test from its worker through execnet, which only serialises built-in
+        types and refuses the members of a StrEnum.
+        """
         return [
-            ("expected", self.unit.expected),
+            ("expected", self.unit.expected.value),
             ("family", self.unit.family),
-            ("outcome", self.outcome),
+            ("outcome", self.outcome.value),
             ("failures", "; ".join(self.failures)),
             ("unknown_components", " ".join(sorted(self.unknown_components))),
             ("unknown_members", " ".join(sorted(self.unknown_members))),
