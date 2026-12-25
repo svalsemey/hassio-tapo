@@ -49,6 +49,7 @@ from hypothesis.stateful import (
 )
 import pytest
 
+from .conftest import logged, logged_messages
 from .fake_device import FakeDevice, FakeResponse
 
 # Time of the simulated hub in Unix seconds when a test starts, made up.
@@ -410,7 +411,7 @@ def test_bound_of_entries_fired_at_once(
     with caplog.at_level(logging.WARNING, triggers.__name__):
         assert fired(tracker, log, page_size) == new[-EVENT_MAX_ENTRIES:]
     assert len(log.starts) == 1 + reads
-    assert caplog.messages == [
+    assert logged_messages(caplog) == [
         f"A trigger log holds {EVENT_MAX_ENTRIES} new entries or more since it "
         "was last read, older ones are not fired"
     ]
@@ -431,7 +432,7 @@ def test_bound_reached_with_the_mark(
     with caplog.at_level(logging.WARNING):
         assert fired(tracker, log) == new
     assert len(log.starts) == 1 + 6
-    assert not caplog.records
+    assert not logged(caplog)
 
 
 def test_bound_reached_by_the_whole_log(
@@ -444,7 +445,7 @@ def test_bound_reached_by_the_whole_log(
 
     with caplog.at_level(logging.WARNING):
         assert fired(tracker, log) == new
-    assert not caplog.records
+    assert not logged(caplog)
 
 
 def test_stale_entries_are_passed_over(
@@ -462,7 +463,7 @@ def test_stale_entries_are_passed_over(
 
     with caplog.at_level(logging.DEBUG, triggers.__name__):
         assert fired(tracker, log) == fresh
-    assert caplog.messages == [
+    assert logged_messages(caplog) == [
         f"2 entries of a trigger log older than {EVENT_STALE_SECONDS} seconds by "
         "the clock of the hub not fired"
     ]
@@ -483,7 +484,7 @@ def test_walk_back_stops_at_stale_entries(
     with caplog.at_level(logging.WARNING):
         assert fired(tracker, log) == fresh
     assert log.starts == [0, 0]
-    assert not caplog.records
+    assert not logged(caplog)
     assert fired(tracker, log) == []
 
 
@@ -559,7 +560,7 @@ def test_reset_of_the_hub_arms_again(
 
     with caplog.at_level(logging.DEBUG, triggers.__name__):
         assert fired(tracker, log) == []
-    assert caplog.messages == [
+    assert logged_messages(caplog) == [
         "Trigger log found cleared, its entries are tracked anew"
     ]
     after = log.record()
@@ -588,7 +589,7 @@ def test_empty_answer_fires_nothing_again(
 
     with caplog.at_level(logging.DEBUG, triggers.__name__):
         assert fired(tracker, log) == new
-    assert caplog.messages == [
+    assert logged_messages(caplog) == [
         "Trigger log read again as it was before it looked cleared, its known "
         "entries are not fired again"
     ]
@@ -641,7 +642,7 @@ def test_older_logs_answered_in_a_row_fire_nothing_again(
             )
         feed = tracker.feed(page(*range(105, 95, -1)), hub_clock=NOW)
     assert ids(feed.events) == [101, 102, 103, 104, 105]
-    assert caplog.messages == [
+    assert logged_messages(caplog) == [
         "Trigger log found cleared, its entries are tracked anew"
     ] * cleared + [
         "Trigger log read again as it was before it looked cleared, its known "
@@ -675,7 +676,7 @@ def test_aged_out_entries_change_nothing(
 
     with caplog.at_level(logging.DEBUG, triggers.__name__):
         assert fired(tracker, log) == []
-    assert not caplog.records
+    assert not logged(caplog)
     new = log.record(2)
     log.prune(4)
     assert fired(tracker, log) == new

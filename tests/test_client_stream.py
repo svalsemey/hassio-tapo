@@ -12,6 +12,8 @@ from custom_components.tapo_kasa.client.stream import (
 import pytest
 from yarl import URL
 
+from .conftest import logged
+
 # Synthetic address and camera account of the device the addresses are for.
 HOST: Final = "192.0.2.10"
 ACCOUNT: Final = TapoKasaCredentials(username="viewer", password="synthetic-secret")
@@ -78,4 +80,4 @@ def test_nothing_logged(caplog: pytest.LogCaptureFixture) -> None:
     with caplog.at_level(logging.DEBUG):
         rtsp_url(HOST, AWKWARD, TapoKasaStream.SD)
 
-    assert not caplog.records
+    assert not logged(caplog)

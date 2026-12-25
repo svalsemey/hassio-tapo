@@ -85,6 +85,7 @@ from hypothesis.stateful import (
 )
 import pytest
 
+from .conftest import logged, logged_messages
 from .fake_device import (
     BAD_REQUEST,
     CHILD_LIST,
@@ -755,7 +756,7 @@ async def test_lost_session_never_renewed(caplog: pytest.LogCaptureFixture) -> N
     assert (raised.value.code, raised.value.method) == (-40401, "multipleRequest")
     assert len(transport.sent) == transport.resets == DEFAULT_RETRIES + 1 == 2
     assert pauses == [RETRY_PAUSE] * DEFAULT_RETRIES
-    assert [record.getMessage() for record in caplog.records] == [
+    assert logged_messages(caplog) == [
         "Query not completed by the device, 1 attempts left"
     ]
 
@@ -1329,7 +1330,7 @@ async def test_smart_batches_given_up_once_per_query(
     ]
     assert [
         (record.levelno, record.getMessage())
-        for record in caplog.records
+        for record in logged(caplog)
         if "refused" in record.getMessage()
     ] == [
         (
@@ -1880,7 +1881,7 @@ async def test_smart_child_answering_a_batch_with_nothing(
         *["get_device_info", "get_device_time"] * 2,
     ]
     assert protocol._inner[CHILD_ID].state is False
-    assert caplog.messages == [
+    assert logged_messages(caplog) == [
         "Batches relayed to a child refused by the device, "
         "given up for 10 queries or 3600 seconds"
     ]
@@ -2228,7 +2229,7 @@ async def test_list_short_of_its_total(caplog: pytest.LogCaptureFixture) -> None
 
     # The short second page ends the list: no empty page is asked for.
     assert len(transport.sent) == 2
-    assert caplog.messages == [
+    assert logged_messages(caplog) == [
         "List of getChildDeviceList left incomplete by the device"
     ]
 
@@ -2286,7 +2287,7 @@ async def test_list_longer_than_any_hub(
         ) == listed(children(kept), complete=total == kept)
 
     assert len(transport.sent) == requests
-    assert caplog.messages == (
+    assert logged_messages(caplog) == (
         []
         if total == kept
         else [
@@ -2352,7 +2353,7 @@ async def test_list_larger_than_any_hub(
         ) == listed(entries[:kept], complete=kept == MAX_CHILDREN)
 
     assert len(transport.sent) == requests
-    assert caplog.messages == (
+    assert logged_messages(caplog) == (
         []
         if kept == MAX_CHILDREN
         else [
@@ -3310,11 +3311,15 @@ async def test_smart_batches_kept_while_out_of_reach(
             "multipleRequest",
         ]
         assert protocol._batching.state is None
-        assert not [message for message in caplog.messages if "refused" in message]
+        assert not [
+            message for message in logged_messages(caplog) if "refused" in message
+        ]
 
         assert len(await protocol.async_query(requests)) == 2
         assert [request["method"] for request in transport.sent] == ["multipleRequest"]
-        assert not [message for message in caplog.messages if "refused" in message]
+        assert not [
+            message for message in logged_messages(caplog) if "refused" in message
+        ]
 
         # A device back in reach that times out on a batch only.
         transport.fail(TapoKasaTimeoutError())
@@ -3323,7 +3328,7 @@ async def test_smart_batches_kept_while_out_of_reach(
     assert protocol._batching.state is False
     assert [
         (record.levelno, record.getMessage())
-        for record in caplog.records
+        for record in logged(caplog)
         if "refused" in record.getMessage()
     ] == [
         (
@@ -4294,7 +4299,7 @@ async def test_smart_child_refusing_batches(caplog: pytest.LogCaptureFixture) ->
 
     assert [
         (record.levelno, record.getMessage())
-        for record in caplog.records
+        for record in logged(caplog)
         if "refused" in record.getMessage()
     ] == [
         (
@@ -4374,7 +4379,7 @@ async def test_smart_child_batches_kept_when_the_query_fails(
         "multipleRequest",
     ]
     assert protocol._inner[CHILD_ID].state is True
-    assert not [message for message in caplog.messages if "refused" in message]
+    assert not [message for message in logged_messages(caplog) if "refused" in message]
 
 
 async def test_camera_child_refusing_a_batch_keeps_batches() -> None:
@@ -4442,7 +4447,7 @@ def batch_records(caplog: pytest.LogCaptureFixture) -> list[tuple[int, str]]:
     """Return the level and message of each record about batches given up or back."""
     return [
         (record.levelno, message)
-        for record in caplog.records
+        for record in logged(caplog)
         if (message := record.getMessage()).startswith("Batches")
     ]
 
@@ -4608,7 +4613,7 @@ def test_batches_given_up_longer_each_refusal(
             fallback.refused()
             fallback.announce(before)
 
-    assert [(record.levelno, record.getMessage()) for record in caplog.records] == [
+    assert [(record.levelno, record.getMessage()) for record in logged(caplog)] == [
         (
             logging.WARNING if queries == 10 else logging.DEBUG,
             f"Batches refused by the device, given up for {queries} queries "
@@ -4744,7 +4749,7 @@ async def test_children_refused_together(caplog: pytest.LogCaptureFixture) -> No
         *["control_child"] * 3,
     ]
     assert protocol.children_batching is False
-    assert caplog.messages == [
+    assert logged_messages(caplog) == [
         "Batches of relays to several children refused by the device, "
         "given up for 10 queries or 3600 seconds"
     ]
@@ -4834,7 +4839,7 @@ async def test_children_batches_kept_when_the_query_fails(
         "multipleRequest"
     ]
     assert protocol.children_batching is True
-    assert not [message for message in caplog.messages if "refused" in message]
+    assert not [message for message in logged_messages(caplog) if "refused" in message]
 
 
 # Warning logged when a hub first refuses relays to several children in one
@@ -4901,7 +4906,7 @@ async def test_children_refusal_kept_when_the_query_fails(
     assert protocol.children_batching is False
     assert [
         (record.levelno, record.getMessage())
-        for record in caplog.records
+        for record in logged(caplog)
         if "refused" in record.getMessage()
     ] == [CHILDREN_REFUSED_LOG]
     assert (transport.resets, pauses) == (0, [])
@@ -6085,14 +6090,16 @@ def refusal_logs(caplog: pytest.LogCaptureFixture) -> list[tuple[int, str]]:
     """Return the level and the text of the records that give batches up."""
     return [
         (record.levelno, record.getMessage())
-        for record in caplog.records
+        for record in logged(caplog)
         if "refused" in record.getMessage()
     ]
 
 
 def batch_logs(caplog: pytest.LogCaptureFixture) -> list[str]:
     """Return the texts of the records about batches."""
-    return [message for message in caplog.messages if message.startswith("Batches")]
+    return [
+        message for message in logged_messages(caplog) if message.startswith("Batches")
+    ]
 
 
 async def test_device_refusal_kept_when_the_query_fails(

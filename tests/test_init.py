@@ -92,6 +92,7 @@ from .conftest import (
     entry_data,
     fixtures_to_set_up,
     flow_sources,
+    logged,
     setup_integration,
     until_held,
     wire_of,
@@ -770,18 +771,14 @@ def _assert_refused(
         "translation_key": key,
         "translation_placeholders": placeholders,
     }
-    logged = [
-        record
-        for record in caplog.records
-        if record.levelno >= logging.WARNING and record.name != "asyncio"
-    ]
+    warned = [record for record in logged(caplog) if record.levelno >= logging.WARNING]
     assert all(
         record.name.startswith(WEBSOCKET_LOGGER)
         and record.levelno == logging.ERROR
         and record.exc_info is None
-        for record in logged
+        for record in warned
     )
-    assert answer["error"]["message"] in logged[-1].getMessage()
+    assert answer["error"]["message"] in warned[-1].getMessage()
 
 
 @pytest.mark.parametrize("fixture_name", [HUB_FIXTURE])
@@ -2431,10 +2428,10 @@ async def test_trigger_poller_lifecycle(
         )
         assert not any(received.values())
 
-        logged = fake_device.log(children[0], "singleClick")
+        log_id = fake_device.log(children[0], "singleClick")
         await advance(hass, freezer, timedelta(seconds=EVENT_MIN_DELAY))
         assert [[log.log_id for log in logs] for logs in received[children[0]]] == [
-            [logged]
+            [log_id]
         ]
         assert not any(received[child_id] for child_id in children[1:])
 

@@ -29,6 +29,7 @@ from custom_components.tapo_kasa.client.recordings import (
 )
 import pytest
 
+from .conftest import logged_text
 from .fake_device import FakeCall, FakeDevice, FakeTransport
 
 pytestmark = pytest.mark.usefixtures("no_retry_pause")
@@ -627,7 +628,7 @@ async def test_longer_day_search_refused(
 
     assert len(fake.requests("searchVideoWithUTC")) == 1
     assert caplog.text.count(SPAN_REFUSED) == 1
-    assert str(USER_ID) not in caplog.text
+    assert str(USER_ID) not in logged_text(caplog)
 
 
 @pytest.mark.parametrize(
@@ -837,4 +838,4 @@ async def test_identifier_never_logged(
     with caplog.at_level(logging.DEBUG):
         await recordings.async_recordings(DAY)
 
-    assert str(USER_ID) not in caplog.text
+    assert str(USER_ID) not in logged_text(caplog)

@@ -65,7 +65,7 @@ from homeassistant.helpers.entity import EntityDescription
 from homeassistant.helpers.selector import SelectSelector
 from homeassistant.util.yaml import load_yaml_dict
 
-from .conftest import DEFAULT_FIXTURE, setup_integration
+from .conftest import DEFAULT_FIXTURE, logged, setup_integration
 
 # Folder of the integration, which holds its texts, its icons and its code.
 _PACKAGE: Final = Path(config_flow.__file__).parent
@@ -770,12 +770,9 @@ async def test_language_runtime(
                 f"{_pattern(names[entry.domain][entry.translation_key]['name'])}",
                 name,
             ), (entry.entity_id, name)
-    # The debug mode of asyncio reports a slow step of a task with the path of
-    # this test file, which names translations without being about them.
     assert not [
         record.getMessage()
-        for record in caplog.records
+        for record in logged(caplog)
         if record.levelno >= logging.WARNING
-        and record.name != "asyncio"
         and "translation" in record.getMessage().lower()
     ]

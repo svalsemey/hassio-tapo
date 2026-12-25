@@ -59,6 +59,7 @@ from pytest_homeassistant.test_util.aiohttp import (
 )
 from yarl import URL
 
+from .conftest import logged
 from .strategies import DECODED_VALUES
 
 # Connection and account of the synthetic device the transports are built for.
@@ -585,7 +586,7 @@ def test_suspend_again(
         bool(first),
         bool(second),
     ]
-    assert len(caplog.records) == (not first)
+    assert len(logged(caplog)) == (not first)
 
 
 def test_suspension_forgotten_once_over(session: ClientSession) -> None:

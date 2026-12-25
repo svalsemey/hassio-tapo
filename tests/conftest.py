@@ -270,8 +270,9 @@ type Wire = PassthroughWire | KlapWire | TpapWire | AesWire
 # write for any custom integration under test, by logger and start of the
 # message: the notice of a custom integration, the one of a compression
 # library without its accelerated variants in the test environment, and the
-# slow step the debug mode of the event loop reports when a test moves the
-# frozen clock forward while the step runs.
+# step the debug mode of the event loop reports when it runs longer than a
+# tenth of a second, on a loaded machine or when a test moves the frozen
+# clock forward while the step runs.
 ALLOWED_WARNINGS: Final = (
     ("homeassistant.loader", "We found a custom integration"),
     ("aiohttp_fast_zlib", ""),
@@ -954,6 +955,14 @@ def state_of(hass: HomeAssistant, entity_id: str) -> str:
     return state.state
 
 
+def _allowed(record: logging.LogRecord) -> bool:
+    """Tell whether an allowance covers a record, whatever its level."""
+    return any(
+        record.name == name and record.getMessage().startswith(start)
+        for name, start in ALLOWED_WARNINGS
+    )
+
+
 def unexpected_warnings(caplog: pytest.LogCaptureFixture) -> list[str]:
     """Return the records at warning level or above that no allowance covers.
 
@@ -962,12 +971,34 @@ def unexpected_warnings(caplog: pytest.LogCaptureFixture) -> list[str]:
     return [
         f"{record.name}: {record.getMessage()}"
         for record in (*caplog.get_records("setup"), *caplog.get_records("call"))
-        if record.levelno >= logging.WARNING
-        and not any(
-            record.name == name and record.getMessage().startswith(start)
-            for name, start in ALLOWED_WARNINGS
-        )
+        if record.levelno >= logging.WARNING and not _allowed(record)
     ]
+
+
+def logged(caplog: pytest.LogCaptureFixture) -> list[logging.LogRecord]:
+    """Return the records of the test that no allowance covers.
+
+    A test reads its records through this helper, logged_messages or
+    logged_text whenever it checks every record, those of a level, or those
+    that hold a single word: the debug mode of the event loop reports a slow
+    step at any time on a loaded machine, and the report names the
+    coroutines and the callbacks of the step, the test itself among them.
+    """
+    return [record for record in caplog.records if not _allowed(record)]
+
+
+def logged_messages(caplog: pytest.LogCaptureFixture) -> list[str]:
+    """Return the message of each record of the test that no allowance covers."""
+    return [record.getMessage() for record in logged(caplog)]
+
+
+def logged_text(caplog: pytest.LogCaptureFixture) -> str:
+    """Return the text of the records of the test that no allowance covers.
+
+    Each record is formatted as the capture formats it, so the text holds the
+    traceback a record carries as well.
+    """
+    return "".join(f"{caplog.handler.format(record)}\n" for record in logged(caplog))
 
 
 def apart_refusals(caplog: pytest.LogCaptureFixture) -> list[int]:

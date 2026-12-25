@@ -59,6 +59,7 @@ from hypothesis import example, given, strategies as st
 import pytest
 from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 
+from .conftest import logged
 from .fake_device import FakeDevice
 from .strategies import FINITE_VALUES, JSON_OBJECTS
 from .wire_tpap import (
@@ -1568,7 +1569,7 @@ async def test_frame_refused_for_its_session_read_again(
     assert await protocol.async_call("getLedStatus", LED_PARAMS) == LED_RESULT
 
     assert (wire.logins, pauses) == (2, [RETRY_PAUSE])
-    assert not [record for record in caplog.records if record.levelno > logging.INFO]
+    assert not [record for record in logged(caplog) if record.levelno > logging.INFO]
     assert await protocol.async_call("getLedStatus", LED_PARAMS) == LED_RESULT
     assert wire.logins == 2
 

@@ -166,6 +166,8 @@ from .conftest import (
     apart_refusals,
     connection_of,
     list_bare_addresses,
+    logged,
+    logged_text,
     unlocked,
 )
 from .fake_device import (
@@ -2984,7 +2986,7 @@ async def test_device_left_to_the_hub_is_logged_once(
 
     assert [child.info.model for child in hub.children] == ["T310", "T110"]
     assert caplog.text.count("Paired device of category ir.remote left to the hub") == 1
-    assert "malformed" not in caplog.text
+    assert "malformed" not in logged_text(caplog)
     assert all(child.malformed == 0 for child in hub.children)
     # The snapshot holds the list as the hub sent it, remotes included.
     internal = [
@@ -3930,7 +3932,7 @@ async def test_list_read_in_full_whatever_the_count(
     assert hub.changes == TapoKasaChildChanges(
         removed=(missed.info.device_id,), complete=True
     )
-    assert "announces" not in caplog.text
+    assert "announces" not in logged_text(caplog)
 
 
 @pytest.mark.parametrize(
@@ -4993,8 +4995,8 @@ async def test_cameras_listed_apart_in_an_answer_that_omits_the_list() -> None:
 
 
 def _warnings(caplog: pytest.LogCaptureFixture) -> list[logging.LogRecord]:
-    """Return the records of a warning or above."""
-    return [record for record in caplog.records if record.levelno >= logging.WARNING]
+    """Return the records of a warning or above that no allowance covers."""
+    return [record for record in logged(caplog) if record.levelno >= logging.WARNING]
 
 
 @pytest.mark.parametrize(

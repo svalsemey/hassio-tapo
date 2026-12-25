@@ -62,6 +62,7 @@ from pytest_homeassistant.test_util.aiohttp import (
 )
 from yarl import URL
 
+from .conftest import logged_text
 from .strategies import JSON_OBJECTS
 
 # Logger of the helper, whose records the tests inspect.
@@ -456,9 +457,9 @@ async def test_debug_record(
     assert record.levelno == logging.DEBUG
     assert record.getMessage().startswith(f"POST to {endpoint} answered HTTP 401 in ")
     assert record.getMessage().endswith(" s")
-    assert TOKEN not in caplog.text
-    assert "s3cret" not in caplog.text
-    assert "seq" not in caplog.text
+    assert TOKEN not in logged_text(caplog)
+    assert "s3cret" not in logged_text(caplog)
+    assert "seq" not in logged_text(caplog)
 
 
 async def test_cookie_store_is_emptied_for_the_host(
