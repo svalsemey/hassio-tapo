@@ -55,9 +55,13 @@ jobs:
           cache-dependency-path: requirements_flaky.txt
       - name: Install flakiness requirements
         run: pip install -r requirements_flaky.txt
+      # The snapshots of the entity tests are named after the test id, to
+      # which pytest-repeat adds the repetition, so those tests only run in
+      # the random orders above.
       - name: Run the tests fifty times each
         run: >-
           pytest -n auto -p no:cacheprovider --count 50 --timeout=60
+          -k "not test_entities"
           tests/test_event.py tests/test_hub_events.py tests/test_coordinator.py
           tests/test_client_protocol.py tests/test_client_triggers.py
           tests/test_concurrency.py
