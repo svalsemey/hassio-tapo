@@ -8,8 +8,13 @@ testpaths = ["tests"]
 # exhaustive fault plan only runs when selected, as the nightly workflow does.
 addopts = "-p no:respx -m 'not exhaustive'"
 # A test that hangs on a never-resolved future fails after one minute instead
-# of blocking the whole run.
+# of blocking the whole run. The timer runs in a thread, which dumps the stack
+# of every thread and ends the process, which pytest-xdist reports as the
+# crash of that test: an alarm signal raises its failure wherever the main
+# thread stands, and the event loop swallows it inside one of its callbacks,
+# so the test would wait forever.
 timeout = 60
+timeout_method = "thread"
 markers = [
   "exhaustive: replays every fault of the fault plan at every step it applies to",
 ]
