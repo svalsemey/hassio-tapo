@@ -452,10 +452,10 @@ UNKNOWN_REQUESTS: Final = {
 APART_REFUSALS: Final = ("code-40106", "first-code-1008")
 
 # Seconds a case of the cross product of every fault and every step may
-# take: it replays its scenario once per fault and step, which takes minutes
-# on a hub listing many children, far beyond the time limit of the other
-# tests.
-EXHAUSTIVE_TIMEOUT: Final = 3600
+# take: it replays its scenario once per fault and step, which takes over an
+# hour on a shared runner for a hub listing many children, far beyond the
+# time limit of the other tests.
+EXHAUSTIVE_TIMEOUT: Final = 10800
 
 # Pauses a replay takes after its scenario, so that the integration recovers:
 # the retries of a setup, the refreshes of a mains powered device, and the

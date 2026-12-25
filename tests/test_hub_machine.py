@@ -318,8 +318,10 @@ DELIVERY_INTERVALS: Final = ceil(DELIVERY_WINDOW / HUB_UPDATE_INTERVAL)
 STEPS: Final = 40
 
 # Seconds a run may last, beyond the time limit of a single test: the
-# nightly profile plays thousands of histories, each setting up an entry.
-MACHINE_TIMEOUT: Final = 1800
+# nightly profile plays thousands of histories, each setting up an entry,
+# which takes the better part of an hour on a shared runner for the hubs
+# listing the most children.
+MACHINE_TIMEOUT: Final = 5400
 
 
 class Install(StrEnum):

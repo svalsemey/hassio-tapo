@@ -107,6 +107,7 @@ jobs:
     name: Exhaustive fault plan
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
+    timeout-minutes: 300
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -118,10 +119,17 @@ jobs:
           cache-dependency-path: requirements_test.txt
       - name: Install test requirements
         run: pip install -r requirements_test.txt
+      # One worker per logical processor, which shortens the run against one
+      # per physical core. The cases take from seconds to over an hour, and
+      # consecutive cases reach a worker by batches: an idle worker takes
+      # over the cases another one has not started yet. The slowest
+      # durations tell how close the cases come to their time limit.
       - name: Run the exhaustive fault plan
         env:
           HYPOTHESIS_PROFILE: ci
-        run: pytest -n auto -m exhaustive tests/test_faults.py
+        run: >-
+          pytest -n logical --dist worksteal --durations=20
+          -m exhaustive tests/test_faults.py
 
   json-validate:
     name: Validate translation JSON

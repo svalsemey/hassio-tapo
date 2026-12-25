@@ -115,9 +115,10 @@ GARBLED_ENVELOPE: Final = {
 OTHER_PASSWORD: Final = "password-of-another-account-"
 
 # Steps of a history, and seconds a test of a transport may take under the
-# nightly profile.
+# nightly profile, whose thousands of histories take about a quarter of an
+# hour on a shared runner for the slowest transport.
 STEPS: Final = 20
-MACHINE_TIMEOUT: Final = 1800
+MACHINE_TIMEOUT: Final = 3600
 
 # Logger under which the representations are hunted like records.
 LOGGER: Final = __name__

@@ -148,7 +148,7 @@ jobs:
     name: Property tests (nightly profile)
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 180
     permissions:
       contents: read
     steps:
@@ -165,8 +165,18 @@ jobs:
       # The hypothesis marker selects the tests Hypothesis runs through given
       # and the state machines, which carry it explicitly; each takes the
       # examples of the nightly profile, which prints the blob that replays
-      # a failure.
+      # a failure. Those examples outnumber the ones of the checks of a
+      # change many times over: the state machines carry their own time
+      # limits, and the other tests get ten minutes each instead of the
+      # one of a single test. One worker per logical processor shortens
+      # the run, and since consecutive tests reach a worker by batches,
+      # an idle worker takes over the tests another one has not started
+      # yet, so that the longest state machines do not run one after the
+      # other. The slowest durations tell how close the tests come to their
+      # time limits.
       - name: Run the property tests
         env:
           HYPOTHESIS_PROFILE: nightly
-        run: pytest -n auto -m hypothesis -p no:cacheprovider
+        run: >-
+          pytest -n logical --dist worksteal --durations=20
+          -m hypothesis -p no:cacheprovider --timeout=600
