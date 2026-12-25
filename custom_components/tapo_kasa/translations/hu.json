@@ -928,17 +928,17 @@
         }
       },
       "cloud_password": {
-        "title": "TP-Link fiók",
-        "description": "A(z) {host} címen lévő eszközt az integráció helyben, rendszergazdaként vezérli, és a rendszergazda jelszava annak a TP-Link fióknak a jelszava, amelyhez az eszköz regisztrálva van. A Tapo alkalmazásban engedélyezni kell a harmadik féltől származó kompatibilitást, az Én > Harmadik féltől származó szolgáltatások > Harmadik féltől származó kompatibilitás (az alkalmazás régebbi verzióiban Én > Tapo Lab) menüpontban. A jelszót csak az eszköz kapja meg, a felhő soha.",
+        "title": "Az Ön TP-Link fiókja",
+        "description": "A Home Assistant közvetlenül a helyi hálózatán vezérli a(z) {host} címen lévő eszközt, azzal a **TP-Link fiókkal**, amelyhez az eszköz regisztrálva van: azzal, amellyel a Tapo alkalmazásba bejelentkezik. Az eszköz ehhez semmilyen más fiókot nem fogad el, ezért kell elsőként ezt megadni: ennek segítségével azonosítja a Home Assistant az eszközt, deríti ki, mit kínál, majd kezeli a beállításait, a vezérlőit, a képeit és a felvételeit. Csak a jelszóra van szükség. A jelszót kizárólag az eszköz kapja meg, a TP-Link felhője soha.\n\nA Tapo alkalmazásban engedélyezni kell a harmadik féltől származó kompatibilitást, az Én > Harmadik féltől származó szolgáltatások > Harmadik féltől származó kompatibilitás (az alkalmazás régebbi verzióiban Én > Tapo Lab) menüpontban.\n\nÉlő videót biztosító kamera esetén a következő lépés egy második, különálló fiókot kér: a **kamerafiókot**.",
         "data": {
           "password": "Jelszó"
         },
         "data_description": {
-          "password": "A TP-Link fiókja jelszava, amellyel a Tapo alkalmazásba bejelentkezik."
+          "password": "A TP-Link fiókja jelszava, amellyel a Tapo alkalmazásba bejelentkezik, nem pedig egy kamerafiók jelszava."
         }
       },
       "account": {
-        "title": "TP-Link fiók",
+        "title": "Az Ön TP-Link fiókja",
         "description": "A(z) {host} címen lévő eszköz azzal a TP-Link fiókkal jelentkezik be, amelyhez regisztrálva van. A hitelesítő adatokat csak az eszköz kapja meg, a felhő soha.",
         "data": {
           "username": "E-mail",
@@ -951,23 +951,23 @@
       },
       "stream": {
         "title": "Kamerafiók",
-        "description": "A(z) {host} címen lévő eszköz videostreamjei és észlelési eseményei a kamerafiókot használják, amely független a TP-Link fiókjától. Hozza létre a Tapo alkalmazásban, az eszköz beállításaiban, a Speciális beállítások > Kamerafiók menüpontban. Ha streamek és események nélkül szeretné beállítani az eszközt, hagyja üresen mindkét mezőt; a fiók később, az eszköz újrakonfigurálásával is hozzáadható.",
+        "description": "A **kamerafiók** nem az Ön TP-Link fiókja: ez magának a kamerának a fiókja, amely kizárólag az élő videostreamjeit és az észlelési eseményeit szolgálja ki. A korábban megadott TP-Link fiókkal ezek nem nyithatók meg. Hozza létre a kamerafiókot a Tapo alkalmazásban, a(z) {host} címen lévő eszköz beállításaiban, a Speciális beállítások > Kamerafiók menüpontban, egy Ön által választott felhasználónévvel és jelszóval, majd adja meg ezeket itt.\n\nHa élő videó és észlelések nélkül szeretné beállítani az eszközt, hagyja üresen mindkét mezőt: minden más egyedül a TP-Link fiókkal is működik, a kamerafiók pedig később, az eszköz újrakonfigurálásával is hozzáadható.",
         "data": {
           "stream_username": "Felhasználónév",
           "stream_password": "Jelszó"
         },
         "data_description": {
-          "stream_username": "A Tapo alkalmazásban létrehozott kamerafiók felhasználóneve.",
-          "stream_password": "A kamerafiók jelszava."
+          "stream_username": "A kamerafiókhoz a Tapo alkalmazásban választott felhasználónév, nem pedig a TP-Link fiókja e-mail-címe.",
+          "stream_password": "A kamerafiók jelszava, nem pedig a TP-Link fiókja jelszava."
         }
       },
       "discovery_confirm": {
         "title": "TP-Link eszköz felfedezve",
-        "description": "Szeretné beállítani a következőt: {name} ({host})? Ezután megadja azokat a hitelesítő adatokat, amelyekkel az eszköz bejelentkezik."
+        "description": "Szeretné beállítani a következőt: {name} ({host})? Ezután megadja a TP-Link fiókját, élő videót biztosító kamera esetén pedig a kamerafiókját is."
       },
       "discovery_confirm_hub": {
         "title": "TP-Link eszköz felfedezve",
-        "description": "Szeretné külön beállítani a következőt: {name} ({host})? Az eszköz ezen keresztül is elérhető: {hub}. Ha itt hozzáadja, közvetlenül éri el, minden funkciójával együtt, és {hub} többé nem jeleníti meg. Ezután megadja azokat a hitelesítő adatokat, amelyekkel az eszköz bejelentkezik."
+        "description": "Szeretné külön beállítani a következőt: {name} ({host})? Az eszköz ezen keresztül is elérhető: {hub}. Ha itt hozzáadja, közvetlenül éri el, minden funkciójával együtt, és {hub} többé nem jeleníti meg. Ezután megadja a TP-Link fiókját, élő videót biztosító kamera esetén pedig a kamerafiókját is."
       },
       "hub_confirm": {
         "title": "TP-Link eszköz felfedezve",
@@ -1007,14 +1007,14 @@
       },
       "reconfigure_stream": {
         "title": "Kamerafiók",
-        "description": "Adja meg a(z) {host} címen lévő eszköz kamerafiókját úgy, ahogy a Tapo alkalmazásban, az eszköz beállításaiban, a Speciális beállítások > Kamerafiók menüpontban létrehozta. A fiók eltávolításához hagyja üresen mindkét mezőt: az eszköznek ekkor nem lesznek sem streamjei, sem eseményei.",
+        "description": "Adja meg a(z) {host} címen lévő eszköz **kamerafiókját** úgy, ahogy a Tapo alkalmazásban, az eszköz beállításaiban, a Speciális beállítások > Kamerafiók menüpontban létrehozta. Ez nem az Ön TP-Link fiókja: kizárólag az élő videostreameket és az észlelési eseményeket szolgálja ki. A fiók eltávolításához hagyja üresen mindkét mezőt: az eszköz ekkor élő videó és észlelések nélkül marad.",
         "data": {
           "stream_username": "Felhasználónév",
           "stream_password": "Jelszó"
         },
         "data_description": {
-          "stream_username": "A Tapo alkalmazásban létrehozott kamerafiók felhasználóneve.",
-          "stream_password": "A kamerafiók jelszava. Soha többé nem jelenik meg, ezért minden alkalommal meg kell adni."
+          "stream_username": "A kamerafiókhoz a Tapo alkalmazásban választott felhasználónév, nem pedig a TP-Link fiókja e-mail-címe.",
+          "stream_password": "A kamerafiók jelszava, nem pedig a TP-Link fiókja jelszava. Soha többé nem jelenik meg, ezért minden alkalommal meg kell adni."
         }
       }
     },
@@ -1026,7 +1026,7 @@
       "cannot_connect": "Az eszköz nem érhető el, vagy nem válaszolt időben",
       "cannot_connect_stream": "Az eszköz videostreamjét nem sikerült megnyitni, ellenőrizze, hogy létezik-e a kamerafiók, és elérhető-e az eszköz 554-es portja",
       "incomplete_stream_account": "Töltse ki a felhasználónevet és a jelszót is, vagy hagyja üresen mindkettőt",
-      "invalid_auth": "Az eszköz elutasította a hitelesítő adatokat. Ellenőrizze őket, kamera, ajtócsengő vagy hub esetén pedig azt is, hogy a harmadik féltől származó kompatibilitás engedélyezve van-e a Tapo alkalmazásban",
+      "invalid_auth": "Az eszköz elutasította a hitelesítő adatokat. Ellenőrizze, hogy a TP-Link fiókja adatait adta-e meg, nem pedig egy kamerafiókét, kamera, ajtócsengő vagy hub esetén pedig azt is, hogy a harmadik féltől származó kompatibilitás engedélyezve van-e a Tapo alkalmazásban",
       "invalid_host": "Adjon meg érvényes IP-címet vagy gépnevet",
       "invalid_stream_auth": "Az eszköz elutasította a kamerafiókot, ellenőrizze a felhasználónevét és a jelszavát",
       "login_scheme": "Az eszköz másik bejelentkezési módra váltott, például egy firmware-frissítés után, és azzal is elutasította a bejelentkezést. Győződjön meg róla, hogy az integráció naprakész, majd adja meg újra az eszköz címét, hogy újból azonosítható legyen",
@@ -1037,7 +1037,7 @@
       "account_locked": "Az eszköz túl sok sikertelen próbálkozás után felfüggesztette a bejelentkezéseket, próbálja újra {minutes} perc múlva",
       "already_configured": "Az eszköz már konfigurálva van",
       "cannot_connect": "Az eszköz nem érhető el, vagy nem válaszolt időben",
-      "invalid_auth": "Az eszköz elutasította a hitelesítő adatokat. Ellenőrizze őket, kamera, ajtócsengő vagy hub esetén pedig azt is, hogy a harmadik féltől származó kompatibilitás engedélyezve van-e a Tapo alkalmazásban",
+      "invalid_auth": "Az eszköz elutasította a hitelesítő adatokat. Ellenőrizze, hogy a TP-Link fiókja adatait adta-e meg, nem pedig egy kamerafiókét, kamera, ajtócsengő vagy hub esetén pedig azt is, hogy a harmadik féltől származó kompatibilitás engedélyezve van-e a Tapo alkalmazásban",
       "third_party_compatibility": "Az eszköz elutasítja a helyi alkalmazásokat. A Tapo alkalmazásban, miközben az eszköz online, engedélyezze a harmadik féltől származó kompatibilitást az Én > Harmadik féltől származó szolgáltatások menüpontban, vagy ha már engedélyezve van, kapcsolja ki, majd újra be, és próbálja újra. Ha az eszköz továbbra is elutasítja, indítsa újra",
       "unique_id_mismatch": "Az ezen a címen lévő eszköz nem ennek a bejegyzésnek az eszköze",
       "unsupported_device": "Az eszköz vagy annak bejelentkezési módja nem támogatott"

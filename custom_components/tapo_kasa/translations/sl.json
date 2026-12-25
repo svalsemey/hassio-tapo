@@ -928,17 +928,17 @@
         }
       },
       "cloud_password": {
-        "title": "Račun TP-Link",
-        "description": "Naprava na naslovu {host} se upravlja lokalno kot njen skrbnik, katerega geslo je geslo računa TP-Link, v katerem je naprava registrirana. V aplikaciji Tapo mora biti omogočena združljivost z drugimi ponudniki, v meniju Jaz > Storitve drugih ponudnikov > Združljivost z drugimi ponudniki (Jaz > Tapo Lab v starejših različicah aplikacije). Geslo se pošlje le napravi, nikoli v oblak.",
+        "title": "Vaš račun TP-Link",
+        "description": "Home Assistant upravlja napravo na naslovu {host} neposredno v vašem lokalnem omrežju z **računom TP-Link**, v katerem je naprava registrirana, torej s tistim, s katerim se prijavljate v aplikacijo Tapo. Naprava za to ne sprejme nobenega drugega računa, zato se ta račun zahteva najprej: z njim Home Assistant prepozna napravo, ugotovi, kaj ponuja, nato pa upravlja njene nastavitve, kontrolnike, slike in posnetke. Potrebno je le geslo. Pošlje se samo napravi, nikoli v oblak TP-Link.\n\nV aplikaciji Tapo mora biti omogočena združljivost z drugimi ponudniki, v meniju Jaz > Storitve drugih ponudnikov > Združljivost z drugimi ponudniki (Jaz > Tapo Lab v starejših različicah aplikacije).\n\nKamera z videom v živo bo nato v naslednjem koraku zahtevala še drugi, ločen račun: svoj **račun kamere**.",
         "data": {
           "password": "Geslo"
         },
         "data_description": {
-          "password": "Geslo vašega računa TP-Link, s katerim se prijavljate v aplikacijo Tapo."
+          "password": "Geslo vašega računa TP-Link, s katerim se prijavljate v aplikacijo Tapo, ne pa geslo računa kamere."
         }
       },
       "account": {
-        "title": "Račun TP-Link",
+        "title": "Vaš račun TP-Link",
         "description": "Naprava na naslovu {host} se prijavlja z računom TP-Link, v katerem je registrirana. Poverilnice se pošljejo le napravi, nikoli v oblak.",
         "data": {
           "username": "E-pošta",
@@ -951,23 +951,23 @@
       },
       "stream": {
         "title": "Račun kamere",
-        "description": "Video tokovi in dogodki zaznavanja naprave na naslovu {host} uporabljajo račun kamere, ki je ločen od vašega računa TP-Link. Ustvarite ga v aplikaciji Tapo, v nastavitvah naprave, v razdelku Napredne nastavitve > Račun kamere. Če želite napravo nastaviti brez tokov in dogodkov, pustite obe polji prazni; račun lahko dodate pozneje s ponovno konfiguracijo naprave.",
+        "description": "**Račun kamere** ni vaš račun TP-Link: to je račun same kamere, ki služi le za njene video tokove v živo in dogodke zaznavanja. Prej vneseni račun TP-Link ne omogoča dostopa do njih. Račun kamere ustvarite v aplikaciji Tapo, v nastavitvah naprave na naslovu {host}, v razdelku Napredne nastavitve > Račun kamere, z uporabniškim imenom in geslom po lastni izbiri, nato ju vnesite tukaj.\n\nČe želite napravo nastaviti brez videa v živo in zaznav, pustite obe polji prazni: vse drugo deluje že s samim računom TP-Link, račun kamere pa lahko dodate pozneje s ponovno konfiguracijo naprave.",
         "data": {
           "stream_username": "Uporabniško ime",
           "stream_password": "Geslo"
         },
         "data_description": {
-          "stream_username": "Uporabniško ime računa kamere, ustvarjenega v aplikaciji Tapo.",
-          "stream_password": "Geslo računa kamere."
+          "stream_username": "Uporabniško ime, izbrano za račun kamere v aplikaciji Tapo, ne pa e-poštni naslov vašega računa TP-Link.",
+          "stream_password": "Geslo računa kamere, ne pa geslo vašega računa TP-Link."
         }
       },
       "discovery_confirm": {
         "title": "Odkrita naprava TP-Link",
-        "description": "Ali želite nastaviti {name} ({host})? Nato boste vnesli poverilnice, s katerimi se naprava prijavlja."
+        "description": "Ali želite nastaviti {name} ({host})? Nato boste vnesli svoj račun TP-Link, pri kameri z videom v živo pa še njen račun kamere."
       },
       "discovery_confirm_hub": {
         "title": "Odkrita naprava TP-Link",
-        "description": "Ali želite {name} ({host}) nastaviti samostojno? Naprava je dosegljiva tudi prek {hub}: ko jo dodate tukaj, je dosegljiva neposredno, z vsem, kar ponuja, {hub} pa je ne prikazuje več. Nato boste vnesli poverilnice, s katerimi se naprava prijavlja."
+        "description": "Ali želite {name} ({host}) nastaviti samostojno? Naprava je dosegljiva tudi prek {hub}: ko jo dodate tukaj, je dosegljiva neposredno, z vsem, kar ponuja, {hub} pa je ne prikazuje več. Nato boste vnesli svoj račun TP-Link, pri kameri z videom v živo pa še njen račun kamere."
       },
       "hub_confirm": {
         "title": "Odkrita naprava TP-Link",
@@ -1007,14 +1007,14 @@
       },
       "reconfigure_stream": {
         "title": "Račun kamere",
-        "description": "Vnesite račun kamere naprave na naslovu {host}, kot je bil ustvarjen v aplikaciji Tapo, v nastavitvah naprave, v razdelku Napredne nastavitve > Račun kamere. Če želite račun odstraniti, pustite obe polji prazni: naprava potem nima ne tokov ne dogodkov.",
+        "description": "Vnesite **račun kamere** naprave na naslovu {host}, kot je bil ustvarjen v aplikaciji Tapo, v nastavitvah naprave, v razdelku Napredne nastavitve > Račun kamere. To ni vaš račun TP-Link: služi le za video tokove v živo in dogodke zaznavanja. Če želite račun odstraniti, pustite obe polji prazni: naprava potem nima ne videa v živo ne zaznav.",
         "data": {
           "stream_username": "Uporabniško ime",
           "stream_password": "Geslo"
         },
         "data_description": {
-          "stream_username": "Uporabniško ime računa kamere, ustvarjenega v aplikaciji Tapo.",
-          "stream_password": "Geslo računa kamere. Nikoli več ni prikazano in ga je treba vsakič vnesti znova."
+          "stream_username": "Uporabniško ime, izbrano za račun kamere v aplikaciji Tapo, ne pa e-poštni naslov vašega računa TP-Link.",
+          "stream_password": "Geslo računa kamere, ne pa geslo vašega računa TP-Link. Nikoli več ni prikazano in ga je treba vsakič vnesti znova."
         }
       }
     },
@@ -1026,7 +1026,7 @@
       "cannot_connect": "Naprava ni dosegljiva ali ni pravočasno odgovorila",
       "cannot_connect_stream": "Video toka naprave ni bilo mogoče odpreti, preverite, ali račun kamere obstaja in ali so vrata 554 naprave dosegljiva",
       "incomplete_stream_account": "Izpolnite uporabniško ime in geslo ali pustite obe polji prazni",
-      "invalid_auth": "Naprava je zavrnila poverilnice. Preverite jih, pri kameri, zvoncu ali zvezdišču pa tudi, ali je v aplikaciji Tapo omogočena združljivost z drugimi ponudniki",
+      "invalid_auth": "Naprava je zavrnila poverilnice. Preverite, ali so to poverilnice vašega računa TP-Link in ne računa kamere, pri kameri, zvoncu ali zvezdišču pa tudi, ali je v aplikaciji Tapo omogočena združljivost z drugimi ponudniki",
       "invalid_host": "Vnesite veljaven IP-naslov ali ime gostitelja",
       "invalid_stream_auth": "Naprava je zavrnila račun kamere, preverite njegovo uporabniško ime in geslo",
       "login_scheme": "Naprava je prešla na drug način prijave, na primer po posodobitvi vdelane programske opreme, in je zavrnila prijavo tudi z njim. Prepričajte se, da je integracija posodobljena, nato znova vnesite naslov naprave, da se znova prepozna",
@@ -1037,7 +1037,7 @@
       "account_locked": "Naprava je po preveč neuspelih poskusih začasno onemogočila prijave, poskusite znova čez {minutes} min",
       "already_configured": "Naprava je že konfigurirana",
       "cannot_connect": "Naprava ni dosegljiva ali ni pravočasno odgovorila",
-      "invalid_auth": "Naprava je zavrnila poverilnice. Preverite jih, pri kameri, zvoncu ali zvezdišču pa tudi, ali je v aplikaciji Tapo omogočena združljivost z drugimi ponudniki",
+      "invalid_auth": "Naprava je zavrnila poverilnice. Preverite, ali so to poverilnice vašega računa TP-Link in ne računa kamere, pri kameri, zvoncu ali zvezdišču pa tudi, ali je v aplikaciji Tapo omogočena združljivost z drugimi ponudniki",
       "third_party_compatibility": "Naprava zavrača lokalne aplikacije. V aplikaciji Tapo, ko je naprava povezana, vklopite združljivost z drugimi ponudniki v meniju Jaz > Storitve drugih ponudnikov ali jo izklopite in znova vklopite, če je že vklopljena, nato poskusite znova. Če naprava še vedno zavrača, jo znova zaženite",
       "unique_id_mismatch": "Naprava na tem naslovu ni naprava tega vnosa",
       "unsupported_device": "Naprava ali njen način prijave ni podprt"

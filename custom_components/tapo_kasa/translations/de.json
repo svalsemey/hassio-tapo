@@ -928,17 +928,17 @@
         }
       },
       "cloud_password": {
-        "title": "TP-Link-Konto",
-        "description": "Das Gerät unter {host} wird lokal als dessen Administrator gesteuert, dessen Passwort das des TP-Link-Kontos ist, bei dem das Gerät registriert ist. Die Drittanbieter-Kompatibilität muss in der Tapo-App unter Ich > Drittanbieter-Dienste > Drittanbieter-Kompatibilität (Ich > Tapo Lab in älteren App-Versionen) aktiviert sein. Das Passwort wird nur an das Gerät gesendet, niemals an die Cloud.",
+        "title": "Dein TP-Link-Konto",
+        "description": "Home Assistant steuert das Gerät unter {host} direkt in deinem lokalen Netzwerk mit dem **TP-Link-Konto**, bei dem das Gerät registriert ist: dem Konto, mit dem du dich in der Tapo-App anmeldest. Das Gerät akzeptiert dafür kein anderes Konto, deshalb wird dieses Konto als Erstes abgefragt: Damit identifiziert Home Assistant das Gerät, ermittelt, was es bietet, und verwaltet dann seine Einstellungen, Steuerelemente, Bilder und Aufnahmen. Nur das Passwort wird benötigt. Es wird ausschließlich an das Gerät gesendet, niemals an die TP-Link-Cloud.\n\nDie Drittanbieter-Kompatibilität muss in der Tapo-App unter Ich > Drittanbieter-Dienste > Drittanbieter-Kompatibilität (Ich > Tapo Lab in älteren App-Versionen) aktiviert sein.\n\nFür eine Kamera mit Live-Video wird im nächsten Schritt ein zweites, separates Konto abgefragt: ihr **Kamerakonto**.",
         "data": {
           "password": "Passwort"
         },
         "data_description": {
-          "password": "Passwort deines TP-Link-Kontos, mit dem du dich in der Tapo-App anmeldest."
+          "password": "Passwort deines TP-Link-Kontos, mit dem du dich in der Tapo-App anmeldest, nicht das eines Kamerakontos."
         }
       },
       "account": {
-        "title": "TP-Link-Konto",
+        "title": "Dein TP-Link-Konto",
         "description": "Das Gerät unter {host} meldet sich mit dem TP-Link-Konto an, bei dem es registriert ist. Die Anmeldedaten werden nur an das Gerät gesendet, niemals an die Cloud.",
         "data": {
           "username": "E-Mail",
@@ -951,23 +951,23 @@
       },
       "stream": {
         "title": "Kamerakonto",
-        "description": "Die Videostreams und die Erkennungsereignisse des Geräts unter {host} verwenden das Kamerakonto, das von deinem TP-Link-Konto getrennt ist. Lege es in der Tapo-App in den Einstellungen des Geräts unter Erweiterte Einstellungen > Kamerakonto an. Lass beide Felder leer, um das Gerät ohne Streams und Ereignisse einzurichten; das Konto kann später durch eine Neukonfiguration des Geräts hinzugefügt werden.",
+        "description": "Das **Kamerakonto** ist nicht dein TP-Link-Konto: Es ist ein Konto der Kamera selbst, das nur für ihre Live-Videostreams und ihre Erkennungsereignisse verwendet wird. Mit dem zuvor eingegebenen TP-Link-Konto lassen sie sich nicht öffnen. Lege das Kamerakonto in der Tapo-App in den Einstellungen des Geräts mit der Adresse {host} unter Erweiterte Einstellungen > Kamerakonto an, mit einem Benutzernamen und einem Passwort deiner Wahl, und gib beides dann hier ein.\n\nLass beide Felder leer, um das Gerät ohne Live-Video und Erkennungen einzurichten: Alles andere funktioniert allein mit dem TP-Link-Konto, und das Kamerakonto kann später durch eine Neukonfiguration des Geräts hinzugefügt werden.",
         "data": {
           "stream_username": "Benutzername",
           "stream_password": "Passwort"
         },
         "data_description": {
-          "stream_username": "Benutzername des in der Tapo-App angelegten Kamerakontos.",
-          "stream_password": "Passwort des Kamerakontos."
+          "stream_username": "Benutzername, der in der Tapo-App für das Kamerakonto gewählt wurde, nicht die E-Mail-Adresse deines TP-Link-Kontos.",
+          "stream_password": "Passwort des Kamerakontos, nicht das deines TP-Link-Kontos."
         }
       },
       "discovery_confirm": {
         "title": "TP-Link-Gerät erkannt",
-        "description": "Möchtest du {name} ({host}) einrichten? Anschließend gibst du die Anmeldedaten ein, mit denen sich das Gerät anmeldet."
+        "description": "Möchtest du {name} ({host}) einrichten? Anschließend gibst du dein TP-Link-Konto und, bei einer Kamera mit Live-Video, ihr Kamerakonto ein."
       },
       "discovery_confirm_hub": {
         "title": "TP-Link-Gerät erkannt",
-        "description": "Möchtest du {name} ({host}) eigenständig einrichten? Das Gerät ist auch über {hub} erreichbar: Sobald es hier hinzugefügt ist, wird es direkt angesprochen, mit allem, was es bietet, und {hub} zeigt es nicht mehr an. Anschließend gibst du die Anmeldedaten ein, mit denen sich das Gerät anmeldet."
+        "description": "Möchtest du {name} ({host}) eigenständig einrichten? Das Gerät ist auch über {hub} erreichbar: Sobald es hier hinzugefügt ist, wird es direkt angesprochen, mit allem, was es bietet, und {hub} zeigt es nicht mehr an. Anschließend gibst du dein TP-Link-Konto und, bei einer Kamera mit Live-Video, ihr Kamerakonto ein."
       },
       "hub_confirm": {
         "title": "TP-Link-Gerät erkannt",
@@ -1007,14 +1007,14 @@
       },
       "reconfigure_stream": {
         "title": "Kamerakonto",
-        "description": "Gib das Kamerakonto des Geräts unter {host} so ein, wie es in der Tapo-App in den Einstellungen des Geräts unter Erweiterte Einstellungen > Kamerakonto angelegt wurde. Lass beide Felder leer, um das Konto zu entfernen: Das Gerät hat dann weder Streams noch Ereignisse.",
+        "description": "Gib das **Kamerakonto** des Geräts unter {host} so ein, wie es in der Tapo-App in den Einstellungen des Geräts unter Erweiterte Einstellungen > Kamerakonto angelegt wurde. Es ist nicht dein TP-Link-Konto: Es wird nur für die Live-Videostreams und die Erkennungsereignisse verwendet. Lass beide Felder leer, um das Konto zu entfernen: Das Gerät hat dann weder Live-Video noch Erkennungen.",
         "data": {
           "stream_username": "Benutzername",
           "stream_password": "Passwort"
         },
         "data_description": {
-          "stream_username": "Benutzername des in der Tapo-App angelegten Kamerakontos.",
-          "stream_password": "Passwort des Kamerakontos. Es wird nie wieder angezeigt und muss jedes Mal eingegeben werden."
+          "stream_username": "Benutzername, der in der Tapo-App für das Kamerakonto gewählt wurde, nicht die E-Mail-Adresse deines TP-Link-Kontos.",
+          "stream_password": "Passwort des Kamerakontos, nicht das deines TP-Link-Kontos. Es wird nie wieder angezeigt und muss jedes Mal eingegeben werden."
         }
       }
     },
@@ -1026,7 +1026,7 @@
       "cannot_connect": "Das Gerät ist nicht erreichbar oder hat nicht rechtzeitig geantwortet",
       "cannot_connect_stream": "Der Videostream des Geräts konnte nicht geöffnet werden. Prüfe, ob das Kamerakonto existiert und ob Port 554 des Geräts erreichbar ist",
       "incomplete_stream_account": "Fülle sowohl den Benutzernamen als auch das Passwort aus oder lass beide leer",
-      "invalid_auth": "Das Gerät hat die Anmeldedaten abgelehnt. Überprüfe sie und, bei einer Kamera, einer Türklingel oder einem Hub, ob die Drittanbieter-Kompatibilität in der Tapo-App aktiviert ist",
+      "invalid_auth": "Das Gerät hat die Anmeldedaten abgelehnt. Überprüfe, ob es die deines TP-Link-Kontos sind, nicht die eines Kamerakontos, und, bei einer Kamera, einer Türklingel oder einem Hub, ob die Drittanbieter-Kompatibilität in der Tapo-App aktiviert ist",
       "invalid_host": "Gib eine gültige IP-Adresse oder einen gültigen Hostnamen ein",
       "invalid_stream_auth": "Das Gerät hat das Kamerakonto abgelehnt, überprüfe Benutzernamen und Passwort",
       "login_scheme": "Das Gerät hat zu einem anderen Anmeldeverfahren gewechselt, zum Beispiel nach einem Firmware-Update, und hat auch damit die Anmeldung abgelehnt. Stelle sicher, dass die Integration auf dem neuesten Stand ist, und gib dann die Adresse des Geräts erneut ein, damit es neu identifiziert wird",
@@ -1037,7 +1037,7 @@
       "account_locked": "Das Gerät hat Anmeldungen nach zu vielen Fehlversuchen gesperrt, versuche es in {minutes} min erneut",
       "already_configured": "Das Gerät ist bereits konfiguriert",
       "cannot_connect": "Das Gerät ist nicht erreichbar oder hat nicht rechtzeitig geantwortet",
-      "invalid_auth": "Das Gerät hat die Anmeldedaten abgelehnt. Überprüfe sie und, bei einer Kamera, einer Türklingel oder einem Hub, ob die Drittanbieter-Kompatibilität in der Tapo-App aktiviert ist",
+      "invalid_auth": "Das Gerät hat die Anmeldedaten abgelehnt. Überprüfe, ob es die deines TP-Link-Kontos sind, nicht die eines Kamerakontos, und, bei einer Kamera, einer Türklingel oder einem Hub, ob die Drittanbieter-Kompatibilität in der Tapo-App aktiviert ist",
       "third_party_compatibility": "Das Gerät weist lokale Anwendungen ab. Aktiviere in der Tapo-App, während das Gerät online ist, die Drittanbieter-Kompatibilität unter Ich > Drittanbieter-Dienste, oder deaktiviere und aktiviere sie erneut, wenn sie bereits aktiv ist, und versuche es dann noch einmal. Starte das Gerät neu, wenn es weiterhin ablehnt",
       "unique_id_mismatch": "Das Gerät unter dieser Adresse ist nicht das Gerät dieses Eintrags",
       "unsupported_device": "Das Gerät oder sein Anmeldeverfahren wird nicht unterstützt"

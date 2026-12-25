@@ -928,17 +928,17 @@
         }
       },
       "cloud_password": {
-        "title": "TP-Link-tili",
-        "description": "Osoitteessa {host} olevaa laitetta ohjataan paikallisesti sen pääkäyttäjänä, jonka salasana on sen TP-Link-tilin salasana, johon laite on rekisteröity. Kolmannen osapuolen yhteensopivuuden on oltava käytössä Tapo-sovelluksessa kohdassa Minä > Kolmannen osapuolen palvelut > Kolmannen osapuolen yhteensopivuus (sovelluksen vanhemmissa versioissa Minä > Tapo Lab). Salasana lähetetään vain laitteelle, ei koskaan pilveen.",
+        "title": "TP-Link-tilisi",
+        "description": "Home Assistant ohjaa osoitteessa {host} olevaa laitetta suoraan lähiverkossasi sillä **TP-Link-tilillä**, johon laite on rekisteröity: sillä, jolla kirjaudut Tapo-sovellukseen. Laite ei hyväksy tähän mitään muuta tiliä, minkä vuoksi tämä tili kysytään ensimmäisenä: sen avulla Home Assistant tunnistaa laitteen, selvittää, mitä se tarjoaa, ja hallitsee sitten sen asetuksia, säätimiä, kuvia ja tallenteita. Tarvitaan vain salasana. Se lähetetään ainoastaan laitteelle, ei koskaan TP-Linkin pilveen.\n\nKolmannen osapuolen yhteensopivuuden on oltava käytössä Tapo-sovelluksessa kohdassa Minä > Kolmannen osapuolen palvelut > Kolmannen osapuolen yhteensopivuus (sovelluksen vanhemmissa versioissa Minä > Tapo Lab).\n\nLivevideota tarjoavan kameran kohdalla kysytään sitten seuraavassa vaiheessa toinen, erillinen tili: sen **kameratili**.",
         "data": {
           "password": "Salasana"
         },
         "data_description": {
-          "password": "TP-Link-tilisi salasana, jolla kirjaudut Tapo-sovellukseen."
+          "password": "TP-Link-tilisi salasana, jolla kirjaudut Tapo-sovellukseen, ei kameratilin salasana."
         }
       },
       "account": {
-        "title": "TP-Link-tili",
+        "title": "TP-Link-tilisi",
         "description": "Osoitteessa {host} oleva laite kirjautuu sillä TP-Link-tilillä, johon se on rekisteröity. Tunnistetiedot lähetetään vain laitteelle, ei koskaan pilveen.",
         "data": {
           "username": "Sähköposti",
@@ -951,23 +951,23 @@
       },
       "stream": {
         "title": "Kameratili",
-        "description": "Osoitteessa {host} olevan laitteen videostriimit ja tunnistustapahtumat käyttävät kameratiliä, joka on erillinen TP-Link-tilistäsi. Luo se Tapo-sovelluksessa laitteen asetuksissa kohdassa Lisäasetukset > Kameratili. Jätä molemmat kentät tyhjiksi, jos haluat määrittää laitteen ilman striimejä ja tapahtumia; tilin voi lisätä myöhemmin määrittämällä laitteen uudelleen.",
+        "description": "**Kameratili** ei ole TP-Link-tilisi: se on kameran oma tili, jota käytetään ainoastaan kameran livevideostriimeihin ja tunnistustapahtumiin. Aiemmin antamallasi TP-Link-tilillä niitä ei voi avata. Luo kameratili Tapo-sovelluksessa osoitteessa {host} olevan laitteen asetuksissa kohdassa Lisäasetukset > Kameratili, itse valitsemallasi käyttäjätunnuksella ja salasanalla, ja anna ne sitten tähän.\n\nJätä molemmat kentät tyhjiksi, jos haluat määrittää laitteen ilman livevideota ja havaintoja: kaikki muu toimii pelkällä TP-Link-tilillä, ja kameratilin voi lisätä myöhemmin määrittämällä laitteen uudelleen.",
         "data": {
           "stream_username": "Käyttäjätunnus",
           "stream_password": "Salasana"
         },
         "data_description": {
-          "stream_username": "Tapo-sovelluksessa luodun kameratilin käyttäjätunnus.",
-          "stream_password": "Kameratilin salasana."
+          "stream_username": "Kameratilille Tapo-sovelluksessa valittu käyttäjätunnus, ei TP-Link-tilisi sähköpostiosoite.",
+          "stream_password": "Kameratilin salasana, ei TP-Link-tilisi salasana."
         }
       },
       "discovery_confirm": {
         "title": "TP-Link-laite löydetty",
-        "description": "Haluatko määrittää laitteen {name} ({host})? Annat sen jälkeen tunnistetiedot, joilla laite kirjautuu."
+        "description": "Haluatko määrittää laitteen {name} ({host})? Annat sen jälkeen TP-Link-tilisi ja livevideota tarjoavan kameran kohdalla sen kameratilin."
       },
       "discovery_confirm_hub": {
         "title": "TP-Link-laite löydetty",
-        "description": "Haluatko määrittää laitteen {name} ({host}) erikseen? Se on tavoitettavissa myös kohteen {hub} kautta: kun se on lisätty tähän, siihen otetaan yhteys suoraan kaikkine ominaisuuksineen, eikä {hub} enää näytä sitä. Annat sen jälkeen tunnistetiedot, joilla laite kirjautuu."
+        "description": "Haluatko määrittää laitteen {name} ({host}) erikseen? Se on tavoitettavissa myös kohteen {hub} kautta: kun se on lisätty tähän, siihen otetaan yhteys suoraan kaikkine ominaisuuksineen, eikä {hub} enää näytä sitä. Annat sen jälkeen TP-Link-tilisi ja livevideota tarjoavan kameran kohdalla sen kameratilin."
       },
       "hub_confirm": {
         "title": "TP-Link-laite löydetty",
@@ -1007,14 +1007,14 @@
       },
       "reconfigure_stream": {
         "title": "Kameratili",
-        "description": "Anna osoitteessa {host} olevan laitteen kameratili sellaisena kuin se on luotu Tapo-sovelluksessa laitteen asetuksissa kohdassa Lisäasetukset > Kameratili. Jätä molemmat kentät tyhjiksi, jos haluat poistaa tilin: laitteella ei silloin ole striimejä eikä tapahtumia.",
+        "description": "Anna osoitteessa {host} olevan laitteen **kameratili** sellaisena kuin se on luotu Tapo-sovelluksessa laitteen asetuksissa kohdassa Lisäasetukset > Kameratili. Se ei ole TP-Link-tilisi: sitä käytetään ainoastaan livevideostriimeihin ja tunnistustapahtumiin. Jätä molemmat kentät tyhjiksi, jos haluat poistaa tilin: laitteella ei silloin ole livevideota eikä havaintoja.",
         "data": {
           "stream_username": "Käyttäjätunnus",
           "stream_password": "Salasana"
         },
         "data_description": {
-          "stream_username": "Tapo-sovelluksessa luodun kameratilin käyttäjätunnus.",
-          "stream_password": "Kameratilin salasana. Sitä ei näytetä enää koskaan, ja se on annettava joka kerta."
+          "stream_username": "Kameratilille Tapo-sovelluksessa valittu käyttäjätunnus, ei TP-Link-tilisi sähköpostiosoite.",
+          "stream_password": "Kameratilin salasana, ei TP-Link-tilisi salasana. Sitä ei näytetä enää koskaan, ja se on annettava joka kerta."
         }
       }
     },
@@ -1026,7 +1026,7 @@
       "cannot_connect": "Laitteeseen ei saada yhteyttä tai se ei vastannut ajoissa",
       "cannot_connect_stream": "Laitteen videostriimiä ei voitu avata, tarkista, että kameratili on olemassa ja että laitteen portti 554 on tavoitettavissa",
       "incomplete_stream_account": "Täytä sekä käyttäjätunnus että salasana tai jätä molemmat tyhjiksi",
-      "invalid_auth": "Laite hylkäsi tunnistetiedot. Tarkista ne ja kameran, ovikellon tai keskittimen kohdalla myös, että kolmannen osapuolen yhteensopivuus on käytössä Tapo-sovelluksessa",
+      "invalid_auth": "Laite hylkäsi tunnistetiedot. Tarkista, että ne ovat TP-Link-tilisi tunnistetiedot eivätkä kameratilin, ja kameran, ovikellon tai keskittimen kohdalla myös, että kolmannen osapuolen yhteensopivuus on käytössä Tapo-sovelluksessa",
       "invalid_host": "Anna kelvollinen IP-osoite tai isäntänimi",
       "invalid_stream_auth": "Laite hylkäsi kameratilin, tarkista sen käyttäjätunnus ja salasana",
       "login_scheme": "Laite on siirtynyt toiseen kirjautumistapaan esimerkiksi laiteohjelmiston päivityksen jälkeen ja hylkäsi kirjautumisen myös sillä. Varmista, että integraatio on ajan tasalla, ja anna sitten laitteen osoite uudelleen, jotta se tunnistetaan uudelleen",
@@ -1037,7 +1037,7 @@
       "account_locked": "Laite keskeytti kirjautumiset liian monen epäonnistuneen yrityksen jälkeen, yritä uudelleen {minutes} min kuluttua",
       "already_configured": "Laite on jo määritetty",
       "cannot_connect": "Laitteeseen ei saada yhteyttä tai se ei vastannut ajoissa",
-      "invalid_auth": "Laite hylkäsi tunnistetiedot. Tarkista ne ja kameran, ovikellon tai keskittimen kohdalla myös, että kolmannen osapuolen yhteensopivuus on käytössä Tapo-sovelluksessa",
+      "invalid_auth": "Laite hylkäsi tunnistetiedot. Tarkista, että ne ovat TP-Link-tilisi tunnistetiedot eivätkä kameratilin, ja kameran, ovikellon tai keskittimen kohdalla myös, että kolmannen osapuolen yhteensopivuus on käytössä Tapo-sovelluksessa",
       "third_party_compatibility": "Laite torjuu paikalliset sovellukset. Ota Tapo-sovelluksessa laitteen ollessa verkossa käyttöön Kolmannen osapuolen yhteensopivuus kohdassa Minä > Kolmannen osapuolen palvelut, tai poista se käytöstä ja ota uudelleen käyttöön, jos se on jo käytössä, ja yritä sitten uudelleen. Käynnistä laite uudelleen, jos se hylkää edelleen",
       "unique_id_mismatch": "Tässä osoitteessa oleva laite ei ole tämän merkinnän laite",
       "unsupported_device": "Laitetta tai sen kirjautumistapaa ei tueta"

@@ -928,17 +928,17 @@
         }
       },
       "cloud_password": {
-        "title": "TP-Link hesabı",
-        "description": "{host} adresindeki cihaz, yerel olarak yöneticisi olarak kontrol edilir; yöneticinin şifresi, cihazın kayıtlı olduğu TP-Link hesabının şifresidir. Tapo uygulamasında Ben > Üçüncü taraf hizmetleri > Üçüncü taraf uyumluluğu (uygulamanın eski sürümlerinde Ben > Tapo Lab) altında üçüncü taraf uyumluluğu etkinleştirilmiş olmalıdır. Şifre yalnızca cihaza gönderilir, asla buluta gönderilmez.",
+        "title": "TP-Link hesabınız",
+        "description": "Home Assistant, {host} adresindeki cihazı doğrudan yerel ağınız üzerinden, cihazın kayıtlı olduğu **TP-Link hesabı** ile kontrol eder: Tapo uygulamasında oturum açarken kullandığınız hesap. Cihaz bunun için başka hiçbir hesabı kabul etmez, bu yüzden ilk olarak bu hesap istenir: Home Assistant bu hesapla cihazı tanımlar, neler sunduğunu öğrenir, ardından ayarlarını, kontrollerini, görüntülerini ve kayıtlarını yönetir. Yalnızca şifre gerekir. Şifre sadece cihaza gönderilir, asla TP-Link bulutuna gönderilmez.\n\nTapo uygulamasında Ben > Üçüncü taraf hizmetleri > Üçüncü taraf uyumluluğu (uygulamanın eski sürümlerinde Ben > Tapo Lab) altında üçüncü taraf uyumluluğu etkinleştirilmiş olmalıdır.\n\nCanlı video sunan bir kamera için bir sonraki adımda ikinci ve ayrı bir hesap istenir: **kamera hesabı**.",
         "data": {
           "password": "Şifre"
         },
         "data_description": {
-          "password": "Tapo uygulamasında oturum açarken kullandığınız TP-Link hesabınızın şifresi."
+          "password": "Tapo uygulamasında oturum açarken kullandığınız TP-Link hesabınızın şifresi, bir kamera hesabının şifresi değil."
         }
       },
       "account": {
-        "title": "TP-Link hesabı",
+        "title": "TP-Link hesabınız",
         "description": "{host} adresindeki cihaz, kayıtlı olduğu TP-Link hesabıyla oturum açar. Kimlik bilgileri yalnızca cihaza gönderilir, asla buluta gönderilmez.",
         "data": {
           "username": "E-posta",
@@ -951,23 +951,23 @@
       },
       "stream": {
         "title": "Kamera hesabı",
-        "description": "{host} adresindeki cihazın video akışları ve algılama olayları, TP-Link hesabınızdan ayrı olan kamera hesabını kullanır. Bu hesabı Tapo uygulamasında, cihazın ayarlarında Gelişmiş ayarlar > Kamera hesabı altında oluşturun. Cihazı akışlar ve olaylar olmadan kurmak için her iki alanı da boş bırakın; hesap daha sonra cihaz yeniden yapılandırılarak eklenebilir.",
+        "description": "**Kamera hesabı** TP-Link hesabınız değildir: kameranın kendisine ait, yalnızca canlı video akışları ve algılama olayları için kullanılan bir hesaptır. Daha önce girilen TP-Link hesabıyla bunlara erişilemez. Kamera hesabını Tapo uygulamasında, {host} adresindeki cihazın ayarlarında Gelişmiş ayarlar > Kamera hesabı altında, seçtiğiniz bir kullanıcı adı ve şifreyle oluşturun, ardından bunları buraya girin.\n\nCihazı canlı video ve algılamalar olmadan kurmak için her iki alanı da boş bırakın: diğer her şey yalnızca TP-Link hesabıyla çalışır ve kamera hesabı daha sonra cihaz yeniden yapılandırılarak eklenebilir.",
         "data": {
           "stream_username": "Kullanıcı adı",
           "stream_password": "Şifre"
         },
         "data_description": {
-          "stream_username": "Tapo uygulamasında oluşturulan kamera hesabının kullanıcı adı.",
-          "stream_password": "Kamera hesabının şifresi."
+          "stream_username": "Tapo uygulamasında kamera hesabı için seçilen kullanıcı adı, TP-Link hesabınızın e-posta adresi değil.",
+          "stream_password": "Kamera hesabının şifresi, TP-Link hesabınızın şifresi değil."
         }
       },
       "discovery_confirm": {
         "title": "TP-Link cihazı bulundu",
-        "description": "{name} ({host}) kurulsun mu? Ardından cihazın oturum açarken kullandığı kimlik bilgilerini gireceksiniz."
+        "description": "{name} ({host}) kurulsun mu? Ardından TP-Link hesabınızı, canlı video sunan bir kamera içinse ayrıca kamera hesabını gireceksiniz."
       },
       "discovery_confirm_hub": {
         "title": "TP-Link cihazı bulundu",
-        "description": "{name} ({host}) ayrı olarak kurulsun mu? Cihaza {hub} üzerinden de erişilebiliyor: buraya eklendiğinde cihaza sunduğu her şeyle doğrudan erişilir ve {hub} artık onu göstermez. Ardından cihazın oturum açarken kullandığı kimlik bilgilerini gireceksiniz."
+        "description": "{name} ({host}) ayrı olarak kurulsun mu? Cihaza {hub} üzerinden de erişilebiliyor: buraya eklendiğinde cihaza sunduğu her şeyle doğrudan erişilir ve {hub} artık onu göstermez. Ardından TP-Link hesabınızı, canlı video sunan bir kamera içinse ayrıca kamera hesabını gireceksiniz."
       },
       "hub_confirm": {
         "title": "TP-Link cihazı bulundu",
@@ -1007,14 +1007,14 @@
       },
       "reconfigure_stream": {
         "title": "Kamera hesabı",
-        "description": "{host} adresindeki cihazın kamera hesabını, Tapo uygulamasında cihazın ayarlarında Gelişmiş ayarlar > Kamera hesabı altında oluşturulduğu şekilde girin. Hesabı kaldırmak için her iki alanı da boş bırakın: bu durumda cihazın akışları ve olayları olmaz.",
+        "description": "{host} adresindeki cihazın **kamera hesabını**, Tapo uygulamasında cihazın ayarlarında Gelişmiş ayarlar > Kamera hesabı altında oluşturulduğu şekilde girin. Bu hesap TP-Link hesabınız değildir: yalnızca canlı video akışları ve algılama olayları için kullanılır. Hesabı kaldırmak için her iki alanı da boş bırakın: bu durumda cihazın canlı videosu ve algılamaları olmaz.",
         "data": {
           "stream_username": "Kullanıcı adı",
           "stream_password": "Şifre"
         },
         "data_description": {
-          "stream_username": "Tapo uygulamasında oluşturulan kamera hesabının kullanıcı adı.",
-          "stream_password": "Kamera hesabının şifresi. Bir daha asla gösterilmez ve her seferinde girilmelidir."
+          "stream_username": "Tapo uygulamasında kamera hesabı için seçilen kullanıcı adı, TP-Link hesabınızın e-posta adresi değil.",
+          "stream_password": "Kamera hesabının şifresi, TP-Link hesabınızın şifresi değil. Bir daha asla gösterilmez ve her seferinde girilmelidir."
         }
       }
     },
@@ -1026,7 +1026,7 @@
       "cannot_connect": "Cihaza ulaşılamıyor veya cihaz zamanında yanıt vermedi",
       "cannot_connect_stream": "Cihazın video akışı açılamadı, kamera hesabının mevcut olduğunu ve cihazın 554 numaralı bağlantı noktasına erişilebildiğini kontrol edin",
       "incomplete_stream_account": "Kullanıcı adını ve şifreyi birlikte doldurun ya da ikisini de boş bırakın",
-      "invalid_auth": "Cihaz kimlik bilgilerini reddetti. Bilgileri ve kamera, kapı zili veya hub için Tapo uygulamasında üçüncü taraf uyumluluğunun etkin olduğunu kontrol edin",
+      "invalid_auth": "Cihaz kimlik bilgilerini reddetti. Bilgilerin bir kamera hesabına değil, TP-Link hesabınıza ait olduğunu ve kamera, kapı zili veya hub için Tapo uygulamasında üçüncü taraf uyumluluğunun etkin olduğunu kontrol edin",
       "invalid_host": "Geçerli bir IP adresi veya ana bilgisayar adı girin",
       "invalid_stream_auth": "Cihaz kamera hesabını reddetti, kullanıcı adını ve şifresini kontrol edin",
       "login_scheme": "Cihaz, örneğin bir donanım yazılımı güncellemesinden sonra başka bir oturum açma yöntemine geçti ve bu yöntemle de oturum açmayı reddetti. Entegrasyonun güncel olduğundan emin olun, ardından cihazın yeniden tanımlanması için adresini tekrar girin",
@@ -1037,7 +1037,7 @@
       "account_locked": "Cihaz çok fazla başarısız denemeden sonra oturum açmayı askıya aldı, {minutes} dk sonra tekrar deneyin",
       "already_configured": "Cihaz zaten yapılandırılmış",
       "cannot_connect": "Cihaza ulaşılamıyor veya cihaz zamanında yanıt vermedi",
-      "invalid_auth": "Cihaz kimlik bilgilerini reddetti. Bilgileri ve kamera, kapı zili veya hub için Tapo uygulamasında üçüncü taraf uyumluluğunun etkin olduğunu kontrol edin",
+      "invalid_auth": "Cihaz kimlik bilgilerini reddetti. Bilgilerin bir kamera hesabına değil, TP-Link hesabınıza ait olduğunu ve kamera, kapı zili veya hub için Tapo uygulamasında üçüncü taraf uyumluluğunun etkin olduğunu kontrol edin",
       "third_party_compatibility": "Cihaz yerel uygulamaları geri çeviriyor. Tapo uygulamasında, cihaz çevrimiçiyken Ben > Üçüncü taraf hizmetleri altında Üçüncü taraf uyumluluğunu etkinleştirin veya zaten etkinse kapatıp yeniden açın, ardından tekrar deneyin. Cihaz hâlâ reddediyorsa yeniden başlatın",
       "unique_id_mismatch": "Bu adresteki cihaz, bu girişin cihazı değil",
       "unsupported_device": "Cihaz veya oturum açma yöntemi desteklenmiyor"

@@ -928,17 +928,17 @@
         }
       },
       "cloud_password": {
-        "title": "Cuenta TP-Link",
-        "description": "El dispositivo en {host} se controla localmente como su administrador, cuya contraseña es la de la cuenta TP-Link en la que está registrado el dispositivo. La compatibilidad con terceros debe estar activada en la aplicación Tapo, en Yo > Servicios de terceros > Compatibilidad con terceros (Yo > Tapo Lab en versiones anteriores de la aplicación). La contraseña solo se envía al dispositivo, nunca a la nube.",
+        "title": "Tu cuenta TP-Link",
+        "description": "Home Assistant controla el dispositivo en {host} directamente en tu red local, con la **cuenta TP-Link** en la que está registrado el dispositivo: la que usas para iniciar sesión en la aplicación Tapo. El dispositivo no acepta ninguna otra cuenta para ello, y por eso es la que se pide primero: con ella, Home Assistant identifica el dispositivo, averigua lo que ofrece y, después, gestiona sus ajustes, controles, imágenes y grabaciones. Solo se necesita la contraseña. Se envía únicamente al dispositivo, nunca a la nube de TP-Link.\n\nLa compatibilidad con terceros debe estar activada en la aplicación Tapo, en Yo > Servicios de terceros > Compatibilidad con terceros (Yo > Tapo Lab en versiones anteriores de la aplicación).\n\nSi se trata de una cámara con vídeo en directo, en el siguiente paso se pide una segunda cuenta, distinta: la **cuenta de la cámara**.",
         "data": {
           "password": "Contraseña"
         },
         "data_description": {
-          "password": "Contraseña de tu cuenta TP-Link, la que usas para iniciar sesión en la aplicación Tapo."
+          "password": "Contraseña de tu cuenta TP-Link, la que usas para iniciar sesión en la aplicación Tapo, no la de la cuenta de la cámara."
         }
       },
       "account": {
-        "title": "Cuenta TP-Link",
+        "title": "Tu cuenta TP-Link",
         "description": "El dispositivo en {host} inicia sesión con la cuenta TP-Link en la que está registrado. Las credenciales solo se envían al dispositivo, nunca a la nube.",
         "data": {
           "username": "Correo electrónico",
@@ -951,23 +951,23 @@
       },
       "stream": {
         "title": "Cuenta de la cámara",
-        "description": "Las transmisiones de vídeo y los eventos de detección del dispositivo en {host} usan la cuenta de la cámara, que es distinta de tu cuenta TP-Link. Créala en la aplicación Tapo, en los ajustes del dispositivo, en Ajustes avanzados > Cuenta de la cámara. Deja ambos campos vacíos para configurar el dispositivo sin transmisiones ni eventos; la cuenta se puede añadir más tarde volviendo a configurar el dispositivo.",
+        "description": "La **cuenta de la cámara** no es tu cuenta TP-Link: es una cuenta de la propia cámara, que solo sirve para sus transmisiones de vídeo en directo y sus eventos de detección. La cuenta TP-Link introducida antes no da acceso a ellos. Crea la cuenta de la cámara en la aplicación Tapo, en los ajustes del dispositivo en {host}, en Ajustes avanzados > Cuenta de la cámara, con un nombre de usuario y una contraseña de tu elección, y luego introdúcelos aquí.\n\nDeja ambos campos vacíos para configurar el dispositivo sin vídeo en directo ni detecciones: todo lo demás funciona solo con la cuenta TP-Link, y la cuenta de la cámara se puede añadir más tarde volviendo a configurar el dispositivo.",
         "data": {
           "stream_username": "Nombre de usuario",
           "stream_password": "Contraseña"
         },
         "data_description": {
-          "stream_username": "Nombre de usuario de la cuenta de la cámara creada en la aplicación Tapo.",
-          "stream_password": "Contraseña de la cuenta de la cámara."
+          "stream_username": "Nombre de usuario elegido para la cuenta de la cámara en la aplicación Tapo, no la dirección de correo electrónico de tu cuenta TP-Link.",
+          "stream_password": "Contraseña de la cuenta de la cámara, no la de tu cuenta TP-Link."
         }
       },
       "discovery_confirm": {
         "title": "Dispositivo TP-Link descubierto",
-        "description": "¿Quieres configurar {name} ({host})? A continuación, introducirás las credenciales con las que inicia sesión el dispositivo."
+        "description": "¿Quieres configurar {name} ({host})? A continuación, introducirás tu cuenta TP-Link y, para una cámara con vídeo en directo, la cuenta de la cámara."
       },
       "discovery_confirm_hub": {
         "title": "Dispositivo TP-Link descubierto",
-        "description": "¿Quieres configurar {name} ({host}) por separado? También es accesible a través de {hub}: una vez añadido aquí, se accede a él directamente, con todo lo que ofrece, y {hub} deja de mostrarlo. A continuación, introducirás las credenciales con las que inicia sesión el dispositivo."
+        "description": "¿Quieres configurar {name} ({host}) por separado? También es accesible a través de {hub}: una vez añadido aquí, se accede a él directamente, con todo lo que ofrece, y {hub} deja de mostrarlo. A continuación, introducirás tu cuenta TP-Link y, para una cámara con vídeo en directo, la cuenta de la cámara."
       },
       "hub_confirm": {
         "title": "Dispositivo TP-Link descubierto",
@@ -1007,14 +1007,14 @@
       },
       "reconfigure_stream": {
         "title": "Cuenta de la cámara",
-        "description": "Introduce la cuenta de la cámara del dispositivo en {host}, tal como se creó en la aplicación Tapo, en los ajustes del dispositivo, en Ajustes avanzados > Cuenta de la cámara. Deja ambos campos vacíos para eliminar la cuenta: el dispositivo se queda entonces sin transmisiones ni eventos.",
+        "description": "Introduce la **cuenta de la cámara** del dispositivo en {host}, tal como se creó en la aplicación Tapo, en los ajustes del dispositivo, en Ajustes avanzados > Cuenta de la cámara. No es tu cuenta TP-Link: solo sirve para las transmisiones de vídeo en directo y los eventos de detección. Deja ambos campos vacíos para eliminar la cuenta: el dispositivo se queda entonces sin vídeo en directo ni detecciones.",
         "data": {
           "stream_username": "Nombre de usuario",
           "stream_password": "Contraseña"
         },
         "data_description": {
-          "stream_username": "Nombre de usuario de la cuenta de la cámara creada en la aplicación Tapo.",
-          "stream_password": "Contraseña de la cuenta de la cámara. No se vuelve a mostrar nunca y hay que introducirla cada vez."
+          "stream_username": "Nombre de usuario elegido para la cuenta de la cámara en la aplicación Tapo, no la dirección de correo electrónico de tu cuenta TP-Link.",
+          "stream_password": "Contraseña de la cuenta de la cámara, no la de tu cuenta TP-Link. No se vuelve a mostrar nunca y hay que introducirla cada vez."
         }
       }
     },
@@ -1026,7 +1026,7 @@
       "cannot_connect": "El dispositivo no está accesible o no respondió a tiempo",
       "cannot_connect_stream": "No se pudo abrir la transmisión de vídeo del dispositivo, comprueba que la cuenta de la cámara existe y que el puerto 554 del dispositivo está accesible",
       "incomplete_stream_account": "Rellena tanto el nombre de usuario como la contraseña, o deja ambos vacíos",
-      "invalid_auth": "El dispositivo rechazó las credenciales. Compruébalas y, para una cámara, un timbre o un hub, comprueba que la compatibilidad con terceros está activada en la aplicación Tapo",
+      "invalid_auth": "El dispositivo rechazó las credenciales. Comprueba que son las de tu cuenta TP-Link, no las de la cuenta de la cámara, y, para una cámara, un timbre o un hub, que la compatibilidad con terceros está activada en la aplicación Tapo",
       "invalid_host": "Introduce una dirección IP o un nombre de host válidos",
       "invalid_stream_auth": "El dispositivo rechazó la cuenta de la cámara, comprueba su nombre de usuario y su contraseña",
       "login_scheme": "El dispositivo cambió a otro método de inicio de sesión, por ejemplo tras una actualización del firmware, y también rechazó el inicio de sesión con él. Asegúrate de que la integración está actualizada y vuelve a introducir la dirección del dispositivo para que se identifique de nuevo",
@@ -1037,7 +1037,7 @@
       "account_locked": "El dispositivo suspendió los inicios de sesión tras demasiados intentos fallidos, inténtalo de nuevo en {minutes} min",
       "already_configured": "El dispositivo ya está configurado",
       "cannot_connect": "El dispositivo no está accesible o no respondió a tiempo",
-      "invalid_auth": "El dispositivo rechazó las credenciales. Compruébalas y, para una cámara, un timbre o un hub, comprueba que la compatibilidad con terceros está activada en la aplicación Tapo",
+      "invalid_auth": "El dispositivo rechazó las credenciales. Comprueba que son las de tu cuenta TP-Link, no las de la cuenta de la cámara, y, para una cámara, un timbre o un hub, que la compatibilidad con terceros está activada en la aplicación Tapo",
       "third_party_compatibility": "El dispositivo rechaza las aplicaciones locales. En la aplicación Tapo, con el dispositivo en línea, activa la Compatibilidad con terceros en Yo > Servicios de terceros, o desactívala y vuelve a activarla si ya está activada, y vuelve a intentarlo. Reinicia el dispositivo si sigue rechazándolo",
       "unique_id_mismatch": "El dispositivo en esta dirección no es el de esta entrada",
       "unsupported_device": "El dispositivo o su método de inicio de sesión no es compatible"

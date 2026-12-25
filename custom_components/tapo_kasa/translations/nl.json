@@ -928,17 +928,17 @@
         }
       },
       "cloud_password": {
-        "title": "TP-Link-account",
-        "description": "Het apparaat op {host} wordt lokaal bediend als zijn beheerder, waarvan het wachtwoord dat is van het TP-Link-account waarop het apparaat is geregistreerd. Compatibiliteit met derden moet zijn ingeschakeld in de Tapo-app, onder Ik > Diensten van derden > Compatibiliteit met derden (Ik > Tapo Lab in oudere versies van de app). Het wachtwoord wordt alleen naar het apparaat verzonden, nooit naar de cloud.",
+        "title": "Je TP-Link-account",
+        "description": "Home Assistant bedient het apparaat op {host} rechtstreeks via je lokale netwerk met het **TP-Link-account** waarop het apparaat is geregistreerd: het account waarmee je inlogt in de Tapo-app. Het apparaat accepteert hiervoor geen ander account, en daarom wordt eerst om dit account gevraagd: daarmee kan Home Assistant het apparaat identificeren, nagaan wat het biedt en vervolgens de instellingen, bedieningselementen, beelden en opnamen ervan aansturen. Alleen het wachtwoord is nodig. Het wordt uitsluitend naar het apparaat verzonden, nooit naar de TP-Link-cloud.\n\nCompatibiliteit met derden moet zijn ingeschakeld in de Tapo-app, onder Ik > Diensten van derden > Compatibiliteit met derden (Ik > Tapo Lab in oudere versies van de app).\n\nVoor een camera met livevideo wordt in de volgende stap om een tweede, afzonderlijk account gevraagd: het **camera-account** ervan.",
         "data": {
           "password": "Wachtwoord"
         },
         "data_description": {
-          "password": "Wachtwoord van je TP-Link-account, waarmee je inlogt in de Tapo-app."
+          "password": "Wachtwoord van je TP-Link-account, waarmee je inlogt in de Tapo-app, niet dat van een camera-account."
         }
       },
       "account": {
-        "title": "TP-Link-account",
+        "title": "Je TP-Link-account",
         "description": "Het apparaat op {host} logt in met het TP-Link-account waarop het is geregistreerd. De inloggegevens worden alleen naar het apparaat verzonden, nooit naar de cloud.",
         "data": {
           "username": "E-mail",
@@ -951,23 +951,23 @@
       },
       "stream": {
         "title": "Camera-account",
-        "description": "De videostreams en de detectiegebeurtenissen van het apparaat op {host} gebruiken het camera-account, dat los staat van je TP-Link-account. Maak het aan in de Tapo-app, in de instellingen van het apparaat, onder Geavanceerde instellingen > Camera-account. Laat beide velden leeg om het apparaat zonder streams en gebeurtenissen in te stellen; het account kan later worden toegevoegd door het apparaat opnieuw te configureren.",
+        "description": "Het **camera-account** is niet je TP-Link-account: het is een account van de camera zelf, dat alleen dient voor de livevideostreams en de detectiegebeurtenissen ervan. Het eerder ingevoerde TP-Link-account geeft daar geen toegang toe. Maak het camera-account aan in de Tapo-app, in de instellingen van het apparaat op {host}, onder Geavanceerde instellingen > Camera-account, met een zelfgekozen gebruikersnaam en wachtwoord, en voer die daarna hier in.\n\nLaat beide velden leeg om het apparaat zonder livevideo en detecties in te stellen: al het andere werkt met alleen het TP-Link-account, en het camera-account kan later worden toegevoegd door het apparaat opnieuw te configureren.",
         "data": {
           "stream_username": "Gebruikersnaam",
           "stream_password": "Wachtwoord"
         },
         "data_description": {
-          "stream_username": "Gebruikersnaam van het camera-account dat in de Tapo-app is aangemaakt.",
-          "stream_password": "Wachtwoord van het camera-account."
+          "stream_username": "Gebruikersnaam die je in de Tapo-app voor het camera-account hebt gekozen, niet het e-mailadres van je TP-Link-account.",
+          "stream_password": "Wachtwoord van het camera-account, niet dat van je TP-Link-account."
         }
       },
       "discovery_confirm": {
         "title": "TP-Link-apparaat gevonden",
-        "description": "Wil je {name} ({host}) instellen? Daarna voer je de inloggegevens in waarmee het apparaat inlogt."
+        "description": "Wil je {name} ({host}) instellen? Daarna voer je je TP-Link-account in en, bij een camera met livevideo, het camera-account ervan."
       },
       "discovery_confirm_hub": {
         "title": "TP-Link-apparaat gevonden",
-        "description": "Wil je {name} ({host}) afzonderlijk instellen? Het is ook bereikbaar via {hub}: zodra het hier is toegevoegd, wordt het rechtstreeks benaderd, met alles wat het biedt, en toont {hub} het niet meer. Daarna voer je de inloggegevens in waarmee het apparaat inlogt."
+        "description": "Wil je {name} ({host}) afzonderlijk instellen? Het is ook bereikbaar via {hub}: zodra het hier is toegevoegd, wordt het rechtstreeks benaderd, met alles wat het biedt, en toont {hub} het niet meer. Daarna voer je je TP-Link-account in en, bij een camera met livevideo, het camera-account ervan."
       },
       "hub_confirm": {
         "title": "TP-Link-apparaat gevonden",
@@ -1007,14 +1007,14 @@
       },
       "reconfigure_stream": {
         "title": "Camera-account",
-        "description": "Voer het camera-account van het apparaat op {host} in, zoals aangemaakt in de Tapo-app, in de instellingen van het apparaat, onder Geavanceerde instellingen > Camera-account. Laat beide velden leeg om het account te verwijderen: het apparaat heeft dan geen streams en geen gebeurtenissen.",
+        "description": "Voer het **camera-account** van het apparaat op {host} in, zoals aangemaakt in de Tapo-app, in de instellingen van het apparaat, onder Geavanceerde instellingen > Camera-account. Het is niet je TP-Link-account: het dient alleen voor de livevideostreams en de detectiegebeurtenissen. Laat beide velden leeg om het account te verwijderen: het apparaat heeft dan geen livevideo en geen detecties.",
         "data": {
           "stream_username": "Gebruikersnaam",
           "stream_password": "Wachtwoord"
         },
         "data_description": {
-          "stream_username": "Gebruikersnaam van het camera-account dat in de Tapo-app is aangemaakt.",
-          "stream_password": "Wachtwoord van het camera-account. Het wordt nooit meer getoond en moet elke keer worden ingevoerd."
+          "stream_username": "Gebruikersnaam die je in de Tapo-app voor het camera-account hebt gekozen, niet het e-mailadres van je TP-Link-account.",
+          "stream_password": "Wachtwoord van het camera-account, niet dat van je TP-Link-account. Het wordt nooit meer getoond en moet elke keer worden ingevoerd."
         }
       }
     },
@@ -1026,7 +1026,7 @@
       "cannot_connect": "Het apparaat is onbereikbaar of heeft niet op tijd geantwoord",
       "cannot_connect_stream": "De videostream van het apparaat kon niet worden geopend, controleer of het camera-account bestaat en of poort 554 van het apparaat bereikbaar is",
       "incomplete_stream_account": "Vul zowel de gebruikersnaam als het wachtwoord in, of laat beide leeg",
-      "invalid_auth": "Het apparaat heeft de inloggegevens geweigerd. Controleer ze en, bij een camera, een deurbel of een hub, of compatibiliteit met derden is ingeschakeld in de Tapo-app",
+      "invalid_auth": "Het apparaat heeft de inloggegevens geweigerd. Controleer of het die van je TP-Link-account zijn, niet die van een camera-account, en, bij een camera, een deurbel of een hub, of compatibiliteit met derden is ingeschakeld in de Tapo-app",
       "invalid_host": "Voer een geldig IP-adres of een geldige hostnaam in",
       "invalid_stream_auth": "Het apparaat heeft het camera-account geweigerd, controleer de gebruikersnaam en het wachtwoord",
       "login_scheme": "Het apparaat is overgestapt op een andere inlogmethode, bijvoorbeeld na een firmware-update, en heeft het inloggen daarmee ook geweigerd. Zorg ervoor dat de integratie up-to-date is en voer daarna het adres van het apparaat opnieuw in, zodat het opnieuw wordt geïdentificeerd",
@@ -1037,7 +1037,7 @@
       "account_locked": "Het apparaat heeft inloggen geblokkeerd na te veel mislukte pogingen, probeer het over {minutes} min opnieuw",
       "already_configured": "Het apparaat is al geconfigureerd",
       "cannot_connect": "Het apparaat is onbereikbaar of heeft niet op tijd geantwoord",
-      "invalid_auth": "Het apparaat heeft de inloggegevens geweigerd. Controleer ze en, bij een camera, een deurbel of een hub, of compatibiliteit met derden is ingeschakeld in de Tapo-app",
+      "invalid_auth": "Het apparaat heeft de inloggegevens geweigerd. Controleer of het die van je TP-Link-account zijn, niet die van een camera-account, en, bij een camera, een deurbel of een hub, of compatibiliteit met derden is ingeschakeld in de Tapo-app",
       "third_party_compatibility": "Het apparaat weigert lokale toepassingen. Schakel in de Tapo-app, terwijl het apparaat online is, Compatibiliteit met derden in onder Ik > Diensten van derden, of schakel het uit en weer in als het al is ingeschakeld, en probeer het daarna opnieuw. Herstart het apparaat als het blijft weigeren",
       "unique_id_mismatch": "Het apparaat op dit adres is niet het apparaat van deze vermelding",
       "unsupported_device": "Het apparaat of de manier waarop het inlogt wordt niet ondersteund"

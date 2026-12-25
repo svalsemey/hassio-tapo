@@ -78,17 +78,23 @@ Step overview:
 2. **TP-Link account**, for a camera, a doorbell or a camera hub (H200,
    H500)
    - **Password**: password of the TP-Link account the device is registered
-     to, the one you sign in to the Tapo app with. The device is controlled
-     locally as its administrator; the password is only sent to the device,
-     never to the cloud.
+     to, the one you sign in to the Tapo app with. The device checks it
+     itself and accepts no other account to be controlled, which is why it
+     comes first: with it, the integration identifies the device, learns
+     what it offers and drives everything but the live video and the
+     detections. Only the password is asked for; it is only sent to the
+     device, never to the cloud.
 3. **TP-Link account**, for a chime or a smart hub (H100, H110, KH100)
    - **Email**: e-mail address of the TP-Link account, written exactly as
      in the Tapo app.
    - **Password**: password of the TP-Link account.
 4. **Camera account**, for a camera or a doorbell on mains power only
    - **Username** and **Password** of the camera account created in the
-     Tapo app. They are checked by opening the standard definition stream of
-     the device.
+     Tapo app, under **Advanced settings → Camera account** in the settings
+     of the device. It is a separate account of the camera itself, not the
+     TP-Link account, and serves only the live video streams and the
+     detections. They are checked by opening the standard definition stream
+     of the device.
    - Leave both fields empty to set the device up without streams and
      detections; the account can be added later (see
      [Reauthentication and reconfiguration](#reauthentication-and-reconfiguration)).

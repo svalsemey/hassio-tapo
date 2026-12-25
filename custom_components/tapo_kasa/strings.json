@@ -928,17 +928,17 @@
         }
       },
       "cloud_password": {
-        "title": "TP-Link account",
-        "description": "The device at {host} is controlled locally as its administrator, whose password is the one of the TP-Link account the device is registered to. Third-party compatibility must be enabled in the Tapo app, under Me > Third-Party Services > Third-Party Compatibility (Me > Tapo Lab on older app versions). The password is only sent to the device, never to the cloud.",
+        "title": "Your TP-Link account",
+        "description": "Home Assistant controls the device at {host} directly on your local network, with the **TP-Link account** the device is registered to: the one you sign in to the Tapo app with. The device accepts no other account for this, which is why this one comes first: with it, Home Assistant identifies the device, finds out what it offers, then drives its settings, controls, pictures and recordings. Only the password is needed. It is sent to the device alone, never to the TP-Link cloud.\n\nThird-party compatibility must be turned on in the Tapo app, under Me > Third-Party Services > Third-Party Compatibility (Me > Tapo Lab on older app versions).\n\nFor a camera with live video, the next step asks for a second, separate account: its **camera account**.",
         "data": {
           "password": "Password"
         },
         "data_description": {
-          "password": "Password of your TP-Link account, the one you sign in to the Tapo app with."
+          "password": "Password of your TP-Link account, the one you sign in to the Tapo app with, not the one of a camera account."
         }
       },
       "account": {
-        "title": "TP-Link account",
+        "title": "Your TP-Link account",
         "description": "The device at {host} logs in with the TP-Link account it is registered to. The credentials are only sent to the device, never to the cloud.",
         "data": {
           "username": "Email",
@@ -951,23 +951,23 @@
       },
       "stream": {
         "title": "Camera account",
-        "description": "The video streams and the detection events of the device at {host} use the camera account, which is separate from your TP-Link account. Create it in the Tapo app, in the settings of the device, under Advanced settings > Camera account. Leave both fields empty to set the device up without streams and events; the account can be added later by reconfiguring the device.",
+        "description": "The **camera account** is not your TP-Link account: it is an account of the camera itself, which serves only its live video streams and its detection events. The TP-Link account entered before cannot open them. Create the camera account in the Tapo app, in the settings of the device at {host}, under Advanced settings > Camera account, with a username and a password of your choice, then enter them here.\n\nLeave both fields empty to set the device up without live video and detections: everything else works with the TP-Link account alone, and the camera account can be added later by reconfiguring the device.",
         "data": {
           "stream_username": "Username",
           "stream_password": "Password"
         },
         "data_description": {
-          "stream_username": "Username of the camera account created in the Tapo app.",
-          "stream_password": "Password of the camera account."
+          "stream_username": "Username chosen for the camera account in the Tapo app, not the email address of your TP-Link account.",
+          "stream_password": "Password of the camera account, not the one of your TP-Link account."
         }
       },
       "discovery_confirm": {
         "title": "TP-Link device discovered",
-        "description": "Do you want to set up {name} ({host})? You will then enter the credentials the device logs in with."
+        "description": "Do you want to set up {name} ({host})? You will then enter your TP-Link account and, for a camera with live video, its camera account."
       },
       "discovery_confirm_hub": {
         "title": "TP-Link device discovered",
-        "description": "Do you want to set up {name} ({host}) on its own? It is also reached through {hub}: once added here, it is reached directly, with everything it offers, and {hub} no longer shows it. You will then enter the credentials the device logs in with."
+        "description": "Do you want to set up {name} ({host}) on its own? It is also reached through {hub}: once added here, it is reached directly, with everything it offers, and {hub} no longer shows it. You will then enter your TP-Link account and, for a camera with live video, its camera account."
       },
       "hub_confirm": {
         "title": "TP-Link device discovered",
@@ -1007,14 +1007,14 @@
       },
       "reconfigure_stream": {
         "title": "Camera account",
-        "description": "Enter the camera account of the device at {host}, as created in the Tapo app, in the settings of the device, under Advanced settings > Camera account. Leave both fields empty to remove the account: the device then has no streams and no events.",
+        "description": "Enter the **camera account** of the device at {host}, as created in the Tapo app, in the settings of the device, under Advanced settings > Camera account. It is not your TP-Link account: it serves only the live video streams and the detection events. Leave both fields empty to remove the account: the device then has no live video and no detections.",
         "data": {
           "stream_username": "Username",
           "stream_password": "Password"
         },
         "data_description": {
-          "stream_username": "Username of the camera account created in the Tapo app.",
-          "stream_password": "Password of the camera account. It is never shown again and must be entered each time."
+          "stream_username": "Username chosen for the camera account in the Tapo app, not the email address of your TP-Link account.",
+          "stream_password": "Password of the camera account, not the one of your TP-Link account. It is never shown again and must be entered each time."
         }
       }
     },
@@ -1026,7 +1026,7 @@
       "cannot_connect": "The device is unreachable or did not answer in time",
       "cannot_connect_stream": "The video stream of the device could not be opened, check that the camera account exists and that port 554 of the device is reachable",
       "incomplete_stream_account": "Fill in both the username and the password, or leave both empty",
-      "invalid_auth": "The device refused the credentials. Check them and, for a camera, a doorbell or a hub, that third-party compatibility is enabled in the Tapo app",
+      "invalid_auth": "The device refused the credentials. Check that they are those of your TP-Link account, not of a camera account, and, for a camera, a doorbell or a hub, that third-party compatibility is enabled in the Tapo app",
       "invalid_host": "Enter a valid IP address or hostname",
       "invalid_stream_auth": "The device refused the camera account, check its username and password",
       "login_scheme": "The device moved to another login scheme, for example after a firmware update, and refused the login with it as well. Make sure the integration is up to date, then enter the address of the device again so that it is identified anew",
@@ -1037,7 +1037,7 @@
       "account_locked": "The device suspended logins after too many failed attempts, try again in {minutes} min",
       "already_configured": "The device is already configured",
       "cannot_connect": "The device is unreachable or did not answer in time",
-      "invalid_auth": "The device refused the credentials. Check them and, for a camera, a doorbell or a hub, that third-party compatibility is enabled in the Tapo app",
+      "invalid_auth": "The device refused the credentials. Check that they are those of your TP-Link account, not of a camera account, and, for a camera, a doorbell or a hub, that third-party compatibility is enabled in the Tapo app",
       "third_party_compatibility": "The device turns local applications away. In the Tapo app, with the device online, turn Third-Party Compatibility on under Me > Third-Party Services, or off and on again if it is already on, then try again. Restart the device if it still refuses",
       "unique_id_mismatch": "The device at this address is not the one of this entry",
       "unsupported_device": "The device or its login scheme is not supported"

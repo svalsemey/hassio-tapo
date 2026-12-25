@@ -928,17 +928,17 @@
         }
       },
       "cloud_password": {
-        "title": "Účet TP-Link",
-        "description": "Zařízení na adrese {host} je ovládáno lokálně jako jeho správce, jehož heslo je heslem účtu TP-Link, ke kterému je zařízení zaregistrováno. V aplikaci Tapo musí být povolena kompatibilita s produkty třetích stran, v nabídce Já > Služby třetích stran > Kompatibilita s produkty třetích stran (Já > Tapo Lab ve starších verzích aplikace). Heslo se odesílá pouze do zařízení, nikdy do cloudu.",
+        "title": "Váš účet TP-Link",
+        "description": "Home Assistant ovládá zařízení na adrese {host} přímo ve vaší místní síti pomocí **účtu TP-Link**, ke kterému je zařízení zaregistrováno, tedy toho, kterým se přihlašujete do aplikace Tapo. Zařízení k tomu nepřijímá žádný jiný účet, a proto se tento účet zadává jako první: díky němu Home Assistant zařízení identifikuje, zjistí, co nabízí, a poté spravuje jeho nastavení, ovládací prvky, snímky a záznamy. Je potřeba pouze heslo. Odesílá se výhradně do zařízení, nikdy do cloudu TP-Link.\n\nV aplikaci Tapo musí být povolena kompatibilita s produkty třetích stran, v nabídce Já > Služby třetích stran > Kompatibilita s produkty třetích stran (Já > Tapo Lab ve starších verzích aplikace).\n\nKamera s živým videem si poté v dalším kroku vyžádá druhý, samostatný účet: svůj **účet kamery**.",
         "data": {
           "password": "Heslo"
         },
         "data_description": {
-          "password": "Heslo vašeho účtu TP-Link, kterým se přihlašujete do aplikace Tapo."
+          "password": "Heslo vašeho účtu TP-Link, kterým se přihlašujete do aplikace Tapo, nikoli heslo účtu kamery."
         }
       },
       "account": {
-        "title": "Účet TP-Link",
+        "title": "Váš účet TP-Link",
         "description": "Zařízení na adrese {host} se přihlašuje pomocí účtu TP-Link, ke kterému je zaregistrováno. Přihlašovací údaje se odesílají pouze do zařízení, nikdy do cloudu.",
         "data": {
           "username": "E-mail",
@@ -951,23 +951,23 @@
       },
       "stream": {
         "title": "Účet kamery",
-        "description": "Video proudy a události detekce zařízení na adrese {host} používají účet kamery, který je oddělený od vašeho účtu TP-Link. Vytvořte jej v aplikaci Tapo v nastavení zařízení, v části Pokročilá nastavení > Účet kamery. Chcete-li zařízení nastavit bez proudů a událostí, ponechte obě pole prázdná; účet lze přidat později přenastavením zařízení.",
+        "description": "**Účet kamery** není váš účet TP-Link: je to účet samotné kamery, který zpřístupňuje pouze její proudy živého videa a události detekce. Dříve zadaný účet TP-Link k nim přístup neumožňuje. Vytvořte účet kamery v aplikaci Tapo v nastavení zařízení na adrese {host}, v části Pokročilá nastavení > Účet kamery, s uživatelským jménem a heslem podle vlastního výběru. Poté je zadejte zde.\n\nChcete-li zařízení nastavit bez živého videa a detekcí, ponechte obě pole prázdná: pro vše ostatní stačí samotný účet TP-Link a účet kamery lze přidat později přenastavením zařízení.",
         "data": {
           "stream_username": "Uživatelské jméno",
           "stream_password": "Heslo"
         },
         "data_description": {
-          "stream_username": "Uživatelské jméno účtu kamery vytvořeného v aplikaci Tapo.",
-          "stream_password": "Heslo účtu kamery."
+          "stream_username": "Uživatelské jméno zvolené pro účet kamery v aplikaci Tapo, nikoli e-mailová adresa vašeho účtu TP-Link.",
+          "stream_password": "Heslo účtu kamery, nikoli heslo vašeho účtu TP-Link."
         }
       },
       "discovery_confirm": {
         "title": "Nalezeno zařízení TP-Link",
-        "description": "Chcete nastavit {name} ({host})? Poté zadáte přihlašovací údaje, kterými se zařízení přihlašuje."
+        "description": "Chcete nastavit {name} ({host})? Poté zadáte svůj účet TP-Link a u kamery s živým videem také její účet kamery."
       },
       "discovery_confirm_hub": {
         "title": "Nalezeno zařízení TP-Link",
-        "description": "Chcete nastavit {name} ({host}) samostatně? Zařízení je dostupné také přes {hub}: po přidání zde bude ovládáno přímo, se vším, co nabízí, a {hub} ho už nebude zobrazovat. Poté zadáte přihlašovací údaje, kterými se zařízení přihlašuje."
+        "description": "Chcete nastavit {name} ({host}) samostatně? Zařízení je dostupné také přes {hub}: po přidání zde bude ovládáno přímo, se vším, co nabízí, a {hub} ho už nebude zobrazovat. Poté zadáte svůj účet TP-Link a u kamery s živým videem také její účet kamery."
       },
       "hub_confirm": {
         "title": "Nalezeno zařízení TP-Link",
@@ -1007,14 +1007,14 @@
       },
       "reconfigure_stream": {
         "title": "Účet kamery",
-        "description": "Zadejte účet kamery zařízení na adrese {host} tak, jak byl vytvořen v aplikaci Tapo v nastavení zařízení, v části Pokročilá nastavení > Účet kamery. Chcete-li účet odebrat, ponechte obě pole prázdná: zařízení pak nebude mít žádné proudy ani události.",
+        "description": "Zadejte **účet kamery** zařízení na adrese {host} tak, jak byl vytvořen v aplikaci Tapo v nastavení zařízení, v části Pokročilá nastavení > Účet kamery. Není to váš účet TP-Link: zpřístupňuje pouze proudy živého videa a události detekce. Chcete-li účet odebrat, ponechte obě pole prázdná: zařízení pak nebude mít žádné živé video ani detekce.",
         "data": {
           "stream_username": "Uživatelské jméno",
           "stream_password": "Heslo"
         },
         "data_description": {
-          "stream_username": "Uživatelské jméno účtu kamery vytvořeného v aplikaci Tapo.",
-          "stream_password": "Heslo účtu kamery. Už se nikdy nezobrazí a je nutné jej zadat pokaždé."
+          "stream_username": "Uživatelské jméno zvolené pro účet kamery v aplikaci Tapo, nikoli e-mailová adresa vašeho účtu TP-Link.",
+          "stream_password": "Heslo účtu kamery, nikoli heslo vašeho účtu TP-Link. Už se nikdy nezobrazí a je nutné jej zadat pokaždé."
         }
       }
     },
@@ -1026,7 +1026,7 @@
       "cannot_connect": "Zařízení je nedostupné nebo neodpovědělo včas",
       "cannot_connect_stream": "Video proud zařízení se nepodařilo otevřít, zkontrolujte, zda účet kamery existuje a zda je port 554 zařízení dostupný",
       "incomplete_stream_account": "Vyplňte uživatelské jméno i heslo, nebo ponechte obě pole prázdná",
-      "invalid_auth": "Zařízení odmítlo přihlašovací údaje. Zkontrolujte je a u kamery, zvonku nebo hubu také to, zda je v aplikaci Tapo povolena kompatibilita s produkty třetích stran",
+      "invalid_auth": "Zařízení odmítlo přihlašovací údaje. Zkontrolujte, zda jde o údaje vašeho účtu TP-Link, nikoli účtu kamery, a u kamery, zvonku nebo hubu také to, zda je v aplikaci Tapo povolena kompatibilita s produkty třetích stran",
       "invalid_host": "Zadejte platnou IP adresu nebo název hostitele",
       "invalid_stream_auth": "Zařízení odmítlo účet kamery, zkontrolujte jeho uživatelské jméno a heslo",
       "login_scheme": "Zařízení přešlo na jiný způsob přihlašování, například po aktualizaci firmwaru, a odmítlo přihlášení i tímto způsobem. Ujistěte se, že je integrace aktuální, a poté znovu zadejte adresu zařízení, aby bylo znovu identifikováno",
@@ -1037,7 +1037,7 @@
       "account_locked": "Zařízení po příliš mnoha neúspěšných pokusech pozastavilo přihlašování, zkuste to znovu za {minutes} min",
       "already_configured": "Zařízení je již nastaveno",
       "cannot_connect": "Zařízení je nedostupné nebo neodpovědělo včas",
-      "invalid_auth": "Zařízení odmítlo přihlašovací údaje. Zkontrolujte je a u kamery, zvonku nebo hubu také to, zda je v aplikaci Tapo povolena kompatibilita s produkty třetích stran",
+      "invalid_auth": "Zařízení odmítlo přihlašovací údaje. Zkontrolujte, zda jde o údaje vašeho účtu TP-Link, nikoli účtu kamery, a u kamery, zvonku nebo hubu také to, zda je v aplikaci Tapo povolena kompatibilita s produkty třetích stran",
       "third_party_compatibility": "Zařízení odmítá místní aplikace. V aplikaci Tapo, když je zařízení online, zapněte kompatibilitu s produkty třetích stran v nabídce Já > Služby třetích stran, nebo ji vypněte a znovu zapněte, pokud už zapnutá je, a poté to zkuste znovu. Pokud zařízení stále odmítá, restartujte ho",
       "unique_id_mismatch": "Zařízení na této adrese není zařízením této položky",
       "unsupported_device": "Zařízení nebo jeho způsob přihlašování není podporován"

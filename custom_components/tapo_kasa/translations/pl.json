@@ -928,17 +928,17 @@
         }
       },
       "cloud_password": {
-        "title": "Konto TP-Link",
-        "description": "Urządzenie pod adresem {host} jest sterowane lokalnie jako jego administrator, którego hasło jest hasłem konta TP-Link, w którym zarejestrowano urządzenie. W aplikacji Tapo musi być włączona zgodność z usługami innych firm, w sekcji Ja > Usługi innych firm > Zgodność z usługami innych firm (Ja > Tapo Lab w starszych wersjach aplikacji). Hasło jest wysyłane wyłącznie do urządzenia, nigdy do chmury.",
+        "title": "Twoje konto TP-Link",
+        "description": "Home Assistant steruje urządzeniem pod adresem {host} bezpośrednio w Twojej sieci lokalnej za pomocą **konta TP-Link**, w którym zarejestrowano urządzenie, czyli tego, którego używasz do logowania się w aplikacji Tapo. Urządzenie nie przyjmuje do tego żadnego innego konta i właśnie dlatego to konto jest podawane jako pierwsze: dzięki niemu Home Assistant identyfikuje urządzenie, ustala, jakie funkcje oferuje, a następnie obsługuje jego ustawienia, elementy sterujące, obrazy i nagrania. Potrzebne jest tylko hasło. Jest ono wysyłane wyłącznie do urządzenia, nigdy do chmury TP-Link.\n\nW aplikacji Tapo musi być włączona zgodność z usługami innych firm, w sekcji Ja > Usługi innych firm > Zgodność z usługami innych firm (Ja > Tapo Lab w starszych wersjach aplikacji).\n\nW przypadku kamery przesyłającej wideo na żywo w kolejnym kroku pojawi się prośba o drugie, odrębne konto: jej **konto kamery**.",
         "data": {
           "password": "Hasło"
         },
         "data_description": {
-          "password": "Hasło do konta TP-Link, którego używasz do logowania się w aplikacji Tapo."
+          "password": "Hasło do Twojego konta TP-Link, którego używasz do logowania się w aplikacji Tapo, a nie hasło do konta kamery."
         }
       },
       "account": {
-        "title": "Konto TP-Link",
+        "title": "Twoje konto TP-Link",
         "description": "Urządzenie pod adresem {host} loguje się za pomocą konta TP-Link, w którym je zarejestrowano. Dane uwierzytelniające są wysyłane wyłącznie do urządzenia, nigdy do chmury.",
         "data": {
           "username": "E-mail",
@@ -951,23 +951,23 @@
       },
       "stream": {
         "title": "Konto kamery",
-        "description": "Strumienie wideo i zdarzenia wykrywania urządzenia pod adresem {host} korzystają z konta kamery, które jest niezależne od konta TP-Link. Utwórz je w aplikacji Tapo, w ustawieniach urządzenia, w sekcji Ustawienia zaawansowane > Konto kamery. Pozostaw oba pola puste, aby skonfigurować urządzenie bez strumieni i zdarzeń; konto można dodać później, ponownie konfigurując urządzenie.",
+        "description": "**Konto kamery** nie jest Twoim kontem TP-Link: to konto samej kamery, które służy wyłącznie do odbierania jej strumieni wideo na żywo i zdarzeń wykrywania. Podane wcześniej konto TP-Link nie daje do nich dostępu. Utwórz konto kamery w aplikacji Tapo, w ustawieniach urządzenia pod adresem {host}, w sekcji Ustawienia zaawansowane > Konto kamery, nadając mu wybraną przez siebie nazwę użytkownika i hasło, a następnie wprowadź je tutaj.\n\nPozostaw oba pola puste, aby skonfigurować urządzenie bez wideo na żywo i zdarzeń wykrywania: wszystko inne działa przy użyciu samego konta TP-Link, a konto kamery można dodać później, ponownie konfigurując urządzenie.",
         "data": {
           "stream_username": "Nazwa użytkownika",
           "stream_password": "Hasło"
         },
         "data_description": {
-          "stream_username": "Nazwa użytkownika konta kamery utworzonego w aplikacji Tapo.",
-          "stream_password": "Hasło konta kamery."
+          "stream_username": "Nazwa użytkownika wybrana dla konta kamery w aplikacji Tapo, a nie adres e-mail Twojego konta TP-Link.",
+          "stream_password": "Hasło konta kamery, a nie hasło Twojego konta TP-Link."
         }
       },
       "discovery_confirm": {
         "title": "Wykryto urządzenie TP-Link",
-        "description": "Czy chcesz skonfigurować {name} ({host})? Następnie wprowadzisz dane uwierzytelniające, za pomocą których loguje się urządzenie."
+        "description": "Czy chcesz skonfigurować {name} ({host})? Następnie podasz dane swojego konta TP-Link oraz, w przypadku kamery przesyłającej wideo na żywo, dane jej konta kamery."
       },
       "discovery_confirm_hub": {
         "title": "Wykryto urządzenie TP-Link",
-        "description": "Czy chcesz skonfigurować {name} ({host}) osobno? Urządzenie jest dostępne również przez {hub}: po dodaniu go tutaj będzie obsługiwane bezpośrednio, ze wszystkimi swoimi funkcjami, a {hub} przestanie je pokazywać. Następnie wprowadzisz dane uwierzytelniające, za pomocą których loguje się urządzenie."
+        "description": "Czy chcesz skonfigurować {name} ({host}) osobno? Urządzenie jest dostępne również przez {hub}: po dodaniu go tutaj będzie obsługiwane bezpośrednio, ze wszystkimi swoimi funkcjami, a {hub} przestanie je pokazywać. Następnie podasz dane swojego konta TP-Link oraz, w przypadku kamery przesyłającej wideo na żywo, dane jej konta kamery."
       },
       "hub_confirm": {
         "title": "Wykryto urządzenie TP-Link",
@@ -1007,14 +1007,14 @@
       },
       "reconfigure_stream": {
         "title": "Konto kamery",
-        "description": "Wprowadź konto kamery urządzenia pod adresem {host}, utworzone w aplikacji Tapo, w ustawieniach urządzenia, w sekcji Ustawienia zaawansowane > Konto kamery. Pozostaw oba pola puste, aby usunąć konto: urządzenie nie będzie wtedy miało strumieni ani zdarzeń.",
+        "description": "Wprowadź **konto kamery** urządzenia pod adresem {host}, utworzone w aplikacji Tapo, w ustawieniach urządzenia, w sekcji Ustawienia zaawansowane > Konto kamery. Nie jest to Twoje konto TP-Link: służy wyłącznie do odbierania strumieni wideo na żywo i zdarzeń wykrywania. Pozostaw oba pola puste, aby usunąć konto: urządzenie nie będzie wtedy miało wideo na żywo ani zdarzeń wykrywania.",
         "data": {
           "stream_username": "Nazwa użytkownika",
           "stream_password": "Hasło"
         },
         "data_description": {
-          "stream_username": "Nazwa użytkownika konta kamery utworzonego w aplikacji Tapo.",
-          "stream_password": "Hasło konta kamery. Nie jest nigdy ponownie wyświetlane i należy je wprowadzać za każdym razem."
+          "stream_username": "Nazwa użytkownika wybrana dla konta kamery w aplikacji Tapo, a nie adres e-mail Twojego konta TP-Link.",
+          "stream_password": "Hasło konta kamery, a nie hasło Twojego konta TP-Link. Nie jest nigdy ponownie wyświetlane i należy je wprowadzać za każdym razem."
         }
       }
     },
@@ -1026,7 +1026,7 @@
       "cannot_connect": "Urządzenie jest nieosiągalne lub nie odpowiedziało na czas",
       "cannot_connect_stream": "Nie można otworzyć strumienia wideo urządzenia, sprawdź, czy konto kamery istnieje i czy port 554 urządzenia jest osiągalny",
       "incomplete_stream_account": "Wypełnij zarówno nazwę użytkownika, jak i hasło, albo pozostaw oba pola puste",
-      "invalid_auth": "Urządzenie odrzuciło dane uwierzytelniające. Sprawdź je, a w przypadku kamery, dzwonka do drzwi lub huba także to, czy w aplikacji Tapo jest włączona zgodność z usługami innych firm",
+      "invalid_auth": "Urządzenie odrzuciło dane uwierzytelniające. Sprawdź, czy są to dane Twojego konta TP-Link, a nie konta kamery, a w przypadku kamery, dzwonka do drzwi lub huba także to, czy w aplikacji Tapo jest włączona zgodność z usługami innych firm",
       "invalid_host": "Wprowadź prawidłowy adres IP lub nazwę hosta",
       "invalid_stream_auth": "Urządzenie odrzuciło konto kamery, sprawdź jego nazwę użytkownika i hasło",
       "login_scheme": "Urządzenie przeszło na inny sposób logowania, na przykład po aktualizacji oprogramowania sprzętowego, i odrzuciło logowanie również w ten sposób. Upewnij się, że integracja jest aktualna, a następnie wprowadź ponownie adres urządzenia, aby zostało zidentyfikowane od nowa",
@@ -1037,7 +1037,7 @@
       "account_locked": "Urządzenie zawiesiło logowanie po zbyt wielu nieudanych próbach, spróbuj ponownie za {minutes} min",
       "already_configured": "Urządzenie jest już skonfigurowane",
       "cannot_connect": "Urządzenie jest nieosiągalne lub nie odpowiedziało na czas",
-      "invalid_auth": "Urządzenie odrzuciło dane uwierzytelniające. Sprawdź je, a w przypadku kamery, dzwonka do drzwi lub huba także to, czy w aplikacji Tapo jest włączona zgodność z usługami innych firm",
+      "invalid_auth": "Urządzenie odrzuciło dane uwierzytelniające. Sprawdź, czy są to dane Twojego konta TP-Link, a nie konta kamery, a w przypadku kamery, dzwonka do drzwi lub huba także to, czy w aplikacji Tapo jest włączona zgodność z usługami innych firm",
       "third_party_compatibility": "Urządzenie odrzuca aplikacje lokalne. W aplikacji Tapo, gdy urządzenie jest online, włącz zgodność z usługami innych firm w sekcji Ja > Usługi innych firm lub, jeśli jest już włączona, wyłącz ją i włącz ponownie, a następnie spróbuj jeszcze raz. Uruchom ponownie urządzenie, jeśli nadal odmawia",
       "unique_id_mismatch": "Urządzenie pod tym adresem nie jest urządzeniem tego wpisu",
       "unsupported_device": "Urządzenie lub jego sposób logowania nie jest obsługiwany"

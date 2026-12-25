@@ -928,17 +928,17 @@
         }
       },
       "cloud_password": {
-        "title": "Cont TP-Link",
-        "description": "Dispozitivul de la {host} este controlat local ca administrator al său, a cărui parolă este cea a contului TP-Link în care este înregistrat dispozitivul. Compatibilitatea cu terțe părți trebuie activată în aplicația Tapo, la Eu > Servicii terțe > Compatibilitate cu terțe părți (Eu > Tapo Lab în versiunile mai vechi ale aplicației). Parola este trimisă doar dispozitivului, niciodată în cloud.",
+        "title": "Contul tău TP-Link",
+        "description": "Home Assistant controlează dispozitivul de la {host} direct în rețeaua ta locală, cu **contul TP-Link** în care este înregistrat dispozitivul: cel cu care te autentifici în aplicația Tapo. Dispozitivul nu acceptă niciun alt cont în acest scop, de aceea contul TP-Link este cerut mai întâi: cu el, Home Assistant identifică dispozitivul, află ce oferă și apoi îi gestionează setările, comenzile, imaginile și înregistrările. Este necesară doar parola. Aceasta este trimisă numai dispozitivului, niciodată în cloudul TP-Link.\n\nCompatibilitatea cu terțe părți trebuie activată în aplicația Tapo, la Eu > Servicii terțe > Compatibilitate cu terțe părți (Eu > Tapo Lab în versiunile mai vechi ale aplicației).\n\nPentru o cameră cu video în direct, pasul următor cere un al doilea cont, separat: **contul camerei**.",
         "data": {
           "password": "Parola"
         },
         "data_description": {
-          "password": "Parola contului tău TP-Link, cea cu care te autentifici în aplicația Tapo."
+          "password": "Parola contului tău TP-Link, cea cu care te autentifici în aplicația Tapo, nu cea a contului camerei."
         }
       },
       "account": {
-        "title": "Cont TP-Link",
+        "title": "Contul tău TP-Link",
         "description": "Dispozitivul de la {host} se autentifică cu contul TP-Link în care este înregistrat. Datele de autentificare sunt trimise doar dispozitivului, niciodată în cloud.",
         "data": {
           "username": "E-mail",
@@ -951,23 +951,23 @@
       },
       "stream": {
         "title": "Contul camerei",
-        "description": "Fluxurile video și evenimentele de detectare ale dispozitivului de la {host} folosesc contul camerei, care este separat de contul tău TP-Link. Creează-l în aplicația Tapo, în setările dispozitivului, la Setări avansate > Contul camerei. Lasă ambele câmpuri necompletate pentru a configura dispozitivul fără fluxuri și evenimente; contul poate fi adăugat ulterior prin reconfigurarea dispozitivului.",
+        "description": "**Contul camerei** nu este contul tău TP-Link: este un cont al camerei înseși, care servește doar pentru fluxurile sale video în direct și pentru evenimentele sale de detectare. Contul TP-Link introdus anterior nu permite accesul la ele. Creează contul camerei în aplicația Tapo, în setările dispozitivului de la {host}, la Setări avansate > Contul camerei, cu un nume de utilizator și o parolă alese de tine, apoi introdu-le aici.\n\nLasă ambele câmpuri necompletate pentru a configura dispozitivul fără video în direct și fără detectări: tot restul funcționează doar cu contul TP-Link, iar contul camerei poate fi adăugat ulterior prin reconfigurarea dispozitivului.",
         "data": {
           "stream_username": "Utilizator",
           "stream_password": "Parola"
         },
         "data_description": {
-          "stream_username": "Numele de utilizator al contului camerei creat în aplicația Tapo.",
-          "stream_password": "Parola contului camerei."
+          "stream_username": "Numele de utilizator ales pentru contul camerei în aplicația Tapo, nu adresa de e-mail a contului tău TP-Link.",
+          "stream_password": "Parola contului camerei, nu cea a contului tău TP-Link."
         }
       },
       "discovery_confirm": {
         "title": "Dispozitiv TP-Link descoperit",
-        "description": "Dorești să configurezi {name} ({host})? Vei introduce apoi datele de autentificare cu care se autentifică dispozitivul."
+        "description": "Dorești să configurezi {name} ({host})? Vei introduce apoi contul tău TP-Link și, pentru o cameră cu video în direct, contul camerei."
       },
       "discovery_confirm_hub": {
         "title": "Dispozitiv TP-Link descoperit",
-        "description": "Dorești să configurezi {name} ({host}) separat? Este accesibil și prin {hub}: odată adăugat aici, este accesat direct, cu tot ce oferă, iar {hub} nu îl mai afișează. Vei introduce apoi datele de autentificare cu care se autentifică dispozitivul."
+        "description": "Dorești să configurezi {name} ({host}) separat? Este accesibil și prin {hub}: odată adăugat aici, este accesat direct, cu tot ce oferă, iar {hub} nu îl mai afișează. Vei introduce apoi contul tău TP-Link și, pentru o cameră cu video în direct, contul camerei."
       },
       "hub_confirm": {
         "title": "Dispozitiv TP-Link descoperit",
@@ -1007,14 +1007,14 @@
       },
       "reconfigure_stream": {
         "title": "Contul camerei",
-        "description": "Introdu contul camerei dispozitivului de la {host}, așa cum a fost creat în aplicația Tapo, în setările dispozitivului, la Setări avansate > Contul camerei. Lasă ambele câmpuri necompletate pentru a elimina contul: dispozitivul rămâne atunci fără fluxuri și fără evenimente.",
+        "description": "Introdu **contul camerei** dispozitivului de la {host}, așa cum a fost creat în aplicația Tapo, în setările dispozitivului, la Setări avansate > Contul camerei. Nu este contul tău TP-Link: servește doar pentru fluxurile video în direct și pentru evenimentele de detectare. Lasă ambele câmpuri necompletate pentru a elimina contul: dispozitivul rămâne atunci fără video în direct și fără detectări.",
         "data": {
           "stream_username": "Utilizator",
           "stream_password": "Parola"
         },
         "data_description": {
-          "stream_username": "Numele de utilizator al contului camerei creat în aplicația Tapo.",
-          "stream_password": "Parola contului camerei. Nu mai este afișată niciodată și trebuie introdusă de fiecare dată."
+          "stream_username": "Numele de utilizator ales pentru contul camerei în aplicația Tapo, nu adresa de e-mail a contului tău TP-Link.",
+          "stream_password": "Parola contului camerei, nu cea a contului tău TP-Link. Nu mai este afișată niciodată și trebuie introdusă de fiecare dată."
         }
       }
     },
@@ -1026,7 +1026,7 @@
       "cannot_connect": "Dispozitivul nu este accesibil sau nu a răspuns la timp",
       "cannot_connect_stream": "Fluxul video al dispozitivului nu a putut fi deschis, verifică dacă există contul camerei și dacă portul 554 al dispozitivului este accesibil",
       "incomplete_stream_account": "Completează atât numele de utilizator, cât și parola, sau lasă-le pe amândouă necompletate",
-      "invalid_auth": "Dispozitivul a refuzat datele de autentificare. Verifică-le și, pentru o cameră, o sonerie sau un hub, verifică dacă este activată compatibilitatea cu terțe părți în aplicația Tapo",
+      "invalid_auth": "Dispozitivul a refuzat datele de autentificare. Verifică dacă sunt cele ale contului tău TP-Link, nu ale contului camerei, și, pentru o cameră, o sonerie sau un hub, dacă este activată compatibilitatea cu terțe părți în aplicația Tapo",
       "invalid_host": "Introdu o adresă IP sau un nume de gazdă valid",
       "invalid_stream_auth": "Dispozitivul a refuzat contul camerei, verifică numele de utilizator și parola",
       "login_scheme": "Dispozitivul a trecut la o altă metodă de autentificare, de exemplu după o actualizare de firmware, și a refuzat autentificarea și cu aceasta. Asigură-te că integrarea este actualizată, apoi introdu din nou adresa dispozitivului pentru ca acesta să fie identificat din nou",
@@ -1037,7 +1037,7 @@
       "account_locked": "Dispozitivul a suspendat autentificările după prea multe încercări eșuate, încearcă din nou peste {minutes} min",
       "already_configured": "Dispozitivul a fost configurat deja",
       "cannot_connect": "Dispozitivul nu este accesibil sau nu a răspuns la timp",
-      "invalid_auth": "Dispozitivul a refuzat datele de autentificare. Verifică-le și, pentru o cameră, o sonerie sau un hub, verifică dacă este activată compatibilitatea cu terțe părți în aplicația Tapo",
+      "invalid_auth": "Dispozitivul a refuzat datele de autentificare. Verifică dacă sunt cele ale contului tău TP-Link, nu ale contului camerei, și, pentru o cameră, o sonerie sau un hub, dacă este activată compatibilitatea cu terțe părți în aplicația Tapo",
       "third_party_compatibility": "Dispozitivul respinge aplicațiile locale. În aplicația Tapo, cu dispozitivul online, activează Compatibilitatea cu terțe părți din Eu > Servicii terțe sau, dacă este deja activată, dezactiveaz-o și activeaz-o din nou, apoi încearcă din nou. Repornește dispozitivul dacă refuză în continuare",
       "unique_id_mismatch": "Dispozitivul de la această adresă nu este cel al acestei intrări",
       "unsupported_device": "Dispozitivul sau metoda sa de autentificare nu este acceptată"

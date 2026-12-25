@@ -928,17 +928,17 @@
         }
       },
       "cloud_password": {
-        "title": "TP-Link-konto",
-        "description": "Enheten på {host} styres lokalt som administratoren sin, hvis passord er passordet til TP-Link-kontoen enheten er registrert på. Kompatibilitet med tredjeparter må være slått på i Tapo-appen, under Meg > Tredjepartstjenester > Kompatibilitet med tredjeparter (Meg > Tapo Lab i eldre versjoner av appen). Passordet sendes bare til enheten, aldri til skyen.",
+        "title": "Din TP-Link-konto",
+        "description": "Home Assistant styrer enheten på {host} direkte på det lokale nettverket ditt med **TP-Link-kontoen** enheten er registrert på: den du logger på Tapo-appen med. Enheten godtar ingen annen konto til dette, og derfor blir du først bedt om denne kontoen: Med den identifiserer Home Assistant enheten, finner ut hva den tilbyr, og håndterer deretter enhetens innstillinger, kontroller, bilder og opptak. Bare passordet trengs. Det sendes kun til enheten, aldri til TP-Link-skyen.\n\nKompatibilitet med tredjeparter må være slått på i Tapo-appen, under Meg > Tredjepartstjenester > Kompatibilitet med tredjeparter (Meg > Tapo Lab i eldre versjoner av appen).\n\nEt kamera med direktevideo ber deretter i neste trinn om en annen, atskilt konto: **kamerakontoen** sin.",
         "data": {
           "password": "Passord"
         },
         "data_description": {
-          "password": "Passordet til TP-Link-kontoen din, det du logger på Tapo-appen med."
+          "password": "Passordet til TP-Link-kontoen din, det du logger på Tapo-appen med, ikke passordet til en kamerakonto."
         }
       },
       "account": {
-        "title": "TP-Link-konto",
+        "title": "Din TP-Link-konto",
         "description": "Enheten på {host} logger på med TP-Link-kontoen den er registrert på. Påloggingsinformasjonen sendes bare til enheten, aldri til skyen.",
         "data": {
           "username": "E-post",
@@ -951,23 +951,23 @@
       },
       "stream": {
         "title": "Kamerakonto",
-        "description": "Videostrømmene og deteksjonshendelsene fra enheten på {host} bruker kamerakontoen, som er atskilt fra TP-Link-kontoen din. Opprett den i Tapo-appen, i enhetens innstillinger, under Avanserte innstillinger > Kamerakonto. La begge feltene stå tomme for å sette opp enheten uten strømmer og hendelser; kontoen kan legges til senere ved å konfigurere enheten på nytt.",
+        "description": "**Kamerakontoen** er ikke TP-Link-kontoen din: Det er en konto i selve kameraet, som bare brukes til kameraets direktevideostrømmer og deteksjonshendelser. TP-Link-kontoen du skrev inn tidligere, kan ikke åpne dem. Opprett kamerakontoen i Tapo-appen, i innstillingene for enheten på {host}, under Avanserte innstillinger > Kamerakonto, med et brukernavn og et passord du velger selv, og skriv dem deretter inn her.\n\nLa begge feltene stå tomme for å sette opp enheten uten direktevideo og deteksjoner: Alt annet fungerer med TP-Link-kontoen alene, og kamerakontoen kan legges til senere ved å konfigurere enheten på nytt.",
         "data": {
           "stream_username": "Brukernavn",
           "stream_password": "Passord"
         },
         "data_description": {
-          "stream_username": "Brukernavnet til kamerakontoen som er opprettet i Tapo-appen.",
-          "stream_password": "Passordet til kamerakontoen."
+          "stream_username": "Brukernavnet du har valgt for kamerakontoen i Tapo-appen, ikke e-postadressen til TP-Link-kontoen din.",
+          "stream_password": "Passordet til kamerakontoen, ikke passordet til TP-Link-kontoen din."
         }
       },
       "discovery_confirm": {
         "title": "TP-Link-enhet oppdaget",
-        "description": "Vil du sette opp {name} ({host})? Deretter skriver du inn påloggingsinformasjonen enheten logger på med."
+        "description": "Vil du sette opp {name} ({host})? Deretter skriver du inn TP-Link-kontoen din og, for et kamera med direktevideo, kamerakontoen dets."
       },
       "discovery_confirm_hub": {
         "title": "TP-Link-enhet oppdaget",
-        "description": "Vil du sette opp {name} ({host}) for seg selv? Den nås også via {hub}: Når den er lagt til her, nås den direkte med alt den tilbyr, og {hub} viser den ikke lenger. Deretter skriver du inn påloggingsinformasjonen enheten logger på med."
+        "description": "Vil du sette opp {name} ({host}) for seg selv? Den nås også via {hub}: Når den er lagt til her, nås den direkte med alt den tilbyr, og {hub} viser den ikke lenger. Deretter skriver du inn TP-Link-kontoen din og, for et kamera med direktevideo, kamerakontoen dets."
       },
       "hub_confirm": {
         "title": "TP-Link-enhet oppdaget",
@@ -1007,14 +1007,14 @@
       },
       "reconfigure_stream": {
         "title": "Kamerakonto",
-        "description": "Skriv inn kamerakontoen for enheten på {host}, slik den er opprettet i Tapo-appen, i enhetens innstillinger, under Avanserte innstillinger > Kamerakonto. La begge feltene stå tomme for å fjerne kontoen: Enheten har da verken strømmer eller hendelser.",
+        "description": "Skriv inn **kamerakontoen** for enheten på {host}, slik den er opprettet i Tapo-appen, i enhetens innstillinger, under Avanserte innstillinger > Kamerakonto. Det er ikke TP-Link-kontoen din: Den brukes bare til direktevideostrømmene og deteksjonshendelsene. La begge feltene stå tomme for å fjerne kontoen: Enheten har da verken direktevideo eller deteksjoner.",
         "data": {
           "stream_username": "Brukernavn",
           "stream_password": "Passord"
         },
         "data_description": {
-          "stream_username": "Brukernavnet til kamerakontoen som er opprettet i Tapo-appen.",
-          "stream_password": "Passordet til kamerakontoen. Det vises aldri igjen og må skrives inn hver gang."
+          "stream_username": "Brukernavnet du har valgt for kamerakontoen i Tapo-appen, ikke e-postadressen til TP-Link-kontoen din.",
+          "stream_password": "Passordet til kamerakontoen, ikke passordet til TP-Link-kontoen din. Det vises aldri igjen og må skrives inn hver gang."
         }
       }
     },
@@ -1026,7 +1026,7 @@
       "cannot_connect": "Enheten kan ikke nås eller svarte ikke i tide",
       "cannot_connect_stream": "Enhetens videostrøm kunne ikke åpnes, kontroller at kamerakontoen finnes og at port 554 på enheten kan nås",
       "incomplete_stream_account": "Fyll ut både brukernavnet og passordet, eller la begge stå tomme",
-      "invalid_auth": "Enheten avviste påloggingsinformasjonen. Kontroller den og, for et kamera, en dørklokke eller en hub, at kompatibilitet med tredjeparter er slått på i Tapo-appen",
+      "invalid_auth": "Enheten avviste påloggingsinformasjonen. Kontroller at det er informasjonen til TP-Link-kontoen din, ikke til en kamerakonto, og, for et kamera, en dørklokke eller en hub, at kompatibilitet med tredjeparter er slått på i Tapo-appen",
       "invalid_host": "Skriv inn en gyldig IP-adresse eller et gyldig vertsnavn",
       "invalid_stream_auth": "Enheten avviste kamerakontoen, kontroller brukernavnet og passordet",
       "login_scheme": "Enheten har gått over til en annen påloggingsmetode, for eksempel etter en fastvareoppdatering, og avviste påloggingen også med den. Sørg for at integrasjonen er oppdatert, og skriv deretter inn adressen til enheten på nytt, slik at den identifiseres på nytt",
@@ -1037,7 +1037,7 @@
       "account_locked": "Enheten har sperret pålogging etter for mange mislykkede forsøk, prøv igjen om {minutes} min",
       "already_configured": "Enheten er allerede konfigurert",
       "cannot_connect": "Enheten kan ikke nås eller svarte ikke i tide",
-      "invalid_auth": "Enheten avviste påloggingsinformasjonen. Kontroller den og, for et kamera, en dørklokke eller en hub, at kompatibilitet med tredjeparter er slått på i Tapo-appen",
+      "invalid_auth": "Enheten avviste påloggingsinformasjonen. Kontroller at det er informasjonen til TP-Link-kontoen din, ikke til en kamerakonto, og, for et kamera, en dørklokke eller en hub, at kompatibilitet med tredjeparter er slått på i Tapo-appen",
       "third_party_compatibility": "Enheten avviser lokale programmer. Slå på Kompatibilitet med tredjeparter i Tapo-appen under Meg > Tredjepartstjenester mens enheten er tilkoblet, eller slå den av og på igjen hvis den allerede er på, og prøv deretter på nytt. Start enheten på nytt hvis den fortsatt avviser",
       "unique_id_mismatch": "Enheten på denne adressen er ikke enheten for denne oppføringen",
       "unsupported_device": "Enheten eller påloggingsmetoden dens støttes ikke"

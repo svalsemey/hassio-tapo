@@ -928,17 +928,17 @@
         }
       },
       "cloud_password": {
-        "title": "TP-Link 账户",
-        "description": "{host} 上的设备将以管理员身份在本地控制，管理员密码即设备所注册的 TP-Link 账户的密码。必须在 Tapo 应用的“我 > 第三方服务 > 第三方兼容性”（旧版应用中为“我 > Tapo Lab”）中启用第三方兼容性。密码只会发送到设备，绝不会发送到云端。",
+        "title": "您的 TP-Link 账户",
+        "description": "Home Assistant 在您的本地网络中直接控制 {host} 上的设备，使用的是设备所注册的 **TP-Link 账户**，即您登录 Tapo 应用时使用的账户。设备不接受其他任何账户来进行这种控制，因此首先需要输入该账户：Home Assistant 借助它识别设备、了解设备提供的功能，然后管理设备的设置、控制项、图像和录像。只需要输入密码。密码只会发送到设备，绝不会发送到 TP-Link 云端。\n\n必须在 Tapo 应用的“我 > 第三方服务 > 第三方兼容性”（旧版应用中为“我 > Tapo Lab”）中开启第三方兼容性。\n\n随后，支持实时视频的摄像头会在下一步要求输入第二个独立的账户：它自身的**摄像头账户**。",
         "data": {
           "password": "密码"
         },
         "data_description": {
-          "password": "TP-Link 账户的密码，即您登录 Tapo 应用时使用的密码。"
+          "password": "您的 TP-Link 账户（即您登录 Tapo 应用时使用的账户）的密码，而不是摄像头账户的密码。"
         }
       },
       "account": {
-        "title": "TP-Link 账户",
+        "title": "您的 TP-Link 账户",
         "description": "{host} 上的设备使用其所注册的 TP-Link 账户登录。凭据只会发送到设备，绝不会发送到云端。",
         "data": {
           "username": "电子邮箱",
@@ -951,23 +951,23 @@
       },
       "stream": {
         "title": "摄像头账户",
-        "description": "{host} 上设备的视频流和检测事件使用摄像头账户，它独立于您的 TP-Link 账户。请在 Tapo 应用中设备设置的“高级设置 > 摄像头账户”中创建。两个字段都留空则在没有视频流和事件的情况下设置设备；之后可通过重新配置设备来添加该账户。",
+        "description": "**摄像头账户**不是您的 TP-Link 账户：它是摄像头自身的账户，仅用于其实时视频流和检测事件。之前输入的 TP-Link 账户无法访问它们。请在 Tapo 应用中打开 {host} 上设备的设置，在“高级设置 > 摄像头账户”中使用您自行选择的用户名和密码创建摄像头账户，然后在此处输入。\n\n两个字段都留空则在没有实时视频和检测的情况下设置设备：其他所有功能仅凭 TP-Link 账户即可使用，之后也可通过重新配置设备来添加摄像头账户。",
         "data": {
           "stream_username": "用户名",
           "stream_password": "密码"
         },
         "data_description": {
-          "stream_username": "在 Tapo 应用中创建的摄像头账户的用户名。",
-          "stream_password": "摄像头账户的密码。"
+          "stream_username": "在 Tapo 应用中为摄像头账户设置的用户名，而不是您的 TP-Link 账户的电子邮箱地址。",
+          "stream_password": "摄像头账户的密码，而不是您的 TP-Link 账户的密码。"
         }
       },
       "discovery_confirm": {
         "title": "发现 TP-Link 设备",
-        "description": "是否要设置 {name}（{host}）？接下来需要输入设备登录所用的凭据。"
+        "description": "是否要设置 {name}（{host}）？接下来需要输入您的 TP-Link 账户；对于支持实时视频的摄像头，还需输入其摄像头账户。"
       },
       "discovery_confirm_hub": {
         "title": "发现 TP-Link 设备",
-        "description": "是否要单独设置 {name}（{host}）？该设备也可通过 {hub} 访问：在此添加后，将直接连接该设备并提供其全部功能，{hub} 将不再显示它。接下来需要输入设备登录所用的凭据。"
+        "description": "是否要单独设置 {name}（{host}）？该设备也可通过 {hub} 访问：在此添加后，将直接连接该设备并提供其全部功能，{hub} 将不再显示它。接下来需要输入您的 TP-Link 账户；对于支持实时视频的摄像头，还需输入其摄像头账户。"
       },
       "hub_confirm": {
         "title": "发现 TP-Link 设备",
@@ -1007,14 +1007,14 @@
       },
       "reconfigure_stream": {
         "title": "摄像头账户",
-        "description": "输入 {host} 上设备的摄像头账户，须与在 Tapo 应用中设备设置的“高级设置 > 摄像头账户”中创建的一致。两个字段都留空则删除该账户：设备将不再有视频流和事件。",
+        "description": "输入 {host} 上设备的**摄像头账户**，须与在 Tapo 应用中设备设置的“高级设置 > 摄像头账户”中创建的一致。它不是您的 TP-Link 账户：仅用于实时视频流和检测事件。两个字段都留空则删除该账户：设备将不再有实时视频和检测。",
         "data": {
           "stream_username": "用户名",
           "stream_password": "密码"
         },
         "data_description": {
-          "stream_username": "在 Tapo 应用中创建的摄像头账户的用户名。",
-          "stream_password": "摄像头账户的密码。它不会再次显示，每次都必须重新输入。"
+          "stream_username": "在 Tapo 应用中为摄像头账户设置的用户名，而不是您的 TP-Link 账户的电子邮箱地址。",
+          "stream_password": "摄像头账户的密码，而不是您的 TP-Link 账户的密码。它不会再次显示，每次都必须重新输入。"
         }
       }
     },
@@ -1026,7 +1026,7 @@
       "cannot_connect": "无法访问设备，或设备未及时响应",
       "cannot_connect_stream": "无法打开设备的视频流，请检查摄像头账户是否存在，以及设备的 554 端口是否可以访问",
       "incomplete_stream_account": "请同时填写用户名和密码，或将两者都留空",
-      "invalid_auth": "设备拒绝了凭据。请检查凭据；对于摄像头、门铃或集线器，还请检查是否已在 Tapo 应用中启用第三方兼容性",
+      "invalid_auth": "设备拒绝了凭据。请检查它们是否为您的 TP-Link 账户的凭据，而非摄像头账户的凭据；对于摄像头、门铃或集线器，还请检查是否已在 Tapo 应用中启用第三方兼容性",
       "invalid_host": "请输入有效的 IP 地址或主机名",
       "invalid_stream_auth": "设备拒绝了摄像头账户，请检查其用户名和密码",
       "login_scheme": "设备已切换到另一种登录方式（例如在固件更新之后），并且使用该方式时也拒绝了登录。请确保集成已是最新版本，然后重新输入设备地址，以便重新识别设备",
@@ -1037,7 +1037,7 @@
       "account_locked": "由于登录失败次数过多，设备已暂停登录，请在 {minutes} 分钟后重试",
       "already_configured": "设备已配置",
       "cannot_connect": "无法访问设备，或设备未及时响应",
-      "invalid_auth": "设备拒绝了凭据。请检查凭据；对于摄像头、门铃或集线器，还请检查是否已在 Tapo 应用中启用第三方兼容性",
+      "invalid_auth": "设备拒绝了凭据。请检查它们是否为您的 TP-Link 账户的凭据，而非摄像头账户的凭据；对于摄像头、门铃或集线器，还请检查是否已在 Tapo 应用中启用第三方兼容性",
       "third_party_compatibility": "设备拒绝本地应用程序。请在设备在线时，在 Tapo 应用的“我 > 第三方服务”中启用第三方兼容性；如果已启用，请将其关闭后再重新启用，然后重试。如果设备仍然拒绝，请重启设备",
       "unique_id_mismatch": "此地址上的设备不是此条目对应的设备",
       "unsupported_device": "不支持该设备或其登录方式"

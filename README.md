@@ -154,8 +154,8 @@ Add each device from **Settings → Devices & services → Add integration → T
 The device is recognised from its address alone, and the setup only asks for the account it needs ([details](docs/guide/configuration.md#adding-a-device)):
 
 1. **Host**: the IP address or host name of the device.
-2. **Password** of your TP-Link account, the one you sign in to the Tapo app with; for a chime or a smart hub, its **e-mail** too, written exactly as in the Tapo app. The password is only sent to the device, never to the cloud.
-3. **Camera account** (optional, cameras and doorbells on mains power): for the video streams and the detections. Leave it empty to add it later.
+2. **Password** of your TP-Link account, the one you sign in to the Tapo app with; for a chime or a smart hub, its **e-mail** too, written exactly as in the Tapo app. It comes first because the device accepts no other account to be controlled: with it, the integration identifies the device and drives everything but the live video and the detections. The password is only sent to the device, never to the cloud.
+3. **Camera account** (optional, cameras and doorbells on mains power): a separate account of the camera itself, created in the Tapo app under **Advanced settings → Camera account**, which serves only the live video and the detections; your TP-Link account does not open them. Leave it empty to add it later.
 
 > A device locks its logins for about 30 minutes after a few wrong passwords: check the password before submitting. Each form you submit logs in to the device only once.
 
